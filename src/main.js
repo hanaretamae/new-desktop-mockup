@@ -4690,10 +4690,14 @@ function applyTileDragPreview(layout, dragId, pointerX, pointerY) {
     spec.splice(target.columnIndex, 0, { width: dragWidth, windows: [null] });
   }
   let cursor = 0;
+  let slot = null;
   for (const column of spec) {
     const verticals = computeColumnVerticals(column.windows, layout.bounds, layout.gap);
     column.windows.forEach((win, row) => {
-      if (!win) return;
+      if (!win) {
+        slot = { x: cursor + ui.tilingScroll, y: verticals[row].top, width: column.width, height: verticals[row].height };
+        return;
+      }
       const element = windowEls.get(win.id);
       if (!element) return;
       placeWindow(win.id, {
@@ -4706,10 +4710,45 @@ function applyTileDragPreview(layout, dragId, pointerX, pointerY) {
     });
     cursor += column.width + layout.gap;
   }
+  showTileDropHint(slot, target.type);
   return target;
 }
 
+// Tile hint: a translucent frame where the dragged window will land (a new
+// column slot or a row inside a stacked column).
+function showTileDropHint(rect, kind) {
+  let hint = els.windowLayer.querySelector(".tile-drop-hint");
+  if (!rect) {
+    hideTileDropHint();
+    return;
+  }
+  const fresh = !hint;
+  if (fresh) {
+    hint = document.createElement("div");
+    hint.className = "tile-drop-hint";
+    hint.setAttribute("aria-hidden", "true");
+    els.windowLayer.prepend(hint);
+  }
+  hint.dataset.kind = kind;
+  hint.style.left = `${rect.x}px`;
+  hint.style.top = `${rect.y}px`;
+  hint.style.width = `${rect.width}px`;
+  hint.style.height = `${rect.height}px`;
+  if (fresh) void hint.offsetWidth;
+  hint.classList.add("is-visible");
+}
+
+function hideTileDropHint() {
+  const hint = els.windowLayer?.querySelector(".tile-drop-hint");
+  if (!hint) return;
+  hint.classList.remove("is-visible");
+  window.setTimeout(() => {
+    if (!hint.classList.contains("is-visible")) hint.remove();
+  }, 220);
+}
+
 function clearTileDragPreview(layout, dragId = null) {
+  hideTileDropHint();
   if (!layout) return;
   for (const win of layout.tiled) {
     if (win.id === dragId) continue;
