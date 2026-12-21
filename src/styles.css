@@ -11357,3 +11357,33 @@ body {
   object-fit: cover;
   display: block;
 }
+
+/* ---------- Launcher palette: fixed size ----------
+   The palette is always 680×600 regardless of query, panel, view, AI answer
+   or viewport; only the result list scrolls inside it. */
+#app .palette-panel {
+  box-sizing: border-box;
+  width: 680px !important;
+  min-width: 680px !important;
+  max-width: 680px !important;
+  height: 600px !important;
+  min-height: 600px !important;
+  max-height: 600px !important;
+  flex: none;
+}
+
+#app .palette-panel > * {
+  flex-shrink: 0;
+}
+
+#app .palette-panel > .palette-results {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none !important;
+  overflow-y: auto;
+}
+
+#app .palette-panel > .palette-ai {
+  max-height: 180px;
+  overflow-y: auto;
+}
