@@ -269,6 +269,7 @@ export const CLIPBOARD_DEFS = {
     id: "clip-image",
     title: "Status bar sketch",
     kind: "image",
+    image: "./assets/clip-status-bar-sketch.svg",
     preview: "1280 × 800 · transparent status bar study",
     detail: "A hand-drawn sketch of a transparent status bar with dynamic workspaces and a centered dynamic island.",
     source: "Photos",

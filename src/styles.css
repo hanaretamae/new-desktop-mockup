@@ -11301,3 +11301,59 @@ body {
 #app[data-theme="light"] .popover-control .popover-actions button:not(.is-active):is(:hover, :focus-visible) {
   filter: brightness(1.03);
 }
+
+/* ---------- Image clipboards show their picture ---------- */
+#app .shelf .shelf-card-clip.has-image {
+  overflow: hidden;
+}
+
+#app .shelf .shelf-card-clip.has-image .clip-card-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+  user-select: none;
+}
+
+#app .shelf .shelf-card-clip.has-image .clip-card {
+  position: relative;
+  justify-content: space-between;
+  background: linear-gradient(180deg, rgba(8, 12, 22, 0.42) 0%, rgba(8, 12, 22, 0) 32%, rgba(8, 12, 22, 0) 58%, rgba(8, 12, 22, 0.62) 100%) !important;
+  color: #fff;
+}
+
+#app .shelf .shelf-card-clip.has-image .clip-card :is(.clip-title, .clip-source, .clip-kind-icon) {
+  color: #fff !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+#app .shelf .shelf-card-clip.has-image .clip-preview {
+  display: none;
+}
+
+#app .shelf-clipboard-item.has-image .shelf-clipboard-thumb {
+  width: 44px;
+  height: 30px;
+  flex: 0 0 auto;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid rgb(var(--fill-rgb) / 0.18);
+}
+
+/* Launcher / Clipboard list: image clipboards show a thumbnail */
+#app .result-icon.result-icon-image {
+  overflow: hidden;
+  padding: 0;
+  background: none !important;
+  border: 1px solid rgb(var(--fill-rgb) / 0.18);
+}
+
+#app .result-icon.result-icon-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}

@@ -1,5 +1,6 @@
 import {
   APPS,
+  CLIPBOARD_DEFS,
   FAVORITE_APPS,
   PERMISSIONS_ITEMS,
   STORAGE_KEY,
@@ -1073,6 +1074,14 @@ function renderShelves() {
   els.shelfLayer.classList.toggle("has-shelf-clipboard", Boolean(ui.shelfClipboard));
 }
 
+// Image clipboards show their picture. Saved state from before the image
+// field existed falls back to the demo definition of the same clipboard.
+function clipboardImageUrl(clip) {
+  if (clip?.kind !== "image") return null;
+  const url = clip.image || CLIPBOARD_DEFS[clip.id]?.image || null;
+  return typeof url === "string" && /^(\.\/assets\/|data:image\/|blob:)/.test(url) ? url : null;
+}
+
 function renderShelfClipboardView(group, focusClipboardId) {
   const clipboards = group.items
     .filter((item) => item.type === "clipboard")
@@ -1084,8 +1093,9 @@ function renderShelfClipboardView(group, focusClipboardId) {
       ${clipboards
         .map((clip) => {
           const text = clipText(clip);
-          return `<button class="shelf-clipboard-item ${clip.id === focusClipboardId ? "is-focused" : ""}" type="button" data-shelf-clipboard-item="${clip.id}" style="--clip-color:${clip.color}">
-            <span class="clip-kind-icon">${svgIcon(clipboardKindIcon(clip.kind))}</span>
+          const image = clipboardImageUrl(clip);
+          return `<button class="shelf-clipboard-item ${clip.id === focusClipboardId ? "is-focused" : ""}${image ? " has-image" : ""}" type="button" data-shelf-clipboard-item="${clip.id}" style="--clip-color:${clip.color}">
+            ${image ? `<img class="shelf-clipboard-thumb" src="${escapeHtml(image)}" alt="" draggable="false" />` : `<span class="clip-kind-icon">${svgIcon(clipboardKindIcon(clip.kind))}</span>`}
             <span class="shelf-clipboard-item-body"><strong>${escapeHtml(text.title)}</strong><small>${escapeHtml(text.preview)}</small></span>
           </button>`;
         })
@@ -1282,7 +1292,9 @@ function renderShelfCard(item, index, group, options = {}) {
   const clip = state.clipboards[item.id];
   if (!clip) return "";
   const text = clipText(clip);
-  return `<article class="shelf-card shelf-card-clip${selectedClass}${enteringClass}" style="--stack-index:${index};--clip-index:${index};--clip-color:${clip.color}" data-item-kind="clipboard" data-item-id="${clip.id}" data-group-id="${group.id}" tabindex="0" role="button" aria-label="${escapeHtml(t("Open clipboard {name}", { name: text.title }))}">
+  const image = clipboardImageUrl(clip);
+  return `<article class="shelf-card shelf-card-clip${image ? " has-image" : ""}${selectedClass}${enteringClass}" style="--stack-index:${index};--clip-index:${index};--clip-color:${clip.color}" data-item-kind="clipboard" data-item-id="${clip.id}" data-group-id="${group.id}" tabindex="0" role="button" aria-label="${escapeHtml(t("Open clipboard {name}", { name: text.title }))}">
+    ${image ? `<img class="clip-card-image" src="${escapeHtml(image)}" alt="" draggable="false" />` : ""}
     <div class="clip-card">
       <div class="clip-card-top">
         <span class="clip-kind-icon">${svgIcon(clipboardKindIcon(clip.kind))}</span>
@@ -2716,6 +2728,13 @@ function launcherResultIcon(result) {
   }
   if (appId && APPS[appId]) {
     return `<span class="result-icon result-icon-app" style="--result-color:${APPS[appId].color}">${appIcon(appId)}</span>`;
+  }
+  if (result.type === "clipboard") {
+    const clip = state.clipboards[result.targetId || result.action?.clipboardId];
+    const image = clipboardImageUrl(clip);
+    if (image) {
+      return `<span class="result-icon result-icon-image"><img src="${escapeHtml(image)}" alt="" draggable="false" /></span>`;
+    }
   }
   return `<span class="result-icon" style="--result-color:${result.color || "#9aa4b2"}">${svgIcon(result.icon || "window")}</span>`;
 }
