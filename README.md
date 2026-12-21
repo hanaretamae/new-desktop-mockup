@@ -1,23 +1,32 @@
 # new-desktop-mockup
 
-Interactive browser mockup of a skeuomorphic future desktop: niri-style scrollable tiled windows (drag to reorder columns, resize from borders, and niri-derived Meta/Super keybindings), pinned PiP windows, a borderless status bar with split left/right Dynamic Island pills, Stage Manager-inspired perspective-tilted shelves for windows and clipboards, draggable groups, a customizable task tray and Control Center, and a pill launcher with a Snow Leopard-inspired 3D glass shelf dock over a static Windows 11 Bloom-style wallpaper in Aoi Yumemiya's palette with aurora waves. Light (default), dark, and system-only-dark themes, a Liquid Glass material, and a Help app that explains how to use the desktop are built in. The interface supports English and Japanese through a locale-file-based i18n layer. The mockup uses only browser APIs and Node.js standard libraries; it has no runtime dependencies.
+**English** | [日本語](README.ja.md)
 
-**Live demo:** https://hanaretamae.github.io/new-desktop-mockup/ (GitHub Pages, deployed from `master`)
+An interactive browser mockup that explores what a future desktop could feel like.
 
-## Getting Started
+**▶ Try it live: https://hanaretamae.github.io/new-desktop-mockup/**
 
-Requires Node.js 24 or newer, or enter the Nix development shell with `nix develop`.
+## What it is
+
+Windows tile side by side like in [niri](https://github.com/YaLTeR/niri): they form columns that you scroll through, stack, drag around and resize from any border. Minimized windows and clipboard snippets rest on tilted shelves on both sides of the screen, inspired by macOS Stage Manager. A transparent status bar, Dynamic Island-style pills, a Control Center and a pill-shaped launcher complete the desktop.
+
+The look combines a Liquid Glass material with light, dark and "system only dark" themes over a Windows 11 Bloom-style wallpaper in Aoi Yumemiya's colors. The interface is available in English and Japanese, and a built-in **Help** app (open it from the launcher) explains every feature and keyboard shortcut.
+
+Everything is simulated in the browser with demo data: no real windows, files or clipboard are touched, and nothing is sent anywhere. Your layout is saved in the browser's local storage.
+
+## Run it locally
+
+You need Node.js 24 or newer (or run `nix develop` to enter the Nix development shell). There are no dependencies to install.
 
 ```sh
-npm start      # Serve http://127.0.0.1:4173
-npm test       # Run state tests
-npm run check  # Run JavaScript syntax checks
+npm start      # Serve the mockup at http://127.0.0.1:4173
+npm test       # Run the unit tests
+npm run check  # Check JavaScript syntax
 ```
 
 ## Documents
 
-- [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) — Functional and non-functional requirements and acceptance criteria.
-- [docs/SPEC.md](docs/SPEC.md) — UI structure, state model, interactions, and persistence specification.
-- [docs/adr/0001-static-web-mockup.md](docs/adr/0001-static-web-mockup.md) — Technology decision for the dependency-free static web implementation.
-- [AGENTS.md](AGENTS.md) — Common instructions for AI coding agents working in this repository.
-- [docs/AI_DEVELOPMENT.md](docs/AI_DEVELOPMENT.md) — Detailed development policy referenced by AGENTS.md for specific work.
+- [Requirements](docs/REQUIREMENTS.md): what the mockup must do and how it is accepted.
+- [Specification](docs/SPEC.md): UI structure, state model, interactions and persistence.
+- [ADR 0001: static web mockup](docs/adr/0001-static-web-mockup.md): why it is a dependency-free static site.
+- [AGENTS.md](AGENTS.md) and [AI development policy](docs/AI_DEVELOPMENT.md): instructions for AI coding agents.
