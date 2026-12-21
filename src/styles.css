@@ -11017,20 +11017,20 @@ body {
 /* ---------- Buttons: background and frame only on hover ----------
    Everything outside the shelves is flat at rest; hover/focus shows a
    fill and a hairline frame. Selected/on states keep their gel. */
-#app button:not(.shelf *, .shelf-workspace-switch *, .dynamic-island, .island-clock-button, .launcher-pill, .dock-item, .shelf-card, .win-control, .control-toggle, .is-active, .is-on, [aria-pressed="true"], [aria-selected="true"]) {
+#app button:not(.shelf *, .shelf-workspace-switch *, .dynamic-island, .island-clock-button, .launcher-pill, .dock-item, .shelf-card, .win-control, .control-toggle, .popover-control .popover-actions button, .is-active, .is-on, [aria-pressed="true"], [aria-selected="true"]) {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
 }
 
-#app button:not(.shelf *, .shelf-workspace-switch *, .dynamic-island, .island-clock-button, .launcher-pill, .dock-item, .shelf-card, .win-control, .control-toggle, .is-active, .is-on, [aria-pressed="true"], [aria-selected="true"]):is(:hover, :focus-visible) {
+#app button:not(.shelf *, .shelf-workspace-switch *, .dynamic-island, .island-clock-button, .launcher-pill, .dock-item, .shelf-card, .win-control, .control-toggle, .popover-control .popover-actions button, .is-active, .is-on, [aria-pressed="true"], [aria-selected="true"]):is(:hover, :focus-visible) {
   background: rgb(var(--fill-rgb) / 0.1) !important;
   box-shadow:
     inset 0 0 0 1px rgb(var(--fill-rgb) / 0.18),
     inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
 }
 
-#app button:not(.shelf *, .shelf-workspace-switch *, .dynamic-island, .island-clock-button, .launcher-pill, .dock-item, .shelf-card, .win-control, .control-toggle, .is-active, .is-on, [aria-pressed="true"], [aria-selected="true"]):active {
+#app button:not(.shelf *, .shelf-workspace-switch *, .dynamic-island, .island-clock-button, .launcher-pill, .dock-item, .shelf-card, .win-control, .control-toggle, .popover-control .popover-actions button, .is-active, .is-on, [aria-pressed="true"], [aria-selected="true"]):active {
   background: rgb(var(--fill-rgb) / 0.16) !important;
 }
 
@@ -11090,7 +11090,7 @@ body {
 
 /* Light theme: inner tiles and secondary panels of system surfaces become
    frosted white instead of the dark slate used by the dark theme. */
-#app[data-theme="light"] :is(.popover-control .notification-row, .popover-control .control-slider, .popover-control .permission-row, .popover-control .customize-panel, .language-row, .workspace-drop-bar, .workspace-panel, .niri-workspace, .shelf-clipboard-item, .external-drop-hint, .shelf-drop-hint, .drag-ghost, .clipboard-panel .clip-row) {
+#app[data-theme="light"] :is(.popover-control .notification-row, .popover-control .control-slider, .popover-control .permission-row, .popover-control .popover-actions button:not(.is-active), .popover-control .customize-panel, .language-row, .workspace-drop-bar, .workspace-panel, .niri-workspace, .shelf-clipboard-item, .external-drop-hint, .shelf-drop-hint, .drag-ghost, .clipboard-panel .clip-row) {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(246, 249, 253, 0.82)) !important;
   border-color: rgba(255, 255, 255, 0.9) !important;
   box-shadow:
@@ -11124,7 +11124,7 @@ body {
 
 /* Control Center tiles float without a surrounding panel; each tile is its
    own piece of Liquid Glass. */
-#app :is(.popover-control .notification-row, .popover-control .control-slider, .popover-control .permission-row, .popover-control .customize-panel, .popover-control .language-row, .popover-control .control-toggle) {
+#app :is(.popover-control .notification-row, .popover-control .control-slider, .popover-control .permission-row, .popover-control .customize-panel, .popover-control .language-row, .popover-control .control-toggle, .popover-control .popover-actions button) {
   backdrop-filter: url(#liquid-glass) blur(14px) saturate(1.8) !important;
   -webkit-backdrop-filter: blur(14px) saturate(1.8) !important;
 }
@@ -11290,4 +11290,14 @@ body {
 #app[data-theme="light"] .shelf-workspace-switch :is(.shelf-ws-current, .shelf-ws-arrow) {
   text-shadow: 0 1px 2px rgba(255, 255, 255, 0.7);
   filter: none;
+}
+
+/* Control Center action buttons (Customize, Reset mockup) are tiles like the
+   rows above them; hover brightens them slightly. */
+#app .popover-control .popover-actions button:not(.is-active):is(:hover, :focus-visible) {
+  filter: brightness(1.08);
+}
+
+#app[data-theme="light"] .popover-control .popover-actions button:not(.is-active):is(:hover, :focus-visible) {
+  filter: brightness(1.03);
 }
