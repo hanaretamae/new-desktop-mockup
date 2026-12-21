@@ -7,9 +7,60 @@ import {
   STATE_VERSION,
   WINDOWS_DEFS,
 } from "./data.js";
+import { t } from "./i18n.js";
 
 const SIDES = ["left", "right"];
+
+function localizedWindowTitle(title) {
+  const exact = t(title);
+  if (exact !== title) return exact;
+  const match = String(title || "").match(/^(.*) — New Window$/);
+  return match ? `${t(match[1])} — ${t("New Window")}` : title;
+}
+
+function localizedWorkspaceName(name) {
+  const match = String(name || "").match(/^Workspace (\d+)$/);
+  return match ? `${t("Workspace")} ${match[1]}` : name;
+}
 export const APP_MENU_MODES = ["lim", "dropdown", "disabled"];
+export const CUSTOMIZABLE_CONTROLS = ["wifi", "focus", "nightShift", "volume", "battery"];
+export const DEFAULT_CUSTOMIZATION = {
+  tray: ["wifi", "volume", "battery"],
+  center: ["wifi", "focus", "nightShift", "battery"],
+};
+
+function normalizeCustomizationScope(value, fallback) {
+  if (!Array.isArray(value)) return [...fallback];
+  const seen = new Set();
+  const result = [];
+  for (const id of value) {
+    if (CUSTOMIZABLE_CONTROLS.includes(id) && !seen.has(id)) {
+      seen.add(id);
+      result.push(id);
+    }
+  }
+  return result;
+}
+
+export function normalizeCustomization(raw) {
+  const source = raw && typeof raw === "object" ? raw : {};
+  return {
+    tray: normalizeCustomizationScope(source.tray, DEFAULT_CUSTOMIZATION.tray),
+    center: normalizeCustomizationScope(source.center, DEFAULT_CUSTOMIZATION.center),
+  };
+}
+
+export function toggleCustomizationControl(customization, scope, controlId) {
+  if ((scope !== "tray" && scope !== "center") || !CUSTOMIZABLE_CONTROLS.includes(controlId)) {
+    return normalizeCustomization(customization);
+  }
+  const normalized = normalizeCustomization(customization);
+  const current = normalized[scope];
+  normalized[scope] = current.includes(controlId)
+    ? current.filter((id) => id !== controlId)
+    : [...current, controlId];
+  return normalized;
+}
 
 function cloneState(state) {
   return structuredClone(state);
@@ -47,6 +98,8 @@ export function createInitialState() {
     windows[id] = {
       ...def,
       open: false,
+      pinned: false,
+      tileOrder: id === "win-notes" ? 1 : id === "win-browser" ? 2 : 0,
       workspaceId: group ? group.workspaceId : null,
       z: 0,
     };
@@ -83,8 +136,10 @@ export function createInitialState() {
     groups,
     windows,
     clipboards,
-    nextGroupNumber: 11,
+    nextGroupNumber: 12,
     nextWorkspaceNumber: 6,
+    nextTileOrder: 3,
+    nextWindowNumber: 1,
   };
 }
 
@@ -290,6 +345,12 @@ function cleanupState(state) {
     state.selectedGroupId = null;
   }
 
+  // A window that leaves the tiled strip (closed, minimized or floating) also
+  // leaves its stacked column, so it reopens as its own column like niri.
+  for (const win of Object.values(state.windows)) {
+    if (win.tileColumn && (!win.open || win.pinned)) delete win.tileColumn;
+  }
+
   return reconcileFocus(state);
 }
 
@@ -401,6 +462,11 @@ export function openWindow(state, windowId) {
     win.workspaceId = next.activeWorkspaceId;
   }
   win.open = true;
+  win.pinned = false;
+  if (!win.tileOrder) {
+    win.tileOrder = next.nextTileOrder || 1;
+    next.nextTileOrder = (next.nextTileOrder || 1) + 1;
+  }
   ensureWindowInShelf(next, win);
   next.activeWorkspaceId = win.workspaceId;
   if (next.maximizedWindowId && next.maximizedWindowId !== windowId) {
@@ -420,6 +486,53 @@ export function launchApp(state, appId) {
   const win = Object.values(state.windows).find((candidate) => candidate.appId === appId);
   if (!win) return state;
   return win.open ? focusWindow(state, win.id) : openWindow(state, win.id);
+}
+
+// Launching an app always opens a new window (the standard launch action).
+// A never-opened window of the app (open: false, not on a shelf) is reused
+// for its first launch so it keeps its own title and geometry.
+export function launchAppWindow(state, appId) {
+  if (!APPS[appId]) return state;
+  const unused = Object.values(state.windows).find(
+    (win) => win.appId === appId && !win.open && !win.workspaceId,
+  );
+  return unused ? openWindow(state, unused.id) : openNewWindow(state, appId);
+}
+
+export function openNewWindow(state, appId) {
+  if (!APPS[appId]) return state;
+  const base =
+    Object.values(state.windows).find((candidate) => candidate.appId === appId) ||
+    Object.values(WINDOWS_DEFS).find((candidate) => candidate.appId === appId) ||
+    null;
+  if (!base) return state;
+  const next = cloneState(state);
+  const number = next.nextWindowNumber || 1;
+  next.nextWindowNumber = number + 1;
+  const id = `win-new-${number}`;
+  const tileOrder = next.nextTileOrder || 1;
+  next.nextTileOrder = tileOrder + 1;
+  const offset = 28 * (((number - 1) % 4) + 1);
+  next.windows[id] = {
+    id,
+    appId: base.appId,
+    title: `${APPS[appId].name} — New Window`,
+    content: base.content,
+    x: (Number(base.x) || 0) + offset,
+    y: (Number(base.y) || 0) + offset,
+    width: base.width,
+    height: base.height,
+    open: true,
+    pinned: false,
+    tileOrder,
+    workspaceId: next.activeWorkspaceId,
+    z: nextZ(next),
+  };
+  if (next.maximizedWindowId) next.maximizedWindowId = null;
+  next.showDesktop = false;
+  next.clipboardViewOpen = false;
+  next.focusedWindowId = id;
+  return cleanupState(next);
 }
 
 export function closeWindow(state, windowId) {
@@ -546,6 +659,307 @@ export function setWindowPosition(state, windowId, x, y) {
   return next;
 }
 
+export function setWindowBounds(state, windowId, bounds) {
+  const win = state.windows[windowId];
+  if (!win || !bounds) return state;
+  const x = Number.isFinite(bounds.x) ? Math.round(bounds.x) : win.x;
+  const y = Number.isFinite(bounds.y) ? Math.round(bounds.y) : win.y;
+  const width = Number.isFinite(bounds.width)
+    ? Math.max(160, Math.round(bounds.width))
+    : win.width;
+  const height = Number.isFinite(bounds.height)
+    ? Math.max(120, Math.round(bounds.height))
+    : win.height;
+  if (x === win.x && y === win.y && width === win.width && height === win.height) {
+    return state;
+  }
+  const next = cloneState(state);
+  Object.assign(next.windows[windowId], { x, y, width, height });
+  return next;
+}
+
+export function setTiledWindowRects(state, rects) {
+  if (!rects || typeof rects !== "object") return state;
+  const next = cloneState(state);
+  let changed = false;
+  for (const [id, rect] of Object.entries(rects)) {
+    const win = next.windows[id];
+    if (!win || !rect) continue;
+    if (Number.isFinite(rect.width)) {
+      const width = Math.max(140, Math.round(rect.width));
+      if (win.tileWidth !== width) {
+        win.tileWidth = width;
+        changed = true;
+      }
+    }
+    if (Number.isFinite(rect.height)) {
+      const height = Math.max(120, Math.round(rect.height));
+      if (win.tileHeight !== height) {
+        win.tileHeight = height;
+        changed = true;
+      }
+    }
+    if (Number.isFinite(rect.top)) {
+      const top = Math.max(0, Math.round(rect.top));
+      if (win.tileTop !== top) {
+        win.tileTop = top;
+        changed = true;
+      }
+    }
+  }
+  return changed ? next : state;
+}
+
+export function setTiledWindowWidths(state, widths) {
+  if (!widths || typeof widths !== "object") return state;
+  const next = cloneState(state);
+  let changed = false;
+  for (const [id, width] of Object.entries(widths)) {
+    const win = next.windows[id];
+    if (!win || !Number.isFinite(width)) continue;
+    const clamped = Math.max(140, Math.round(width));
+    if (win.tileWidth !== clamped) {
+      win.tileWidth = clamped;
+      changed = true;
+    }
+  }
+  return changed ? next : state;
+}
+
+export function getTiledColumns(state) {
+  const columns = [];
+  const byKey = new Map();
+  for (const win of getTiledWindows(state)) {
+    const key = win.tileColumn || win.id;
+    let column = byKey.get(key);
+    if (!column) {
+      column = { id: key, windows: [] };
+      byKey.set(key, column);
+      columns.push(column);
+    }
+    column.windows.push(win);
+  }
+  return columns;
+}
+
+function columnIndexOf(columns, windowId) {
+  return columns.findIndex((column) => column.windows.some((win) => win.id === windowId));
+}
+
+// Writes a column arrangement (array of arrays of window ids) back to the
+// windows: tile order follows the arrangement, stacked columns share a
+// tileColumn key and one width, and windows whose column changed drop their
+// per-window vertical overrides so the column splits evenly.
+function applyTiledColumns(next, arrangement, changedIds = []) {
+  const changed = new Set(changedIds);
+  let order = 1;
+  for (const ids of arrangement) {
+    const stacked = ids.length > 1;
+    const key = stacked ? `col-${ids[0]}` : null;
+    const widthOf = (id) => Number(next.windows[id]?.tileWidth);
+    const hasWidth = (id) => Number.isFinite(widthOf(id)) && widthOf(id) > 0;
+    const widthSource =
+      ids.find((id) => !changed.has(id) && hasWidth(id)) || ids.find(hasWidth);
+    const sharedWidth = widthSource ? widthOf(widthSource) : null;
+    for (const id of ids) {
+      const win = next.windows[id];
+      if (!win) continue;
+      win.tileOrder = order++;
+      if (key) win.tileColumn = key;
+      else delete win.tileColumn;
+      if (stacked && sharedWidth) win.tileWidth = sharedWidth;
+      if (changed.has(id) || (stacked && ids.some((other) => changed.has(other)))) {
+        delete win.tileTop;
+        delete win.tileHeight;
+      }
+    }
+  }
+  next.nextTileOrder = Math.max(next.nextTileOrder || 1, order);
+}
+
+function columnArrangement(state) {
+  return getTiledColumns(state).map((column) => column.windows.map((win) => win.id));
+}
+
+// Moves the whole column that contains windowId to column index targetIndex.
+export function reorderTiledWindow(state, windowId, targetIndex) {
+  const arrangement = columnArrangement(state);
+  const fromIndex = arrangement.findIndex((ids) => ids.includes(windowId));
+  if (fromIndex < 0) return state;
+  const index = Math.max(
+    0,
+    Math.min(arrangement.length - 1, Math.trunc(Number(targetIndex))),
+  );
+  if (!Number.isFinite(index) || index === fromIndex) return state;
+  const [moved] = arrangement.splice(fromIndex, 1);
+  arrangement.splice(index, 0, moved);
+  const next = cloneState(state);
+  applyTiledColumns(next, arrangement);
+  next.focusedWindowId = windowId;
+  return next;
+}
+
+// Places one window either as a new column at target.columnIndex
+// (target.type === "column") or stacked into an existing column at
+// target.position (target.type === "stack"). Column indices refer to the
+// arrangement after the window has been taken out of its current column.
+export function moveTiledWindow(state, windowId, target) {
+  if (!target) return state;
+  const arrangement = columnArrangement(state);
+  const fromIndex = arrangement.findIndex((ids) => ids.includes(windowId));
+  if (fromIndex < 0) return state;
+  const source = arrangement[fromIndex];
+  const wasAlone = source.length === 1;
+  source.splice(source.indexOf(windowId), 1);
+  const others = arrangement.filter((ids) => ids.length > 0);
+  const columnIndex = Math.trunc(Number(target.columnIndex));
+  if (!Number.isFinite(columnIndex)) return state;
+  if (target.type === "stack") {
+    const column = others[columnIndex];
+    if (!column) return state;
+    const position = clampIndex(target.position, column.length);
+    column.splice(position, 0, windowId);
+  } else {
+    others.splice(clampIndex(columnIndex, others.length), 0, [windowId]);
+  }
+  const unchanged =
+    wasAlone &&
+    target.type !== "stack" &&
+    others.findIndex((ids) => ids.length === 1 && ids[0] === windowId) === fromIndex;
+  if (unchanged) return state;
+  const next = cloneState(state);
+  if (target.type !== "stack" && !wasAlone) delete next.windows[windowId].tileWidth;
+  applyTiledColumns(next, others, [windowId, ...source]);
+  next.focusedWindowId = windowId;
+  return next;
+}
+
+function clampIndex(value, length) {
+  const index = Math.trunc(Number(value));
+  if (!Number.isFinite(index)) return length;
+  return Math.max(0, Math.min(length, index));
+}
+
+// niri consume-or-expel-window-left/right: a stacked window is expelled into
+// a new column on that side; a lone window is consumed into the neighbouring
+// column on that side (appended at the bottom).
+export function consumeOrExpelWindow(state, windowId, direction) {
+  const step = direction < 0 ? -1 : 1;
+  const columns = getTiledColumns(state);
+  const index = columnIndexOf(columns, windowId);
+  if (index < 0) return state;
+  const column = columns[index];
+  if (column.windows.length > 1) {
+    // The source column keeps its other windows, so column indices are
+    // unchanged: left inserts before it, right inserts after it.
+    return moveTiledWindow(state, windowId, {
+      type: "column",
+      columnIndex: step < 0 ? index : index + 1,
+    });
+  }
+  const neighbor = index + step;
+  if (neighbor < 0 || neighbor >= columns.length) return state;
+  const neighborIndexAfterRemoval = step < 0 ? neighbor : neighbor - 1;
+  return moveTiledWindow(state, windowId, {
+    type: "stack",
+    columnIndex: neighborIndexAfterRemoval,
+    position: columns[neighbor].windows.length,
+  });
+}
+
+// niri expel-window-from-column: the window becomes its own column right
+// after the column it leaves.
+export function expelWindowFromColumn(state, windowId) {
+  const columns = getTiledColumns(state);
+  const index = columnIndexOf(columns, windowId);
+  if (index < 0 || columns[index].windows.length < 2) return state;
+  return moveTiledWindow(state, windowId, { type: "column", columnIndex: index + 1 });
+}
+
+// niri consume-window-into-column: the first window of the column to the
+// right joins the bottom of the focused window's column.
+export function consumeWindowIntoColumn(state, windowId) {
+  const columns = getTiledColumns(state);
+  const index = columnIndexOf(columns, windowId);
+  const neighbor = columns[index + 1];
+  if (index < 0 || !neighbor) return state;
+  const moved = neighbor.windows[0];
+  const next = moveTiledWindow(state, moved.id, {
+    type: "stack",
+    columnIndex: index,
+    position: columns[index].windows.length,
+  });
+  if (next === state) return state;
+  next.focusedWindowId = windowId;
+  return next;
+}
+
+// niri move-window-up/down: reorders the window inside its stacked column.
+export function moveWindowInColumn(state, windowId, step) {
+  const columns = getTiledColumns(state);
+  const index = columnIndexOf(columns, windowId);
+  if (index < 0) return state;
+  const ids = columns[index].windows.map((win) => win.id);
+  const from = ids.indexOf(windowId);
+  const to = from + (step < 0 ? -1 : 1);
+  if (to < 0 || to >= ids.length) return state;
+  ids.splice(from, 1);
+  ids.splice(to, 0, windowId);
+  const arrangement = columns.map((column, position) =>
+    position === index ? ids : column.windows.map((win) => win.id),
+  );
+  const next = cloneState(state);
+  applyTiledColumns(next, arrangement, ids);
+  next.focusedWindowId = windowId;
+  return next;
+}
+
+export function setWindowPinned(state, windowId, pinned, position = null) {
+  const win = state.windows[windowId];
+  if (!win) return state;
+  const targetPinned = Boolean(pinned);
+  const hasPosition =
+    position &&
+    Number.isFinite(position.x) &&
+    Number.isFinite(position.y);
+  if (Boolean(win.pinned) === targetPinned && !hasPosition) return state;
+  const next = cloneState(state);
+  const target = next.windows[windowId];
+  target.pinned = targetPinned;
+  if (hasPosition) {
+    target.x = Math.round(position.x);
+    target.y = Math.round(position.y);
+  }
+  if (!target.tileOrder) {
+    target.tileOrder = next.nextTileOrder || 1;
+    next.nextTileOrder = (next.nextTileOrder || 1) + 1;
+  }
+  if (targetPinned) target.z = nextZ(next);
+  return cleanupState(next);
+}
+
+export function toggleWindowPinned(state, windowId) {
+  const win = state.windows[windowId];
+  if (!win) return state;
+  return setWindowPinned(state, windowId, !win.pinned);
+}
+
+export function getTiledWindows(state) {
+  if (state.showDesktop) return [];
+  return Object.values(state.windows)
+    .filter(
+      (win) =>
+        win.open &&
+        win.workspaceId === state.activeWorkspaceId &&
+        !win.pinned,
+    )
+    .sort(
+      (a, b) =>
+        (Number(a.tileOrder) || 0) - (Number(b.tileOrder) || 0) ||
+        a.id.localeCompare(b.id),
+    );
+}
+
 export function createDynamicWorkspace(state, name = null) {
   const next = cloneState(state);
   const number = next.nextWorkspaceNumber;
@@ -647,6 +1061,11 @@ export function moveItemToDesktop(state, item, workspaceId, x, y) {
   const target = next.windows[item.id];
   target.workspaceId = workspaceId;
   target.open = true;
+  target.pinned = true;
+  if (!target.tileOrder) {
+    target.tileOrder = next.nextTileOrder || 1;
+    next.nextTileOrder = (next.nextTileOrder || 1) + 1;
+  }
   target.x = Math.round(x);
   target.y = Math.round(y);
   target.z = nextZ(next);
@@ -702,20 +1121,24 @@ export function getWidgetWindowId(state, group) {
 
 export function getOccludedWindowIds(state) {
   if (state.showDesktop) return [];
-  const visible = Object.values(state.windows)
-    .filter((win) => win.open && win.workspaceId === state.activeWorkspaceId)
+  const visible = Object.values(state.windows).filter(
+    (win) => win.open && win.workspaceId === state.activeWorkspaceId,
+  );
+  const stacked = visible
+    .filter((win) => win.pinned || win.id === state.maximizedWindowId)
     .sort((a, b) => (Number(b.z) || 0) - (Number(a.z) || 0));
 
   const occluded = [];
-  for (let index = 0; index < visible.length; index += 1) {
-    const win = visible[index];
+  for (let index = 0; index < stacked.length; index += 1) {
+    const win = stacked[index];
     if (win.id === state.focusedWindowId) continue;
     if (state.maximizedWindowId && win.id !== state.maximizedWindowId) {
       occluded.push(win.id);
       continue;
     }
+    if (!win.pinned) continue;
     const area = Math.max(1, (Number(win.width) || 0) * (Number(win.height) || 0));
-    const hiddenByOverlap = visible.slice(0, index).some((top) => {
+    const hiddenByOverlap = stacked.slice(0, index).some((top) => {
       const overlap = rectangleOverlapArea(win, top);
       return overlap / area >= 0.25;
     });
@@ -828,15 +1251,16 @@ export function searchState(state, rawQuery) {
   };
 
   for (const app of Object.values(APPS)) {
-    const score = scoreText(app.name, `${app.id} ${app.menu?.join(" ") || ""}`);
+    const appLabel = t(app.name);
+    const score = scoreText(appLabel, `${app.name} ${app.id} ${app.menu?.join(" ") || ""}`);
     if (score > 0) {
       add(
         {
           id: `app:${app.id}`,
           type: "app",
           targetId: app.id,
-          title: app.name,
-          subtitle: "Application",
+          title: appLabel,
+          subtitle: t("Application"),
           icon: app.glyph,
           color: app.color,
           action: { type: "app", appId: app.id },
@@ -848,15 +1272,16 @@ export function searchState(state, rawQuery) {
 
   for (const win of Object.values(state.windows)) {
     const app = APPS[win.appId];
-    const score = scoreText(win.title, `${app?.name || ""} ${win.content || ""}`);
+    const windowLabel = localizedWindowTitle(win.title);
+    const score = scoreText(windowLabel, `${win.title} ${app?.name || ""} ${app?.name ? t(app.name) : ""} ${win.content || ""}`);
     if (score > 0) {
       const status = win.open
-        ? "Open"
+        ? t("Open")
         : Object.values(state.groups).some((group) =>
             group.items.some((item) => item.type === "window" && item.id === win.id),
           )
-          ? "On shelf"
-          : "Closed";
+          ? t("On shelf")
+          : t("Closed");
       const workspace = state.workspaces.find(
         (entry) => entry.id === win.workspaceId,
       );
@@ -865,8 +1290,8 @@ export function searchState(state, rawQuery) {
           id: `window:${win.id}`,
           type: "window",
           targetId: win.id,
-          title: win.title,
-          subtitle: `${status}${workspace ? ` · ${workspace.name}` : ""}`,
+          title: windowLabel,
+          subtitle: `${status}${workspace ? ` · ${localizedWorkspaceName(workspace.name)}` : ""}`,
           icon: app?.glyph || "window",
           color: app?.color || "#9aa4b2",
           action: { type: "window", windowId: win.id },
@@ -878,8 +1303,8 @@ export function searchState(state, rawQuery) {
 
   for (const clipboard of Object.values(state.clipboards)) {
     const score = scoreText(
-      clipboard.title,
-      `${clipboard.preview} ${clipboard.detail} ${clipboard.kind} ${clipboard.source}`,
+      t(clipboard.title),
+      `${clipboard.title} ${clipboard.preview} ${t(clipboard.preview)} ${clipboard.detail} ${t(clipboard.detail)} ${clipboard.kind} ${clipboard.source}`,
     );
     if (score > 0) {
       add(
@@ -887,8 +1312,8 @@ export function searchState(state, rawQuery) {
           id: `clipboard:${clipboard.id}`,
           type: "clipboard",
           targetId: clipboard.id,
-          title: clipboard.title,
-          subtitle: `Clipboard · ${clipboard.source}`,
+          title: t(clipboard.title),
+          subtitle: `${t("Clipboard")} · ${t(clipboard.source)}`,
           icon: "clipboard",
           color: clipboard.color,
           action: { type: "clipboard", clipboardId: clipboard.id },
@@ -899,15 +1324,16 @@ export function searchState(state, rawQuery) {
   }
 
   for (const workspace of state.workspaces) {
-    const score = scoreText(workspace.name, workspace.id);
+    const workspaceLabel = localizedWorkspaceName(workspace.name);
+    const score = scoreText(workspaceLabel, `${workspace.name} ${workspace.id}`);
     if (score > 0) {
       add(
         {
           id: `workspace:${workspace.id}`,
           type: "workspace",
           targetId: workspace.id,
-          title: workspace.name,
-          subtitle: `${getWorkspaceGroupCount(state, workspace.id)} groups${workspace.dynamic ? " · Dynamic" : ""}`,
+          title: workspaceLabel,
+          subtitle: `${t("{count} groups", { count: getWorkspaceGroupCount(state, workspace.id) })}${workspace.dynamic ? ` · ${t("Dynamic")}` : ""}`,
           icon: "grid",
           color: "#8fb8ff",
           action: { type: "workspace", workspaceId: workspace.id },
@@ -919,33 +1345,33 @@ export function searchState(state, rawQuery) {
 
   const actions = [
     {
+      id: "action:workspace-overview",
+      title: t("Workspace overview"),
+      subtitle: t("All workspaces with live previews"),
+      icon: "grid",
+      color: "#8fb8ff",
+      action: { type: "workspace-overview" },
+    },
+    {
       id: "action:desktop",
-      title: state.showDesktop ? "Restore windows" : "Show desktop",
-      subtitle: "Desktop action",
+      title: state.showDesktop ? t("Restore windows") : t("Show desktop"),
+      subtitle: t("Desktop action"),
       icon: "desktop",
       color: "#9aa4b2",
       action: { type: "desktop" },
     },
     {
-      id: "action:clipboard-view",
-      title: state.clipboardViewOpen ? "Close clipboard view" : "Open clipboard view",
-      subtitle: "Desktop action",
-      icon: "clipboard",
-      color: "#ffd166",
-      action: { type: "clipboard-view" },
-    },
-    {
       id: "action:new-workspace",
-      title: "New workspace",
-      subtitle: "Desktop action",
+      title: t("New workspace"),
+      subtitle: t("Desktop action"),
       icon: "plus",
       color: "#8fb8ff",
       action: { type: "new-workspace" },
     },
     {
       id: "action:reset",
-      title: "Reset mockup",
-      subtitle: "Desktop action",
+      title: t("Reset mockup"),
+      subtitle: t("Desktop action"),
       icon: "shuffle",
       color: "#ff9270",
       action: { type: "reset" },
@@ -970,7 +1396,7 @@ export function searchState(state, rawQuery) {
       id: `ai:${query}`,
       type: "ai",
       targetId: query,
-      title: "Ask mock AI",
+      title: t("Ask mock AI"),
       subtitle: `“${rawQuery.trim()}”`,
       icon: "sparkle",
       color: "#c4b5fd",
@@ -981,11 +1407,12 @@ export function searchState(state, rawQuery) {
 
   const typeRank = {
     app: 0,
-    window: 1,
-    clipboard: 2,
-    workspace: 3,
-    action: 4,
-    ai: 5,
+    "new-window": 1,
+    window: 2,
+    clipboard: 3,
+    workspace: 4,
+    action: 5,
+    ai: 6,
   };
 
   return results
@@ -1012,6 +1439,18 @@ export function deserializeState(raw) {
     }
     if (!Number.isFinite(parsed.nextClipboardNumber) || parsed.nextClipboardNumber < 1) {
       parsed.nextClipboardNumber = 1;
+    }
+    let maxTileOrder = 0;
+    for (const win of Object.values(parsed.windows)) {
+      if (typeof win.pinned !== "boolean") win.pinned = false;
+      if (!Number.isFinite(win.tileOrder)) win.tileOrder = 0;
+      maxTileOrder = Math.max(maxTileOrder, win.tileOrder || 0);
+    }
+    if (!Number.isFinite(parsed.nextTileOrder) || parsed.nextTileOrder < 1) {
+      parsed.nextTileOrder = maxTileOrder + 1;
+    }
+    if (!Number.isFinite(parsed.nextWindowNumber) || parsed.nextWindowNumber < 1) {
+      parsed.nextWindowNumber = 1;
     }
     return parsed;
   } catch {

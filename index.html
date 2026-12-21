@@ -11,17 +11,150 @@
   <body>
     <div id="app" class="app" data-statusbar-material="default">
       <div class="wallpaper" aria-hidden="true">
-        <div class="wallpaper-orb wallpaper-orb-a"></div>
-        <div class="wallpaper-orb wallpaper-orb-b"></div>
-        <div class="wallpaper-orb wallpaper-orb-c"></div>
-        <div class="wallpaper-orb wallpaper-orb-d"></div>
-        <div class="wallpaper-ribbon wallpaper-ribbon-a"></div>
-        <div class="wallpaper-ribbon wallpaper-ribbon-b"></div>
+        <div class="wallpaper-stars"></div>
+        <svg class="wallpaper-scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="wpSky" x1="0" y1="0" x2="0.35" y2="1">
+              <stop offset="0" style="stop-color: var(--wp-sky-0)" />
+              <stop offset="0.55" style="stop-color: var(--wp-sky-1)" />
+              <stop offset="1" style="stop-color: var(--wp-sky-2)" />
+            </linearGradient>
+            <radialGradient id="wpGlow" cx="0.54" cy="0.56" r="0.46">
+              <stop offset="0" style="stop-color: var(--wp-glow); stop-opacity: 0.9" />
+              <stop offset="0.5" style="stop-color: var(--wp-glow); stop-opacity: 0.32" />
+              <stop offset="1" style="stop-color: var(--wp-glow); stop-opacity: 0" />
+            </radialGradient>
+            <linearGradient id="wpWaveA" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#b4f8fc" stop-opacity="0" />
+              <stop offset="0.24" stop-color="#b4f8fc" stop-opacity="0.75" />
+              <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.7" />
+              <stop offset="0.76" stop-color="#f7b5f7" stop-opacity="0.55" />
+              <stop offset="1" stop-color="#f7b5f7" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="wpWaveB" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#eaec9a" stop-opacity="0" />
+              <stop offset="0.26" stop-color="#eaec9a" stop-opacity="0.5" />
+              <stop offset="0.52" stop-color="#b8f2e4" stop-opacity="0.6" />
+              <stop offset="0.8" stop-color="#9db2e0" stop-opacity="0.5" />
+              <stop offset="1" stop-color="#9db2e0" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="wpStrand" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="0" />
+              <stop offset="0.35" stop-color="#ffffff" stop-opacity="0.85" />
+              <stop offset="0.7" stop-color="#ffffff" stop-opacity="0.6" />
+              <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="wpPetal" x1="0" y1="1" x2="0.25" y2="0">
+              <stop offset="0" style="stop-color: var(--bloom-0)" />
+              <stop offset="0.42" style="stop-color: var(--bloom-1)" />
+              <stop offset="0.8" style="stop-color: var(--bloom-2)" />
+              <stop offset="1" style="stop-color: var(--bloom-3)" />
+            </linearGradient>
+            <linearGradient id="wpPetalBack" x1="0" y1="1" x2="0.25" y2="0">
+              <stop offset="0" style="stop-color: var(--bloom-back-0)" />
+              <stop offset="0.6" style="stop-color: var(--bloom-back-1)" />
+              <stop offset="1" style="stop-color: var(--bloom-back-2)" />
+            </linearGradient>
+            <linearGradient id="wpSheen" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="0" />
+              <stop offset="0.55" stop-color="#ffffff" stop-opacity="0.55" />
+              <stop offset="1" stop-color="#ffffff" stop-opacity="0.9" />
+            </linearGradient>
+            <linearGradient id="wpIris" x1="0" y1="1" x2="0" y2="0">
+              <stop offset="0" stop-color="#f7b5f7" stop-opacity="0" />
+              <stop offset="0.5" stop-color="#f7b5f7" stop-opacity="0.7" />
+              <stop offset="0.8" stop-color="#eaec9a" stop-opacity="0.7" />
+              <stop offset="1" stop-color="#b4f8fc" stop-opacity="0.8" />
+            </linearGradient>
+            <radialGradient id="wpCore" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="0.95" />
+              <stop offset="0.4" style="stop-color: var(--bloom-3); stop-opacity: 0.7" />
+              <stop offset="1" style="stop-color: var(--bloom-2); stop-opacity: 0" />
+            </radialGradient>
+            <filter id="wpBlurWide" x="-20%" y="-80%" width="140%" height="260%">
+              <feGaussianBlur stdDeviation="22" />
+            </filter>
+            <filter id="wpBlurFine" x="-10%" y="-60%" width="120%" height="220%">
+              <feGaussianBlur stdDeviation="1.6" />
+            </filter>
+            <filter id="wpSoft" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="40" />
+            </filter>
+            <filter id="wpPetalSoft" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="0.8" />
+            </filter>
+            <filter id="wpSheenBlur" x="-30%" y="-30%" width="160%" height="160%">
+              <feGaussianBlur stdDeviation="4" />
+            </filter>
+            <path id="wpPetalShape" d="M0 0 C -78 -62 -112 -178 -60 -270 C -34 -312 28 -312 74 -268 C 120 -222 118 -132 0 0 Z" />
+            <path id="wpPetalEdge" d="M0 0 C -78 -62 -112 -178 -60 -270" />
+            <path id="wpWaveAMid" d="M-120 360 C 200 250 440 250 680 330 S 1080 450 1300 330 S 1520 230 1600 260" />
+            <path id="wpWaveBMid" d="M-120 720 C 240 640 480 760 780 690 S 1240 560 1600 630" />
+          </defs>
+
+          <rect width="1440" height="900" fill="url(#wpSky)" />
+          <rect width="1440" height="900" fill="url(#wpGlow)" />
+
+          <g class="wallpaper-scene-waves">
+            <path d="M-120 300 C 200 190 440 190 680 270 S 1080 390 1300 270 S 1520 170 1600 200 L1600 320 C 1420 300 1300 400 1100 452 S 720 470 520 390 S 120 340 -120 440 Z" fill="url(#wpWaveA)" filter="url(#wpBlurWide)" />
+            <path d="M-120 660 C 240 580 480 700 780 630 S 1240 500 1600 570 L1600 690 C 1260 640 1040 770 780 752 S 260 720 -120 790 Z" fill="url(#wpWaveB)" filter="url(#wpBlurWide)" />
+            <g fill="none" stroke="url(#wpStrand)" stroke-linecap="round" filter="url(#wpBlurFine)">
+              <use href="#wpWaveAMid" stroke-width="2" opacity="0.5" transform="translate(0 -26)" />
+              <use href="#wpWaveAMid" stroke-width="1.2" opacity="0.38" transform="translate(0 -12)" />
+              <use href="#wpWaveAMid" stroke-width="2.4" opacity="0.5" transform="translate(0 2)" />
+              <use href="#wpWaveAMid" stroke-width="1" opacity="0.32" transform="translate(0 16)" />
+              <use href="#wpWaveBMid" stroke-width="1.8" opacity="0.42" transform="translate(0 -18)" />
+              <use href="#wpWaveBMid" stroke-width="1" opacity="0.3" transform="translate(0 -4)" />
+              <use href="#wpWaveBMid" stroke-width="2.2" opacity="0.45" transform="translate(0 10)" />
+            </g>
+          </g>
+
+          <g class="wallpaper-scene-bloom" transform="translate(760 520) rotate(-8) scale(1 0.86)">
+            <circle r="330" style="fill: var(--wp-glow)" opacity="0.55" filter="url(#wpSoft)" />
+            <g class="bloom-back" opacity="0.92" filter="url(#wpPetalSoft)">
+              <use href="#wpPetalShape" fill="url(#wpPetalBack)" transform="rotate(22) scale(1.12)" />
+              <use href="#wpPetalShape" fill="url(#wpPetalBack)" transform="rotate(67) scale(1.12)" />
+              <use href="#wpPetalShape" fill="url(#wpPetalBack)" transform="rotate(112) scale(1.12)" />
+              <use href="#wpPetalShape" fill="url(#wpPetalBack)" transform="rotate(157) scale(1.12)" />
+              <use href="#wpPetalShape" fill="url(#wpPetalBack)" transform="rotate(202) scale(1.12)" />
+              <use href="#wpPetalShape" fill="url(#wpPetalBack)" transform="rotate(247) scale(1.12)" />
+              <use href="#wpPetalShape" fill="url(#wpPetalBack)" transform="rotate(292) scale(1.12)" />
+              <use href="#wpPetalShape" fill="url(#wpPetalBack)" transform="rotate(337) scale(1.12)" />
+            </g>
+            <g class="bloom-front" filter="url(#wpPetalSoft)">
+              <use href="#wpPetalShape" fill="url(#wpPetal)" opacity="0.9" transform="rotate(0)" />
+              <use href="#wpPetalShape" fill="url(#wpPetal)" opacity="0.9" transform="rotate(45)" />
+              <use href="#wpPetalShape" fill="url(#wpPetal)" opacity="0.9" transform="rotate(90)" />
+              <use href="#wpPetalShape" fill="url(#wpPetal)" opacity="0.9" transform="rotate(135)" />
+              <use href="#wpPetalShape" fill="url(#wpPetal)" opacity="0.9" transform="rotate(180)" />
+              <use href="#wpPetalShape" fill="url(#wpPetal)" opacity="0.9" transform="rotate(225)" />
+              <use href="#wpPetalShape" fill="url(#wpPetal)" opacity="0.9" transform="rotate(270)" />
+              <use href="#wpPetalShape" fill="url(#wpPetal)" opacity="0.9" transform="rotate(315)" />
+            </g>
+            <g class="bloom-sheen" fill="none" stroke-linecap="round" filter="url(#wpSheenBlur)">
+              <use href="#wpPetalEdge" stroke="url(#wpSheen)" stroke-width="7" opacity="0.65" transform="rotate(0)" />
+              <use href="#wpPetalEdge" stroke="url(#wpSheen)" stroke-width="7" opacity="0.5" transform="rotate(90)" />
+              <use href="#wpPetalEdge" stroke="url(#wpIris)" stroke-width="6" opacity="0.6" transform="rotate(135)" />
+              <use href="#wpPetalEdge" stroke="url(#wpSheen)" stroke-width="7" opacity="0.5" transform="rotate(225)" />
+              <use href="#wpPetalEdge" stroke="url(#wpIris)" stroke-width="6" opacity="0.55" transform="rotate(315)" />
+            </g>
+            <circle r="70" fill="url(#wpCore)" />
+          </g>
+        </svg>
         <div class="wallpaper-grain"></div>
       </div>
 
       <svg class="svg-filters" width="0" height="0" aria-hidden="true" focusable="false">
         <defs>
+          <!-- Liquid Glass lens: the backdrop is displaced toward the inside near
+               the edges (R = horizontal, G = vertical; 0.5 = no shift), like the
+               rim of a convex glass slab. -->
+          <filter id="liquid-glass" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+            <feImage href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3ClinearGradient%20id%3D%22g%22%20%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff0000%22%2F%3E%3Cstop%20offset%3D%22.1%22%20stop-color%3D%22%23800000%22%2F%3E%3Cstop%20offset%3D%22.9%22%20stop-color%3D%22%23800000%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000000%22%2F%3E%3C%2FlinearGradient%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22url(%23g)%22%2F%3E%3C%2Fsvg%3E" preserveAspectRatio="none" x="0" y="0" width="100%" height="100%" result="lensX" />
+            <feImage href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2300ff00%22%2F%3E%3Cstop%20offset%3D%22.16%22%20stop-color%3D%22%23008000%22%2F%3E%3Cstop%20offset%3D%22.84%22%20stop-color%3D%22%23008000%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000000%22%2F%3E%3C%2FlinearGradient%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22url(%23g)%22%2F%3E%3C%2Fsvg%3E" preserveAspectRatio="none" x="0" y="0" width="100%" height="100%" result="lensY" />
+            <feComposite in="lensX" in2="lensY" operator="arithmetic" k2="1" k3="1" result="lens" />
+            <feDisplacementMap in="SourceGraphic" in2="lens" scale="34" xChannelSelector="R" yChannelSelector="G" />
+          </filter>
           <filter id="glass-refraction" x="-10%" y="-10%" width="120%" height="120%">
             <feTurbulence type="fractalNoise" baseFrequency="0.012 0.028" numOctaves="2" seed="7" result="noise" />
             <feGaussianBlur in="SourceGraphic" stdDeviation="0.4" result="soft" />
@@ -30,93 +163,85 @@
         </defs>
       </svg>
 
-      <main class="desktop-canvas" id="desktop" aria-label="Desktop">
+      <main class="desktop-canvas" id="desktop" aria-label="Desktop" data-i18n-aria-label="Desktop">
         <div class="window-layer" id="window-layer"></div>
-        <div class="shelf-layer" id="shelf-layer" aria-label="Shelves">
-          <section class="shelf shelf-left" data-side="left" aria-label="Left shelf">
-            <div class="shelf-caption"><span class="shelf-caption-dot"></span>SHELF · L</div>
+        <div class="shelf-layer" id="shelf-layer" aria-label="Shelves" data-i18n-aria-label="Shelves">
+          <section class="shelf shelf-left" data-side="left" aria-label="Left shelf" data-i18n-aria-label="Left shelf">
             <div class="shelf-scroll" id="shelf-left-scroll" data-side="left">
               <div class="shelf-groups" id="shelf-left-groups"></div>
             </div>
-            <div class="shelf-drop-hint">Drop to start a new group</div>
           </section>
-          <section class="shelf shelf-right" data-side="right" aria-label="Right shelf">
-            <div class="shelf-caption">SHELF · R<span class="shelf-caption-dot"></span></div>
+          <section class="shelf shelf-right" data-side="right" aria-label="Right shelf" data-i18n-aria-label="Right shelf">
             <div class="shelf-scroll" id="shelf-right-scroll" data-side="right">
               <div class="shelf-groups" id="shelf-right-groups"></div>
             </div>
-            <div class="shelf-drop-hint">Drop to start a new group</div>
           </section>
         </div>
-        <section class="clipboard-stage" id="clipboard-stage" aria-label="Clipboard view" hidden></section>
-        <div class="desktop-hint" id="desktop-hint" aria-hidden="true">
-          <span class="desktop-hint-line"></span>
-          <span>Drag icons between shelves · Drag the desktop to switch workspace</span>
-          <span class="desktop-hint-line"></span>
-        </div>
+        <section class="clipboard-stage" id="clipboard-stage" aria-label="Clipboard view" data-i18n-aria-label="Clipboard view" hidden></section>
       </main>
 
       <header class="statusbar" id="statusbar" data-merged="false" data-material="default">
+        <button class="statusbar-show-desktop-edge" id="statusbar-show-desktop-edge" type="button" aria-label="Show Desktop" data-i18n-aria-label="Show Desktop" title="Show Desktop" data-i18n-title="Show Desktop"></button>
         <div class="status-left">
-          <div class="workspace-strip" id="workspace-strip" role="group" aria-label="Workspaces"></div>
-          <button class="status-icon-btn workspace-manager-button" id="workspace-manager-button" type="button" aria-label="Open workspace manager" title="Workspace manager">
-            <span class="icon-slot" data-icon="grid"></span>
-          </button>
-          <span class="status-divider" aria-hidden="true"></span>
+          <div class="workspace-strip" id="workspace-strip" role="group" aria-label="Workspaces" data-i18n-aria-label="Workspaces"></div>
           <div class="focused-app" id="focused-app"></div>
         </div>
-        <div class="status-center">
-          <button class="dynamic-island" id="dynamic-island" type="button" aria-label="Open clock and media details" title="Clock and media">
-            <span class="island-media icon-slot" data-icon="music"></span>
+        <div class="status-center" id="status-center">
+          <button class="dynamic-island island-media-pill" id="island-media-pill" type="button" aria-label="Open media and timer details" data-i18n-aria-label="Open media and timer details" title="Media and timer" data-i18n-title="Media and timer">
+            <span class="island-media island-media-thumb" id="island-media" data-track-thumb aria-hidden="true"></span>
+          </button>
+          <button class="island-clock-button" id="island-clock-button" type="button" aria-label="Open clock and media details" data-i18n-aria-label="Open clock and media details" title="Clock and media" data-i18n-title="Clock and media">
             <span class="island-clock" id="island-clock">--/-- --:--</span>
-            <span class="island-zs">Zz</span>
+          </button>
+          <button class="dynamic-island island-timer-pill" id="island-timer-pill" type="button" aria-label="Open media and timer details" data-i18n-aria-label="Open media and timer details" title="Media and timer" data-i18n-title="Media and timer">
+            <span class="island-timer" id="island-timer">12s</span>
           </button>
         </div>
         <div class="status-right">
-          <div class="status-meters" aria-hidden="true">
-            <span class="status-meter icon-slot" data-icon="wifi"></span>
-            <span class="status-meter status-meter-signal"><i></i><i></i><i></i><i></i></span>
-            <span class="status-meter icon-slot" data-icon="battery"></span>
-          </div>
-          <button class="status-icon-btn" id="notify-button" type="button" aria-label="Notifications" title="Notifications">
-            <span class="icon-slot" data-icon="bell"></span>
-            <span class="notify-dot" aria-hidden="true"></span>
-          </button>
-          <button class="status-icon-btn" id="control-center-button" type="button" aria-label="Control center" title="Control center">
+          <div class="task-tray" id="task-tray" role="group" aria-label="Task tray" data-i18n-aria-label="Task tray"></div>
+          <button class="status-icon-btn control-center-button" id="control-center-button" type="button" aria-label="Control center and notifications" data-i18n-aria-label="Control center and notifications" title="Control center and notifications" data-i18n-title="Control center and notifications">
             <span class="icon-slot" data-icon="slidersVertical"></span>
-          </button>
-          <button class="status-icon-btn show-desktop-button" id="show-desktop-button" type="button" aria-label="Show desktop" title="Show desktop">
-            <span class="icon-slot" data-icon="desktop"></span>
+            <span class="control-notify-badge" aria-hidden="true"></span>
           </button>
         </div>
       </header>
 
       <div class="launcher-zone" id="launcher-zone">
-        <div class="launcher-dock" id="launcher-dock" aria-label="Favorite applications"></div>
-        <button class="launcher-pill" id="launcher-pill" type="button" aria-label="Open launcher" title="Open launcher (Ctrl/Cmd+K)">
+        <div class="launcher-dock" id="launcher-dock" aria-label="Favorite applications" data-i18n-aria-label="Favorite applications"></div>
+        <button class="launcher-pill" id="launcher-pill" type="button" aria-label="Open launcher" data-i18n-aria-label="Open launcher" title="Open launcher (Ctrl/Cmd+K)" data-i18n-title="Open launcher (Ctrl/Cmd+K)">
           <span class="pill-grip" aria-hidden="true"></span>
         </button>
       </div>
 
-      <div class="workspace-drop-bar" id="workspace-drop-bar" hidden aria-label="Move to workspace"></div>
-      <section class="workspace-overlay" id="workspace-overlay" hidden aria-label="Workspace manager"></section>
-      <section class="launcher-palette" id="launcher-palette" hidden aria-label="Launcher">
-        <div class="palette-panel" role="dialog" aria-modal="true" aria-label="Search applications, windows, clipboards and workspaces">
+      <div class="workspace-drop-bar" id="workspace-drop-bar" hidden aria-label="Move to workspace" data-i18n-aria-label="Move to workspace"></div>
+      <section class="workspace-overlay" id="workspace-overlay" hidden aria-label="Workspace overview" data-i18n-aria-label="Workspace overview"></section>
+      <section class="shortcut-overlay" id="shortcut-overlay" hidden aria-label="Keyboard shortcuts" data-i18n-aria-label="Keyboard shortcuts">
+        <div class="shortcut-backdrop" data-close-shortcuts></div>
+        <div class="shortcut-panel" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" data-i18n-aria-label="Keyboard shortcuts"></div>
+      </section>
+      <section class="launcher-palette" id="launcher-palette" hidden aria-label="Launcher" data-i18n-aria-label="Launcher">
+        <div class="palette-panel" role="dialog" aria-modal="true" aria-label="Search applications, windows, clipboards and workspaces" data-i18n-aria-label="Search applications, windows, clipboards and workspaces">
           <div class="palette-topline">
-            <span class="palette-brand"><span class="icon-slot" data-icon="sparkle"></span>Command shelf</span>
-            <span class="palette-kbd">Esc to close</span>
+            <span class="palette-brand"><span class="icon-slot" data-icon="sparkle"></span><span data-i18n="Launcher">Launcher</span></span>
+            <div class="palette-top-actions">
+              <div class="palette-view-toggle" role="group" aria-label="Launcher display" data-i18n-aria-label="Launcher display">
+                <button class="palette-view-btn is-active" type="button" data-launcher-view="list" aria-label="List view" data-i18n-aria-label="List view" title="List view" data-i18n-title="List view"><span class="icon-slot" data-icon="list"></span></button>
+                <button class="palette-view-btn" type="button" data-launcher-view="grid" aria-label="Icon grid view" data-i18n-aria-label="Icon grid view" title="Icon grid view" data-i18n-title="Icon grid view"><span class="icon-slot" data-icon="grid"></span></button>
+              </div>
+              <span class="palette-kbd" data-i18n="Esc to close">Esc to close</span>
+            </div>
           </div>
           <div class="palette-search">
             <span class="icon-slot palette-search-icon" data-icon="search"></span>
-            <input id="launcher-input" class="palette-input" type="text" placeholder="Search apps, windows, clipboards, workspaces…" autocomplete="off" spellcheck="false" />
+            <input id="launcher-input" class="palette-input" type="text" placeholder="Search apps, windows, clipboards, workspaces…" data-i18n-placeholder="Search apps, windows, clipboards, workspaces…" autocomplete="off" spellcheck="false" />
             <span class="palette-kbd">⌘K</span>
           </div>
           <div class="palette-ai" id="launcher-ai" hidden></div>
-          <div class="palette-results" id="launcher-results" role="listbox" aria-label="Search results"></div>
+          <div class="palette-results" id="launcher-results" role="listbox" aria-label="Search results" data-i18n-aria-label="Search results"></div>
           <div class="palette-footer">
-            <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
-            <span><kbd>↵</kbd> open</span>
-            <span><kbd>Esc</kbd> close</span>
+            <span><kbd>↑</kbd><kbd>↓</kbd> <span data-i18n="navigate">navigate</span></span>
+            <span><kbd>↵</kbd> <span data-i18n="open">open</span></span>
+            <span><kbd>Esc</kbd> <span data-i18n="close">close</span></span>
           </div>
         </div>
       </section>
@@ -124,9 +249,10 @@
       <div class="popover" id="popover" hidden></div>
       <div class="context-menu" id="context-menu" hidden role="menu"></div>
       <div class="drag-layer" id="drag-layer" aria-hidden="true"></div>
-      <div class="edge-reveal-zone edge-reveal-left" id="edge-reveal-left" aria-hidden="true"></div>
-      <div class="edge-reveal-zone edge-reveal-right" id="edge-reveal-right" aria-hidden="true"></div>
-      <button class="hidden-window-indicator" id="hidden-window-indicator" type="button" hidden></button>
+      <div class="shelf-peek-zone shelf-peek-left" id="shelf-peek-left" aria-hidden="true"></div>
+      <div class="shelf-peek-zone shelf-peek-right" id="shelf-peek-right" aria-hidden="true"></div>
+      <div class="edge-reveal-zone edge-reveal-bottom" id="edge-reveal-bottom" aria-hidden="true"></div>
+      <div class="shelf-workspace-switch" id="shelf-workspace-switch" hidden aria-label="Shelf workspace switch" data-i18n-aria-label="Shelf workspace switch"></div>
       <div class="workspace-peek" id="workspace-peek" hidden></div>
       <div class="external-drop-hint" id="external-drop-hint" hidden></div>
       <div class="toast" id="toast" role="status" aria-live="polite"></div>

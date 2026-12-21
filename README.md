@@ -1,6 +1,6 @@
 # new-desktop-mockup
 
-Interactive browser mockup of a skeuomorphic future desktop: a transparent status bar, tilted shelves for windows and clipboards, draggable groups, and a pill launcher with a 3D dock. The mockup uses only browser APIs and Node.js standard libraries; it has no runtime dependencies.
+Interactive browser mockup of a skeuomorphic future desktop: niri-style scrollable tiled windows (drag to reorder columns, resize from borders, and niri-derived Meta/Super keybindings), pinned PiP windows, a borderless status bar with split left/right Dynamic Island pills, Stage Manager-inspired perspective-tilted shelves for windows and clipboards, draggable groups, a customizable task tray and Control Center, and a pill launcher with a Snow Leopard-inspired 3D glass shelf dock over a static Windows 11 Bloom-style wallpaper in Aoi Yumemiya's palette with aurora waves. Light (default), dark, and system-only-dark themes, a Liquid Glass material, and a Help app that explains how to use the desktop are built in. The interface supports English and Japanese through a locale-file-based i18n layer. The mockup uses only browser APIs and Node.js standard libraries; it has no runtime dependencies.
 
 ## Getting Started
 

@@ -94,6 +94,22 @@ export const APPS = {
     supportsMenu: false,
     widget: false,
   },
+  help: {
+    id: "help",
+    name: "Help",
+    glyph: "help",
+    color: "#5fb4ff",
+    supportsMenu: false,
+    widget: false,
+  },
+  timer: {
+    id: "timer",
+    name: "Timer",
+    glyph: "timer",
+    color: "#ffb86b",
+    supportsMenu: false,
+    widget: true,
+  },
 };
 
 export const FAVORITE_APPS = ["files", "browser", "code", "notes", "music", "terminal"];
@@ -198,6 +214,26 @@ export const WINDOWS_DEFS = {
     y: 170,
     width: 600,
     height: 430,
+  },
+  "win-help": {
+    id: "win-help",
+    appId: "help",
+    title: "Help — Getting started",
+    content: "help",
+    x: 520,
+    y: 120,
+    width: 640,
+    height: 520,
+  },
+  "win-timer": {
+    id: "win-timer",
+    appId: "timer",
+    title: "Timer — 12s",
+    content: "timer",
+    x: 500,
+    y: 180,
+    width: 460,
+    height: 360,
   },
 };
 
@@ -325,6 +361,12 @@ export const INITIAL_GROUPS = [
     id: "grp-6",
     workspaceId: "ws-2",
     side: "right",
+    items: [{ type: "window", id: "win-timer" }],
+  },
+  {
+    id: "grp-11",
+    workspaceId: "ws-2",
+    side: "left",
     items: [{ type: "window", id: "win-terminal" }],
   },
   {
