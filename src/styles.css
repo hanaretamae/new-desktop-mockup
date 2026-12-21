@@ -10899,7 +10899,7 @@ body {
 }
 
 /* Inner panels of glass popovers stay transparent so the glass shows */
-#app .popover :is(.popover-island .island-popover, .island-dynamic-region) {
+#app .popover :is(.popover-island .island-popover) {
   background: transparent !important;
   box-shadow: none !important;
   border-color: rgb(var(--fill-rgb) / 0.12) !important;
@@ -11194,7 +11194,7 @@ body {
   -webkit-backdrop-filter: none !important;
 }
 
-#app .popover-island :is(.island-clock-panel, .island-dynamic-region) {
+#app .popover.popover-island :is(.island-clock-panel, .island-dynamic-region) {
   background: linear-gradient(180deg, rgb(var(--lg-tint) / calc(var(--lg-alpha) + 0.14)), rgb(var(--lg-tint) / calc(var(--lg-alpha) + 0.04))) !important;
   backdrop-filter: url(#liquid-glass) blur(16px) saturate(1.9) brightness(1.04) !important;
   -webkit-backdrop-filter: blur(16px) saturate(1.9) brightness(1.04) !important;
@@ -11422,4 +11422,15 @@ body {
   #app .tile-drop-hint {
     transition: opacity 0.12s linear;
   }
+}
+
+/* Clock and Dynamic Island panels share one frame; their inner cards are
+   quiet tiles instead of separate glass slabs. */
+#app .popover.popover-island .island-dynamic-region :is(.island-now-playing, .island-timer-panel) {
+  background: rgb(var(--fill-rgb) / 0.05) !important;
+  border: 1px solid rgb(var(--fill-rgb) / 0.1) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 12px !important;
 }
