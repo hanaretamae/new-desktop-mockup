@@ -2,6 +2,7 @@ import {
   AI_REPLIES,
   APPS,
   CLIPBOARD_DEFS,
+  FAVORITE_APPS,
   INITIAL_GROUPS,
   INITIAL_WORKSPACES,
   STATE_VERSION,
@@ -22,12 +23,25 @@ function localizedWorkspaceName(name) {
   const match = String(name || "").match(/^Workspace (\d+)$/);
   return match ? `${t("Workspace")} ${match[1]}` : name;
 }
-export const APP_MENU_MODES = ["lim", "dropdown", "disabled"];
-export const CUSTOMIZABLE_CONTROLS = ["wifi", "focus", "nightShift", "volume", "battery"];
+// Where the application menu lives: a dropdown chevron in the title bar,
+// LIM labels in the title bar, a menu bar in the status bar, or disabled
+// (apps with menus then show a menu bar under the title bar).
+export const APP_MENU_MODES = ["lim", "dropdown", "statusbar", "disabled"];
+// How LIM and status-bar menus appear: always next to the title, or in its
+// place while the pointer is over the title bar / status bar.
+export const APP_MENU_REVEALS = ["always", "hover"];
+export const CUSTOMIZABLE_CONTROLS = ["tiling", "wifi", "focus", "nightShift", "volume", "battery"];
 export const DEFAULT_CUSTOMIZATION = {
-  tray: ["wifi", "volume", "battery"],
+  tray: ["tiling", "wifi", "volume", "battery"],
   center: ["wifi", "focus", "nightShift", "battery"],
+  // Favorite apps shown in the dock, in order. An empty list hides the dock.
+  dock: [...FAVORITE_APPS],
 };
+
+function normalizeDock(value) {
+  if (!Array.isArray(value)) return [...DEFAULT_CUSTOMIZATION.dock];
+  return [...new Set(value.filter((id) => typeof id === "string" && APPS[id]))];
+}
 
 function normalizeCustomizationScope(value, fallback) {
   if (!Array.isArray(value)) return [...fallback];
@@ -47,7 +61,18 @@ export function normalizeCustomization(raw) {
   return {
     tray: normalizeCustomizationScope(source.tray, DEFAULT_CUSTOMIZATION.tray),
     center: normalizeCustomizationScope(source.center, DEFAULT_CUSTOMIZATION.center),
+    dock: normalizeDock(source.dock),
   };
+}
+
+// Adds an app to the end of the dock favorites, or removes it if present.
+export function toggleDockFavorite(customization, appId) {
+  const normalized = normalizeCustomization(customization);
+  if (!APPS[appId]) return normalized;
+  normalized.dock = normalized.dock.includes(appId)
+    ? normalized.dock.filter((id) => id !== appId)
+    : [...normalized.dock, appId];
+  return normalized;
 }
 
 export function toggleCustomizationControl(customization, scope, controlId) {
@@ -125,6 +150,7 @@ export function createInitialState() {
   return {
     version: STATE_VERSION,
     appMenuMode: "dropdown",
+    appMenuReveal: "always",
     nextClipboardNumber: 1,
     activeWorkspaceId: "ws-1",
     focusedWindowId: "win-browser",
@@ -136,8 +162,8 @@ export function createInitialState() {
     groups,
     windows,
     clipboards,
-    nextGroupNumber: 12,
-    nextWorkspaceNumber: 6,
+    nextGroupNumber: 24,
+    nextWorkspaceNumber: 7,
     nextTileOrder: 3,
     nextWindowNumber: 1,
   };
@@ -229,9 +255,68 @@ function createGroup(state, workspaceId, side, items, index = null, id = null) {
   return group;
 }
 
-function ensureWindowInShelf(state, win) {
+// Free shelf placement: a group may carry `y`, its top in px from the top
+// of its shelf's list. Groups stay where they were put; the shelf never
+// packs or re-centres them (the renderer only nudges a group down when it
+// would overlap the one above). Order follows y.
+function sortSideByY(state, workspaceId, side) {
+  const list = getGroupList(state, workspaceId, side);
+  list
+    .map((group, index) => ({ group, index }))
+    .sort((a, b) => {
+      const ay = Number.isFinite(a.group.y) ? a.group.y : Infinity;
+      const by = Number.isFinite(b.group.y) ? b.group.y : Infinity;
+      return ay - by || a.index - b.index;
+    })
+    .forEach(({ group }, position) => {
+      group.order = position;
+    });
+}
+
+function setGroupY(state, group, y) {
+  if (!Number.isFinite(y)) return;
+  group.y = Math.max(0, Math.round(y));
+  sortSideByY(state, group.workspaceId, group.side);
+}
+
+// Records the on-screen tops of groups that have no y yet, so a shelf that
+// was laid out automatically keeps exactly that layout from now on.
+export function freezeShelfPositions(state, positions) {
+  const entries = Object.entries(positions || {}).filter(
+    ([id, y]) => state.groups[id] && !Number.isFinite(state.groups[id].y) && Number.isFinite(y),
+  );
+  if (!entries.length) return state;
+  const next = cloneState(state);
+  const sides = new Set();
+  for (const [id, y] of entries) {
+    const group = next.groups[id];
+    group.y = Math.max(0, Math.round(y));
+    sides.add(`${group.workspaceId}\u0000${group.side}`);
+  }
+  for (const key of sides) {
+    const [workspaceId, side] = key.split("\u0000");
+    sortSideByY(next, workspaceId, side);
+  }
+  return next;
+}
+
+function ensureWindowInShelf(state, win, placement = null) {
   const existing = findGroupByItem(state, { type: "window", id: win.id });
   if (existing) {
+    // A group that was never placed and is not on a shelf yet (all its other
+    // items are open windows, e.g. it was created when the window opened)
+    // lands where the placement asks.
+    const offShelf = existing.items.every(
+      (item) => item.id === win.id || (item.type === "window" && state.windows[item.id]?.open),
+    );
+    if (placement && !Number.isFinite(existing.y) && offShelf) {
+      const oldSide = existing.side;
+      if (SIDES.includes(placement.side) && placement.side !== oldSide) {
+        moveGroupIntoList(state, existing, existing.workspaceId, placement.side);
+        normalizeOrders(state, existing.workspaceId, oldSide);
+      }
+      setGroupY(state, existing, placement.y);
+    }
     win.workspaceId = existing.workspaceId;
     return existing;
   }
@@ -241,10 +326,15 @@ function ensureWindowInShelf(state, win) {
     workspaceId = state.activeWorkspaceId;
   }
 
-  const leftCount = getGroupList(state, workspaceId, "left").length;
-  const rightCount = getGroupList(state, workspaceId, "right").length;
-  const side = leftCount <= rightCount ? "left" : "right";
-  return createGroup(state, workspaceId, side, [{ type: "window", id: win.id }]);
+  let side = SIDES.includes(placement?.side) ? placement.side : null;
+  if (!side) {
+    const leftCount = getGroupList(state, workspaceId, "left").length;
+    const rightCount = getGroupList(state, workspaceId, "right").length;
+    side = leftCount <= rightCount ? "left" : "right";
+  }
+  const group = createGroup(state, workspaceId, side, [{ type: "window", id: win.id }]);
+  setGroupY(state, group, placement?.y);
+  return group;
 }
 
 function isWorkspaceUsed(state, workspaceId) {
@@ -376,6 +466,67 @@ export function getShelfGroups(state, workspaceId, side) {
   return Object.values(state.groups)
     .filter((group) => group.workspaceId === workspaceId && group.side === side)
     .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+}
+
+// Every shelf group in display order: by workspace (state.workspaces order,
+// unknown workspaces last), left shelf before right, then shelf order.
+// `number` counts the group within its workspace's shelf, from 1.
+export function getOrderedGroups(state) {
+  const workspaceIndex = (id) => {
+    const index = state.workspaces.findIndex((workspace) => workspace.id === id);
+    return index === -1 ? state.workspaces.length : index;
+  };
+  const sideIndex = (side) => (side === "left" ? 0 : 1);
+  const sorted = Object.values(state.groups).sort(
+    (a, b) =>
+      workspaceIndex(a.workspaceId) - workspaceIndex(b.workspaceId) ||
+      (a.workspaceId || "").localeCompare(b.workspaceId || "") ||
+      sideIndex(a.side) - sideIndex(b.side) ||
+      a.order - b.order ||
+      a.id.localeCompare(b.id),
+  );
+  const counters = new Map();
+  return sorted.map((group) => {
+    const key = `${group.workspaceId}:${group.side}`;
+    const number = (counters.get(key) || 0) + 1;
+    counters.set(key, number);
+    return { group, workspaceId: group.workspaceId, side: group.side, number };
+  });
+}
+
+// The shelf group holding a window or clipboard, or null.
+export function getItemGroup(state, item) {
+  return findGroupByItem(state, item);
+}
+
+// Splits list entries ({ type, id, ... }) into sections for the launcher's
+// list views. mode "all" gives one section; "workspace" one per workspace
+// (workspace order) and "group" one per shelf group (getOrderedGroups
+// order). Entries without a workspace or group go to a trailing "none"
+// section. Entries keep their given order inside a section; empty sections
+// are left out.
+export function sectionListEntries(state, entries, mode = "all") {
+  if (mode !== "workspace" && mode !== "group") {
+    return entries.length ? [{ key: "all", kind: "all", entries: [...entries] }] : [];
+  }
+  const sections = new Map();
+  if (mode === "workspace") {
+    for (const workspace of state.workspaces) {
+      sections.set(workspace.id, { key: `workspace:${workspace.id}`, kind: "workspace", workspaceId: workspace.id, entries: [] });
+    }
+  } else {
+    for (const { group, workspaceId, side, number } of getOrderedGroups(state)) {
+      sections.set(group.id, { key: `group:${group.id}`, kind: "group", groupId: group.id, workspaceId, side, number, entries: [] });
+    }
+  }
+  const none = { key: "none", kind: "none", entries: [] };
+  for (const entry of entries) {
+    const id = mode === "workspace"
+      ? itemOf(state, entry)?.workspaceId
+      : findGroupByItem(state, entry)?.id;
+    (sections.get(id) || none).entries.push(entry);
+  }
+  return [...sections.values(), none].filter((section) => section.entries.length);
 }
 
 export function getVisibleOpenWindows(state) {
@@ -547,13 +698,23 @@ export function closeWindow(state, windowId) {
   return cleanupState(next);
 }
 
-export function minimizeWindow(state, windowId) {
+// A media session lives as long as a Music window exists: open on screen or
+// resting on a shelf. Closing every Music window ends it.
+export function hasMediaSession(state) {
+  return Object.values(state.windows).some(
+    (win) => win.appId === "music" && (win.open || Boolean(win.workspaceId)),
+  );
+}
+
+// `placement` ({ side, y }) chooses where a window that has no group yet
+// lands on the shelves; without it the emptier side is used.
+export function minimizeWindow(state, windowId, placement = null) {
   if (!state.windows[windowId]) return state;
   const next = cloneState(state);
   const win = next.windows[windowId];
   win.open = false;
   if (next.maximizedWindowId === windowId) next.maximizedWindowId = null;
-  ensureWindowInShelf(next, win);
+  ensureWindowInShelf(next, win, placement);
   if (next.focusedWindowId === windowId) next.focusedWindowId = null;
   return cleanupState(next);
 }
@@ -724,6 +885,22 @@ export function setTiledWindowWidths(state, widths) {
     }
   }
   return changed ? next : state;
+}
+
+// Drops every tile size override in a workspace (column widths, window
+// heights and tops) so its tiled windows go back to their automatic layout.
+const TILE_SIZE_KEYS = ["tileWidth", "tileHeight", "tileTop"];
+
+export function clearTiledWindowSizes(state, workspaceId) {
+  const ids = Object.values(state.windows)
+    .filter((win) => win.workspaceId === workspaceId && TILE_SIZE_KEYS.some((key) => win[key] !== undefined))
+    .map((win) => win.id);
+  if (!ids.length) return state;
+  const next = cloneState(state);
+  for (const id of ids) {
+    for (const key of TILE_SIZE_KEYS) delete next.windows[id][key];
+  }
+  return next;
 }
 
 export function getTiledColumns(state) {
@@ -944,8 +1121,37 @@ export function toggleWindowPinned(state, windowId) {
   return setWindowPinned(state, windowId, !win.pinned);
 }
 
+// Window layout of a workspace: "tiling" (niri-style scrolling columns,
+// the default) or "stacking" (windows float at their own position and size
+// and overlap, raised by focus).
+export const WORKSPACE_LAYOUTS = ["tiling", "stacking"];
+
+export function getWorkspaceLayout(state, workspaceId) {
+  return getWorkspaceById(state, workspaceId)?.layout === "stacking" ? "stacking" : "tiling";
+}
+
+// Switches a workspace's layout. `rects` ({ [windowId]: { x, y, width,
+// height } }) places windows where they are on screen when entering the
+// stacking layout, so nothing jumps.
+export function setWorkspaceLayout(state, workspaceId, layout, rects = null) {
+  const mode = layout === "stacking" ? "stacking" : "tiling";
+  if (!getWorkspaceById(state, workspaceId)) return state;
+  if (getWorkspaceLayout(state, workspaceId) === mode && !rects) return state;
+  let next = cloneState(state);
+  const workspace = getWorkspaceById(next, workspaceId);
+  if (mode === "stacking") workspace.layout = "stacking";
+  else delete workspace.layout;
+  if (rects && typeof rects === "object") {
+    for (const [id, rect] of Object.entries(rects)) {
+      if (next.windows[id]?.workspaceId === workspaceId) next = setWindowBounds(next, id, rect);
+    }
+  }
+  return next;
+}
+
 export function getTiledWindows(state) {
   if (state.showDesktop) return [];
+  if (getWorkspaceLayout(state, state.activeWorkspaceId) === "stacking") return [];
   return Object.values(state.windows)
     .filter(
       (win) =>
@@ -1008,7 +1214,7 @@ export function moveItemToGroup(state, item, targetGroupId, index = null) {
   return cleanupState(next);
 }
 
-export function moveItemToNewGroup(state, item, workspaceId, side, index = null) {
+export function moveItemToNewGroup(state, item, workspaceId, side, index = null, y = null) {
   if (!item || !itemOf(state, item)) return state;
   if (!state.workspaces.some((workspace) => workspace.id === workspaceId)) {
     return state;
@@ -1017,7 +1223,8 @@ export function moveItemToNewGroup(state, item, workspaceId, side, index = null)
 
   const next = cloneState(state);
   detachItem(next, item);
-  createGroup(next, workspaceId, side, [item], index);
+  const group = createGroup(next, workspaceId, side, [item], index);
+  setGroupY(next, group, y);
   return cleanupState(next);
 }
 
@@ -1080,7 +1287,7 @@ export function moveItemToDesktop(state, item, workspaceId, x, y) {
   return cleanupState(next);
 }
 
-export function moveGroupTo(state, groupId, workspaceId, side, index = null) {
+export function moveGroupTo(state, groupId, workspaceId, side, index = null, y = null) {
   if (!state.groups[groupId]) return state;
   if (!state.workspaces.some((workspace) => workspace.id === workspaceId)) {
     return state;
@@ -1092,6 +1299,7 @@ export function moveGroupTo(state, groupId, workspaceId, side, index = null) {
   const oldWorkspaceId = group.workspaceId;
   const oldSide = group.side;
   moveGroupIntoList(next, group, workspaceId, side, index);
+  setGroupY(next, group, y);
   normalizeOrders(next, oldWorkspaceId, oldSide);
   return cleanupState(next);
 }
@@ -1108,15 +1316,31 @@ export function setAppMenuMode(state, mode) {
   return next;
 }
 
-export function getWidgetWindowId(state, group) {
-  if (!group || !Array.isArray(group.items)) return null;
+export function setAppMenuReveal(state, reveal) {
+  if (!APP_MENU_REVEALS.includes(reveal) || state.appMenuReveal === reveal) return state;
+  const next = cloneState(state);
+  next.appMenuReveal = reveal;
+  return next;
+}
+
+// Windows of a group that render as widgets: every window when they all
+// belong to the same widget-capable app (one Notes window, or several);
+// none when the group mixes apps.
+export function getWidgetWindowIds(state, group) {
+  if (!group || !Array.isArray(group.items)) return [];
   const windowItems = group.items
     .filter((item) => item.type === "window")
     .map((item) => state.windows[item.id])
     .filter(Boolean);
-  if (windowItems.length !== 1) return null;
-  const win = windowItems[0];
-  return APPS[win.appId]?.widget ? win.id : null;
+  if (!windowItems.length) return [];
+  const appId = windowItems[0].appId;
+  if (!APPS[appId]?.widget || windowItems.some((win) => win.appId !== appId)) return [];
+  return windowItems.map((win) => win.id);
+}
+
+// The group's first widget window, or null.
+export function getWidgetWindowId(state, group) {
+  return getWidgetWindowIds(state, group)[0] || null;
 }
 
 export function getOccludedWindowIds(state) {
@@ -1167,6 +1391,7 @@ export function addDroppedEntries(state, entries, target = {}) {
       : next.activeWorkspaceId;
     const side = SIDES.includes(target.side) ? target.side : "right";
     group = createGroup(next, workspaceId, side, []);
+    setGroupY(next, group, target.y);
   }
 
   for (const entry of entries) {
@@ -1437,8 +1662,14 @@ export function deserializeState(raw) {
     if (!APP_MENU_MODES.includes(parsed.appMenuMode)) {
       parsed.appMenuMode = "dropdown";
     }
+    if (!APP_MENU_REVEALS.includes(parsed.appMenuReveal)) {
+      parsed.appMenuReveal = "always";
+    }
     if (!Number.isFinite(parsed.nextClipboardNumber) || parsed.nextClipboardNumber < 1) {
       parsed.nextClipboardNumber = 1;
+    }
+    for (const group of Object.values(parsed.groups)) {
+      if ("y" in group && !Number.isFinite(group.y)) delete group.y;
     }
     let maxTileOrder = 0;
     for (const win of Object.values(parsed.windows)) {

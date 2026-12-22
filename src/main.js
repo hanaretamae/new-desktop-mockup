@@ -1,12 +1,16 @@
 import {
   APPS,
   CLIPBOARD_DEFS,
-  FAVORITE_APPS,
   PERMISSIONS_ITEMS,
   STORAGE_KEY,
 } from "./data.js";
-import { svgIcon } from "./icons.js";
-import { createMotion } from "./motion.js";
+import { appIconArtwork, svgIcon } from "./icons.js";
+import { CSS_SPRINGS, createMotion, ghostOrientation, springEasing } from "./motion.js";
+
+// Web Animations share the CSS spring curves (see CSS_SPRINGS).
+const EASE_SPRING = springEasing(CSS_SPRINGS["ease-spring"]);
+const EASE_OUT = springEasing(CSS_SPRINGS["ease-apple"]);
+import { ACCENT_PRESETS, accentForTheme, normalizeAccent, pickWallpaperAccent } from "./color.js";
 import {
   SUPPORTED_LANGUAGES,
   getLanguage,
@@ -59,7 +63,7 @@ function escapeHtml(value) {
 
 function appIcon(appId, extraClass = "") {
   const app = APPS[appId] || { color: "#9aa4b2", glyph: "window" };
-  return `<span class="app-icon ${extraClass}" style="--app-color:${app.color}">${svgIcon(app.glyph)}</span>`;
+  return `<span class="app-icon ${extraClass}" style="--app-color:${app.color}">${appIconArtwork(appId, app.glyph)}</span>`;
 }
 
 function clipboardKindIcon(kind) {
@@ -95,15 +99,18 @@ function normalizeTheme(value) {
 function loadAppearance() {
   try {
     const raw = window.localStorage.getItem(APPEARANCE_STORAGE_KEY);
-    ui.theme = normalizeTheme(raw ? JSON.parse(raw)?.theme : null);
+    const stored = raw ? JSON.parse(raw) : null;
+    ui.theme = normalizeTheme(stored?.theme);
+    ui.accent = normalizeAccent(stored?.accent);
   } catch {
     ui.theme = DEFAULT_THEME;
+    ui.accent = normalizeAccent(null);
   }
 }
 
 function persistAppearance() {
   try {
-    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ theme: ui.theme }));
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ theme: ui.theme, accent: ui.accent }));
   } catch {
     // Appearance persistence is best-effort.
   }
@@ -118,6 +125,66 @@ function applyTheme(mode = ui.theme) {
     button.classList.toggle("is-active", active);
     button.setAttribute("aria-pressed", String(active));
   });
+  applyAccent();
+}
+
+// Colours the wallpaper is drawn with, read from its gradient stops (they
+// follow the theme through CSS variables).
+function wallpaperColors() {
+  return [...document.querySelectorAll(".wallpaper stop")].map((stop) => getComputedStyle(stop).stopColor);
+}
+
+// The accent the user chose (wallpaper-derived, a template or a custom
+// colour), adapted to the current theme and set as --accent on #app.
+function resolvedAccentBase() {
+  if (ui.accent.mode === "wallpaper") return pickWallpaperAccent(wallpaperColors()) || ACCENT_PRESETS[0].color;
+  return ui.accent.value;
+}
+
+function applyAccent() {
+  if (!els.app) return;
+  const base = resolvedAccentBase();
+  const color = accentForTheme(base, ui.theme) || base;
+  els.app.style.setProperty("--accent", color);
+  els.app.style.setProperty("--system-accent", color);
+  els.app.dataset.accentMode = ui.accent.mode;
+}
+
+document.addEventListener("input", (event) => {
+  const input = event.target.closest?.("[data-accent-custom]");
+  if (!input) return;
+  ui.accent = normalizeAccent({ mode: "custom", value: input.value });
+  applyAccent();
+  input.closest(".accent-setting")?.querySelectorAll(".is-active").forEach((el) => el.classList.remove("is-active"));
+  input.closest(".accent-custom")?.classList.add("is-active");
+});
+
+document.addEventListener("change", (event) => {
+  if (event.target.closest?.("[data-accent-custom]")) setAccentFromUser("custom", event.target.value);
+});
+
+function setAccentFromUser(mode, value) {
+  ui.accent = normalizeAccent({ mode, value: value ?? ui.accent.value });
+  applyAccent();
+  persistAppearance();
+  document.querySelectorAll(".accent-setting").forEach((element) => {
+    element.outerHTML = accentSettingMarkup();
+  });
+}
+
+function accentSettingMarkup() {
+  const base = resolvedAccentBase();
+  const swatches = ACCENT_PRESETS.map((preset) => {
+    const active = ui.accent.mode === "preset" && ui.accent.value === preset.color;
+    return `<button type="button" class="accent-swatch ${active ? "is-active" : ""}" data-accent-preset="${preset.color}" style="--swatch:${preset.color}" aria-pressed="${active}" title="${escapeHtml(t(preset.label))}" aria-label="${escapeHtml(t(preset.label))}"></button>`;
+  }).join("");
+  const wallpaperActive = ui.accent.mode === "wallpaper";
+  const customActive = ui.accent.mode === "custom";
+  return `<div class="accent-setting" role="group" aria-label="${escapeHtml(t("Accent color"))}">
+    <button type="button" class="accent-wallpaper ${wallpaperActive ? "is-active" : ""}" data-accent-wallpaper aria-pressed="${wallpaperActive}" style="--swatch:${accentForTheme(pickWallpaperAccent(wallpaperColors()) || ACCENT_PRESETS[0].color, ui.theme)}">${svgIcon("desktop")}<span>${escapeHtml(t("From wallpaper"))}</span></button>
+    <div class="accent-swatches">${swatches}</div>
+    <label class="accent-custom ${customActive ? "is-active" : ""}" title="${escapeHtml(t("Custom color"))}"><input type="color" value="${customActive ? ui.accent.value : base}" data-accent-custom aria-label="${escapeHtml(t("Custom color"))}"><span>${escapeHtml(t("Custom"))}</span></label>
+  </div>`;
 }
 
 function themeLabel(mode) {
@@ -256,6 +323,7 @@ function formatPlayerTime(seconds) {
 let state = loadState();
 const ui = {
   theme: "light",
+  accent: normalizeAccent(null),
   player: { index: 0, position: 102, playing: true },
   timer: { running: true, seconds: 12 },
   terminalHistory: [],
@@ -279,9 +347,13 @@ const ui = {
     lastVolume: 54,
   },
   selection: new Set(),
+  groupLongPress: null,
+  launcherMorph: null,
   minimizing: new Set(),
   launcherPanel: null,
   launcherView: "list",
+  // Window list / Clipboard list view: "all", "workspace" or "group".
+  launcherGrouping: "all",
   suppressClickUntil: 0,
   toastTimer: null,
   flipTimers: { left: null, right: null },
@@ -368,6 +440,8 @@ function cacheElements() {
     "launcher-input",
     "launcher-results",
     "launcher-ai",
+    "launcher-back-slot",
+    "launcher-tools",
     "popover",
     "context-menu",
     "drag-layer",
@@ -405,6 +479,9 @@ function showToast(message) {
 
 function commit(next, options = {}) {
   if (!next || next === state) return false;
+  // Shelves stop arranging themselves: the first change keeps every group
+  // where it is on screen now.
+  next = State.freezeShelfPositions(next, renderedShelfPositions());
   const previous = state;
   state = next;
   persistState();
@@ -514,14 +591,15 @@ function renderStatusBar() {
   const merged = State.isStatusBarMerged(state);
   const material = State.getStatusBarMaterial(state);
   els.app.dataset.appMenuMode = state.appMenuMode;
+  els.app.dataset.appMenuReveal = state.appMenuReveal || "always";
   els.statusbar.dataset.merged = String(merged);
   els.statusbar.dataset.material = material;
   els.app.dataset.statusbarMaterial = material;
   els.app.classList.toggle("has-maximized", merged);
-  if (!merged) {
+  if (!merged && !document.querySelector(".shelf.is-peeking.is-obscured")) {
     window.clearTimeout(ui.shelfPeekTimer);
     ui.shelfPeekTimer = null;
-    els.app.classList.remove("is-shelf-peeking");
+    endShelfPeek();
   }
   els.statusbarShowDesktopEdge.classList.toggle("is-active", state.showDesktop);
   els.statusbarShowDesktopEdge.setAttribute("aria-pressed", String(state.showDesktop));
@@ -562,6 +640,7 @@ function customControlMeta(id) {
     return { label: t("Volume"), icon: ui.control.volume <= 0 ? "volumeX" : "volume" };
   }
   if (id === "battery") return { label: t("Battery"), icon: "battery" };
+  if (id === "tiling") return { label: t("Tiling"), icon: "columns" };
   const meta = SYSTEM_CONTROLS[id];
   return meta ? { label: t(meta.label), icon: meta.icon } : null;
 }
@@ -573,6 +652,9 @@ function trayButtonMarkup(id) {
   }
   if (id === "battery") {
     return `<button class="tray-item tray-battery" type="button" data-tray-action="battery" data-control-detail="battery" title="${escapeHtml(t("Battery {value}% · Details", { value: 86 }))}" aria-label="${escapeHtml(t("Battery details"))}">${svgIcon("battery")}</button>`;
+  }
+  if (id === "tiling") {
+    return `<button class="tray-item" type="button" data-tray-action="tiling" data-control-detail="tiling" title="${escapeHtml(t("Tiling"))}" aria-label="${escapeHtml(t("Tiling adjustments"))}">${svgIcon("columns")}</button>`;
   }
   const meta = SYSTEM_CONTROLS[id];
   if (!meta) return "";
@@ -593,6 +675,9 @@ function centerButtonMarkup(id) {
   }
   if (id === "battery") {
     return `<button class="control-toggle" type="button" data-control-detail="battery" aria-label="${escapeHtml(t("Battery details"))}">${svgIcon("battery")}<span>${escapeHtml(t("Battery"))}</span><small>86%</small></button>`;
+  }
+  if (id === "tiling") {
+    return `<button class="control-toggle" type="button" data-control-detail="tiling" aria-label="${escapeHtml(t("Tiling adjustments"))}">${svgIcon("columns")}<span>${escapeHtml(t("Tiling"))}</span><small>${ui.tilingGap}px</small></button>`;
   }
   const meta = SYSTEM_CONTROLS[id];
   if (!meta) return "";
@@ -623,7 +708,6 @@ function themeSwitcherMarkup() {
 function setThemeFromUser(mode) {
   applyTheme(mode);
   persistAppearance();
-  showToast(t("Theme: {mode}", { mode: themeLabel(ui.theme) }));
 }
 
 function renderCustomizePanel() {
@@ -645,7 +729,102 @@ function renderCustomizePanel() {
   </div>`;
 }
 
+// Column width presets offered by the tiling tray control (niri-style
+// proportions of the work area).
+const TILING_WIDTH_PRESETS = [
+  { value: 1 / 3, label: "⅓" },
+  { value: 1 / 2, label: "½" },
+  { value: 2 / 3, label: "⅔" },
+  { value: 1, label: "Full" },
+];
+
+function tilingPresetWidth(proportion, layout) {
+  const gap = layout.gap;
+  return Math.max(TILE_MIN_WIDTH, proportion * (layout.bounds.width + gap) - gap);
+}
+
+// The tiling adjustments act on the whole layout of the active workspace,
+// never on a single window.
+function activeTiledLayout() {
+  const layout = ui.tilingLayout;
+  return layout && layout.columns.length ? layout : null;
+}
+
+function renderTilingDetail() {
+  const stacking = State.getWorkspaceLayout(state, state.activeWorkspaceId) === "stacking";
+  const layout = stacking ? null : activeTiledLayout();
+  const presets = TILING_WIDTH_PRESETS.map((preset) => {
+    const width = layout ? tilingPresetWidth(preset.value, layout) : 0;
+    const active = Boolean(layout) && layout.widths.every((current) => Math.abs(width - current) < 2);
+    return `<button type="button" class="control-detail-toggle tiling-preset${active ? " is-on" : ""}" data-tiling-width="${preset.value}" aria-pressed="${active}" ${layout ? "" : "disabled"}>${escapeHtml(t(preset.label))}</button>`;
+  }).join("");
+  const workspace = State.getWorkspaceById(state, state.activeWorkspaceId);
+  const name = workspace ? workspaceName(workspace.name) : "";
+  const summary = stacking
+    ? t("{name} · Stacking", { name })
+    : layout
+      ? t("{name} · {count} columns", { name, count: layout.columns.length })
+      : t("No tiled windows");
+  return `<div class="control-detail-card tiling-detail">
+    <div class="control-detail-head">
+      <span class="control-detail-icon is-on">${svgIcon("columns")}</span>
+      <div><strong>${escapeHtml(t("Tiling"))}</strong><small>${escapeHtml(summary)}</small></div>
+    </div>
+    <span class="tiling-detail-label">${escapeHtml(t("Width of all columns"))}</span>
+    <div class="tiling-presets">${presets}</div>
+    <label class="control-slider control-detail-slider"><span>${svgIcon("columns")} ${escapeHtml(t("Window gap"))}</span><input type="range" min="0" max="24" step="1" value="${ui.tilingGap}" data-tiling-gap aria-label="${escapeHtml(t("Window gap"))}" /><output>${ui.tilingGap}px</output></label>
+    <div class="control-detail-actions">
+      <button type="button" class="control-detail-toggle${stacking ? " is-on" : ""}" data-tiling-stacking aria-pressed="${stacking}">${svgIcon("window")} ${escapeHtml(t("Stacking layout"))}</button>
+      <button type="button" class="control-detail-toggle" data-tiling-reset ${stacking ? "disabled" : ""}>${escapeHtml(t("Reset sizes"))}</button>
+    </div>
+  </div>`;
+}
+
+// Switches the active workspace between the tiling and the stacking
+// (overlapping) layout. Entering stacking keeps every window where it is on
+// screen (pulled into view if the strip had scrolled it off).
+function toggleStackingLayout() {
+  const workspaceId = state.activeWorkspaceId;
+  const stacking = State.getWorkspaceLayout(state, workspaceId) === "stacking";
+  if (stacking) {
+    commit(State.setWorkspaceLayout(state, workspaceId, "tiling"));
+  } else {
+    const viewWidth = window.innerWidth || 1440;
+    const viewHeight = window.innerHeight || 900;
+    const top = (els.statusbar?.offsetHeight || 42) + TILE_EDGE_PADDING;
+    const rects = {};
+    for (const win of Object.values(state.windows)) {
+      if (!win.open || win.workspaceId !== workspaceId || win.pinned) continue;
+      const rect = ui.windowLayouts.get(win.id);
+      if (!rect) continue;
+      const width = Math.min(rect.width, viewWidth - 24);
+      const height = Math.min(rect.height, viewHeight - top - 12);
+      rects[win.id] = {
+        x: clamp(rect.x, 12, viewWidth - width - 12),
+        y: clamp(rect.y, top, viewHeight - height - 12),
+        width,
+        height,
+      };
+    }
+    commit(State.setWorkspaceLayout(state, workspaceId, "stacking", rects));
+  }
+  renderPopover();
+}
+
+function applyTilingWidthPreset(proportion) {
+  const layout = activeTiledLayout();
+  if (!layout) return;
+  const width = tilingPresetWidth(proportion, layout);
+  const widths = {};
+  for (const column of layout.columns) {
+    for (const win of column.windows) widths[win.id] = width;
+  }
+  commit(State.setTiledWindowWidths(state, widths));
+  renderPopover();
+}
+
 function renderControlDetailPopover(controlId) {
+  if (controlId === "tiling") return renderTilingDetail();
   if (controlId === "volume" || controlId === "brightness") {
     const meta = controlId === "volume"
       ? { label: t("Volume"), icon: "volume" }
@@ -725,22 +904,73 @@ function toggleControlState(controlId) {
   syncSystemUI();
 }
 
+// The media pill stays while a Music window exists, paused or playing; it
+// goes away only when the window is closed (which also stops playback).
+function mediaSessionActive() {
+  const active = State.hasMediaSession(state);
+  if (!active && ui.player.playing) ui.player.playing = false;
+  return active;
+}
+
 function islandVisible() {
-  return ui.player.playing || ui.timer.running;
+  return mediaSessionActive() || ui.timer.running;
+}
+
+const ISLAND_PILL_IN_MS = 420;
+const ISLAND_PILL_OUT_MS = 240;
+
+// A Dynamic Island pill buds out of the clock when it appears and shrinks
+// back into it when it goes away. `towardClock` is +1 for a pill left of the
+// clock and -1 for one on its right. Individual translate/scale properties
+// compose with the pill's positioning transform.
+function setIslandPillVisible(pill, visible, towardClock) {
+  if (!pill) return;
+  const shown = !pill.hidden && !pill.classList.contains("is-leaving");
+  if (visible === shown) return;
+  const animate = typeof pill.animate === "function" && !prefersReducedMotion();
+  const collapsed = { opacity: 0, translate: `${towardClock * 34}px 0`, scale: "0.35 0.6", filter: "blur(3px)" };
+  const open = { opacity: 1, translate: "0 0", scale: "1 1", filter: "blur(0px)" };
+  pill._islandAnimation?.cancel();
+  if (visible) {
+    pill.classList.remove("is-leaving", "is-hidden");
+    pill.hidden = false;
+    if (animate) {
+      pill._islandAnimation = pill.animate([collapsed, open], {
+        duration: ISLAND_PILL_IN_MS,
+        easing: EASE_SPRING,
+      });
+    }
+    return;
+  }
+  const finish = () => {
+    pill.classList.remove("is-leaving");
+    pill.classList.add("is-hidden");
+    pill.hidden = true;
+  };
+  if (!animate) {
+    finish();
+    return;
+  }
+  pill.classList.add("is-leaving");
+  const animation = pill.animate([open, collapsed], {
+    duration: ISLAND_PILL_OUT_MS,
+    easing: "cubic-bezier(0.4, 0, 0.7, 0.2)",
+    fill: "forwards",
+  });
+  pill._islandAnimation = animation;
+  animation.onfinish = () => {
+    finish();
+    animation.cancel();
+  };
 }
 
 function updateIslandVisibility() {
-  const activeMedia = ui.player.playing;
+  const activeMedia = mediaSessionActive();
   const activeTimer = ui.timer.running;
+  els.islandMediaPill?.classList.toggle("is-paused", activeMedia && !ui.player.playing);
   const visible = islandVisible();
-  if (els.islandMediaPill) {
-    els.islandMediaPill.hidden = !activeMedia;
-    els.islandMediaPill.classList.toggle("is-hidden", !activeMedia);
-  }
-  if (els.islandTimerPill) {
-    els.islandTimerPill.hidden = !activeTimer;
-    els.islandTimerPill.classList.toggle("is-hidden", !activeTimer);
-  }
+  setIslandPillVisible(els.islandMediaPill, activeMedia, 1);
+  setIslandPillVisible(els.islandTimerPill, activeTimer, -1);
   if (els.islandMedia) els.islandMedia.hidden = !activeMedia;
   if (els.islandTimer) els.islandTimer.hidden = !activeTimer;
   if (els.statusCenter) {
@@ -815,13 +1045,13 @@ function syncSystemUI() {
 function minimizeWindowAnimated(windowId, options = {}) {
   const win = state.windows[windowId];
   if (!win || !win.open) {
-    if (win) commit(State.minimizeWindow(state, windowId), options.toast ? { toast: options.toast } : {});
+    if (win) commit(State.minimizeWindow(state, windowId, minimizePlacement(windowId)), options.toast ? { toast: options.toast } : {});
     return;
   }
   if (ui.minimizing.has(windowId)) return;
   const element = windowEls.get(windowId);
   if (!element) {
-    commit(State.minimizeWindow(state, windowId), options.toast ? { toast: options.toast } : {});
+    commit(State.minimizeWindow(state, windowId, minimizePlacement(windowId)), options.toast ? { toast: options.toast } : {});
     return;
   }
   closePopover();
@@ -830,10 +1060,16 @@ function minimizeWindowAnimated(windowId, options = {}) {
   const group = Object.values(state.groups).find((candidate) =>
     candidate.items.some((item) => item.type === "window" && item.id === windowId),
   );
-  const side = group?.side || "right";
+  const placement = group && Number.isFinite(group.y) ? null : minimizePlacement(windowId);
+  const side = placement?.side || group?.side || "right";
   const shelfRect = document.querySelector(`.shelf-${side}`)?.getBoundingClientRect();
   const targetX = shelfRect ? shelfRect.left + shelfRect.width / 2 : side === "left" ? 80 : window.innerWidth - 80;
-  const targetY = shelfRect ? shelfRect.top + Math.min(shelfRect.height * 0.34, 300) : window.innerHeight * 0.45;
+  const placedElement = group ? document.querySelector(`.shelf-group[data-group-id="${group.id}"]`) : null;
+  const targetY = placement
+    ? rect.top + rect.height / 2
+    : placedElement
+      ? placedElement.getBoundingClientRect().top + shelfGroupMetrics(placedElement).anchor
+      : shelfRect ? shelfRect.top + Math.min(shelfRect.height * 0.34, 300) : window.innerHeight * 0.45;
   const dx = targetX - (rect.left + rect.width / 2);
   const dy = targetY - (rect.top + rect.height / 2);
   const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320;
@@ -847,14 +1083,45 @@ function minimizeWindowAnimated(windowId, options = {}) {
   window.setTimeout(() => {
     ui.minimizing.delete(windowId);
     if (!state.windows[windowId]?.open) return;
-    commit(State.minimizeWindow(state, windowId), options.toast ? { toast: options.toast } : {});
+    commit(State.minimizeWindow(state, windowId, minimizePlacement(windowId)), options.toast ? { toast: options.toast } : {});
   }, duration);
+}
+
+// Closing plays a quick fade/shrink in place (~150ms) before the state
+// transition commits, so the window does not just vanish.
+const WINDOW_CLOSE_MS = 150;
+// Roughly how long the spring takes to settle after leaving maximize.
+const WINDOW_RESTORE_MS = 700;
+
+function closeWindowAnimated(windowId) {
+  const win = state.windows[windowId];
+  if (!win) return;
+  const element = windowEls.get(windowId);
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!win.open || !element || reduced) {
+    commit(State.closeWindow(state, windowId));
+    return;
+  }
+  if (ui.minimizing.has(windowId)) return;
+  closePopover();
+  ui.minimizing.add(windowId);
+  element.classList.add("is-closing");
+  element.style.pointerEvents = "none";
+  element.style.transformOrigin = "center center";
+  void element.offsetWidth;
+  element.style.transform = "scale(0.9)";
+  element.style.opacity = "0";
+  window.setTimeout(() => {
+    ui.minimizing.delete(windowId);
+    if (!state.windows[windowId]?.open) return;
+    commit(State.closeWindow(state, windowId));
+  }, WINDOW_CLOSE_MS);
 }
 
 function handleWindowAction(action, windowId) {
   closePopover();
   if (action === "close") {
-    commit(State.closeWindow(state, windowId));
+    closeWindowAnimated(windowId);
   } else if (action === "minimize") {
     minimizeWindowAnimated(windowId);
   } else if (action === "maximize") {
@@ -868,7 +1135,11 @@ function renderWorkspaceStrip() {
     0,
     state.workspaces.findIndex((workspace) => workspace.id === state.activeWorkspaceId),
   );
-  const slotStep = 29;
+  // One slot plus the gap, read from the CSS custom properties that size them.
+  const rootStyle = getComputedStyle(els.app || document.documentElement);
+  const slotStep =
+    (parseFloat(rootStyle.getPropertyValue("--ws-slot-width")) || 26) +
+    (parseFloat(rootStyle.getPropertyValue("--ws-slot-gap")) || 3);
   let start = 0;
   if (total > 5) {
     const maxStart = total - 5;
@@ -888,6 +1159,11 @@ function renderWorkspaceStrip() {
     ui.workspaceScrollTotal = total;
   }
   const offset = -start * slotStep;
+  // The track is re-rendered each time; start the new one at the previous
+  // offset so scrolling (and the slide back on leave) animates.
+  const previousOffset = parseFloat(
+    els.workspaceStrip.querySelector(".workspace-track")?.style.transform.match(/-?[\d.]+/)?.[0] ?? "",
+  );
   const visibleStart = start;
   const visibleEnd = Math.min(total - 1, start + 4);
 
@@ -904,6 +1180,14 @@ function renderWorkspaceStrip() {
         })
         .join("")}
     </div>`;
+  const track = els.workspaceStrip.querySelector(".workspace-track");
+  if (track && Number.isFinite(previousOffset) && previousOffset !== offset && !prefersReducedMotion()) {
+    track.style.transition = "none";
+    track.style.transform = `translateX(${previousOffset}px)`;
+    void track.offsetWidth;
+    track.style.transition = "";
+    track.style.transform = `translateX(${offset}px)`;
+  }
 }
 
 function stopWorkspaceEdgeScroll() {
@@ -922,6 +1206,22 @@ function scrollWorkspaceStrip(direction) {
   ui.workspaceScrollStart = next;
   renderWorkspaceStrip();
   return true;
+}
+
+// Edge-scrolling only browses the strip: once the pointer leaves it, the
+// strip slides back to the window that keeps the active workspace centred.
+function restoreWorkspaceStripPosition() {
+  if (state.workspaces.length <= 5) return;
+  if ((ui.workspaceScrollStart || 0) === centredWorkspaceStart()) return;
+  // Forget the browsed position so the render re-centres on the active one.
+  ui.workspaceScrollActive = null;
+  renderWorkspaceStrip();
+}
+
+function centredWorkspaceStart() {
+  const total = state.workspaces.length;
+  const activeIndex = Math.max(0, state.workspaces.findIndex((workspace) => workspace.id === state.activeWorkspaceId));
+  return Math.min(Math.max(activeIndex - 2, 0), Math.max(0, total - 5));
 }
 
 function startWorkspaceEdgeScroll(direction) {
@@ -952,22 +1252,26 @@ function renderFocusedApp() {
     const app = APPS[focused.appId];
     const maximized = state.maximizedWindowId === focused.id;
     const title = windowTitle(focused.title);
-    if (maximized) {
+    const statusMenus = state.appMenuMode === "statusbar";
+    if (maximized || statusMenus) {
       const disabled = state.appMenuMode === "disabled";
       const limLabels = app?.supportsMenu && app?.lim?.length ? app.lim : ["Window"];
-      els.focusedApp.innerHTML = `
-        <div class="window-controls statusbar-window-controls">
+      const controls = maximized
+        ? `<div class="window-controls statusbar-window-controls">
           <button class="win-control win-close" type="button" data-status-win-action="close" aria-label="${escapeHtml(t("Close window"))}">${svgIcon("x")}</button>
           <button class="win-control win-minimize" type="button" data-status-win-action="minimize" aria-label="${escapeHtml(t("Minimize window"))}">${svgIcon("minus")}</button>
           <button class="win-control win-maximize" type="button" data-status-win-action="maximize" aria-label="${escapeHtml(t("Restore window"))}">${svgIcon("restore")}</button>
-        </div>
+        </div>`
+        : "";
+      els.focusedApp.innerHTML = `
+        ${controls}
         <button class="focused-app-button" type="button" data-status-app-menu="${focused.id}" ${disabled ? 'data-menu-disabled="true"' : ""} aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(focused.appId) }))}">
           ${appIcon(focused.appId, "focused-app-icon")}
           <span class="focused-app-title">${escapeHtml(title)}</span>
           ${state.appMenuMode === "dropdown" ? `<span class="window-menu-arrow">${svgIcon("chevronDown")}</span>` : ""}
         </button>
         ${
-          state.appMenuMode === "lim"
+          state.appMenuMode === "lim" || statusMenus
             ? `<div class="focused-lim-menus" role="menubar" aria-label="${escapeHtml(t("Local integrated menu"))}">${limLabels
                 .map(
                   (label) =>
@@ -1066,6 +1370,7 @@ function renderShelves() {
         ? groups.map((group) => renderShelfGroup(group, side, selected)).join("")
         : "";
     }
+    layoutShelfGroups(scroll);
     scroll.scrollTop = previousTop;
     updateShelfFade(scroll);
     ui.shelfScrollWorkspaces[side] = workspaceId;
@@ -1132,12 +1437,23 @@ function closeShelfClipboard() {
   triggerShelfFlip([side]);
 }
 
+// Display order of a group's cards. In a mixed group the windows come first,
+// so the front card always sits on the screen edge: the mixed-group layout
+// offsets clipboards inward to show the window behind them, so a clipboard
+// in front (e.g. after a window was dropped into a clipboard group) would
+// leave nothing aligned with the edge.
+function shelfDisplayItems(group) {
+  const windows = group.items.filter((item) => item.type === "window");
+  if (!windows.length || windows.length === group.items.length) return group.items;
+  return [...windows, ...group.items.filter((item) => item.type !== "window")];
+}
+
 function renderShelfGroup(group, side, selectedGroupId) {
   const selected = group.id === selectedGroupId;
-  const widgetWindowId = State.getWidgetWindowId(state, group);
+  const widgetIds = new Set(State.getWidgetWindowIds(state, group));
 
   const regularWindows = group.items
-    .filter((item) => item.type === "window" && item.id !== widgetWindowId)
+    .filter((item) => item.type === "window" && !widgetIds.has(item.id))
     .map((item) => ({
       id: item.id,
       dims: thumbnailDimensionsForWindow(state.windows[item.id]),
@@ -1154,16 +1470,20 @@ function renderShelfGroup(group, side, selectedGroupId) {
   let windowIndex = 0;
   let clipboardIndex = 0;
   let stackIndex = 0;
-  const cards = group.items
+  // Only the front few cards are drawn: deeper cards would fan past the
+  // shelf edge or into the group above. The rest stay in the group (footer
+  // counts, clipboard list, whole-group selection) without a thumbnail.
+  const cards = shelfDisplayItems(group)
+    .slice(0, SHELF_STACK_MAX_CARDS)
     .map((item) => {
       if (item.type === "window") {
         const orderIndex = windowIndex++;
         const extraShift =
-          hasSimilarSizedWindows && item.id !== widgetWindowId
-            ? Math.min(orderIndex, 3) * 10
+          hasSimilarSizedWindows && !widgetIds.has(item.id)
+            ? Math.min(orderIndex, SHELF_STACK_MAX_CARDS - 2) * 10
             : 0;
         return renderShelfCard(item, stackIndex++, group, {
-          widget: item.id === widgetWindowId,
+          widget: widgetIds.has(item.id),
           extraShift,
         });
       }
@@ -1177,7 +1497,7 @@ function renderShelfGroup(group, side, selectedGroupId) {
   for (const item of group.items) {
     if (item.type === "window") {
       const win = state.windows[item.id];
-      if (win && win.id !== widgetWindowId && !apps.includes(win.appId)) {
+      if (win && !widgetIds.has(win.id) && !apps.includes(win.appId)) {
         apps.push(win.appId);
       }
     } else if (item.type === "clipboard") {
@@ -1185,11 +1505,18 @@ function renderShelfGroup(group, side, selectedGroupId) {
     }
   }
 
+  // Many-window groups show the first few app icons and a "+N" count so
+  // the footer never runs past the shelf edge.
+  const shownApps = apps.length > GROUP_FOOTER_MAX_APPS ? apps.slice(0, GROUP_FOOTER_MAX_APPS - 1) : apps;
+  const hiddenApps = apps.length - shownApps.length;
   const icons = [
-    ...apps.map(
+    ...shownApps.map(
       (appId) =>
         `<span class="group-app-icon" data-app-icon="${appId}" title="${escapeHtml(appName(appId))}">${appIcon(appId)}</span>`,
     ),
+    hiddenApps
+      ? `<span class="group-app-more" title="${escapeHtml(apps.slice(shownApps.length).map(appName).join(", "))}">+${hiddenApps}</span>`
+      : "",
     clipboardCount
       ? `<button class="group-clipboard-icon" type="button" data-group-clipboard-open="${group.id}" title="${escapeHtml(clipboardCount > 1 ? t("{count} clipboards · open clipboard shelf", { count: clipboardCount }) : t("1 clipboard"))}">${svgIcon("clipboard")}${clipboardCount > 1 ? `<b>${clipboardCount}</b>` : ""}</button>`
       : "",
@@ -1197,13 +1524,10 @@ function renderShelfGroup(group, side, selectedGroupId) {
 
   const hasWindow = group.items.some((item) => item.type === "window");
   const hasClipboard = group.items.some((item) => item.type === "clipboard");
-  const front = shelfFrontCardSize(group, widgetWindowId, hasWindow);
+  const front = shelfFrontCardSize(group, widgetIds, hasWindow);
 
   return `<section class="shelf-group ${selected ? "is-selected" : ""}" data-group-id="${group.id}" data-workspace-id="${group.workspaceId}" data-side="${side}" style="--front-w:${front.width}px;--front-h:${front.height}px" aria-label="${escapeHtml(t("Shelf group"))}">
-    <div class="group-grab-row">
-      <button class="group-drag-handle" type="button" data-group-drag="${group.id}" aria-label="${escapeHtml(t("Drag group"))}" title="${escapeHtml(t("Drag group"))}"><span class="group-drag-pill" aria-hidden="true"></span></button>
-    </div>
-    <div class="group-stack ${hasWindow ? "has-window" : ""} ${hasClipboard ? "has-clipboard" : ""} ${widgetWindowId ? "has-widget" : ""}" style="--item-count:${group.items.length}">
+    <div class="group-stack ${hasWindow ? "has-window" : ""} ${hasClipboard ? "has-clipboard" : ""} ${widgetIds.size ? "has-widget" : ""}" style="--item-count:${group.items.length}">
       ${cards}
     </div>
     <div class="group-footer">
@@ -1214,13 +1538,13 @@ function renderShelfGroup(group, side, selectedGroupId) {
 
 // Size of the front (stack index 0) card, used to place the group drag pill
 // just above the centre of the front thumbnail.
-function shelfFrontCardSize(group, widgetWindowId, hasWindow) {
-  const front = group.items[0];
+function shelfFrontCardSize(group, widgetIds, hasWindow) {
+  const front = shelfDisplayItems(group)[0];
   if (!front) return { width: 164, height: 100 };
   if (front.type === "clipboard") {
     return hasWindow ? { width: 120, height: 68 } : { width: 164, height: 100 };
   }
-  if (front.id === widgetWindowId) return { width: 148, height: 92 };
+  if (widgetIds.has(front.id)) return { width: 148, height: 92 };
   const win = state.windows[front.id];
   return win ? thumbnailDimensionsForWindow(win) : { width: 164, height: 100 };
 }
@@ -1403,8 +1727,227 @@ function renderThumbBody(content) {
   return bodies[content] || `<div class="mini-notes"><i></i><i></i></div>`;
 }
 
+// Gap between shelf groups. When the groups do not all fit, the gap is
+// tuned so the last visible group is cut off part-way (about 40% shows),
+// which makes it obvious that the shelf scrolls.
+const SHELF_GROUP_GAP = 16;
+const GROUP_FOOTER_MAX_APPS = 5;
+const SHELF_STACK_MAX_CARDS = 4;
+const SHELF_GROUP_GAP_MAX = 28;
+const SHELF_PEEK_FRACTION = 0.4;
+
+function fitShelfGroupGap(scroll) {
+  const list = scroll.querySelector(".shelf-groups");
+  const groups = list ? [...list.querySelectorAll(":scope > .shelf-group")] : [];
+  if (!list || groups.length < 2) {
+    if (list) list.style.removeProperty("gap");
+    return;
+  }
+  const heights = groups.map((group) => group.offsetHeight);
+  const lead = groups[0].getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
+  const available = scroll.clientHeight - lead;
+  let gap = SHELF_GROUP_GAP;
+  // Find the first group that crosses the bottom edge at the minimum gap and
+  // widen the gaps above it until only SHELF_PEEK_FRACTION of it shows.
+  let above = 0;
+  for (let index = 0; index < heights.length; index += 1) {
+    const bottom = above + heights[index] + index * SHELF_GROUP_GAP;
+    if (bottom > available) {
+      if (index > 0) {
+        const wanted = (available - above - SHELF_PEEK_FRACTION * heights[index]) / index;
+        gap = clamp(wanted, SHELF_GROUP_GAP, SHELF_GROUP_GAP_MAX);
+      }
+      break;
+    }
+    above += heights[index];
+  }
+  const value = `${Math.round(gap)}px`;
+  if (list.style.gap !== value) list.style.gap = value;
+}
+
+// A group's box is not the size of what it draws: tilted, fanned cards and
+// clipboard cards rise above it, while a single card can leave empty space
+// at its top. Spacing by the boxes alone made some neighbours touch and
+// others sit far apart, so each group gets a top margin that makes the
+// visible gap from the cards above match the shelf's gap. Measured at rest
+// (never while a group is hovered and fanned out).
+function evenShelfGroupSpacing(scroll) {
+  const list = scroll.querySelector(".shelf-groups");
+  if (!list || scroll.closest(".shelf")?.classList.contains("is-clipboard-view")) return;
+  const groups = [...list.querySelectorAll(":scope > .shelf-group")];
+  groups.forEach((group) => group.style.removeProperty("margin-top"));
+  if (groups.length < 2 || list.querySelector(":scope > .shelf-group:hover")) return;
+  const extents = groups.map((group) => {
+    const box = group.getBoundingClientRect();
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const part of group.querySelectorAll(".shelf-card, .group-footer")) {
+      const rect = part.getBoundingClientRect();
+      if (!rect.height) continue;
+      top = Math.min(top, rect.top);
+      bottom = Math.max(bottom, rect.bottom);
+    }
+    if (!Number.isFinite(top)) return { above: 0, below: 0 };
+    // above: how far the drawing reaches over the box top (negative when it
+    // starts lower); below: how far it hangs past the box bottom.
+    return { above: box.top - top, below: bottom - box.bottom };
+  });
+  for (let index = 1; index < groups.length; index += 1) {
+    const extra = Math.round(extents[index].above + extents[index - 1].below);
+    if (extra) groups[index].style.marginTop = `${extra}px`;
+  }
+}
+
+// Shelf content coordinate of a viewport y: px below the top of the list in
+// free layout (the list then starts at the scroll area's content top).
+function shelfContentY(scroll, clientY) {
+  const rect = scroll.getBoundingClientRect();
+  const padTop = parseFloat(getComputedStyle(scroll).paddingTop) || 0;
+  return clientY - rect.top - scroll.clientTop + scroll.scrollTop - padTop;
+}
+
+function shelfScrollFor(side) {
+  return side === "left" ? els.shelfLeftScroll : els.shelfRightScroll;
+}
+
+// Visible extent of a group around its box (cards fan above it, a single
+// card can leave headroom), and the centre of its front card, measured at
+// rest relative to the box top.
+function shelfGroupMetrics(group) {
+  // Measure at rest: jump running animations (card enter) to their end
+  // state for the measurement, then put them back.
+  const running = (group.getAnimations?.({ subtree: true }) || []).filter((animation) => animation.playState === "running");
+  const saved = running.map((animation) => animation.currentTime);
+  running.forEach((animation) => {
+    const end = animation.effect?.getComputedTiming?.().endTime;
+    if (Number.isFinite(end)) animation.currentTime = end - 0.001;
+  });
+  try {
+    return measureShelfGroup(group);
+  } finally {
+    running.forEach((animation, index) => {
+      animation.currentTime = saved[index];
+    });
+  }
+}
+
+function measureShelfGroup(group) {
+  const box = group.getBoundingClientRect();
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const part of group.querySelectorAll(".shelf-card, .group-footer")) {
+    const rect = part.getBoundingClientRect();
+    if (!rect.height) continue;
+    top = Math.min(top, rect.top);
+    bottom = Math.max(bottom, rect.bottom);
+  }
+  const front = group.querySelector('.shelf-card[style*="--stack-index:0;"]') || group.querySelector(".shelf-card");
+  const frontRect = front?.getBoundingClientRect();
+  const anchor = frontRect?.height ? frontRect.top + frontRect.height / 2 - box.top : group.offsetHeight / 2;
+  if (!Number.isFinite(top)) return { above: 0, below: 0, anchor };
+  return { above: box.top - top, below: bottom - box.bottom, anchor };
+}
+
+// Free shelf layout: a group's stored y is where the centre of its front
+// card sits (the drop point), so a dropped card lands exactly under the
+// pointer whatever its size. Groups are never packed, re-centred or
+// reordered; the layout only adjusts placement so groups do not overlap
+// (keeping SHELF_GROUP_GAP between what they draw) and, where there is
+// room, stay inside the visible shelf. With no stored positions at all, the
+// original centred flow is used (evenShelfGroupSpacing) until the first
+// change freezes it.
+function layoutShelfGroups(scroll) {
+  const list = scroll.querySelector(".shelf-groups");
+  if (!list || scroll.closest(".shelf")?.classList.contains("is-clipboard-view")) return;
+  const groups = [...list.querySelectorAll(":scope > .shelf-group")];
+  const positions = groups.map((element) => state.groups[element.dataset.groupId]?.y);
+  const free = positions.some((y) => Number.isFinite(y));
+  list.classList.toggle("is-free", free);
+  if (!free) {
+    list.style.removeProperty("height");
+    groups.forEach((element) => element.style.removeProperty("top"));
+    evenShelfGroupSpacing(scroll);
+    return;
+  }
+  groups.forEach((element) => {
+    element.style.removeProperty("margin-top");
+    element.style.top = "0px";
+  });
+  const metrics = groups.map(shelfGroupMetrics);
+  const heights = groups.map((element) => element.offsetHeight);
+  // Drawn top/bottom of group i when its box top is t (above/below may be
+  // negative: empty headroom inside the box can overlap a neighbour).
+  const drawnTop = (i, t) => t - metrics[i].above;
+  const drawnBottom = (i, t) => t + heights[i] + metrics[i].below;
+  const tops = groups.map((_, i) => {
+    const wanted = Number.isFinite(positions[i]) ? positions[i] - metrics[i].anchor : null;
+    return wanted;
+  });
+  // Forward pass: no overlap with the group above (groups without a y
+  // follow the group above).
+  for (let i = 0; i < groups.length; i += 1) {
+    const minimum = i === 0 ? metrics[0].above : drawnBottom(i - 1, tops[i - 1]) + SHELF_GROUP_GAP + metrics[i].above;
+    tops[i] = Math.max(tops[i] ?? minimum, Math.max(0, minimum));
+  }
+  // Backward pass: pull groups pushed past the visible bottom back up as
+  // far as the groups above allow.
+  const padTop = parseFloat(getComputedStyle(scroll).paddingTop) || 0;
+  const padBottom = parseFloat(getComputedStyle(scroll).paddingBottom) || 0;
+  let limit = scroll.clientHeight - padTop - padBottom;
+  for (let i = groups.length - 1; i >= 0; i -= 1) {
+    const maxTop = limit - heights[i] - metrics[i].below;
+    const minTop = i === 0 ? Math.max(0, metrics[0].above) : drawnBottom(i - 1, tops[i - 1]) + SHELF_GROUP_GAP + metrics[i].above;
+    if (tops[i] > maxTop) tops[i] = Math.max(minTop, maxTop);
+    limit = drawnTop(i, tops[i]) - SHELF_GROUP_GAP;
+  }
+  let contentBottom = 0;
+  groups.forEach((element, i) => {
+    const top = Math.round(tops[i]);
+    element.style.top = `${top}px`;
+    contentBottom = Math.max(contentBottom, drawnBottom(i, top));
+  });
+  list.style.height = `${Math.ceil(contentBottom + SHELF_GROUP_GAP)}px`;
+}
+
+// Current front-card centres of rendered groups without a stored y, in
+// shelf content coordinates, so committing a change keeps the automatic
+// layout as it was.
+function renderedShelfPositions() {
+  const positions = {};
+  for (const scroll of [els.shelfLeftScroll, els.shelfRightScroll]) {
+    if (!scroll || scroll.closest(".shelf")?.classList.contains("is-clipboard-view")) continue;
+    for (const element of scroll.querySelectorAll(".shelf-groups > .shelf-group")) {
+      const group = state.groups[element.dataset.groupId];
+      if (!group || Number.isFinite(group.y)) continue;
+      const { anchor } = shelfGroupMetrics(element);
+      positions[group.id] = shelfContentY(scroll, element.getBoundingClientRect().top + anchor);
+    }
+  }
+  return positions;
+}
+
+// Where a dropped card or group lands: the centre of its front card goes
+// to the pointer, matching the drag ghost (centred on the pointer).
+function shelfDropY(side, clientY) {
+  const scroll = shelfScrollFor(side);
+  if (!scroll || !Number.isFinite(clientY)) return null;
+  return Math.max(0, shelfContentY(scroll, clientY));
+}
+
+// A window without a group minimizes onto the shelf on its side of the
+// screen, level with its centre.
+function minimizePlacement(windowId) {
+  const element = windowEls.get(windowId);
+  if (!element) return null;
+  const rect = element.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const side = centerX < window.innerWidth / 2 ? "left" : "right";
+  return { side, y: shelfDropY(side, rect.top + rect.height / 2) };
+}
+
 function updateShelfFade(scroll) {
   if (!scroll) return;
+  if (!scroll.closest(".shelf")?.classList.contains("is-clipboard-view") && !scroll.querySelector(".shelf-groups.is-free")) fitShelfGroupGap(scroll);
   const max = scroll.scrollHeight - scroll.clientHeight;
   scroll.classList.toggle("is-scrollable", max > 4);
   scroll.classList.toggle("has-top-fade", max > 4 && scroll.scrollTop > 4);
@@ -1414,11 +1957,17 @@ function updateShelfFade(scroll) {
 const TILE_EDGE_PADDING = 4;
 const TILE_LAUNCHER_CLEARANCE = 6;
 const PILL_GRIP_HALF_HEIGHT = 3;
+// The grip sits this far below the centre of the pill hit area (CSS
+// --pill-grip-drop), closer to the screen edge.
+const PILL_GRIP_DROP = 8;
 const TILE_MIN_WIDTH = 220;
 const TILE_MIN_HEIGHT = 180;
 const TILE_STACK_MIN_HEIGHT = 120;
 const TILE_STACK_ZONE_INSET = 0.22;
-const SHELF_RESERVED_EXTENT = 202;
+// Shelf thumbnails' resting extent plus SHELF_EDGE_INSET (the shelves sit
+// that far in from the screen edges; keep in step with --shelf-edge-inset).
+const SHELF_EDGE_INSET = 16;
+const SHELF_RESERVED_EXTENT = 246 + SHELF_EDGE_INSET;
 const SHELF_KEEP_OUT = 6;
 
 function clamp(value, minimum, maximum) {
@@ -1437,7 +1986,7 @@ function tiledWorkBounds() {
   const pillHeight = els.launcherPill?.offsetHeight || 32;
   // Windows stop just above the visible pill grip (centred in the pill hit area).
   const bottom =
-    viewportHeight - pillHeight / 2 - PILL_GRIP_HALF_HEIGHT - TILE_LAUNCHER_CLEARANCE;
+    viewportHeight - pillHeight / 2 + PILL_GRIP_DROP - PILL_GRIP_HALF_HEIGHT - TILE_LAUNCHER_CLEARANCE;
   const left = shelfOccupiedExtent("left") + SHELF_KEEP_OUT;
   const right = viewportWidth - shelfOccupiedExtent("right") - SHELF_KEEP_OUT;
   if (right - left < 360) {
@@ -1598,6 +2147,10 @@ function computeTiledLayout() {
 // Scroll needed so a column is in view (niri "center-focused-column never"):
 // columns narrower than the view become fully visible with the smallest move,
 // wider columns are moved just enough to cover the view.
+// How long pointer focus waits after it scrolled the strip (the spring
+// settles in about this time).
+const POINTER_FOCUS_SCROLL_PAUSE_MS = 450;
+
 function scrollToRevealColumn(layout, position, scroll) {
   const left = position.x + scroll;
   const right = left + position.width;
@@ -1642,9 +2195,14 @@ function syncTiledLayout() {
     } else if (ui.tilingKey !== key) {
       const pos = layout.positions.get(focusedId) || layout.positions.get(layout.tiled[0].id);
       if (workspaceChanged) target = layout.maxScroll;
-      // Focus that follows the pointer never scrolls the strip, so the window
-      // under the cursor cannot slide away and hand focus to its neighbour.
-      if (!ui.focusFromPointer) target = scrollToRevealColumn(layout, pos, target);
+      // The strip scrolls to reveal the focused window, also when focus
+      // followed the pointer; pointer focus then pauses while the strip
+      // slides (see the window-layer pointermove handler) so the window that
+      // moves under a resting cursor does not steal focus back.
+      target = scrollToRevealColumn(layout, pos, target);
+      if (ui.focusFromPointer && Math.abs(target - ui.tilingScroll) > 0.5) {
+        ui.pointerFocusPausedUntil = performance.now() + POINTER_FOCUS_SCROLL_PAUSE_MS;
+      }
     }
     ui.tilingScroll = target;
     ui.tilingScrollTarget = target;
@@ -1822,7 +2380,7 @@ function updateLauncherVisibility() {
   const gripWidth = els.launcherPill.querySelector(".pill-grip")?.offsetWidth || pillRect.width;
   const centerX = (window.innerWidth || 1440) / 2;
   const gripTop =
-    (window.innerHeight || 900) - els.launcherPill.offsetHeight / 2 - PILL_GRIP_HALF_HEIGHT;
+    (window.innerHeight || 900) - els.launcherPill.offsetHeight / 2 + PILL_GRIP_DROP - PILL_GRIP_HALF_HEIGHT;
   const hit = {
     left: centerX - gripWidth / 2 - 4,
     right: centerX + gripWidth / 2 + 4,
@@ -1981,11 +2539,23 @@ function scheduleLauncherEdgeHide() {
   }, 280);
 }
 
+// The screen edge reveals a shelf while a maximized window hides both, or
+// (not maximized) while a window overlaps and hides that side's shelf.
+function shelfPeekAvailable(side) {
+  if (els.app.classList.contains("has-maximized")) return true;
+  return Boolean(document.querySelector(`.shelf-${side}.is-obscured`));
+}
+
+function endShelfPeek() {
+  els.app.classList.remove("is-shelf-peeking");
+  document.querySelectorAll(".shelf.is-peeking").forEach((shelf) => shelf.classList.remove("is-peeking"));
+}
+
 function scheduleShelfPeekHide() {
   window.clearTimeout(ui.shelfPeekTimer);
   ui.shelfPeekTimer = window.setTimeout(() => {
     if (els.shelfLayer.querySelector(".shelf:hover")) return;
-    els.app.classList.remove("is-shelf-peeking");
+    endShelfPeek();
   }, 260);
 }
 
@@ -2043,7 +2613,18 @@ function createWindowElement(win) {
           .join("")}
       </div>
     </header>
+    ${
+      app?.supportsMenu && app?.lim?.length
+        ? `<div class="window-menubar" role="menubar" aria-label="${escapeHtml(t("Menu bar"))}">${app.lim
+            .map(
+              (label) =>
+                `<button class="window-menubar-button" type="button" role="menuitem" data-app-menu="${win.id}" data-menubar="true" data-lim-label="${escapeHtml(label)}">${escapeHtml(t(label))}</button>`,
+            )
+            .join("")}</div>`
+        : ""
+    }
     <div class="window-body">${renderWindowContent(win)}</div>`;
+  if (app?.supportsMenu && app?.lim?.length) element.classList.add("has-menubar");
   return element;
 }
 
@@ -2058,6 +2639,9 @@ function updateWindowElement(element, win, layout) {
   element.dataset.focused = String(focused);
   element.dataset.pinned = String(pinned);
   element.classList.toggle("is-focused", focused);
+  // Leaving maximize: start the spring from the full-screen rect so the
+  // window glides back to its place instead of jumping there.
+  const restoringFromMaximized = element.classList.contains("is-maximized") && !maximized;
   element.classList.toggle("is-maximized", maximized);
   element.classList.toggle("is-pinned", pinned);
   element.classList.toggle("is-tiled", tiled);
@@ -2075,7 +2659,21 @@ function updateWindowElement(element, win, layout) {
     geometry = { x: win.x, y: win.y, width: win.width, height: win.height };
   }
   ui.windowLayouts.set(win.id, geometry);
-  placeWindow(win.id, geometry, { immediate: !tiled || ui.drag?.windowId === win.id });
+  if (restoringFromMaximized && !prefersReducedMotion()) {
+    windowMotion.set(win.id, {
+      x: 0,
+      y: 0,
+      width: window.innerWidth || 1440,
+      height: window.innerHeight || 900,
+    });
+    placeWindow(win.id, geometry);
+    // Stay in front of the neighbouring tiles while gliding back.
+    element.classList.add("is-restoring");
+    window.clearTimeout(element._restoreTimer);
+    element._restoreTimer = window.setTimeout(() => element.classList.remove("is-restoring"), WINDOW_RESTORE_MS);
+  } else {
+    placeWindow(win.id, geometry, { immediate: !tiled || ui.drag?.windowId === win.id });
+  }
   element.style.transform = "";
   element.style.transformOrigin = "";
   if (win.open) {
@@ -2103,6 +2701,10 @@ function updateWindowElement(element, win, layout) {
     element.style.zIndex = "";
   } else if (pinned) {
     element.style.zIndex = String(32 + Math.min(Number(win.z) || 0, 7));
+  } else if (!tiled) {
+    // Stacking layout: overlapping windows are raised by focus (win.z),
+    // staying below pinned windows.
+    element.style.zIndex = String(11 + stackingRank(win));
   } else {
     element.style.zIndex = "11";
   }
@@ -2112,11 +2714,21 @@ function updateWindowElement(element, win, layout) {
     maxButton.innerHTML = minimaxIcon(maximized);
     maxButton.setAttribute("aria-label", maximized ? t("Restore window") : t("Maximize window"));
   }
-  if (win.content === "settings" && element.dataset.renderedAppMenuMode !== state.appMenuMode) {
+  const menuKey = `${state.appMenuMode}/${state.appMenuReveal}`;
+  if (win.content === "settings" && element.dataset.renderedAppMenuMode !== menuKey) {
     const body = $(".window-body", element);
     if (body) body.innerHTML = renderWindowContent(win);
-    element.dataset.renderedAppMenuMode = state.appMenuMode;
+    element.dataset.renderedAppMenuMode = menuKey;
   }
+}
+
+// Position of a floating (stacking) window in its workspace's focus order,
+// from 0 (bottom) to at most 19 (top).
+function stackingRank(win) {
+  const floating = Object.values(state.windows)
+    .filter((other) => other.open && !other.pinned && other.workspaceId === win.workspaceId)
+    .sort((a, b) => (Number(a.z) || 0) - (Number(b.z) || 0));
+  return Math.min(19, Math.max(0, floating.findIndex((other) => other.id === win.id)));
 }
 
 function minimaxIcon(maximized) {
@@ -2258,15 +2870,35 @@ function terminalInitialLines() {
   ];
 }
 
+// fastfetch's large NixOS logo (`fastfetch -l nixos`), as runs of
+// [colour, text]: 1 = blue, 2 = cyan.
+const FASTFETCH_LOGO = [
+  [[1,"          ▗▄▄▄       "],[2,"▗▄▄▄▄    ▄▄▄▖"]],
+  [[2,"          "],[1,"▜███▙       "],[2,"▜███▙  ▟███▛"]],
+  [[2,"           "],[1,"▜███▙       "],[2,"▜███▙▟███▛"]],
+  [[2,"            "],[1,"▜███▙       "],[2,"▜██████▛"]],
+  [[2,"     "],[1,"▟█████████████████▙ "],[2,"▜████▛     "],[1,"▟▙"]],
+  [[1,"    ▟███████████████████▙ "],[2,"▜███▙    "],[1,"▟██▙"]],
+  [[1,"           "],[2,"▄▄▄▄▖           ▜███▙  "],[1,"▟███▛"]],
+  [[1,"          "],[2,"▟███▛             ▜██▛ "],[1,"▟███▛"]],
+  [[1,"         "],[2,"▟███▛               ▜▛ "],[1,"▟███▛"]],
+  [[2,"▟███████████▛                  "],[1,"▟██████████▙"]],
+  [[2,"▜██████████▛                  "],[1,"▟███████████▛"]],
+  [[1,"      "],[2,"▟███▛ "],[1,"▟▙               ▟███▛"]],
+  [[1,"     "],[2,"▟███▛ "],[1,"▟██▙             ▟███▛"]],
+  [[1,"    "],[2,"▟███▛  "],[1,"▜███▙           ▝▀▀▀▀"]],
+  [[1,"    "],[2,"▜██▛    "],[1,"▜███▙ "],[2,"▜██████████████████▛"]],
+  [[2,"     ▜▛     "],[1,"▟████▙ "],[2,"▜████████████████▛"]],
+  [[2,"           "],[1,"▟██████▙         "],[2,"▜███▙"]],
+  [[2,"          "],[1,"▟███▛▜███▙         "],[2,"▜███▙"]],
+  [[2,"         "],[1,"▟███▛  ▜███▙         "],[2,"▜███▙"]],
+  [[2,"         "],[1,"▝▀▀▀    ▀▀▀▀▘         "],[2,"▀▀▀▘"]],
+];
+
 function renderFastfetchOutput() {
-  const logo = String.raw`        /\
-       /  \
-   /\ /    \ /\
-  /  /      \  \
-  \  \      /  /
-   \/ \    / \/
-       \  /
-        \/`;
+  const logo = FASTFETCH_LOGO.map((runs) =>
+    runs.map(([color, text]) => `<span class="ff-c${color}">${escapeHtml(text)}</span>`).join(""),
+  ).join("\n");
   const swatches = ["#ff5f6d", "#ffd166", "#6ee7b7", "#58a6ff", "#c4b5fd", "#ff78a8"]
     .map((color) => `<i style="background:${color}"></i>`)
     .join("");
@@ -2411,9 +3043,12 @@ const HELP_TOPICS = [
     title: "Getting started",
     items: [
       ["Launcher", "Click the pill at the bottom of the screen or press Mod+Space. Type to search apps, windows, clipboards and workspaces; use ↑/↓ to move the selection and Enter to open. Opening an app always starts a new window."],
+      ["Lists", "In the launcher, the Window, Clipboard, Workspace and Group lists can be searched. View the Window and Clipboard lists all together, per workspace or per group."],
+      ["Dock", "Hover the pill to show the dock with your favorite apps. Right-click an app in the dock, in the launcher or a window to add it to or remove it from the dock; with no favorites the dock stays hidden."],
       ["Status bar", "Workspaces are on the left, the clock and Dynamic Island in the center, and the task tray and Control Center on the right."],
       ["Themes", "Choose Light, Dark or System dark in the Control Center or in Settings › Appearance."],
       ["Language", "Switch between English and Japanese in the Control Center or Settings."],
+      ["Accent color", "Settings › Appearance takes the accent color from the wallpaper, or lets you pick a template or any color."],
     ],
   },
   {
@@ -2427,6 +3062,8 @@ const HELP_TOPICS = [
       ["Resize", "Drag any border. Columns can grow up to the full screen width, and a lone window can extend over the launcher pill."],
       ["Maximize", "The window merges with the status bar. Its window controls appear when the pointer is over the status bar."],
       ["Picture in picture", "Pin a window as PiP from its app menu to float it above the strip."],
+      ["App menus", "Choose in Settings where app menus appear: a dropdown, LIM labels in the title bar, or the status bar, shown always or on hover. With the menu off, apps show a menu bar under the title bar."],
+      ["Tiling adjustments", "The Tiling button in the task tray sets the width of all columns and the window gap, resets all sizes, and switches the workspace to a stacking layout where windows overlap and move freely."],
     ],
   },
   {
@@ -2435,8 +3072,9 @@ const HELP_TOPICS = [
     title: "Shelves and clipboards",
     items: [
       ["Shelves", "Minimized windows and clipboards rest on the left and right shelves in tilted groups. Hover a group to bring it forward; hover a thumbnail to face it."],
-      ["Groups", "Drag cards between groups or shelves. Drag the pill above a group to move the whole group."],
+      ["Groups", "Drag cards between groups or shelves. Long-press a group to select all of its thumbnails, then drag them to move the whole group."],
       ["Shelf workspaces", "Hover near a shelf to switch which workspace it shows."],
+      ["Clipboard lists", "Click a clipboard card to list its group's clipboards. Drag an entry out, or rest it on the back arrow to return to the groups and drop it into another group."],
       ["Hidden shelves", "When a window covers a shelf, the shelf hides; move the pointer to the screen edge to reveal it."],
     ],
   },
@@ -2489,6 +3127,13 @@ function renderHelpContent() {
   </div>`;
 }
 
+function menuModeLabel(mode) {
+  if (mode === "lim") return "LIM";
+  if (mode === "dropdown") return t("Dropdown");
+  if (mode === "statusbar") return t("Status bar");
+  return t("Off");
+}
+
 function renderSettingsContent() {
   return `<div class="content content-settings">
     <aside class="settings-sidebar">
@@ -2507,12 +3152,19 @@ function renderSettingsContent() {
             `<button class="menu-mode-option ${ui.theme === mode ? "is-active" : ""}" type="button" data-theme-mode="${mode}" aria-pressed="${ui.theme === mode}">${escapeHtml(themeLabel(mode))}</button>`,
         )
         .join("")}</span></div>
+      <div class="setting-row setting-row-wide"><span><strong>${escapeHtml(t("Accent color"))}</strong><small>${escapeHtml(t("Take it from the wallpaper, pick a template or choose your own."))}</small></span>${accentSettingMarkup()}</div>
       <div class="setting-row"><span><strong>${escapeHtml(t("Refracting glass"))}</strong><small>${escapeHtml(t("Focused windows bend the desktop behind them."))}</small></span><span class="mock-toggle is-on"></span></div>
       <div class="setting-row"><span><strong>${escapeHtml(t("Opaque unfocused"))}</strong><small>${escapeHtml(t("Quiet windows turn solid when they lose focus."))}</small></span><span class="mock-toggle is-on"></span></div>
-      <div class="setting-row"><span><strong>${escapeHtml(t("App menu"))}</strong><small>${escapeHtml(t("Choose a dropdown chevron, Ubuntu-style LIM, or disable the menu."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("App menu style"))}">${["lim", "dropdown", "disabled"]
+      <div class="setting-row"><span><strong>${escapeHtml(t("App menu"))}</strong><small>${escapeHtml(t("Choose a dropdown chevron, Ubuntu-style LIM, a status bar menu, or turn it off (apps then show a menu bar)."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("App menu style"))}">${State.APP_MENU_MODES
         .map(
           (mode) =>
-            `<button class="menu-mode-option ${state.appMenuMode === mode ? "is-active" : ""}" type="button" data-menu-mode="${mode}" aria-pressed="${state.appMenuMode === mode}">${escapeHtml(mode === "lim" ? "LIM" : mode === "dropdown" ? t("Dropdown") : t("Off"))}</button>`,
+            `<button class="menu-mode-option ${state.appMenuMode === mode ? "is-active" : ""}" type="button" data-menu-mode="${mode}" aria-pressed="${state.appMenuMode === mode}">${escapeHtml(menuModeLabel(mode))}</button>`,
+        )
+        .join("")}</span></div>
+      <div class="setting-row ${["lim", "statusbar"].includes(state.appMenuMode) ? "" : "is-unavailable"}"><span><strong>${escapeHtml(t("Show menus"))}</strong><small>${escapeHtml(t("For LIM and the status bar menu: always beside the title, or in its place while the pointer is over the bar."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("Show menus"))}">${State.APP_MENU_REVEALS
+        .map(
+          (reveal) =>
+            `<button class="menu-mode-option ${state.appMenuReveal === reveal ? "is-active" : ""}" type="button" data-menu-reveal="${reveal}" aria-pressed="${state.appMenuReveal === reveal}" ${["lim", "statusbar"].includes(state.appMenuMode) ? "" : "disabled"}>${escapeHtml(reveal === "hover" ? t("On hover") : t("Always"))}</button>`,
         )
         .join("")}</span></div>
       <div class="setting-row"><span><strong>${escapeHtml(t("Shelf tilt"))}</strong><small>${escapeHtml(t("Left and right shelves lean toward the center."))}</small></span><span class="mock-slider"><i style="--value:64%"></i></span></div>
@@ -2528,8 +3180,17 @@ function renderClipboardStage() {
   els.clipboardStage.innerHTML = "";
 }
 
+function dockFavorites() {
+  return ui.customization.dock || [];
+}
+
 function renderLauncherDock() {
-  els.launcherDock.innerHTML = FAVORITE_APPS.map((appId, index) => {
+  // With no favorites left the dock is hidden and never opens.
+  const empty = dockFavorites().length === 0;
+  els.launcherDock.hidden = empty;
+  els.launcherZone.classList.toggle("is-dock-empty", empty);
+  if (empty) els.launcherZone.classList.remove("is-dock-open");
+  els.launcherDock.innerHTML = dockFavorites().map((appId, index) => {
     const app = APPS[appId];
     if (!app) return "";
     return `<button class="dock-item" type="button" data-dock-app="${appId}" style="--dock-index:${index};--app-color:${app.color}" aria-label="${escapeHtml(t("Open {name}", { name: appName(appId) }))}" title="${escapeHtml(appName(appId))}">
@@ -2599,6 +3260,26 @@ function defaultLauncherResults() {
       color: "#ffd166",
       action: { type: "panel", panel: "clipboards" },
     },
+    {
+      id: "panel:workspaces",
+      type: "panel",
+      panel: "workspaces",
+      title: t("Workspace list"),
+      subtitle: t("{count} workspaces", { count: state.workspaces.length }),
+      icon: "grid",
+      color: "#8fb8ff",
+      action: { type: "panel", panel: "workspaces" },
+    },
+    {
+      id: "panel:groups",
+      type: "panel",
+      panel: "groups",
+      title: t("Group list"),
+      subtitle: t("{count} groups", { count: Object.keys(state.groups).length }),
+      icon: "columns",
+      color: "#b8f2e4",
+      action: { type: "panel", panel: "groups" },
+    },
   );
 
   for (const workspace of state.workspaces.slice(0, 5)) {
@@ -2656,7 +3337,118 @@ function defaultLauncherResults() {
   return results;
 }
 
+const LAUNCHER_PANEL_TEXT = {
+  windows: { title: "Window list", placeholder: "Search windows…", empty: "No windows match this search." },
+  clipboards: { title: "Clipboard list", placeholder: "Search clipboards…", empty: "No clipboards match this search." },
+  workspaces: { title: "Workspace list", placeholder: "Search workspaces…", empty: "No workspaces match this search." },
+  groups: { title: "Group list", placeholder: "Search groups…", empty: "No groups match this search." },
+};
+
+// Panels whose rows can be viewed all together, per workspace or per group.
+const LAUNCHER_GROUPABLE_PANELS = new Set(["windows", "clipboards"]);
+const LAUNCHER_GROUPINGS = ["all", "workspace", "group"];
+
+function shelfGroupLabel(side, number) {
+  return t("{shelf} · Group {number}", {
+    shelf: side === "right" ? t("Right shelf") : t("Left shelf"),
+    number,
+  });
+}
+
+function workspaceLabel(workspaceId) {
+  const workspace = State.getWorkspaceById(state, workspaceId);
+  return workspace ? workspaceName(workspace.name) : "";
+}
+
+function launcherSectionLabel(section, mode) {
+  if (section.kind === "workspace") return workspaceLabel(section.workspaceId);
+  if (section.kind === "group") {
+    return `${workspaceLabel(section.workspaceId)} · ${shelfGroupLabel(section.side, section.number)}`;
+  }
+  if (section.kind === "none") return mode === "group" ? t("Not in a group") : t("No workspace");
+  return "";
+}
+
+// Splits panel rows into labelled sections for the current view. Returns
+// the rows in section order plus one header per section (at its first row).
+function launcherSectionedResults(panel, results) {
+  let mode = "all";
+  if (panel === "groups") mode = "workspace";
+  else if (LAUNCHER_GROUPABLE_PANELS.has(panel)) mode = ui.launcherGrouping;
+  if (mode === "all") return { results, headers: new Map() };
+  const entries = results.map((result) => ({
+    type: result.type === "group" ? "group" : result.type,
+    id: result.targetId,
+    workspaceId: result.workspaceId,
+    result,
+  }));
+  let sections;
+  if (panel === "groups") {
+    const byWorkspace = new Map();
+    for (const entry of entries) {
+      if (!byWorkspace.has(entry.workspaceId)) {
+        byWorkspace.set(entry.workspaceId, { key: entry.workspaceId, kind: "workspace", workspaceId: entry.workspaceId, entries: [] });
+      }
+      byWorkspace.get(entry.workspaceId).entries.push(entry);
+    }
+    sections = [...byWorkspace.values()];
+  } else {
+    sections = State.sectionListEntries(state, entries, mode);
+  }
+  const ordered = [];
+  const headers = new Map();
+  for (const section of sections) {
+    headers.set(ordered.length, { label: launcherSectionLabel(section, mode), count: section.entries.length });
+    for (const entry of section.entries) ordered.push(entry.result);
+  }
+  return { results: ordered, headers };
+}
+
 function launcherPanelResults(panel) {
+  if (panel === "workspaces") {
+    return state.workspaces.map((workspace) => {
+      const windows = Object.values(state.windows).filter((win) => win.workspaceId === workspace.id);
+      const clips = Object.values(state.clipboards).filter((clip) => clip.workspaceId === workspace.id);
+      const parts = [
+        t("{count} groups", { count: State.getWorkspaceGroupCount(state, workspace.id) }),
+        t("{count} windows", { count: windows.length }),
+        t("{count} clipboards", { count: clips.length }),
+      ];
+      if (workspace.id === state.activeWorkspaceId) parts.unshift(t("Current"));
+      return {
+        id: `workspace:${workspace.id}`,
+        type: "workspace",
+        targetId: workspace.id,
+        title: workspaceName(workspace.name),
+        subtitle: parts.join(" · "),
+        icon: "grid",
+        color: "#8fb8ff",
+        action: { type: "workspace", workspaceId: workspace.id },
+      };
+    });
+  }
+  if (panel === "groups") {
+    return State.getOrderedGroups(state).map(({ group, workspaceId, side, number }) => {
+      const windows = group.items.filter((item) => item.type === "window" && state.windows[item.id]);
+      const clipCount = group.items.filter((item) => item.type === "clipboard" && state.clipboards[item.id]).length;
+      const appNames = [...new Set(windows.map((item) => appName(state.windows[item.id].appId)))];
+      const parts = [];
+      if (appNames.length) parts.push(appNames.join(", "));
+      if (clipCount) parts.push(t("{count} clipboards", { count: clipCount }));
+      parts.push(workspaceLabel(workspaceId));
+      return {
+        id: `group:${group.id}`,
+        type: "group",
+        targetId: group.id,
+        workspaceId,
+        title: shelfGroupLabel(side, number),
+        subtitle: parts.filter(Boolean).join(" · "),
+        icon: windows.length ? "window" : "clipboard",
+        color: windows.length ? "#8fb8ff" : "#ffd166",
+        action: { type: "group", groupId: group.id },
+      };
+    });
+  }
   if (panel === "windows") {
     return Object.values(state.windows)
       .slice()
@@ -2726,6 +3518,11 @@ function launcherResultIcon(result) {
       state.windows[result.action?.windowId]?.appId ||
       null;
   }
+  if (result.type === "group") {
+    const group = state.groups[result.targetId];
+    const firstWindow = group?.items.find((item) => item.type === "window" && state.windows[item.id]);
+    appId = firstWindow ? state.windows[firstWindow.id].appId : null;
+  }
   if (appId && APPS[appId]) {
     return `<span class="result-icon result-icon-app" style="--result-color:${APPS[appId].color}">${appIcon(appId)}</span>`;
   }
@@ -2741,21 +3538,30 @@ function launcherResultIcon(result) {
 
 function renderLauncherPalette() {
   if (!ui.launcherOpen) {
+    // While the palette shrinks back into the pill it stays on screen; the
+    // morph hides it (and shows the pill again) when it finishes.
+    if (ui.launcherMorph?.closing) return;
     els.launcherPalette.hidden = true;
+    els.launcherZone.classList.remove("is-launcher-open");
     return;
   }
+  const opening = els.launcherPalette.hidden || Boolean(ui.launcherMorph?.closing);
   els.launcherPalette.hidden = false;
+  els.launcherZone.classList.add("is-launcher-open");
+  if (opening) morphLauncher("open");
   const panel = ui.launcherPanel;
   const query = ui.launcherQuery.trim();
   let results;
+  let sectionHeaders = new Map();
   if (panel) {
     const all = launcherPanelResults(panel);
     const lower = query.toLowerCase();
-    results = lower
+    const filtered = lower
       ? all.filter((result) =>
           `${result.title} ${result.subtitle || ""}`.toLowerCase().includes(lower),
         )
       : all;
+    ({ results, headers: sectionHeaders } = launcherSectionedResults(panel, filtered));
   } else {
     results = query ? State.searchState(state, ui.launcherQuery) : defaultLauncherResults();
   }
@@ -2768,10 +3574,9 @@ function renderLauncherPalette() {
     button.classList.toggle("is-active", active);
     button.setAttribute("aria-pressed", String(active));
   });
-  els.launcherInput.placeholder = panel
-    ? panel === "windows"
-      ? t("Search windows…")
-      : t("Search clipboards…")
+  const panelText = panel ? LAUNCHER_PANEL_TEXT[panel] : null;
+  els.launcherInput.placeholder = panelText
+    ? t(panelText.placeholder)
     : t("Search apps, windows, clipboards, workspaces…");
 
   if (panel) {
@@ -2797,22 +3602,31 @@ function renderLauncherPalette() {
   }
 
   els.launcherResults.classList.toggle("is-grid", ui.launcherView === "grid");
-  const panelTitle = panel === "windows" ? t("Window list") : panel === "clipboards" ? t("Clipboard list") : "";
   const backButton = panel
-    ? `<button class="palette-back" type="button" data-launcher-back>${svgIcon("chevronRight", "flip-x")}<span>${escapeHtml(t("Back to launcher"))}</span><small>${escapeHtml(panelTitle)}</small></button>`
+    ? `<button class="palette-back" type="button" data-launcher-back aria-label="${escapeHtml(t("Back"))}" title="${escapeHtml(t("Back"))}">${svgIcon("chevronRight", "flip-x")}</button>`
     : "";
-  const emptyHint = panel
-    ? panel === "windows"
-      ? t("No windows match this search.")
-      : t("No clipboards match this search.")
-    : t("Try an app, a workspace, or ask the mock AI.");
+  const groupingLabels = { all: t("All"), workspace: t("By workspace"), group: t("By group") };
+  const groupingBar = panel && LAUNCHER_GROUPABLE_PANELS.has(panel)
+    ? `<div class="palette-grouping" role="group" aria-label="${escapeHtml(t("View"))}">${LAUNCHER_GROUPINGS.map((mode) => {
+        const active = ui.launcherGrouping === mode;
+        return `<button type="button" class="${active ? "is-active" : ""}" data-launcher-grouping="${mode}" aria-pressed="${active}">${escapeHtml(groupingLabels[mode])}</button>`;
+      }).join("")}</div>`
+    : "";
+  const emptyHint = panelText ? t(panelText.empty) : t("Try an app, a workspace, or ask the mock AI.");
+  // The back button and the list's view options live in the search row.
+  if (els.launcherBackSlot) els.launcherBackSlot.innerHTML = backButton;
+  if (els.launcherTools) els.launcherTools.innerHTML = groupingBar;
+  els.launcherPalette.classList.toggle("is-in-panel", Boolean(panel));
   els.launcherResults.innerHTML =
-    backButton +
     (results.length
       ? results
           .map((result, index) => {
             const active = index === ui.launcherActiveIndex;
-            return `<button class="result-row ${active ? "is-active" : ""} result-kind-${result.type}" type="button" role="option" aria-selected="${active}" data-result-index="${index}">
+            const header = sectionHeaders.get(index);
+            const headerHtml = header
+              ? `<div class="palette-section" role="presentation"><span>${escapeHtml(header.label)}</span><small>${header.count}</small></div>`
+              : "";
+            return headerHtml + `<button class="result-row ${active ? "is-active" : ""} result-kind-${result.type}" type="button" role="option" aria-selected="${active}" data-result-index="${index}">
               ${launcherResultIcon(result)}
               <span class="result-text"><strong>${escapeHtml(result.title)}</strong><span>${escapeHtml(result.subtitle || "")}</span></span>
               <span class="result-type">${escapeHtml(resultTypeLabel(result.type))}</span>
@@ -2836,6 +3650,7 @@ function resultTypeLabel(type) {
       workspace: t("Space"),
       action: t("Action"),
       panel: t("List"),
+      group: t("Group"),
       ai: t("AI"),
     }[type] || t("Item")
   );
@@ -3245,10 +4060,10 @@ function shelfThumbnailNear(shelf, x, y) {
   return null;
 }
 
-// The part of a group that is actually drawn: its cards, the drag pill row
-// and the icon row, rather than the padded group box.
+// The part of a group that is actually drawn: its cards and the icon row,
+// rather than the padded group box.
 function shelfGroupVisualRect(groupElement) {
-  const parts = groupElement.querySelectorAll(".shelf-card, .group-drag-handle, .group-footer");
+  const parts = groupElement.querySelectorAll(".shelf-card, .group-footer");
   let left = Infinity;
   let top = Infinity;
   let right = -Infinity;
@@ -3264,6 +4079,8 @@ function shelfGroupVisualRect(groupElement) {
   if (!Number.isFinite(top)) return groupElement.getBoundingClientRect();
   return { left, top, right, bottom, width: right - left, height: bottom - top };
 }
+
+const SHELF_SWITCH_GAP = 8;
 
 function showShelfWorkspaceSwitch(shelf, x, y) {
   if (!els.shelfWorkspaceSwitch || state.workspaces.length < 2 || ui.drag) return;
@@ -3286,7 +4103,9 @@ function showShelfWorkspaceSwitch(shelf, x, y) {
   const switchHeight = els.shelfWorkspaceSwitch.offsetHeight;
   const groupElement = card.closest(".shelf-group");
   const groupRect = groupElement ? shelfGroupVisualRect(groupElement) : card.getBoundingClientRect();
-  const gap = 4;
+  // Distance between the switcher and the thumbnails (about 1.3× the former
+  // visible spacing).
+  const gap = SHELF_SWITCH_GAP;
   const visibleGroups = [...shelf.querySelectorAll(".shelf-group")]
     .map((element) => shelfGroupVisualRect(element))
     .filter((rect) => rect.bottom > shelfRect.top && rect.top < shelfRect.bottom);
@@ -3647,6 +4466,32 @@ function closePopover() {
   els.popover.innerHTML = "";
 }
 
+function toggleDockFavorite(appId) {
+  ui.customization = State.toggleDockFavorite(ui.customization, appId);
+  persistCustomization();
+  renderLauncherDock();
+}
+
+// "Add to Dock" / "Remove from Dock" context menu entry for an app.
+function dockFavoriteMenuItem(appId) {
+  if (!APPS[appId]) return null;
+  const inDock = dockFavorites().includes(appId);
+  return {
+    label: inDock ? t("Remove from Dock") : t("Add to Dock"),
+    icon: inDock ? "minus" : "plus",
+    action: () => toggleDockFavorite(appId),
+  };
+}
+
+function openDockContextMenu(event, appId) {
+  const item = dockFavoriteMenuItem(appId);
+  if (!item) return;
+  event.preventDefault();
+  closePopover();
+  ui.contextMenu = { x: event.clientX, y: event.clientY, items: [item] };
+  renderContextMenu();
+}
+
 function closeContextMenu() {
   if (!ui.contextMenu && els.contextMenu.hidden) return;
   ui.contextMenu = null;
@@ -3673,6 +4518,7 @@ function cancelDockClose() {
 
 function openLauncherDock() {
   cancelDockClose();
+  if (!dockFavorites().length) return;
   els.launcherZone.classList.add("is-dock-open");
 }
 
@@ -3704,11 +4550,88 @@ function openLauncher() {
   });
 }
 
+// The pill grows into the launcher palette and shrinks back into it: the
+// panel is moved onto the pill and clipped to the pill's capsule, then
+// springs to its own place and size (and the reverse when closing). The pill
+// itself is hidden while the launcher is shown.
+const LAUNCHER_MORPH_OPEN_MS = 380;
+const LAUNCHER_MORPH_CLOSE_MS = 260;
+
+function launcherMorphKeyframes() {
+  const panel = els.launcherPalette.querySelector(".palette-panel");
+  const grip = els.launcherPill?.querySelector(".pill-grip") || els.launcherPill;
+  if (!panel || !grip) return null;
+  const panelRect = panel.getBoundingClientRect();
+  const gripRect = grip.getBoundingClientRect();
+  const pillWidth = Math.max(84, gripRect.width);
+  const pillHeight = Math.max(8, gripRect.height);
+  const pillCenterX = gripRect.width ? gripRect.left + gripRect.width / 2 : window.innerWidth / 2;
+  const pillCenterY = gripRect.height ? gripRect.top + gripRect.height / 2 : window.innerHeight - 16;
+  const dx = pillCenterX - (panelRect.left + panelRect.width / 2);
+  const dy = pillCenterY - (panelRect.top + panelRect.height / 2);
+  const insetX = Math.max(0, (panelRect.width - pillWidth) / 2);
+  const insetY = Math.max(0, (panelRect.height - pillHeight) / 2);
+  return {
+    panel,
+    pill: {
+      transform: `translate(${dx}px, ${dy}px)`,
+      clipPath: `inset(${insetY}px ${insetX}px round 999px)`,
+    },
+    full: { transform: "translate(0px, 0px)", clipPath: "inset(0px 0px round 22px)" },
+  };
+}
+
+function morphLauncher(direction, onDone = null) {
+  const previous = ui.launcherMorph;
+  ui.launcherMorph = null;
+  previous?.animations.forEach((animation) => animation.cancel());
+  const frames = prefersReducedMotion() ? null : launcherMorphKeyframes();
+  if (!frames || typeof frames.panel.animate !== "function") {
+    onDone?.();
+    return;
+  }
+  const opening = direction === "open";
+  const content = [...frames.panel.children];
+  const animations = [
+    frames.panel.animate(
+      opening ? [frames.pill, frames.full] : [frames.full, frames.pill],
+      {
+        duration: opening ? LAUNCHER_MORPH_OPEN_MS : LAUNCHER_MORPH_CLOSE_MS,
+        easing: opening ? EASE_SPRING : "cubic-bezier(0.5, 0, 0.75, 0)",
+        fill: "both",
+      },
+    ),
+    els.launcherPalette.animate(
+      [{ opacity: opening ? 0 : 1 }, { opacity: opening ? 1 : 0 }],
+      { duration: opening ? 220 : LAUNCHER_MORPH_CLOSE_MS, easing: opening ? EASE_OUT : "ease", fill: "both" },
+    ),
+    ...content.map((child) =>
+      child.animate(
+        [{ opacity: opening ? 0 : 1 }, { opacity: opening ? 1 : 0 }],
+        opening
+          ? { duration: 200, delay: 120, easing: EASE_OUT, fill: "both" }
+          : { duration: 110, easing: "ease-in", fill: "both" },
+      ),
+    ),
+  ];
+  const morph = { closing: !opening, animations };
+  ui.launcherMorph = morph;
+  animations[0].finished
+    .then(() => {
+      if (ui.launcherMorph !== morph) return;
+      ui.launcherMorph = null;
+      animations.forEach((animation) => animation.cancel());
+      onDone?.();
+    })
+    .catch(() => {});
+}
+
 function closeLauncher() {
   if (!ui.launcherOpen) return;
   ui.launcherOpen = false;
   ui.launcherPanel = null;
   ui.aiResponse = null;
+  morphLauncher("close", () => renderLauncherPalette());
   renderLauncherPalette();
   if (els.launcherPalette.contains(document.activeElement)) {
     document.activeElement.blur();
@@ -3750,17 +4673,15 @@ function executeLauncherResult(result, options = {}) {
   closeLauncher();
 
   if (action.type === "app") {
-    commit(State.launchAppWindow(state, action.appId), { toast: t("{name} opened", { name: appName(action.appId) }) });
+    commit(State.launchAppWindow(state, action.appId));
   } else if (action.type === "new-window") {
-    commit(State.openNewWindow(state, action.appId), {
-      toast: t("New {name} window opened", { name: appName(action.appId) }),
-    });
+    commit(State.openNewWindow(state, action.appId));
   } else if (action.type === "window") {
     const win = state.windows[action.windowId];
     const next = win?.open
       ? State.focusWindow(state, action.windowId)
       : State.openWindow(state, action.windowId);
-    commit(next, { toast: t("Window focused") });
+    commit(next);
   } else if (action.type === "clipboard") {
     const clip = state.clipboards[action.clipboardId];
     const clipTitle = clip ? clipText(clip).title : "";
@@ -3777,12 +4698,21 @@ function executeLauncherResult(result, options = {}) {
     );
     if (group) {
       openShelfClipboard(group.id, action.clipboardId);
-      showToast(t("Clipboard shelf opened"));
     } else {
       showToast(t("Clipboard shelf not found"));
     }
   } else if (action.type === "workspace") {
-    commit(State.setActiveWorkspace(state, action.workspaceId), { toast: t("Workspace changed") });
+    commit(State.setActiveWorkspace(state, action.workspaceId));
+  } else if (action.type === "group") {
+    // Like clicking the group on its shelf (after switching to its
+    // workspace): its windows are shown, or a clipboard-only group opens
+    // its clipboard list.
+    const group = state.groups[action.groupId];
+    if (!group) return;
+    if (group.workspaceId && group.workspaceId !== state.activeWorkspaceId) {
+      commit(State.setActiveWorkspace(state, group.workspaceId));
+    }
+    if (!activateShelfGroup(group.id)) openShelfClipboard(group.id);
   } else if (action.type === "workspace-overview") {
     openWorkspaceOverview();
   } else if (action.type === "desktop") {
@@ -3844,16 +4774,14 @@ function createAndSwitchWorkspace() {
   next = State.setActiveWorkspace(next, workspace.id);
   closeWorkspaceOverview();
   renderWorkspaceOverlay();
-  commit(next, { toast: t("{name} created", { name: workspaceName(workspace.name) }) });
+  commit(next);
 }
 
 function toggleWindowPin(windowId) {
   const win = state.windows[windowId];
   if (!win) return;
   if (win.pinned) {
-    commit(State.setWindowPinned(state, windowId, false), {
-      toast: t("Window returned to tiling"),
-    });
+    commit(State.setWindowPinned(state, windowId, false));
     return;
   }
   const layout = ui.windowLayouts.get(windowId);
@@ -3861,9 +4789,7 @@ function toggleWindowPin(windowId) {
   const rawY = layout ? layout.y : win.y;
   const x = Math.max(24, Math.min(window.innerWidth - win.width - 24, rawX));
   const y = Math.max(52, Math.min(window.innerHeight - win.height - 24, rawY));
-  commit(State.setWindowPinned(state, windowId, true, { x, y }), {
-    toast: t("Window pinned as PiP"),
-  });
+  commit(State.setWindowPinned(state, windowId, true, { x, y }));
 }
 
 function resetMockup() {
@@ -3884,6 +4810,7 @@ function resetMockup() {
   ui.customization = State.normalizeCustomization(null);
   ui.customizing = false;
   ui.tilingGap = 8;
+  ui.accent = normalizeAccent(null);
   applyTheme(DEFAULT_THEME);
   try {
     window.localStorage.removeItem(APPEARANCE_STORAGE_KEY);
@@ -3922,7 +4849,7 @@ function storeWindowsOutsideGroup(current, groupId) {
       candidate.items.some((item) => item.type === "window" && item.id === win.id),
     );
     if (!group || group.id !== groupId) {
-      next = State.minimizeWindow(next, win.id);
+      next = State.minimizeWindow(next, win.id, minimizePlacement(win.id));
     }
   }
   return next;
@@ -3936,7 +4863,7 @@ function minimizeOpenWindowsExcept(current, keepWindowId) {
       win.id !== keepWindowId &&
       win.workspaceId === current.activeWorkspaceId
     ) {
-      next = State.minimizeWindow(next, win.id);
+      next = State.minimizeWindow(next, win.id, minimizePlacement(win.id));
     }
   }
   return next;
@@ -4031,14 +4958,12 @@ function buildShelfItemContextMenu(item, group) {
       label: t("Move to {side} shelf", { side: sideLabel }),
       icon: "grid",
       action: () =>
-        commit(State.moveItemToNewGroup(state, item, state.activeWorkspaceId, otherSide), {
-          toast: t("Moved to {side} shelf", { side: sideLabel }),
-        }),
+        commit(State.moveItemToNewGroup(state, item, state.activeWorkspaceId, otherSide)),
     },
     {
       label: t("Move to new workspace"),
       icon: "plus",
-      action: () => commit(State.moveItemToNewWorkspace(state, item), { toast: t("Moved to a new workspace") }),
+      action: () => commit(State.moveItemToNewWorkspace(state, item)),
     },
   );
   return items;
@@ -4052,9 +4977,7 @@ function buildGroupContextMenu(group) {
       label: t("Move group to {side} shelf", { side: sideLabel }),
       icon: "grid",
       action: () =>
-        commit(State.moveGroupTo(state, group.id, state.activeWorkspaceId, otherSide), {
-          toast: t("Group moved to {side} shelf", { side: sideLabel }),
-        }),
+        commit(State.moveGroupTo(state, group.id, state.activeWorkspaceId, otherSide)),
     },
     {
       label: t("Move group to next workspace"),
@@ -4062,9 +4985,7 @@ function buildGroupContextMenu(group) {
       action: () => {
         const index = state.workspaces.findIndex((workspace) => workspace.id === state.activeWorkspaceId);
         const target = state.workspaces[(index + 1) % state.workspaces.length];
-        commit(State.moveGroupTo(state, group.id, target.id, group.side), {
-          toast: t("Group moved to {name}", { name: workspaceName(target.name) }),
-        });
+        commit(State.moveGroupTo(state, group.id, target.id, group.side));
       },
     },
   ];
@@ -4157,6 +5078,7 @@ function handleContextMenu(event) {
           icon: "window",
           action: () => toggleWindowPin(id),
         },
+        dockFavoriteMenuItem(win.appId),
         {
           label: state.maximizedWindowId === id ? t("Restore window") : t("Maximize window"),
           icon: "maximize",
@@ -4171,9 +5093,9 @@ function handleContextMenu(event) {
           label: t("Close window"),
           icon: "x",
           danger: true,
-          action: () => commit(State.closeWindow(state, id)),
+          action: () => closeWindowAnimated(id),
         },
-      ],
+      ].filter(Boolean),
     };
     renderContextMenu();
     return;
@@ -4222,6 +5144,7 @@ function findExternalDropTarget(event) {
       type: "shelf",
       side: shelfElement.dataset.side,
       element: shelfElement,
+      dropY: shelfDropY(shelfElement.dataset.side, event.clientY),
     };
   }
   if (event.target.closest?.(".desktop-canvas")) {
@@ -4358,6 +5281,7 @@ function handleExternalDrop(event) {
     next = State.addDroppedEntries(state, entries, {
       workspaceId: state.activeWorkspaceId,
       side: target.side,
+      y: shelfDropY(target.side, event.clientY),
     });
   } else {
     next = State.addDroppedEntries(state, entries, {
@@ -4367,9 +5291,7 @@ function handleExternalDrop(event) {
   }
 
   if (next !== state) {
-    commit(next, {
-      toast: t("Added {count} dropped items as clipboards", { count: entries.length }),
-    });
+    commit(next);
   }
 }
 
@@ -4421,26 +5343,106 @@ function trackPointer(downEvent, handlers) {
   window.addEventListener("keydown", onKey, true);
 }
 
-function createThumbnailGhost(sourceElement, extraClass = "", wrapperClass = "") {
+function createThumbnailGhost(sourceElement, extraClass = "", wrapperClass = "", options = {}) {
   els.dragLayer.innerHTML = `<div class="drag-ghost-thumb ${extraClass} ${wrapperClass}"></div>`;
   const ghost = $(".drag-ghost-thumb", els.dragLayer);
+  // A carried group is wrapped in a neutralised shelf so it keeps the exact
+  // shelf look (tilt, fan, theme) instead of a flattened copy.
+  const host = options.shelfSide
+    ? ghost.appendChild(Object.assign(document.createElement("div"), {
+        className: `shelf shelf-${options.shelfSide} drag-ghost-shelf`,
+      }))
+    : ghost;
   const clone = sourceElement.cloneNode(true);
   for (const attribute of ["data-item-id", "data-group-id", "data-workspace-id", "tabindex", "role", "aria-label"]) {
     clone.removeAttribute(attribute);
     clone.querySelectorAll(`[${attribute}]`).forEach((element) => element.removeAttribute(attribute));
   }
   clone.classList.remove("is-selected", "is-drag-source");
-  const handle = clone.querySelector(".group-drag-handle");
-  if (handle) handle.remove();
-  ghost.append(clone);
+  host.append(clone);
   return ghost;
+}
+
+// Front card of a ghost or a shelf group (stack index 0), else its first card.
+function frontShelfCard(container) {
+  return container?.querySelector('.shelf-card[style*="--stack-index:0;"]') || container?.querySelector(".shelf-card") || null;
+}
+
+// Keeps the point where a shelf thumbnail was grabbed under the cursor.
+// The ghost's styling (zoom, scale, centring and the tilt that changes with
+// the pointer) moves its card away from the pointer, so every move measures
+// where the ghost's front card actually is and shifts the ghost to put the
+// grabbed point back under the pointer. The grab offset scales with the
+// ghost's size. Also records the vertical offset from the pointer to the
+// card's centre, which shelf drops use so a drop lands where the ghost is.
+function anchorGhostToGrab(ghost, sourceCard, startEvent) {
+  if (!ghost || !sourceCard || !ui.drag) return;
+  const source = sourceCard.getBoundingClientRect();
+  const card = frontShelfCard(ghost);
+  if (!card || !source.width) return;
+  ui.drag.grab = {
+    x: (startEvent.clientX - (source.left + source.width / 2)) / source.width,
+    y: (startEvent.clientY - (source.top + source.height / 2)) / source.height,
+  };
+  positionGhost(startEvent);
+}
+
+// Rect of an element with running animations (the ghost's pop-in) jumped to
+// their end state.
+function restingRect(root, element) {
+  const animations = (root.getAnimations?.({ subtree: true }) || []).filter((animation) => animation.playState === "running");
+  const saved = animations.map((animation) => animation.currentTime);
+  animations.forEach((animation) => {
+    const end = animation.effect?.getComputedTiming?.().endTime;
+    if (Number.isFinite(end)) animation.currentTime = end - 0.001;
+  });
+  const rect = element.getBoundingClientRect();
+  animations.forEach((animation, index) => {
+    animation.currentTime = saved[index];
+  });
+  return rect;
 }
 
 function positionGhost(event) {
   const ghost = $(".drag-ghost, .drag-ghost-thumb", els.dragLayer);
   if (!ghost) return;
-  ghost.style.left = `${event.clientX}px`;
-  ghost.style.top = `${event.clientY}px`;
+  const drag = ui.drag;
+  const shift = drag?.ghostShift || { x: 0, y: 0 };
+  ghost.style.left = `${event.clientX + shift.x}px`;
+  ghost.style.top = `${event.clientY + shift.y}px`;
+  // A carried shelf thumbnail behaves like a card held in space and always
+  // faces the middle of the screen: near a shelf it takes that shelf's tilt,
+  // in the middle it faces the viewer, and in between it turns gradually
+  // (--ghost-dir, -1…1). Its height adds a slight pitch (--ghost-pitch).
+  if (ghost.classList.contains("drag-ghost-thumb")) {
+    const { dir, pitch } = ghostOrientation(
+      event.clientX,
+      event.clientY,
+      window.innerWidth || 1440,
+      window.innerHeight || 900,
+    );
+    ghost.style.setProperty("--ghost-dir", dir.toFixed(3));
+    ghost.style.setProperty("--ghost-pitch", pitch.toFixed(3));
+  }
+  const card = drag?.grab ? frontShelfCard(ghost) : null;
+  if (!card) return;
+  // The projection of the tilted card depends a little on where it is, so
+  // refine twice (sub-pixel after the second pass).
+  let next = shift;
+  for (let pass = 0; pass < 2; pass += 1) {
+    const rect = restingRect(ghost, card);
+    if (!rect.width) return;
+    const wantX = event.clientX - drag.grab.x * rect.width;
+    const wantY = event.clientY - drag.grab.y * rect.height;
+    next = {
+      x: next.x + wantX - (rect.left + rect.width / 2),
+      y: next.y + wantY - (rect.top + rect.height / 2),
+    };
+    drag.cardCenterDy = -drag.grab.y * rect.height;
+    ghost.style.left = `${event.clientX + next.x}px`;
+    ghost.style.top = `${event.clientY + next.y}px`;
+  }
+  drag.ghostShift = next;
 }
 
 function enterDragOverview() {
@@ -4491,9 +5493,20 @@ function dragOverviewTriggered(drag, y) {
 
 function startItemDrag(event, card) {
   const item = { type: card.dataset.itemKind, id: card.dataset.itemId };
+  const groupId = card.dataset.groupId;
   const pointerStartY = event.clientY;
+  let groupMode = false;
   trackPointer(event, {
     onStart: (startEvent) => {
+      cancelGroupLongPress();
+      // A long-pressed group (every thumbnail selected) moves as one group.
+      if (isWholeGroupSelected(groupId)) {
+        groupMode = true;
+        beginGroupDrag(startEvent, groupId, pointerStartY);
+        return;
+      }
+      // The long press may have re-rendered the shelf: use the live card.
+      card = shelfCardElement(groupId, item.id) || card;
       closePopover();
       closeContextMenu();
       hideShelfWorkspaceSwitch();
@@ -4547,7 +5560,9 @@ function startItemDrag(event, card) {
           groupElement.querySelector(".group-clipboard-icon")?.classList.add("is-drag-source");
         }
       }
-      const ghost = createThumbnailGhost(card, "is-item-ghost");
+      const ghost = createThumbnailGhost(card, "is-item-ghost", "", {
+        shelfSide: card.closest(".shelf")?.dataset.side || (card.closest(".shelf-right") ? "right" : "left"),
+      });
       ghost.dataset.itemKind = item.type;
       if (dragItems.length > 1) {
         ghost.classList.add("is-multi-ghost");
@@ -4558,6 +5573,7 @@ function startItemDrag(event, card) {
       }
       positionGhost(startEvent);
       els.app.classList.add("is-dragging");
+      anchorGhostToGrab(ghost, card, startEvent);
     },
     onMove: (moveEvent) => {
       syncDragOverview(moveEvent);
@@ -4571,54 +5587,239 @@ function startItemDrag(event, card) {
       const target = findDropTarget(endEvent.clientX, endEvent.clientY, drag);
       finishDrag();
       if (!drag || !target) return;
-      applyItemDrop(drag, target, endEvent);
+      if (groupMode) applyGroupDrop(drag, target);
+      else applyItemDrop(drag, target, endEvent);
     },
     onCancel: () => finishDrag(),
   });
 }
 
-function startGroupDrag(event, handle) {
-  const groupId = handle.dataset.groupDrag;
-  const pointerStartY = event.clientY;
+// How long a dragged clipboard has to rest on the list's back button before
+// the shelf returns to its group view (so it can be dropped into a group).
+const CLIPBOARD_BACK_DWELL_MS = 280;
+
+// Dragging an entry of the clipboard list carries it like a shelf card (the
+// ghost is the item's own shelf thumbnail). Resting on the back button closes
+// the list, and the drag continues over the group view.
+function startClipboardListDrag(event, listItem) {
+  const clipId = listItem.dataset.shelfClipboardItem;
+  const groupId = ui.shelfClipboard?.groupId;
+  const group = state.groups[groupId];
+  if (!group || !state.clipboards[clipId]) return;
+  let backTimer = 0;
+  let overBack = false;
+  const clearBack = () => {
+    window.clearTimeout(backTimer);
+    backTimer = 0;
+    overBack = false;
+    document.querySelectorAll(".shelf-clipboard-back.is-drop-target").forEach((element) => element.classList.remove("is-drop-target"));
+  };
+  const hideSource = () => {
+    document
+      .querySelectorAll(`[data-shelf-clipboard-item="${CSS.escape(clipId)}"], ${shelfCardSelector(groupId, clipId)}`)
+      .forEach((element) => element.classList.add("is-drag-source"));
+  };
   trackPointer(event, {
     onStart: (startEvent) => {
-      const group = state.groups[groupId];
-      if (!group) return;
       closePopover();
       closeContextMenu();
-      const sourceElement = handle.closest(".shelf-group");
+      hideShelfWorkspaceSwitch();
+      const item = { type: "clipboard", id: clipId };
+      const template = document.createElement("div");
+      template.innerHTML = renderShelfCard(item, 0, group).trim();
+      const card = template.firstElementChild;
+      if (!card) return;
       ui.drag = {
-        kind: "group",
-        groupId,
-        group,
-        sourceElement,
-        startY: pointerStartY,
+        kind: "item",
+        item,
+        items: [{ type: "clipboard", id: clipId, groupId }],
+        sourceGroupId: groupId,
+        sourceElement: listItem,
+        startY: event.clientY,
       };
-      sourceElement.classList.add("is-drag-source");
-      const ghost = createThumbnailGhost(
-        sourceElement,
-        "is-group-ghost",
-        `shelf-${group.side}`,
-      );
+      const ghost = createThumbnailGhost(card, "is-item-ghost", "", { shelfSide: group.side });
+      ghost.dataset.itemKind = "clipboard";
+      hideSource();
       positionGhost(startEvent);
       els.app.classList.add("is-dragging");
     },
     onMove: (moveEvent) => {
+      if (!ui.drag) return;
+      syncDragOverview(moveEvent);
+      positionGhost(moveEvent);
+      const back = document
+        .elementsFromPoint(moveEvent.clientX, moveEvent.clientY)
+        .map((element) => element.closest?.("[data-close-shelf-clipboard]"))
+        .find(Boolean);
+      if (back && ui.shelfClipboard) {
+        if (!overBack) {
+          overBack = true;
+          back.classList.add("is-drop-target");
+          backTimer = window.setTimeout(() => {
+            clearBack();
+            closeShelfClipboard();
+            hideSource();
+          }, CLIPBOARD_BACK_DWELL_MS);
+        }
+        ui.dragTarget = null;
+      } else {
+        if (overBack) clearBack();
+        ui.dragTarget = findDropTarget(moveEvent.clientX, moveEvent.clientY, ui.drag);
+      }
+      renderDropTargetHighlight();
+    },
+    onEnd: (endEvent) => {
+      clearBack();
+      const drag = ui.drag;
+      const target = drag ? findDropTarget(endEvent.clientX, endEvent.clientY, drag) : null;
+      // Released over the open list itself: nothing moves.
+      const overList = document
+        .elementsFromPoint(endEvent.clientX, endEvent.clientY)
+        .some((element) => element.closest?.(".shelf-clipboard-view"));
+      finishDrag();
+      if (!drag || !target || overList) return;
+      if (target.type === "group" && target.groupId === groupId) return;
+      applyItemDrop(drag, target, endEvent);
+    },
+    onCancel: () => {
+      clearBack();
+      finishDrag();
+    },
+  });
+}
+
+function shelfCardSelector(groupId, itemId) {
+  return `.shelf-card[data-group-id="${CSS.escape(groupId || "")}"][data-item-id="${CSS.escape(itemId || "")}"]`;
+}
+
+function shelfCardElement(groupId, itemId) {
+  return document.querySelector(
+    `.shelf-card[data-group-id="${CSS.escape(groupId || "")}"][data-item-id="${CSS.escape(itemId || "")}"]`,
+  );
+}
+
+// True when the selection is exactly every item of the group, as a long
+// press on the group leaves it.
+function isWholeGroupSelected(groupId) {
+  const group = state.groups[groupId];
+  if (!group?.items.length || ui.selection.size !== group.items.length) return false;
+  return group.items.every((item) => ui.selection.has(selectionKey(groupId, item.id)));
+}
+
+const GROUP_LONG_PRESS_MS = 450;
+
+// Holding the pointer still on a shelf group selects all of its thumbnails;
+// dragging them afterwards (or without releasing) moves the group.
+function armGroupLongPress(downEvent, groupId) {
+  cancelGroupLongPress();
+  if (downEvent.button !== 0 || !state.groups[groupId]) return;
+  const startX = downEvent.clientX;
+  const startY = downEvent.clientY;
+  const press = { fired: false, timer: 0, cleanup: null };
+  const onMove = (event) => {
+    if (Math.hypot(event.clientX - startX, event.clientY - startY) >= 6) cancelGroupLongPress();
+  };
+  const onUp = () => {
+    if (press.fired) ui.suppressClickUntil = Date.now() + 260;
+    cancelGroupLongPress();
+  };
+  press.cleanup = () => {
+    clearTimeout(press.timer);
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onUp);
+  };
+  press.timer = setTimeout(() => {
+    const group = state.groups[groupId];
+    if (!group) return;
+    press.fired = true;
+    window.removeEventListener("pointermove", onMove);
+    selectWholeGroup(groupId);
+  }, GROUP_LONG_PRESS_MS);
+  window.addEventListener("pointermove", onMove);
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointercancel", onUp);
+  ui.groupLongPress = press;
+}
+
+function cancelGroupLongPress() {
+  ui.groupLongPress?.cleanup?.();
+  ui.groupLongPress = null;
+}
+
+function selectWholeGroup(groupId) {
+  const group = state.groups[groupId];
+  if (!group) return;
+  closePopover();
+  closeContextMenu();
+  ui.selection.clear();
+  for (const item of group.items) ui.selection.add(selectionKey(groupId, item.id));
+  renderShelves();
+}
+
+function startGroupDrag(event, groupId, options = {}) {
+  const pointerStartY = event.clientY;
+  let started = false;
+  trackPointer(event, {
+    onStart: (startEvent) => {
+      cancelGroupLongPress();
+      if (options.requireSelected && !isWholeGroupSelected(groupId)) return;
+      started = beginGroupDrag(startEvent, groupId, pointerStartY);
+    },
+    onMove: (moveEvent) => {
+      if (!started) return;
       syncDragOverview(moveEvent);
       positionGhost(moveEvent);
       ui.dragTarget = findDropTarget(moveEvent.clientX, moveEvent.clientY, ui.drag);
       renderDropTargetHighlight();
     },
     onEnd: (endEvent) => {
+      if (!started) return;
       syncDragOverview(endEvent);
       const drag = ui.drag;
       const target = findDropTarget(endEvent.clientX, endEvent.clientY, drag);
       finishDrag();
       if (!drag || !target) return;
-      applyGroupDrop(drag, target, endEvent);
+      applyGroupDrop(drag, target);
     },
-    onCancel: () => finishDrag(),
+    onCancel: () => {
+      if (started) finishDrag();
+    },
   });
+}
+
+// The group keeps its own layout while it is carried: the ghost is a copy of
+// the whole group with every thumbnail where it was, not a collapsed pile.
+function beginGroupDrag(startEvent, groupId, startY) {
+  const group = state.groups[groupId];
+  const sourceElement = document.querySelector(
+    `.shelf-group[data-group-id="${CSS.escape(groupId)}"]`,
+  );
+  if (!group || !sourceElement) return false;
+  closePopover();
+  closeContextMenu();
+  hideShelfWorkspaceSwitch();
+  ui.drag = {
+    kind: "group",
+    groupId,
+    group,
+    items: group.items.map((item) => ({ type: item.type, id: item.id, groupId })),
+    sourceElement,
+    startY,
+  };
+  const ghost = createThumbnailGhost(sourceElement, "is-group-ghost", "", {
+    shelfSide: group.side,
+  });
+  const rect = sourceElement.getBoundingClientRect();
+  // Keep the grab point under the cursor instead of centring the group on it.
+  ghost.style.setProperty("--grab-x", `${startEvent.clientX - rect.left}px`);
+  ghost.style.setProperty("--grab-y", `${startEvent.clientY - rect.top}px`);
+  positionGhost(startEvent);
+  const frontSource = frontShelfCard(sourceElement);
+  els.app.classList.add("is-dragging");
+  anchorGhostToGrab(ghost, frontSource, startEvent);
+  sourceElement.classList.add("is-drag-source");
+  return true;
 }
 
 function distanceToRect(x, y, rect) {
@@ -5218,6 +6419,7 @@ function findDropTarget(x, y, drag) {
       type: "shelf",
       side: shelfElement.dataset.side,
       element: shelfElement,
+      dropY: shelfDropY(shelfElement.dataset.side, y + (drag?.cardCenterDy || 0)),
     };
   }
 
@@ -5266,24 +6468,21 @@ function applyMultipleItemDrop(items, target) {
     return;
   }
   let next = state;
-  let toast = "";
   if (target.type === "group") {
     for (const item of items) {
       next = State.moveItemToGroup(next, item, target.groupId);
     }
-    toast = t("Moved {count} items into group", { count: items.length });
   } else if (target.type === "shelf") {
     let createdId = null;
     for (const item of items) {
       if (!createdId) {
         const before = new Set(Object.keys(next.groups));
-        next = State.moveItemToNewGroup(next, item, state.activeWorkspaceId, target.side);
+        next = State.moveItemToNewGroup(next, item, state.activeWorkspaceId, target.side, null, target.dropY);
         createdId = Object.keys(next.groups).find((id) => !before.has(id)) || null;
       } else {
         next = State.moveItemToGroup(next, item, createdId);
       }
     }
-    toast = t("Moved {count} items to {side} shelf", { count: items.length, side: target.side === "left" ? t("left") : t("right") });
   } else if (target.type === "workspace") {
     if (target.workspaceId === "new") {
       const created = State.createDynamicWorkspace(next);
@@ -5293,13 +6492,11 @@ function applyMultipleItemDrop(items, target) {
         next = State.moveItemToWorkspace(next, item, workspace.id);
       }
       next = State.setActiveWorkspace(next, workspace.id);
-      toast = t("Moved {count} items to {name}", { count: items.length, name: workspaceName(workspace.name) });
     } else {
       for (const item of items) {
         next = State.moveItemToWorkspace(next, item, target.workspaceId);
       }
       next = State.setActiveWorkspace(next, target.workspaceId);
-      toast = t("Moved {count} items to workspace", { count: items.length });
     }
   } else if (target.type === "desktop") {
     const windows = items.filter((item) => item.type === "window");
@@ -5312,12 +6509,11 @@ function applyMultipleItemDrop(items, target) {
       if (groupId) next = State.moveItemToGroup(next, item, groupId);
       next = State.openWindow(next, item.id);
     }
-    toast = t("Opened {count} windows", { count: windows.length });
   } else {
     return;
   }
   ui.selection.clear();
-  commit(next, { toast });
+  commit(next);
 }
 
 function applyItemDrop(drag, target, event) {
@@ -5351,27 +6547,21 @@ function applyItemDrop(drag, target, event) {
         next = state;
       }
       next = State.openWindow(next, item.id);
-      commit(next, { toast: t("Window added to the displayed group") });
+      commit(next);
     }
     return;
   }
   if (target.type === "group") {
-    commit(State.moveItemToGroup(state, item, target.groupId), {
-      toast: t("Moved into group"),
-    });
+    commit(State.moveItemToGroup(state, item, target.groupId));
   } else if (target.type === "shelf") {
-    commit(State.moveItemToNewGroup(state, item, state.activeWorkspaceId, target.side), {
-      toast: t("Moved to {side} shelf", { side: target.side === "left" ? t("left") : t("right") }),
-    });
+    commit(State.moveItemToNewGroup(state, item, state.activeWorkspaceId, target.side, null, target.dropY));
   } else if (target.type === "workspace") {
     if (target.workspaceId === "new") {
-      commit(State.moveItemToNewWorkspace(state, item), {
-        toast: t("Moved to a new workspace"),
-      });
+      commit(State.moveItemToNewWorkspace(state, item));
     } else {
       let next = State.moveItemToWorkspace(state, item, target.workspaceId);
       next = State.setActiveWorkspace(next, target.workspaceId);
-      commit(next, { toast: t("Moved to workspace") });
+      commit(next);
     }
   } else if (target.type === "desktop") {
     if (item.type === "window") {
@@ -5383,11 +6573,7 @@ function applyItemDrop(drag, target, event) {
         next = State.moveItemToGroup(state, item, groupId);
       }
       next = State.openWindow(next, item.id);
-      commit(next, {
-        toast: groupId
-          ? t("Window added to the displayed group")
-          : t("Window opened"),
-      });
+      commit(next);
     } else {
       showToast(t("Drop clipboards on a shelf group or workspace"));
     }
@@ -5397,21 +6583,30 @@ function applyItemDrop(drag, target, event) {
 function applyGroupDrop(drag, target) {
   const group = drag.group;
   if (!group) return;
+  if (target.type === "group" && target.groupId === group.id) return;
+  if (target.type !== "shelf" && target.type !== "workspace") {
+    // Dropped on another group or the desktop: move its items like a
+    // multi-selection (merge into that group / open its windows).
+    const items = drag.items?.length
+      ? drag.items
+      : group.items.map((item) => ({ type: item.type, id: item.id, groupId: group.id }));
+    applyMultipleItemDrop(items, target);
+    return;
+  }
+  ui.selection.clear();
   if (target.type === "shelf") {
-    commit(State.moveGroupTo(state, group.id, state.activeWorkspaceId, target.side), {
-      toast: t("Group moved to {side} shelf", { side: target.side === "left" ? t("left") : t("right") }),
-    });
+    commit(State.moveGroupTo(state, group.id, state.activeWorkspaceId, target.side, null, target.dropY));
   } else if (target.type === "workspace") {
     if (target.workspaceId === "new") {
       let next = State.createDynamicWorkspace(state);
       const workspace = next.workspaces[next.workspaces.length - 1];
       next = State.moveGroupTo(next, group.id, workspace.id, group.side);
       next = State.setActiveWorkspace(next, workspace.id);
-      commit(next, { toast: t("Moved group to a new workspace") });
+      commit(next);
     } else {
       let next = State.moveGroupTo(state, group.id, target.workspaceId, group.side);
       next = State.setActiveWorkspace(next, target.workspaceId);
-      commit(next, { toast: t("Group moved to workspace") });
+      commit(next);
     }
   }
 }
@@ -5422,26 +6617,24 @@ function applyWindowDrop(drag, target, event) {
     let next = State.moveItemToGroup(state, item, target.groupId);
     if (next === state) return;
     next = State.minimizeWindow(next, drag.windowId);
-    commit(next, { toast: t("Window stored in shelf group") });
+    commit(next);
   } else if (target.type === "shelf") {
-    let next = State.moveItemToNewGroup(state, item, state.activeWorkspaceId, target.side);
+    let next = State.moveItemToNewGroup(state, item, state.activeWorkspaceId, target.side, null, target.dropY);
     next = State.minimizeWindow(next, drag.windowId);
-    commit(next, { toast: t("Window stored on shelf") });
+    commit(next);
   } else if (target.type === "workspace") {
     if (target.workspaceId === "new") {
       const next = State.moveItemToNewWorkspace(state, item);
-      commit(next, { toast: t("Window moved to a new workspace") });
+      commit(next);
     } else {
       if (drag.windowId === state.focusedWindowId) {
         // Move the open window to another workspace and switch there so it stays visible.
         let next = State.moveItemToWorkspace(state, item, target.workspaceId);
         next = State.setActiveWorkspace(next, target.workspaceId);
         next = State.focusWindow(next, drag.windowId);
-        commit(next, { toast: t("Window moved to workspace") });
+        commit(next);
       } else {
-        commit(State.moveItemToWorkspace(state, item, target.workspaceId), {
-          toast: t("Window moved to workspace"),
-        });
+        commit(State.moveItemToWorkspace(state, item, target.workspaceId));
       }
     }
   }
@@ -5471,12 +6664,25 @@ function handlePopoverAction(event) {
     return;
   }
   const trigger = event.target.closest(
-    "[data-popover-action], [data-menu-action], [data-control-detail], [data-detail-toggle], [data-detail-open-control]",
+    "[data-popover-action], [data-menu-action], [data-control-detail], [data-detail-toggle], [data-detail-open-control], [data-tiling-width], [data-tiling-stacking], [data-tiling-reset]",
   );
   if (!trigger) return;
 
   if (trigger.dataset.controlDetail) {
     openControlDetail(trigger.dataset.controlDetail, trigger);
+    return;
+  }
+  if (trigger.dataset.tilingWidth) {
+    applyTilingWidthPreset(Number(trigger.dataset.tilingWidth));
+    return;
+  }
+  if (trigger.hasAttribute("data-tiling-stacking")) {
+    toggleStackingLayout();
+    return;
+  }
+  if (trigger.hasAttribute("data-tiling-reset")) {
+    commit(State.clearTiledWindowSizes(state, state.activeWorkspaceId));
+    renderPopover();
     return;
   }
   if (trigger.dataset.detailToggle) {
@@ -5498,8 +6704,7 @@ function handlePopoverAction(event) {
     if (action === "minimize") minimizeWindowAnimated(winId);
     if (action === "maximize") commit(State.toggleMaximize(state, winId));
     if (action === "pin") toggleWindowPin(winId);
-    if (action === "close") commit(State.closeWindow(state, winId));
-    if (action === "app") showToast(t("{action} (mock action)", { action: t(target.dataset.menuLabel || "") }));
+    if (action === "close") closeWindowAnimated(winId);
     return;
   }
 
@@ -5515,10 +6720,10 @@ function handlePopoverAction(event) {
     resetMockup();
   } else if (action === "open-media") {
     closePopover();
-    commit(State.launchApp(state, "music"), { toast: t("{name} opened", { name: appName("music") }) });
+    commit(State.launchApp(state, "music"));
   } else if (action === "open-timer") {
     closePopover();
-    commit(State.launchApp(state, "timer"), { toast: t("{name} opened", { name: appName("timer") }) });
+    commit(State.launchApp(state, "timer"));
   }
 }
 
@@ -5667,7 +6872,7 @@ function focusFloatingOrTiling() {
 function closeFocusedWindow() {
   const win = focusedOpenWindow();
   if (!win) return;
-  commit(State.closeWindow(state, win.id));
+  closeWindowAnimated(win.id);
 }
 
 // Changes only the focused column's width (niri set-column-width); the other
@@ -5916,6 +7121,21 @@ function handleNiriKeydown(event) {
 }
 
 function bindEvents() {
+  // Dragging an empty part of the status bar while a window is maximized
+  // pulls that window back to its normal (tiled/floating) size.
+  els.statusbar.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || !state.maximizedWindowId) return;
+    if (event.target.closest("button, a, input, select, textarea, [role='button'], [data-status-app-menu]")) return;
+    const windowId = state.maximizedWindowId;
+    trackPointer(event, {
+      onStart: () => {
+        if (state.maximizedWindowId !== windowId) return;
+        ui.suppressClickUntil = Date.now() + 260;
+        commit(State.toggleMaximize(state, windowId));
+      },
+    });
+  });
+
   els.statusbar.addEventListener("click", (event) => {
     const workspaceButton = event.target.closest(".workspace-slot");
     if (workspaceButton) {
@@ -5964,6 +7184,7 @@ function bindEvents() {
   els.workspaceStrip.addEventListener("pointerleave", () => {
     stopWorkspaceEdgeScroll();
     hideWorkspacePeek();
+    restoreWorkspaceStripPosition();
   });
 
   els.taskTray.addEventListener("click", (event) => {
@@ -6006,7 +7227,7 @@ function bindEvents() {
     }
     const menuButton = event.target.closest("[data-status-app-menu]");
     if (!menuButton || state.appMenuMode === "disabled") return;
-    const windowId = state.maximizedWindowId;
+    const windowId = state.maximizedWindowId || (state.appMenuMode === "statusbar" ? menuButton.dataset.statusAppMenu : null);
     if (!windowId) return;
     togglePopover("app-menu", menuButton, {
       windowId,
@@ -6021,15 +7242,23 @@ function bindEvents() {
     if (event.button !== 0) return;
     if (event.target.closest("[data-player-action], [data-player-seek]")) return;
 
+    const listItem = event.target.closest("[data-shelf-clipboard-item]");
+    if (listItem) {
+      startClipboardListDrag(event, listItem);
+      return;
+    }
+
     const card = event.target.closest(".shelf-card");
     if (card) {
+      armGroupLongPress(event, card.dataset.groupId);
       startItemDrag(event, card);
       return;
     }
 
-    const groupHandle = event.target.closest("[data-group-drag]");
-    if (groupHandle) {
-      startGroupDrag(event, groupHandle);
+    const groupElement = event.target.closest(".shelf-group");
+    if (groupElement && !event.target.closest("button")) {
+      armGroupLongPress(event, groupElement.dataset.groupId);
+      startGroupDrag(event, groupElement.dataset.groupId, { requireSelected: true });
       return;
     }
 
@@ -6066,11 +7295,6 @@ function bindEvents() {
         if (ui.selection.has(key)) ui.selection.delete(key);
         else ui.selection.add(key);
         renderShelves();
-        showToast(
-          ui.selection.size
-            ? t("{count} thumbnails selected", { count: ui.selection.size })
-            : t("Selection cleared"),
-        );
         return;
       }
       activateShelfCard(card);
@@ -6147,12 +7371,13 @@ function bindEvents() {
   // Focus follows the mouse (niri focus-follows-mouse): moving the pointer
   // onto a window focuses it without clicking. Only real pointer movement
   // counts, nothing is focused while a button is held, dragging or resizing,
-  // or while a menu, popover, launcher or overview is open, and the strip is
-  // never scrolled by it (see syncTiledLayout).
+  // or while a menu, popover, launcher or overview is open. A partly hidden
+  // window focused this way is scrolled into view (see syncTiledLayout).
   els.windowLayer.addEventListener("pointermove", (event) => {
     if (event.pointerType === "touch") return;
     if (!event.movementX && !event.movementY) return;
     if (event.buttons !== 0 || ui.drag || ui.dragOverview) return;
+    if (performance.now() < (ui.pointerFocusPausedUntil || 0)) return;
     if (ui.popover || ui.contextMenu || ui.launcherOpen || ui.workspaceOverviewOpen) return;
     if (state.showDesktop) return;
     const windowElement = event.target.closest(".window");
@@ -6205,6 +7430,15 @@ function bindEvents() {
       helpLink.parentElement.querySelectorAll("[data-help-topic]").forEach((link) => link.classList.toggle("is-active", link === helpLink));
       return;
     }
+    const accentPreset = event.target.closest("[data-accent-preset]");
+    if (accentPreset) {
+      setAccentFromUser("preset", accentPreset.dataset.accentPreset);
+      return;
+    }
+    if (event.target.closest("[data-accent-wallpaper]")) {
+      setAccentFromUser("wallpaper");
+      return;
+    }
     const themeButton = event.target.closest("[data-theme-mode]");
     if (themeButton) {
       setThemeFromUser(themeButton.dataset.themeMode);
@@ -6213,10 +7447,12 @@ function bindEvents() {
     const modeButton = event.target.closest("[data-menu-mode]");
     if (modeButton) {
       const mode = modeButton.dataset.menuMode;
-      const labels = { lim: "LIM", dropdown: t("Dropdown"), disabled: t("Disabled") };
-      commit(State.setAppMenuMode(state, mode), {
-        toast: t("App menu: {mode}", { mode: labels[mode] || mode }),
-      });
+      commit(State.setAppMenuMode(state, mode));
+      return;
+    }
+    const revealButton = event.target.closest("[data-menu-reveal]");
+    if (revealButton) {
+      commit(State.setAppMenuReveal(state, revealButton.dataset.menuReveal));
       return;
     }
     const actionButton = event.target.closest("[data-win-action]");
@@ -6228,7 +7464,8 @@ function bindEvents() {
       return;
     }
     const menuButton = event.target.closest("[data-app-menu]");
-    if (menuButton && state.appMenuMode !== "disabled") {
+    // With the app menu off, the in-window menu bar still opens menus.
+    if (menuButton && (state.appMenuMode !== "disabled" || menuButton.dataset.menubar)) {
       togglePopover("app-menu", menuButton, {
         windowId,
         limLabel: menuButton.dataset.limLabel || null,
@@ -6242,6 +7479,19 @@ function bindEvents() {
     scheduleDockClose();
   });
   els.launcherDock.addEventListener("pointerenter", openLauncherDock);
+  els.launcherDock.addEventListener("contextmenu", (event) => {
+    const appButton = event.target.closest("[data-dock-app]");
+    if (appButton) openDockContextMenu(event, appButton.dataset.dockApp);
+  });
+  els.launcherResults.addEventListener("contextmenu", (event) => {
+    const row = event.target.closest("[data-result-index]");
+    const result = row ? ui.launcherResults[Number(row.dataset.resultIndex)] : null;
+    if (!result) return;
+    let appId = null;
+    if (result.type === "app" || result.type === "new-window") appId = result.action?.appId || result.targetId;
+    else if (result.type === "window") appId = state.windows[result.targetId]?.appId;
+    if (appId) openDockContextMenu(event, appId);
+  });
   els.launcherDock.addEventListener("pointerleave", (event) => {
     if (event.relatedTarget && els.launcherPill.contains(event.relatedTarget)) return;
     scheduleDockClose();
@@ -6258,15 +7508,18 @@ function bindEvents() {
 
   for (const zone of [els.shelfPeekLeft, els.shelfPeekRight]) {
     zone.addEventListener("pointerenter", () => {
-      if (!els.app.classList.contains("has-maximized")) return;
+      const side = zone === els.shelfPeekLeft ? "left" : "right";
+      if (!shelfPeekAvailable(side)) return;
       window.clearTimeout(ui.shelfPeekTimer);
+      document.querySelectorAll(".shelf.is-peeking").forEach((shelf) => shelf.classList.remove("is-peeking"));
+      document.querySelector(`.shelf-${side}`)?.classList.add("is-peeking");
       els.app.classList.add("is-shelf-peeking");
     });
     zone.addEventListener("pointerleave", scheduleShelfPeekHide);
   }
   for (const shelf of document.querySelectorAll(".shelf")) {
     shelf.addEventListener("pointerenter", () => {
-      if (!els.app.classList.contains("has-maximized")) return;
+      if (!els.app.classList.contains("is-shelf-peeking")) return;
       window.clearTimeout(ui.shelfPeekTimer);
     });
     shelf.addEventListener("pointermove", (event) => {
@@ -6304,13 +7557,9 @@ function bindEvents() {
       (win) => win.appId === appId && win.open,
     );
     if (running) {
-      commit(State.openNewWindow(state, appId), {
-        toast: t("New {name} window opened", { name: appName(appId) }),
-      });
+      commit(State.openNewWindow(state, appId));
     } else {
-      commit(State.launchApp(state, appId), {
-        toast: t("{name} opened", { name: appName(appId) }),
-      });
+      commit(State.launchApp(state, appId));
     }
   });
 
@@ -6322,6 +7571,15 @@ function bindEvents() {
     const viewButton = event.target.closest("[data-launcher-view]");
     if (viewButton) {
       ui.launcherView = viewButton.dataset.launcherView === "grid" ? "grid" : "list";
+      renderLauncherPalette();
+      els.launcherInput.focus();
+      return;
+    }
+    const groupingButton = event.target.closest("[data-launcher-grouping]");
+    if (groupingButton) {
+      const mode = groupingButton.dataset.launcherGrouping;
+      ui.launcherGrouping = LAUNCHER_GROUPINGS.includes(mode) ? mode : "all";
+      ui.launcherActiveIndex = 0;
       renderLauncherPalette();
       els.launcherInput.focus();
       return;
@@ -6470,7 +7728,7 @@ function bindEvents() {
       if (state.workspaces.length <= 1) return;
       event.preventDefault();
       const direction = event.deltaY >= 0 ? 1 : -1;
-      commit(State.cycleWorkspace(state, direction), { toast: t("Workspace changed") });
+      commit(State.cycleWorkspace(state, direction));
     },
     { passive: false },
   );
@@ -6598,9 +7856,7 @@ function bindEvents() {
 
     if (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
       event.preventDefault();
-      commit(State.cycleWorkspace(state, event.key === "ArrowRight" ? 1 : -1), {
-        toast: t("Workspace changed"),
-      });
+      commit(State.cycleWorkspace(state, event.key === "ArrowRight" ? 1 : -1));
       return;
     }
 
@@ -6608,7 +7864,7 @@ function bindEvents() {
       const target = state.workspaces[Number(event.key) - 1];
       if (target) {
         event.preventDefault();
-        commit(State.setActiveWorkspace(state, target.id), { toast: t("Workspace changed") });
+        commit(State.setActiveWorkspace(state, target.id));
       }
     }
   });

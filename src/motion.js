@@ -143,3 +143,61 @@ export function createMotion({ apply, read, spring = DEFAULT_SPRING, now, schedu
     },
   };
 }
+
+// Orientation of a thumbnail carried in a drag, as if held in space facing
+// the middle of the screen. `dir` (-1…1) scales the shelf tilt: 1 near the
+// left shelf, -1 near the right one, 0 in the middle, gradual in between
+// (full tilt at GHOST_FULL_TILT_SPAN of the width from the middle). `pitch`
+// (-1…1) is 1 at the top edge, 0 at mid-height and -1 at the bottom.
+export const GHOST_FULL_TILT_SPAN = 0.4;
+
+export function ghostOrientation(x, y, width, height) {
+  const clamp = (value) => Math.max(-1, Math.min(1, value)) || 0;
+  const safeWidth = Math.max(1, Number(width) || 1);
+  const safeHeight = Math.max(1, Number(height) || 1);
+  return {
+    dir: clamp((safeWidth / 2 - x) / (safeWidth * GHOST_FULL_TILT_SPAN)),
+    pitch: clamp((safeHeight / 2 - y) / (safeHeight / 2)),
+  };
+}
+
+// CSS transitions use the same physics as the JS springs: the step response
+// of a spring (0 → 1) sampled at even time steps becomes a CSS `linear()`
+// easing, so a transition of any duration follows the spring's curve.
+// `--ease-apple` (critically damped, no overshoot) and `--ease-spring`
+// (light overshoot) in styles.css are generated from CSS_SPRINGS.
+export const CSS_SPRINGS = Object.freeze({
+  "ease-apple": Object.freeze({ response: 0.5, dampingFraction: 1 }),
+  "ease-spring": Object.freeze({ response: 0.5, dampingFraction: 0.72 }),
+});
+
+export function springEasing(spring = DEFAULT_SPRING, samples = 32) {
+  const coefficients = springCoefficients(spring);
+  const frame = 1 / 240;
+  const trace = [0];
+  let value = 0;
+  let velocity = 0;
+  // Simulate until the spring settles within 0.4% of the target, so the
+  // curve has no long, motionless tail.
+  // (Integrated here: stepSpring's rest snap is in pixels, too coarse for 0–1.)
+  for (let i = 0; i < 240 * 4; i += 1) {
+    const force = -coefficients.stiffness * (value - 1) - coefficients.damping * velocity;
+    velocity += force * frame;
+    value += velocity * frame;
+    trace.push(value);
+    if (Math.abs(1 - value) < 0.004 && Math.abs(velocity) < 0.05) break;
+  }
+  trace[trace.length - 1] = 1;
+  const count = Math.max(2, Math.round(samples));
+  const points = [];
+  for (let i = 0; i <= count; i += 1) {
+    const position = (i / count) * (trace.length - 1);
+    const low = Math.floor(position);
+    const high = Math.min(trace.length - 1, low + 1);
+    const mixed = trace[low] + (trace[high] - trace[low]) * (position - low);
+    points.push(Number(mixed.toFixed(3)));
+  }
+  points[0] = 0;
+  points[points.length - 1] = 1;
+  return `linear(${points.join(", ")})`;
+}

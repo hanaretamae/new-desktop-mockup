@@ -235,6 +235,96 @@ export const WINDOWS_DEFS = {
     width: 460,
     height: 360,
   },
+  "win-ws6-files": {
+    id: "win-ws6-files",
+    appId: "files",
+    title: "Files — Release assets",
+    content: "files",
+    x: 360,
+    y: 110,
+    width: 600,
+    height: 420,
+  },
+  "win-ws6-browser": {
+    id: "win-ws6-browser",
+    appId: "browser",
+    title: "Aurora — Release checklist",
+    content: "browser",
+    x: 384,
+    y: 128,
+    width: 640,
+    height: 440,
+  },
+  "win-ws6-code": {
+    id: "win-ws6-code",
+    appId: "code",
+    title: "Orbit Code — shelf.css",
+    content: "code",
+    x: 408,
+    y: 146,
+    width: 620,
+    height: 460,
+  },
+  "win-ws6-notes": {
+    id: "win-ws6-notes",
+    appId: "notes",
+    title: "Notes — Launch plan",
+    content: "notes",
+    x: 432,
+    y: 164,
+    width: 520,
+    height: 380,
+  },
+  "win-ws6-terminal": {
+    id: "win-ws6-terminal",
+    appId: "terminal",
+    title: "Terminal — build log",
+    content: "terminal",
+    x: 456,
+    y: 182,
+    width: 560,
+    height: 360,
+  },
+  "win-ws6-mail": {
+    id: "win-ws6-mail",
+    appId: "mail",
+    title: "Mail — Review request",
+    content: "mail",
+    x: 480,
+    y: 200,
+    width: 600,
+    height: 420,
+  },
+  "win-ws6-calendar": {
+    id: "win-ws6-calendar",
+    appId: "calendar",
+    title: "Calendar — Sprint review",
+    content: "calendar",
+    x: 504,
+    y: 218,
+    width: 560,
+    height: 400,
+  },
+  "win-ws6-photos": {
+    id: "win-ws6-photos",
+    appId: "photos",
+    title: "Photos — Wallpaper picks",
+    content: "photos",
+    x: 528,
+    y: 236,
+    width: 600,
+    height: 420,
+  },
+  "win-ws6-settings": {
+    id: "win-ws6-settings",
+    appId: "settings",
+    title: "Settings — Display",
+    content: "settings",
+    x: 552,
+    y: 254,
+    width: 540,
+    height: 380,
+  },
 };
 
 export const CLIPBOARD_DEFS = {
@@ -302,6 +392,241 @@ export const CLIPBOARD_DEFS = {
     source: "Notes",
     color: "#ff9270",
   },
+  "clip-ws6-agenda": {
+    id: "clip-ws6-agenda",
+    title: "Sprint agenda",
+    kind: "text",
+    preview: "Review shelves, island, launcher",
+    detail: "Review shelves · Dynamic Island polish · launcher morph · QA pass",
+    source: "Notes",
+    color: "#ffd166",
+  },
+  "clip-ws6-color": {
+    id: "clip-ws6-color",
+    title: "Accent swatch",
+    kind: "code",
+    preview: "--accent: #1f7ae0;",
+    detail: "--accent: #1f7ae0; --accent-soft: rgba(31, 122, 224, 0.24);",
+    source: "Orbit Code",
+    color: "#58a6ff",
+  },
+  "clip-ws6-spring": {
+    id: "clip-ws6-spring",
+    title: "Spring curve",
+    kind: "code",
+    preview: "cubic-bezier(0.2, 0.9, 0.2, 1)",
+    detail: "--ease-apple: cubic-bezier(0.2, 0.9, 0.2, 1);",
+    source: "Orbit Code",
+    color: "#8b8cff",
+  },
+  "clip-ws6-niri": {
+    id: "clip-ws6-niri",
+    title: "niri on GitHub",
+    kind: "link",
+    preview: "github.com/YaLTeR/niri",
+    detail: "https://github.com/YaLTeR/niri",
+    source: "Aurora",
+    color: "#7cc4ff",
+  },
+  "clip-ws6-stage": {
+    id: "clip-ws6-stage",
+    title: "Stage Manager notes",
+    kind: "link",
+    preview: "support.apple.com — Use Stage Manager on Mac",
+    detail: "https://support.apple.com/guide/mac-help/use-stage-manager-mchl534ba392/mac",
+    source: "Aurora",
+    color: "#58a6ff",
+  },
+  "clip-ws6-sketch": {
+    id: "clip-ws6-sketch",
+    title: "Shelf sketch",
+    kind: "image",
+    image: "./assets/clip-status-bar-sketch.svg",
+    preview: "1280 × 800 · shelf layout study",
+    detail: "A second copy of the status bar sketch, kept as a reference for the shelf layout.",
+    source: "Photos",
+    color: "#b18cff",
+  },
+  "clip-ws6-files": {
+    id: "clip-ws6-files",
+    title: "Release assets",
+    kind: "files",
+    preview: "3 files · 4.2 MB",
+    detail: "icons.svg · wallpaper.svg · screenshot.png",
+    source: "Files",
+    color: "#4dd0a7",
+  },
+  "clip-ws6-todo": {
+    id: "clip-ws6-todo",
+    title: "To-do",
+    kind: "text",
+    preview: "Fix hover flicker, tune glass",
+    detail: "Fix hover flicker · tune glass refraction · test light theme · write release notes",
+    source: "Notes",
+    color: "#ff9270",
+  },
+  "clip-ws6-quote": {
+    id: "clip-ws6-quote",
+    title: "Design quote",
+    kind: "text",
+    preview: "“Less, but better.”",
+    detail: "“Less, but better.” — Dieter Rams",
+    source: "Notes",
+    color: "#ffd166",
+  },
+  "clip-ws6-cmd": {
+    id: "clip-ws6-cmd",
+    title: "Serve command",
+    kind: "code",
+    preview: "npm start",
+    detail: "npm start  # http://127.0.0.1:4173",
+    source: "Terminal",
+    color: "#8b8cff",
+  },
+  "clip-ws6-meeting": {
+    id: "clip-ws6-meeting",
+    title: "Meeting link",
+    kind: "link",
+    preview: "meet.example.com/glass-review",
+    detail: "https://meet.example.com/glass-review",
+    source: "Mail",
+    color: "#7cc4ff",
+  },
+  "clip-ws6-phone": {
+    id: "clip-ws6-phone",
+    title: "Support number",
+    kind: "text",
+    preview: "+81 3-0000-0000",
+    detail: "Support desk: +81 3-0000-0000 (weekdays 10:00–18:00)",
+    source: "Mail",
+    color: "#ff78a8",
+  },
+  "clip-ws6-hex": {
+    id: "clip-ws6-hex",
+    title: "Wallpaper palette",
+    kind: "text",
+    preview: "#b4f8fc · #9db2e0 · #f7b5f7",
+    detail: "#b4f8fc · #9db2e0 · #f7b5f7 · #eaec9a · #b8f2e4",
+    source: "Photos",
+    color: "#b4f8fc",
+  },
+  "clip-ws6-folder": {
+    id: "clip-ws6-folder",
+    title: "Mockup folder",
+    kind: "folder",
+    preview: "~/Projects/new-desktop-mockup",
+    detail: "~/Projects/new-desktop-mockup",
+    source: "Files",
+    color: "#4dd0a7",
+  },
+  "clip-ws6-feedback": {
+    id: "clip-ws6-feedback",
+    title: "User feedback",
+    kind: "text",
+    preview: "Shelves feel calm and tidy",
+    detail: "“Shelves feel calm and tidy, but I want bigger thumbnails.”",
+    source: "Mail",
+    color: "#ff9270",
+  },
+  "clip-ws6-shortcut": {
+    id: "clip-ws6-shortcut",
+    title: "Shortcut list",
+    kind: "text",
+    preview: "Mod+Space · Mod+D · Alt+←/→",
+    detail: "Mod+Space launcher · Mod+D show desktop · Alt+←/→ switch workspaces",
+    source: "Help",
+    color: "#ffd166",
+  },
+  "clip-ws6-hero": {
+    id: "clip-ws6-hero",
+    title: "Hero copy",
+    kind: "text",
+    preview: "A calmer desktop for focused work",
+    detail: "A calmer desktop for focused work: shelves, glass and a quiet status bar.",
+    source: "Notes",
+    color: "#ffd166",
+  },
+  "clip-ws6-release": {
+    id: "clip-ws6-release",
+    title: "Release date",
+    kind: "text",
+    preview: "Friday, 10:00",
+    detail: "Release window: Friday 10:00–12:00",
+    source: "Calendar",
+    color: "#ff9270",
+  },
+  "clip-ws6-owner": {
+    id: "clip-ws6-owner",
+    title: "Owners",
+    kind: "text",
+    preview: "Shelves · Launcher · Island",
+    detail: "Shelves — Aoi · Launcher — Ren · Island — Mio",
+    source: "Mail",
+    color: "#ff78a8",
+  },
+  "clip-ws6-risk": {
+    id: "clip-ws6-risk",
+    title: "Known risks",
+    kind: "text",
+    preview: "Hover flicker on low-end GPUs",
+    detail: "Hover flicker on low-end GPUs · backdrop-filter cost on large windows",
+    source: "Notes",
+    color: "#ff9270",
+  },
+  "clip-ws6-grid": {
+    id: "clip-ws6-grid",
+    title: "Grid tokens",
+    kind: "code",
+    preview: "--gap: 8px; --radius: 12px;",
+    detail: "--gap: 8px; --radius-window: 12px; --radius-surface: 16px;",
+    source: "Orbit Code",
+    color: "#8b8cff",
+  },
+  "clip-ws6-test": {
+    id: "clip-ws6-test",
+    title: "Test command",
+    kind: "code",
+    preview: "npm test",
+    detail: "npm test  # node --test tests/*.test.mjs",
+    source: "Terminal",
+    color: "#8b8cff",
+  },
+  "clip-ws6-zoom": {
+    id: "clip-ws6-zoom",
+    title: "Zoom rule",
+    kind: "code",
+    preview: "zoom: var(--shelf-thumb-scale);",
+    detail: "#app .shelf .group-stack { zoom: var(--shelf-thumb-scale); }",
+    source: "Orbit Code",
+    color: "#58a6ff",
+  },
+  "clip-ws6-docs": {
+    id: "clip-ws6-docs",
+    title: "Spec link",
+    kind: "link",
+    preview: "docs/SPEC.md",
+    detail: "./docs/SPEC.md",
+    source: "Files",
+    color: "#7cc4ff",
+  },
+  "clip-ws6-board": {
+    id: "clip-ws6-board",
+    title: "Task board",
+    kind: "link",
+    preview: "board.example.com/desktop",
+    detail: "https://board.example.com/desktop",
+    source: "Aurora",
+    color: "#58a6ff",
+  },
+  "clip-ws6-demo": {
+    id: "clip-ws6-demo",
+    title: "Demo recording",
+    kind: "link",
+    preview: "videos.example.com/shelf-demo",
+    detail: "https://videos.example.com/shelf-demo",
+    source: "Aurora",
+    color: "#7cc4ff",
+  },
 };
 
 export const INITIAL_WORKSPACES = [
@@ -310,6 +635,7 @@ export const INITIAL_WORKSPACES = [
   { id: "ws-3", name: "Workspace 3", dynamic: false },
   { id: "ws-4", name: "Workspace 4", dynamic: false },
   { id: "ws-5", name: "Workspace 5", dynamic: false },
+  { id: "ws-6", name: "Workspace 6", dynamic: false },
 ];
 
 export const INITIAL_GROUPS = [
@@ -400,7 +726,160 @@ export const INITIAL_GROUPS = [
       { type: "clipboard", id: "clip-idea" },
     ],
   },
+  {
+    id: "grp-12",
+    workspaceId: "ws-6",
+    side: "left",
+    items: [
+      { type: "clipboard", id: "clip-ws6-agenda" },
+      { type: "clipboard", id: "clip-ws6-todo" },
+      { type: "clipboard", id: "clip-ws6-hero" },
+      { type: "clipboard", id: "clip-ws6-release" },
+      { type: "clipboard", id: "clip-ws6-owner" },
+      { type: "clipboard", id: "clip-ws6-risk" },
+    ],
+  },
+  {
+    id: "grp-13",
+    workspaceId: "ws-6",
+    side: "left",
+    items: [
+      { type: "clipboard", id: "clip-ws6-color" },
+      { type: "clipboard", id: "clip-ws6-spring" },
+      { type: "clipboard", id: "clip-ws6-cmd" },
+      { type: "clipboard", id: "clip-ws6-grid" },
+      { type: "clipboard", id: "clip-ws6-test" },
+      { type: "clipboard", id: "clip-ws6-zoom" },
+    ],
+  },
+  {
+    id: "grp-14",
+    workspaceId: "ws-6",
+    side: "left",
+    items: [
+      { type: "clipboard", id: "clip-ws6-niri" },
+    ],
+  },
+  {
+    id: "grp-15",
+    workspaceId: "ws-6",
+    side: "left",
+    items: [
+      { type: "clipboard", id: "clip-ws6-sketch" },
+    ],
+  },
+  {
+    id: "grp-16",
+    workspaceId: "ws-6",
+    side: "left",
+    items: [
+      { type: "clipboard", id: "clip-ws6-quote" },
+      { type: "clipboard", id: "clip-ws6-feedback" },
+    ],
+  },
+  {
+    id: "grp-17",
+    workspaceId: "ws-6",
+    side: "left",
+    items: [
+      { type: "clipboard", id: "clip-ws6-shortcut" },
+    ],
+  },
+  {
+    id: "grp-18",
+    workspaceId: "ws-6",
+    side: "right",
+    items: [
+      { type: "clipboard", id: "clip-ws6-stage" },
+      { type: "clipboard", id: "clip-ws6-meeting" },
+      { type: "clipboard", id: "clip-ws6-docs" },
+      { type: "clipboard", id: "clip-ws6-board" },
+      { type: "clipboard", id: "clip-ws6-demo" },
+    ],
+  },
+  {
+    id: "grp-19",
+    workspaceId: "ws-6",
+    side: "right",
+    items: [
+      { type: "clipboard", id: "clip-ws6-files" },
+    ],
+  },
+  {
+    id: "grp-20",
+    workspaceId: "ws-6",
+    side: "right",
+    items: [
+      { type: "clipboard", id: "clip-ws6-hex" },
+    ],
+  },
+  {
+    id: "grp-21",
+    workspaceId: "ws-6",
+    side: "right",
+    items: [
+      { type: "clipboard", id: "clip-ws6-phone" },
+    ],
+  },
+  {
+    id: "grp-22",
+    workspaceId: "ws-6",
+    side: "right",
+    items: [
+      { type: "clipboard", id: "clip-ws6-folder" },
+    ],
+  },
+  {
+    id: "grp-23",
+    workspaceId: "ws-6",
+    side: "right",
+    items: [
+      { type: "window", id: "win-ws6-files" },
+      { type: "window", id: "win-ws6-browser" },
+      { type: "window", id: "win-ws6-code" },
+      { type: "window", id: "win-ws6-notes" },
+      { type: "window", id: "win-ws6-terminal" },
+      { type: "window", id: "win-ws6-mail" },
+      { type: "window", id: "win-ws6-calendar" },
+      { type: "window", id: "win-ws6-photos" },
+      { type: "window", id: "win-ws6-settings" },
+    ],
+  },
 ];
+
+// Workspace 6 also shows how a shelf group with a very long clipboard
+// history looks: generated, language-neutral entries (colours, paths,
+// snippets) so they need no translation.
+const BULK_PALETTE = ["#5b8fe6", "#9ee9f6", "#d9b0ec", "#ffd166", "#7cc4ff", "#ff78a8", "#8b8cff", "#58d6a8"];
+
+function bulkClipboard(prefix, index) {
+  const number = String(index + 1).padStart(2, "0");
+  const color = BULK_PALETTE[index % BULK_PALETTE.length];
+  const variant = index % 4;
+  const id = `clip-ws6-${prefix}-${number}`;
+  if (variant === 0) {
+    return { id, title: color.toUpperCase(), kind: "text", preview: `${color} · ${BULK_PALETTE[(index + 3) % BULK_PALETTE.length]}`, detail: `${color}`, source: "Photos", color };
+  }
+  if (variant === 1) {
+    return { id, title: `src/${prefix}-${number}.js`, kind: "code", preview: `export const step${number} = ${index + 1};`, detail: `export const step${number} = ${index + 1};`, source: "Orbit Code", color };
+  }
+  if (variant === 2) {
+    return { id, title: `docs/${prefix}-${number}.md`, kind: "link", preview: `./docs/${prefix}-${number}.md`, detail: `./docs/${prefix}-${number}.md`, source: "Files", color };
+  }
+  return { id, title: `$ npm run ${prefix}:${number}`, kind: "code", preview: `npm run ${prefix}:${number}`, detail: `npm run ${prefix}:${number}`, source: "Terminal", color };
+}
+
+for (const [groupId, prefix, count] of [
+  ["grp-13", "log", 40],
+  ["grp-18", "history", 90],
+]) {
+  const group = INITIAL_GROUPS.find((entry) => entry.id === groupId);
+  for (let index = 0; index < count; index += 1) {
+    const clip = bulkClipboard(prefix, index);
+    CLIPBOARD_DEFS[clip.id] = clip;
+    group.items.push({ type: "clipboard", id: clip.id });
+  }
+}
 
 export const AI_REPLIES = [
   {
