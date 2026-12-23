@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { APPS } from "../src/data.js";
+import { MAKER_NAME, makerMark, shorthornMark } from "../src/brand.js";
 import { appIconArtwork, svgIcon } from "../src/icons.js";
 
 const ORIGINAL_SILHOUETTES = {
@@ -31,6 +33,8 @@ const ORIGINAL_SILHOUETTES = {
     '<circle cx="12" cy="12" r="9"',
     "M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.7",
   ],
+  relay: ["M7.3 8.6h9.4M7.3 12.2h5.6", '<circle cx="16.2" cy="12.2" r="1.15"'],
+  blokk: ["M3.6 3.6h16v16h-16z", "M8.1 7.4h7v3.7h-7z", "M8.1 12.1h7v3.7h-7z"],
   timer: ['<circle cx="12" cy="13" r="7"', "M12 9v4l2.5 2.5", "M9 3h6M12 3v2"],
 };
 
@@ -46,21 +50,38 @@ const EXPECTED_ACCENTS = {
   photos: "#927cc9",
   settings: "#6e8093",
   help: "#438ed8",
+  relay: "#0f8a6d",
+  tally: "#a4462f",
+  burger: "#e2542b",
+  blokk: "#ffe500",
   timer: "#ee984b",
+  winver: "#5b6675",
+  notifier: "#f0654f",
 };
 
 test("every application adds colored layered detail without replacing its original symbol", () => {
   for (const [appId, app] of Object.entries(APPS)) {
     const markup = appIconArtwork(appId, app.glyph);
     assert.ok(markup.startsWith(`<svg class="icon app-glyph app-glyph-${appId}"`), `${appId} renders a dedicated logo`);
-    assert.equal((markup.match(/<svg /g) || []).length, 1, `${appId} leaves the background to the plain tile`);
+    assert.equal((markup.match(/<svg /g) || []).length, 1, `${appId} leaves the background to the shared glass tile`);
     assert.ok(markup.includes(`data-app-glyph="${appId}"`), `${appId} has its own glyph`);
-    assert.ok(markup.includes("<linearGradient"), `${appId} has painted detail`);
-    assert.ok(markup.includes(EXPECTED_ACCENTS[appId]), `${appId} uses its app-specific color on the white tile`);
+    // Third-party icons are in the style of their app.
+    if (!app.thirdParty) assert.ok(markup.includes("<linearGradient"), `${appId} has painted detail`);
+    assert.ok(markup.includes(EXPECTED_ACCENTS[appId]), `${appId} uses its app-specific color in the shared glass tile`);
     for (const silhouette of ORIGINAL_SILHOUETTES[appId] || []) {
       assert.ok(markup.includes(silhouette), `${appId} keeps ${silhouette}`);
     }
   }
+});
+
+test("all app symbols sit in the same prismatic liquid-glass material", () => {
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const material = css.slice(css.indexOf(".app-icon {"), css.indexOf("/* Wallpaper */"));
+  assert.ok(material.includes("radial-gradient"), "the tile has layered internal light");
+  assert.ok(material.includes("color-mix(in srgb, var(--app-color"), "the app colour tints the glass");
+  assert.ok(material.includes(".app-icon::before"), "the prism rim is present");
+  assert.ok(material.includes(".app-icon::after"), "the softbox reflection is present");
+  assert.ok(material.includes("drop-shadow"), "the symbol has depth");
 });
 
 test("repeated icons have unique, completely resolved SVG paint references", () => {
@@ -80,4 +101,27 @@ test("repeated icons have unique, completely resolved SVG paint references", () 
 test("an unknown application keeps the generic icon fallback", () => {
   assert.equal(appIconArtwork("unknown", "mail"), svgIcon("mail"));
   assert.equal(appIconArtwork("unknown"), svgIcon("window"));
+});
+
+test("the Shorthorn mark is symmetrical, monochrome and readable through negative space", () => {
+  const markup = shorthornMark("boot-mark");
+  assert.ok(markup.startsWith('<svg class="shorthorn boot-mark"'));
+  assert.ok(markup.includes('viewBox="0 0 120 120"'));
+  assert.ok(markup.includes('fill="currentColor"'));
+  assert.ok(markup.includes('transform="matrix(-1 0 0 1 120 0)"'), "horns and ears are mirrored");
+  assert.equal((markup.match(/fill-rule="evenodd"/g) || []).length, 2, "the blaze, eyes and nostrils are cut out");
+  assert.doesNotMatch(markup, /linearGradient|radialGradient|stop-color|#[0-9a-f]{3,8}/i, "no colour or gradient is embedded");
+  assert.doesNotMatch(markup, /opacity=/, "the mark uses one solid ink, not translucent extra tones");
+});
+
+test("the mark of the made-up maker is one solid, mirrored shape", () => {
+  const markup = makerMark();
+  assert.ok(markup.startsWith('<svg class="maker-mark" viewBox="0 0 120 120" fill="currentColor"'));
+  assert.equal(MAKER_NAME, "TSUBAMEX");
+  assert.equal((markup.match(/<path /g) || []).length, 1);
+  const points = markup.match(/ d="([^"]+)"/)[1].match(/\d+/g).map(Number);
+  const corners = Array.from({ length: points.length / 2 }, (_, index) => [points[index * 2], points[index * 2 + 1]]);
+  for (const [x, y] of corners) assert.ok(corners.some(([a, b]) => a === 120 - x && b === y), `${x} ${y} has its mirror image`);
+  assert.ok(!markup.includes("<text"), "it does not depend on a font");
+  assert.doesNotMatch(markup, /gradient|stop-color|#[0-9a-f]{3,8}|opacity=/i, "one ink");
 });

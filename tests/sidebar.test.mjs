@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { FILES, FILE_TAGS, FILE_VIEWS, MAILBOXES, NOTES } from "../src/data.js";
+import { ICONS } from "../src/icons.js";
+import ja from "../src/locales/ja.js";
+
+test("every sidebar entry has contents and an own id", () => {
+  for (const entries of [[...FILE_VIEWS, ...FILE_TAGS], NOTES, MAILBOXES]) {
+    assert.equal(new Set(entries.map((entry) => entry.id)).size, entries.length);
+  }
+  for (const { id } of FILE_VIEWS) assert.ok(FILES.some((file) => file.views.includes(id)), id);
+  for (const { id } of FILE_TAGS) assert.ok(FILES.some((file) => file.tags.includes(id)), id);
+  for (const { id, messages } of MAILBOXES) assert.ok(messages.length, id);
+  for (const { id, points } of NOTES) assert.ok(points.length, id);
+});
+
+test("sidebar entries and files use icons that exist", () => {
+  for (const { icon } of [...FILE_VIEWS, ...MAILBOXES, ...FILES.filter((file) => !file.count)]) assert.ok(ICONS[icon], icon);
+});
+
+test("the contents behind the sidebars are translated", () => {
+  const texts = [
+    ...[...FILE_VIEWS, ...FILE_TAGS, ...MAILBOXES].map((entry) => entry.label),
+    ...FILES.filter((file) => file.count).map((file) => file.name),
+    ...FILES.flatMap((file) => [file.kind, file.modified]),
+    ...NOTES.flatMap((note) => [note.title, note.time, note.date, note.intro, note.callout, ...note.points]),
+    ...MAILBOXES.flatMap(({ messages }) => messages.flatMap((message) => [message.subject, message.preview])),
+  ];
+  for (const text of texts) assert.ok(ja[text], text);
+});

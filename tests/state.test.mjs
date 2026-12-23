@@ -9,7 +9,9 @@ import {
   addDroppedEntries,
   closeWindow,
   createDynamicWorkspace,
+  assignIslandSides,
   createInitialState,
+  shelfIndexBefore,
   cycleWorkspace,
   deserializeState,
   focusWindow,
@@ -25,8 +27,9 @@ import {
   getVisibleOpenWindows,
   getWidgetWindowId,
   getWidgetWindowIds,
-  freezeShelfPositions,
+  getPinnedDepth,
   hasMediaSession,
+  nextMediaSession,
   getWindowMaterial,
   isStatusBarMerged,
   launchApp,
@@ -58,7 +61,8 @@ import {
   setTiledWindowWidths,
   clearTiledWindowSizes,
   setWindowBounds,
-  toggleCustomizationControl,
+  placeCustomizationControl,
+  removeCustomizationControl,
   toggleDockFavorite,
   setAppMenuMode,
   setAppMenuReveal,
@@ -364,7 +368,7 @@ test("workspace switching, cycling, selection, position, and clipboard view", ()
   assert.equal(state.clipboardViewOpen, false);
 });
 
-test("search covers apps, windows, clipboards, workspaces, actions, and mock AI", () => {
+test("search covers apps, windows, clipboards, workspaces and actions", () => {
   const state = createInitialState();
 
   assert.deepEqual(searchState(state, "   "), []);
@@ -390,8 +394,7 @@ test("search covers apps, windows, clipboards, workspaces, actions, and mock AI"
     desktop.some((result) => result.type === "action" && result.id === "action:desktop"),
   );
 
-  const unknown = searchState(state, "zzzz-not-found");
-  assert.ok(unknown.some((result) => result.type === "ai"));
+  assert.deepEqual(searchState(state, "zzzz-not-found"), [], "mock AI is a button in the search box, not a result");
 });
 
 test("persistence round-trips and rejects invalid stored state", () => {
@@ -653,9 +656,9 @@ test("copying a snippet saves a clipboard into the current group", () => {
 test("tray and Control Center customization defaults omit Focus from the tray", () => {
   const defaults = normalizeCustomization(null);
   assert.deepEqual(defaults.tray, ["tiling", "wifi", "volume", "battery"]);
-  assert.deepEqual(defaults.center, ["wifi", "focus", "nightShift", "battery"]);
+  assert.deepEqual(defaults.center, ["wifi", "focus", "nightShift", "battery", "theme", "language"]);
   assert.ok(!DEFAULT_CUSTOMIZATION.tray.includes("focus"));
-  assert.deepEqual(CUSTOMIZABLE_CONTROLS, ["tiling", "wifi", "focus", "nightShift", "volume", "battery"]);
+  assert.deepEqual(CUSTOMIZABLE_CONTROLS, ["tiling", "wifi", "focus", "nightShift", "volume", "battery", "theme", "language"]);
 });
 
 test("customization normalization filters unknown, duplicate, and malformed entries", () => {
@@ -669,21 +672,21 @@ test("customization normalization filters unknown, duplicate, and malformed entr
   assert.deepEqual(normalizeCustomization("bad").tray, DEFAULT_CUSTOMIZATION.tray);
 });
 
-test("toggling customization controls updates only the requested scope without mutation", () => {
+test("controls are placed, moved and removed in one area without mutation", () => {
   const start = normalizeCustomization(null);
-  const withFocus = toggleCustomizationControl(start, "tray", "focus");
+  const withFocus = placeCustomizationControl(start, "tray", "focus", 1);
   assert.deepEqual(start.tray, ["tiling", "wifi", "volume", "battery"]);
-  assert.deepEqual(withFocus.tray, ["tiling", "wifi", "volume", "battery", "focus"]);
+  assert.deepEqual(withFocus.tray, ["tiling", "focus", "wifi", "volume", "battery"]);
   assert.deepEqual(withFocus.center, start.center);
 
-  const withoutFocus = toggleCustomizationControl(withFocus, "tray", "focus");
-  assert.deepEqual(withoutFocus.tray, ["tiling", "wifi", "volume", "battery"]);
+  assert.deepEqual(placeCustomizationControl(withFocus, "tray", "focus", 4).tray, ["tiling", "wifi", "volume", "battery", "focus"]);
+  assert.deepEqual(placeCustomizationControl(withFocus, "tray", "battery", -3).tray, ["battery", "tiling", "focus", "wifi", "volume"]);
+  assert.deepEqual(placeCustomizationControl(start, "center", "tiling").center, ["wifi", "focus", "nightShift", "battery", "theme", "language", "tiling"]);
 
-  const withoutWifi = toggleCustomizationControl(withoutFocus, "center", "wifi");
-  assert.deepEqual(withoutWifi.center, ["focus", "nightShift", "battery"]);
-
-  assert.deepEqual(toggleCustomizationControl(withoutWifi, "tray", "bogus"), withoutWifi);
-  assert.deepEqual(toggleCustomizationControl(withoutWifi, "other", "wifi"), withoutWifi);
+  assert.deepEqual(removeCustomizationControl(withFocus, "tray", "focus").tray, start.tray);
+  assert.deepEqual(removeCustomizationControl(start, "center", "tiling"), start);
+  assert.deepEqual(placeCustomizationControl(start, "tray", "bogus"), start);
+  assert.deepEqual(placeCustomizationControl(start, "dock", "wifi"), start);
 });
 
 test("workspace overview action is discoverable from search", () => {
@@ -975,50 +978,106 @@ test("the media session lasts while a Music window exists, minimized included", 
   assert.equal(hasMediaSession(state), false, "closing the player ends it");
 });
 
-test("shelf groups stay where they are dropped and order follows their height", () => {
+const groupOfWindow = (state, id) => Object.values(state.groups).find((group) => group.items.some((item) => item.id === id));
+const shelfOrder = (state, side) => getShelfGroups(state, state.activeWorkspaceId, side).map((group) => group.id);
+
+test("a dropped card or group goes in front of the chosen group and the others keep their order", () => {
   let state = createInitialState();
-  const side = "left";
   const ws = state.activeWorkspaceId;
-  const before = getShelfGroups(state, ws, side).map((group) => group.id);
-  const positions = Object.fromEntries(before.map((id, index) => [id, 40 + index * 200]));
-  state = freezeShelfPositions(state, positions);
-  assert.deepEqual(getShelfGroups(state, ws, side).map((group) => group.y), before.map((_, index) => 40 + index * 200));
-  assert.equal(freezeShelfPositions(state, positions), state, "already placed groups keep their y");
+  const before = shelfOrder(state, "left");
+  const clip = Object.keys(state.clipboards).find((id) => {
+    const group = groupOfWindow(state, id);
+    return !group || group.items.length > 1;
+  });
+  state = moveItemToNewGroup(state, { type: "clipboard", id: clip }, ws, "left", shelfIndexBefore(state, ws, "left", before[1]));
+  const created = groupOfWindow(state, clip).id;
+  assert.deepEqual(shelfOrder(state, "left"), [before[0], created, ...before.slice(1)]);
 
-  const clip = Object.keys(state.clipboards)[0];
-  state = moveItemToNewGroup(state, { type: "clipboard", id: clip }, ws, side, null, 130);
-  const placed = getShelfGroups(state, ws, side);
-  const created = placed.find((group) => group.items.some((item) => item.id === clip));
-  assert.equal(created.y, 130);
-  assert.ok(placed.indexOf(created) >= 1 && placed[placed.indexOf(created) - 1].y <= 130, "inserted by height");
-  for (const id of before) {
-    const group = state.groups[id];
-    if (group) assert.equal(group.y, positions[id], "other groups do not move");
-  }
-
-  state = moveGroupTo(state, created.id, ws, "right", null, 500);
-  assert.equal(state.groups[created.id].side, "right");
-  assert.equal(state.groups[created.id].y, 500);
-  assert.equal(deserializeState(serializeState(state)).groups[created.id].y, 500);
+  const index = shelfIndexBefore(state, ws, "left", null, before[0]);
+  state = moveGroupTo(state, before[0], ws, "left", index);
+  assert.deepEqual(shelfOrder(state, "left"), [created, ...before.slice(1), before[0]], "to the end");
 });
 
-test("a minimized window lands on the requested side and height", () => {
-  let state = openNewWindow(createInitialState(), "notes");
+test("a minimized new window lands on the requested side and place", () => {
+  let state = createInitialState();
+  const before = shelfOrder(state, "left");
+  state = openNewWindow(state, "notes");
   const id = state.focusedWindowId;
-  state = minimizeWindow(state, id, { side: "right", y: 321 });
-  const group = Object.values(state.groups).find((candidate) => candidate.items.some((item) => item.id === id));
-  assert.equal(group.items.length, 1);
-  assert.equal(group.side, "right");
-  assert.equal(group.y, 321);
+  state = minimizeWindow(state, id, { side: "left", before: before[0] });
+  assert.deepEqual(shelfOrder(state, "left"), [groupOfWindow(state, id).id, ...before]);
 });
 
-test("freezing positions after a placed drop keeps everything in height order", () => {
+test("a group that was on a shelf keeps its side and order while its window is on the desktop", () => {
   let state = createInitialState();
-  const ws = state.activeWorkspaceId;
-  const ids = getShelfGroups(state, ws, "left").map((group) => group.id);
-  const clip = Object.keys(state.clipboards)[0];
-  state = moveItemToNewGroup(state, { type: "clipboard", id: clip }, ws, "left", null, 900);
-  state = freezeShelfPositions(state, Object.fromEntries(ids.filter((id) => state.groups[id]).map((id, index) => [id, 20 + index * 180])));
-  const ys = getShelfGroups(state, ws, "left").map((group) => group.y);
-  assert.deepEqual(ys, [...ys].sort((a, b) => a - b));
+  const ids = [];
+  for (let index = 0; index < 3; index += 1) {
+    state = openNewWindow(state, "notes");
+    ids.push(state.focusedWindowId);
+    state = minimizeWindow(state, ids.at(-1), { side: "right", before: null });
+  }
+  const order = shelfOrder(state, "right");
+  state = openWindow(state, ids[1]);
+  assert.deepEqual(shelfOrder(state, "right"), order);
+  state = minimizeWindow(state, ids[1], { side: "left", before: null });
+  assert.deepEqual(shelfOrder(state, "right"), order);
+});
+
+test("heights stored by earlier versions are dropped and the order is kept", () => {
+  const state = createInitialState();
+  const order = shelfOrder(state, "left");
+  state.groups[order[0]].y = 120;
+  const restored = deserializeState(serializeState(state));
+  assert.equal("y" in restored.groups[order[0]], false);
+  assert.equal(restored.groups[order[0]].placed, true);
+  assert.deepEqual(shelfOrder(restored, "left"), order);
+});
+
+test("Dynamic Island pills appear left first, then on alternating sides", () => {
+  assert.deepEqual(assignIslandSides({}, ["timer"]), { timer: "left" });
+  assert.deepEqual(assignIslandSides({ timer: "left" }, ["media", "timer"]), { timer: "left", media: "right" });
+  assert.deepEqual(assignIslandSides({}, ["a", "b", "c", "d"]), { a: "left", b: "right", c: "left", d: "right" });
+  assert.deepEqual(assignIslandSides({ media: "left", timer: "right" }, ["timer"]), { timer: "right" }, "a shown pill does not jump");
+  assert.deepEqual(assignIslandSides({ timer: "right" }, []), {});
+});
+
+test("the pinned window focused last is in front of the other pinned windows", () => {
+  let state = createInitialState();
+  const ids = [];
+  for (let index = 0; index < 3; index += 1) {
+    state = openNewWindow(state, "notes");
+    ids.push(state.focusedWindowId);
+    state = setWindowPinned(state, state.focusedWindowId, true);
+  }
+  const depths = () => ids.map((id) => getPinnedDepth(state, state.windows[id]));
+  assert.deepEqual(depths(), [2, 1, 0]);
+  state = focusWindow(state, ids[0]);
+  assert.deepEqual(depths(), [0, 2, 1]);
+  state = focusWindow(state, ids[1]);
+  assert.deepEqual(depths(), [1, 0, 2]);
+});
+
+test("a new workspace can be inserted between two others", () => {
+  const state = createInitialState();
+  const ids = state.workspaces.map((workspace) => workspace.id);
+  const next = moveItemToNewWorkspace(state, { type: "window", id: "win-browser" }, null, 1);
+  const created = next.activeWorkspaceId;
+  assert.deepEqual(next.workspaces.map((workspace) => workspace.id), [ids[0], created, ...ids.slice(1)]);
+  assert.equal(next.windows["win-browser"].workspaceId, created);
+  assert.equal(next.windows["win-browser"].open, true);
+  const appended = moveItemToNewWorkspace(state, { type: "window", id: "win-browser" });
+  assert.equal(appended.workspaces.at(-1).id, appended.activeWorkspaceId, "without an index it goes last");
+});
+
+test("closing the player ends the media session although another waits on a shelf", () => {
+  const start = createInitialState();
+  assert.equal(start.windows["win-music"].open, false, "the first player starts on a shelf");
+  const opened = launchAppWindow(start, "music");
+  const player = Object.values(opened.windows).find((win) => win.appId === "music" && win.open);
+  assert.equal(nextMediaSession(start, opened, false), true);
+  const minimized = minimizeWindow(opened, player.id);
+  assert.equal(nextMediaSession(opened, minimized, true), true, "minimizing keeps it");
+  const closed = closeWindow(opened, player.id);
+  assert.equal(hasMediaSession(closed), true, "a player is still there");
+  assert.equal(nextMediaSession(opened, closed, true), false);
+  assert.equal(nextMediaSession(closed, closed, false), false);
 });

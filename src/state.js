@@ -30,13 +30,38 @@ export const APP_MENU_MODES = ["lim", "dropdown", "statusbar", "disabled"];
 // How LIM and status-bar menus appear: always next to the title, or in its
 // place while the pointer is over the title bar / status bar.
 export const APP_MENU_REVEALS = ["always", "hover"];
-export const CUSTOMIZABLE_CONTROLS = ["tiling", "wifi", "focus", "nightShift", "volume", "battery"];
+export const CUSTOMIZABLE_CONTROLS = ["tiling", "wifi", "focus", "nightShift", "volume", "battery", "theme", "language"];
 export const DEFAULT_CUSTOMIZATION = {
   tray: ["tiling", "wifi", "volume", "battery"],
-  center: ["wifi", "focus", "nightShift", "battery"],
+  center: ["wifi", "focus", "nightShift", "battery", "theme", "language"],
   // Favorite apps shown in the dock, in order. An empty list hides the dock.
   dock: [...FAVORITE_APPS],
 };
+
+// Parts of the status bar and where they are, in order.
+export const STATUS_PARTS = ["workspaces", "app", "clock", "tray"];
+export const STATUS_ZONES = ["left", "center", "right"];
+export const DEFAULT_STATUS_LAYOUT = { left: ["workspaces", "app"], center: ["clock"], right: ["tray"] };
+
+// Every part is in exactly one place; missing ones go where they belong.
+export function normalizeStatusLayout(value) {
+  const seen = new Set();
+  const layout = {};
+  for (const zone of STATUS_ZONES) {
+    const parts = Array.isArray(value?.[zone]) ? value[zone] : [];
+    layout[zone] = parts.filter((part) => STATUS_PARTS.includes(part) && !seen.has(part) && seen.add(part));
+  }
+  for (const zone of STATUS_ZONES) layout[zone].push(...DEFAULT_STATUS_LAYOUT[zone].filter((part) => !seen.has(part)));
+  return layout;
+}
+
+export function placeStatusPart(layout, part, zone, index = Infinity) {
+  const next = normalizeStatusLayout(layout);
+  if (!STATUS_PARTS.includes(part) || !STATUS_ZONES.includes(zone)) return next;
+  for (const name of STATUS_ZONES) next[name] = next[name].filter((other) => other !== part);
+  next[zone].splice(Math.min(Math.max(0, index), next[zone].length), 0, part);
+  return next;
+}
 
 function normalizeDock(value) {
   if (!Array.isArray(value)) return [...DEFAULT_CUSTOMIZATION.dock];
@@ -62,7 +87,19 @@ export function normalizeCustomization(raw) {
     tray: normalizeCustomizationScope(source.tray, DEFAULT_CUSTOMIZATION.tray),
     center: normalizeCustomizationScope(source.center, DEFAULT_CUSTOMIZATION.center),
     dock: normalizeDock(source.dock),
+    status: normalizeStatusLayout(source.status),
   };
+}
+
+// Controls that did not exist yet when a customization was stored join the
+// Control Center, so an update never hides them. `known` lists those that did.
+const FIRST_CONTROLS = ["tiling", "wifi", "focus", "nightShift", "volume", "battery"];
+export function restoreCustomization(stored) {
+  const normalized = normalizeCustomization(stored);
+  if (!Array.isArray(stored?.center)) return normalized;
+  const known = Array.isArray(stored.known) ? stored.known : FIRST_CONTROLS;
+  const added = CUSTOMIZABLE_CONTROLS.filter((id) => !known.includes(id) && !normalized.tray.includes(id) && !normalized.center.includes(id));
+  return { ...normalized, center: [...normalized.center, ...added] };
 }
 
 // Adds an app to the end of the dock favorites, or removes it if present.
@@ -75,15 +112,20 @@ export function toggleDockFavorite(customization, appId) {
   return normalized;
 }
 
-export function toggleCustomizationControl(customization, scope, controlId) {
-  if ((scope !== "tray" && scope !== "center") || !CUSTOMIZABLE_CONTROLS.includes(controlId)) {
-    return normalizeCustomization(customization);
-  }
+// Puts a control at a place in the task tray or the Control Center, or moves
+// it there if the area already has it.
+export function placeCustomizationControl(customization, scope, controlId, index = Infinity) {
   const normalized = normalizeCustomization(customization);
-  const current = normalized[scope];
-  normalized[scope] = current.includes(controlId)
-    ? current.filter((id) => id !== controlId)
-    : [...current, controlId];
+  if ((scope !== "tray" && scope !== "center") || !CUSTOMIZABLE_CONTROLS.includes(controlId)) return normalized;
+  const list = normalized[scope].filter((id) => id !== controlId);
+  list.splice(Math.max(0, Math.min(list.length, index)), 0, controlId);
+  normalized[scope] = list;
+  return normalized;
+}
+
+export function removeCustomizationControl(customization, scope, controlId) {
+  const normalized = normalizeCustomization(customization);
+  if (scope === "tray" || scope === "center") normalized[scope] = normalized[scope].filter((id) => id !== controlId);
   return normalized;
 }
 
@@ -192,6 +234,15 @@ function detachItem(state, item) {
   );
 }
 
+// Place of a pinned window among the pinned windows of its workspace, counted
+// from the front (0 = frontmost): the one focused last is in front.
+export function getPinnedDepth(state, win) {
+  return Object.values(state.windows).filter(
+    (other) =>
+      other.open && other.pinned && other.workspaceId === win.workspaceId && (Number(other.z) || 0) > (Number(win.z) || 0),
+  ).length;
+}
+
 function nextZ(state) {
   const highest = Math.max(
     0,
@@ -255,49 +306,27 @@ function createGroup(state, workspaceId, side, items, index = null, id = null) {
   return group;
 }
 
-// Free shelf placement: a group may carry `y`, its top in px from the top
-// of its shelf's list. Groups stay where they were put; the shelf never
-// packs or re-centres them (the renderer only nudges a group down when it
-// would overlap the one above). Order follows y.
-function sortSideByY(state, workspaceId, side) {
-  const list = getGroupList(state, workspaceId, side);
-  list
-    .map((group, index) => ({ group, index }))
-    .sort((a, b) => {
-      const ay = Number.isFinite(a.group.y) ? a.group.y : Infinity;
-      const by = Number.isFinite(b.group.y) ? b.group.y : Infinity;
-      return ay - by || a.index - b.index;
-    })
-    .forEach(({ group }, position) => {
-      group.order = position;
-    });
+// Shelves arrange their groups themselves; what is kept is the order. A
+// place on a shelf is therefore "in front of this group" (null: at the end).
+// `excludeId` leaves out the group that is being moved.
+export function shelfIndexBefore(state, workspaceId, side, beforeId = null, excludeId = null) {
+  const list = getGroupList(state, workspaceId, side, excludeId);
+  const index = beforeId ? list.findIndex((group) => group.id === beforeId) : -1;
+  return index < 0 ? list.length : index;
 }
 
-function setGroupY(state, group, y) {
-  if (!Number.isFinite(y)) return;
-  group.y = Math.max(0, Math.round(y));
-  sortSideByY(state, group.workspaceId, group.side);
+// True while a group draws nothing on its shelf: all its windows are on the
+// desktop and it holds no clipboards.
+export function isGroupOffShelf(state, group) {
+  return group.items.every((item) => item.type === "window" && Boolean(state.windows[item.id]?.open));
 }
 
-// Records the on-screen tops of groups that have no y yet, so a shelf that
-// was laid out automatically keeps exactly that layout from now on.
-export function freezeShelfPositions(state, positions) {
-  const entries = Object.entries(positions || {}).filter(
-    ([id, y]) => state.groups[id] && !Number.isFinite(state.groups[id].y) && Number.isFinite(y),
-  );
-  if (!entries.length) return state;
-  const next = cloneState(state);
-  const sides = new Set();
-  for (const [id, y] of entries) {
-    const group = next.groups[id];
-    group.y = Math.max(0, Math.round(y));
-    sides.add(`${group.workspaceId}\u0000${group.side}`);
+// A group that has been on a shelf once keeps its side and order for good,
+// also while its windows are on the desktop.
+function markPlacedGroups(state) {
+  for (const group of Object.values(state.groups)) {
+    if (!group.placed && !isGroupOffShelf(state, group)) group.placed = true;
   }
-  for (const key of sides) {
-    const [workspaceId, side] = key.split("\u0000");
-    sortSideByY(next, workspaceId, side);
-  }
-  return next;
 }
 
 function ensureWindowInShelf(state, win, placement = null) {
@@ -309,13 +338,12 @@ function ensureWindowInShelf(state, win, placement = null) {
     const offShelf = existing.items.every(
       (item) => item.id === win.id || (item.type === "window" && state.windows[item.id]?.open),
     );
-    if (placement && !Number.isFinite(existing.y) && offShelf) {
+    if (placement && !existing.placed && offShelf) {
       const oldSide = existing.side;
-      if (SIDES.includes(placement.side) && placement.side !== oldSide) {
-        moveGroupIntoList(state, existing, existing.workspaceId, placement.side);
-        normalizeOrders(state, existing.workspaceId, oldSide);
-      }
-      setGroupY(state, existing, placement.y);
+      const side = SIDES.includes(placement.side) ? placement.side : oldSide;
+      const index = shelfIndexBefore(state, existing.workspaceId, side, placement.before, existing.id);
+      moveGroupIntoList(state, existing, existing.workspaceId, side, index);
+      normalizeOrders(state, existing.workspaceId, oldSide);
     }
     win.workspaceId = existing.workspaceId;
     return existing;
@@ -332,9 +360,8 @@ function ensureWindowInShelf(state, win, placement = null) {
     const rightCount = getGroupList(state, workspaceId, "right").length;
     side = leftCount <= rightCount ? "left" : "right";
   }
-  const group = createGroup(state, workspaceId, side, [{ type: "window", id: win.id }]);
-  setGroupY(state, group, placement?.y);
-  return group;
+  const index = placement ? shelfIndexBefore(state, workspaceId, side, placement.before) : null;
+  return createGroup(state, workspaceId, side, [{ type: "window", id: win.id }], index);
 }
 
 function isWorkspaceUsed(state, workspaceId) {
@@ -391,6 +418,8 @@ function cleanupState(state) {
       delete state.groups[groupId];
     }
   }
+
+  markPlacedGroups(state);
 
   const removedWorkspaceIds = [];
   for (const workspace of [...state.workspaces]) {
@@ -605,6 +634,7 @@ export function openWindow(state, windowId) {
   if (existing.open) return focusWindow(state, windowId);
 
   const next = cloneState(state);
+  markPlacedGroups(next);
   const win = next.windows[windowId];
   if (
     !win.workspaceId ||
@@ -700,6 +730,37 @@ export function closeWindow(state, windowId) {
 
 // A media session lives as long as a Music window exists: open on screen or
 // resting on a shelf. Closing every Music window ends it.
+// Sides of the Dynamic Island pills next to the clock. A pill that is shown
+// keeps its side; a new one takes the side with fewer pills, left first, so
+// pills appear left, right, left, right.
+export function assignIslandSides(previous, activeIds) {
+  const sides = {};
+  for (const id of activeIds) {
+    if (SIDES.includes(previous?.[id])) sides[id] = previous[id];
+  }
+  for (const id of activeIds) {
+    if (sides[id]) continue;
+    const taken = Object.values(sides);
+    const count = (side) => taken.filter((entry) => entry === side).length;
+    sides[id] = count("left") <= count("right") ? "left" : "right";
+  }
+  return sides;
+}
+
+// Whether the player still counts as in use after a change: opening a player
+// starts the session and closing one ends it, unless another is open. Players
+// that only wait on a shelf do not keep it alive.
+export function nextMediaSession(previous, next, active) {
+  const players = (state) => Object.values(state.windows).filter((win) => win.appId === "music");
+  const open = players(next).filter((win) => win.open);
+  if (open.some((win) => !previous.windows[win.id]?.open)) return true;
+  const closed = players(previous).some((win) => {
+    const now = next.windows[win.id];
+    return (win.open || win.workspaceId) && !(now?.open || now?.workspaceId);
+  });
+  return closed && !open.length ? false : active;
+}
+
 export function hasMediaSession(state) {
   return Object.values(state.windows).some(
     (win) => win.appId === "music" && (win.open || Boolean(win.workspaceId)),
@@ -1166,7 +1227,8 @@ export function getTiledWindows(state) {
     );
 }
 
-export function createDynamicWorkspace(state, name = null) {
+// `index` inserts the workspace before the one at that position (last without it).
+export function createDynamicWorkspace(state, name = null, index = null) {
   const next = cloneState(state);
   const number = next.nextWorkspaceNumber;
   next.nextWorkspaceNumber += 1;
@@ -1175,7 +1237,7 @@ export function createDynamicWorkspace(state, name = null) {
     name: name || `Workspace ${number}`,
     dynamic: true,
   };
-  next.workspaces.push(workspace);
+  next.workspaces.splice(index === null ? next.workspaces.length : clampIndex(index, next.workspaces.length), 0, workspace);
   return next;
 }
 
@@ -1214,7 +1276,7 @@ export function moveItemToGroup(state, item, targetGroupId, index = null) {
   return cleanupState(next);
 }
 
-export function moveItemToNewGroup(state, item, workspaceId, side, index = null, y = null) {
+export function moveItemToNewGroup(state, item, workspaceId, side, index = null) {
   if (!item || !itemOf(state, item)) return state;
   if (!state.workspaces.some((workspace) => workspace.id === workspaceId)) {
     return state;
@@ -1223,8 +1285,7 @@ export function moveItemToNewGroup(state, item, workspaceId, side, index = null,
 
   const next = cloneState(state);
   detachItem(next, item);
-  const group = createGroup(next, workspaceId, side, [item], index);
-  setGroupY(next, group, y);
+  createGroup(next, workspaceId, side, [item], index);
   return cleanupState(next);
 }
 
@@ -1237,16 +1298,15 @@ export function moveItemToWorkspace(state, item, workspaceId, side = null) {
   return moveItemToNewGroup(state, item, workspaceId, chosenSide);
 }
 
-export function moveItemToNewWorkspace(state, item, side = null) {
+export function moveItemToNewWorkspace(state, item, side = null, index = null) {
   if (!item || !itemOf(state, item)) return state;
   const source = findGroupByItem(state, item);
   const chosenSide = side || source?.side || "right";
-  let next = createDynamicWorkspace(state);
-  const workspace = next.workspaces[next.workspaces.length - 1];
-  next = cloneState(next);
+  const workspaceId = `ws-${state.nextWorkspaceNumber}`;
+  const next = createDynamicWorkspace(state, null, index);
   detachItem(next, item);
-  createGroup(next, workspace.id, chosenSide, [item]);
-  next.activeWorkspaceId = workspace.id;
+  createGroup(next, workspaceId, chosenSide, [item]);
+  next.activeWorkspaceId = workspaceId;
   next.focusedWindowId = null;
   next.maximizedWindowId = null;
   next.showDesktop = false;
@@ -1287,7 +1347,7 @@ export function moveItemToDesktop(state, item, workspaceId, x, y) {
   return cleanupState(next);
 }
 
-export function moveGroupTo(state, groupId, workspaceId, side, index = null, y = null) {
+export function moveGroupTo(state, groupId, workspaceId, side, index = null) {
   if (!state.groups[groupId]) return state;
   if (!state.workspaces.some((workspace) => workspace.id === workspaceId)) {
     return state;
@@ -1299,7 +1359,6 @@ export function moveGroupTo(state, groupId, workspaceId, side, index = null, y =
   const oldWorkspaceId = group.workspaceId;
   const oldSide = group.side;
   moveGroupIntoList(next, group, workspaceId, side, index);
-  setGroupY(next, group, y);
   normalizeOrders(next, oldWorkspaceId, oldSide);
   return cleanupState(next);
 }
@@ -1390,8 +1449,7 @@ export function addDroppedEntries(state, entries, target = {}) {
       ? target.workspaceId
       : next.activeWorkspaceId;
     const side = SIDES.includes(target.side) ? target.side : "right";
-    group = createGroup(next, workspaceId, side, []);
-    setGroupY(next, group, target.y);
+    group = createGroup(next, workspaceId, side, [], shelfIndexBefore(next, workspaceId, side, target.before));
   }
 
   for (const entry of entries) {
@@ -1616,20 +1674,6 @@ export function searchState(state, rawQuery) {
     }
   }
 
-  add(
-    {
-      id: `ai:${query}`,
-      type: "ai",
-      targetId: query,
-      title: t("Ask mock AI"),
-      subtitle: `“${rawQuery.trim()}”`,
-      icon: "sparkle",
-      color: "#c4b5fd",
-      action: { type: "ai", prompt: rawQuery.trim() },
-    },
-    1,
-  );
-
   const typeRank = {
     app: 0,
     "new-window": 1,
@@ -1637,7 +1681,6 @@ export function searchState(state, rawQuery) {
     clipboard: 3,
     workspace: 4,
     action: 5,
-    ai: 6,
   };
 
   return results
@@ -1669,7 +1712,9 @@ export function deserializeState(raw) {
       parsed.nextClipboardNumber = 1;
     }
     for (const group of Object.values(parsed.groups)) {
-      if ("y" in group && !Number.isFinite(group.y)) delete group.y;
+      // Earlier versions stored a height; the order already follows it.
+      if (Number.isFinite(group.y)) group.placed = true;
+      delete group.y;
     }
     let maxTileOrder = 0;
     for (const win of Object.values(parsed.windows)) {
@@ -1710,4 +1755,12 @@ function isValidState(candidate) {
     }
   }
   return true;
+}
+
+// The permissions that open apps use right now, each with only those apps.
+export function permissionsInUse(state, permissions) {
+  const open = new Set(Object.values(state.windows).map((win) => win.appId));
+  return permissions
+    .map((permission) => ({ ...permission, apps: permission.apps.filter((appId) => open.has(appId)) }))
+    .filter((permission) => permission.apps.length);
 }

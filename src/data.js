@@ -14,6 +14,9 @@ export const APPS = {
   },
   browser: {
     id: "browser",
+    // Client-side decorations: the app draws its own header next to the
+    // window controls instead of getting a title bar.
+    csd: true,
     name: "Aurora",
     glyph: "globe",
     color: "#58a6ff",
@@ -110,7 +113,328 @@ export const APPS = {
     supportsMenu: false,
     widget: true,
   },
+  // A third-party app with its own toolkit: it draws its header, window
+  // buttons and controls in a look of its own and ignores the theme, the
+  // accent colour and the shared app design language on purpose.
+  blokk: {
+    id: "blokk",
+    name: "BLOKK",
+    glyph: "blokk",
+    color: "#ffe500",
+    csd: true,
+    thirdParty: true,
+    supportsMenu: false,
+    widget: false,
+  },
+  // The everyday kind of third-party app: a team chat with a brand and a
+  // toolkit of its own that still follows light and dark and keeps the
+  // system's window controls.
+  relay: {
+    id: "relay",
+    name: "Relay",
+    glyph: "relay",
+    color: "#0f8a6d",
+    csd: true,
+    thirdParty: true,
+    supportsMenu: false,
+    widget: false,
+  },
+  // Between the two: a household ledger that looks like paper in every theme
+  // and brings its own window buttons, but stays quiet.
+  tally: {
+    id: "tally",
+    name: "Tally",
+    glyph: "tally",
+    color: "#a4462f",
+    csd: true,
+    thirdParty: true,
+    supportsMenu: false,
+    widget: false,
+  },
+  // A game. Its window is the system's, everything inside is its own.
+  burger: {
+    id: "burger",
+    name: "Sloppy Burger",
+    glyph: "burger",
+    color: "#e2542b",
+    thirdParty: true,
+    supportsMenu: false,
+    widget: false,
+  },
+  // Version of the system, in the manner of winver
+  winver: {
+    id: "winver",
+    name: "osver",
+    glyph: "shorthorn",
+    color: "#5b6675",
+    supportsMenu: false,
+    widget: false,
+  },
+  // Sends notifications, to see how banners and the list look.
+  notifier: {
+    id: "notifier",
+    name: "Notification Test",
+    glyph: "bell",
+    color: "#f0654f",
+    supportsMenu: false,
+    widget: false,
+  },
 };
+
+// Categories and first entries of Tally, newest first. `own` marks what the
+// user wrote.
+export const TALLY_CATEGORIES = [
+  { id: "food", label: "Food", color: "#a4462f" },
+  { id: "home", label: "Home", color: "#4f6b4a" },
+  { id: "fun", label: "Fun", color: "#b98a2e" },
+];
+
+export const TALLY_ENTRIES = [
+  { day: "23", text: "Bread and milk", category: "food", amount: 640 },
+  { day: "22", text: "Light bulbs", category: "home", amount: 1280 },
+  { day: "21", text: "Cinema with Mika", category: "fun", amount: 3600 },
+  { day: "20", text: "Weekly groceries", category: "food", amount: 5420 },
+  { day: "18", text: "Electricity", category: "home", amount: 7150 },
+  { day: "16", text: "Winter oranges", category: "food", amount: 980 },
+  { day: "14", text: "Paperback", category: "fun", amount: 890 },
+];
+
+// Channels and first messages of Relay. `own` marks what the user wrote.
+export const RELAY_CHANNELS = [
+  {
+    id: "design",
+    name: "design",
+    topic: "Shelf and window visuals",
+    messages: [
+      { from: "Mika", color: "#d9730d", time: "9:12", text: "The new shelf tilt is on the test build." },
+      { from: "Jonas", color: "#0f7b6c", time: "9:15", text: "Looks good. Can we try it with a busy wallpaper?" },
+      { from: "Mika", color: "#d9730d", time: "9:16", text: "Sure, I will post screenshots after lunch." },
+    ],
+  },
+  {
+    id: "release",
+    name: "release",
+    topic: "What ships and when",
+    unread: 2,
+    messages: [
+      { from: "Aylin", color: "#6940a5", time: "8:47", text: "Release notes are ready for review." },
+      { from: "Jonas", color: "#0f7b6c", time: "9:02", text: "Two small fixes are still open." },
+    ],
+  },
+  {
+    id: "lunch",
+    name: "lunch",
+    topic: "The important questions",
+    messages: [{ from: "Aylin", color: "#6940a5", time: "11:30", text: "Ramen or curry today?" }],
+  },
+];
+
+// Events of the Calendar app, by day; the clock popup shows them too.
+export const CALENDAR_EVENTS = {
+  "2026-12-21": { title: "Shelf review", tone: "warm" },
+  "2026-12-23": { title: "Focus block", tone: "cool" },
+  "2026-12-26": { title: "Mockup handoff", tone: "green" },
+};
+
+export const BLOKK_TASKS = [
+  { text: "Break the grid", done: true },
+  { text: "Ship it ugly", done: false },
+  { text: "Ignore the style guide", done: true },
+  { text: "Make the logo bigger", done: false },
+];
+// What ADD adds, one after the other.
+export const BLOKK_IDEAS = ["More yellow", "Even more yellow", "Delete all shadows", "Bring back shadows"];
+
+// Demo pages of the browser; the first ones are its tabs at the start and
+// "start" is what a new tab shows.
+export const BROWSER_START_TABS = ["notes", "tiles", "glass"];
+export const BROWSER_PAGES = {
+  notes: {
+    title: "Future desktop notes",
+    url: "future.desktop/shelf-notes",
+    color: "#58a6ff",
+    eyebrow: "FIELD NOTES · 04",
+    heading: "The desktop as a shelf",
+    text: "Windows and clipboard fragments live together on a shelf you can tilt, scroll and rearrange. The status bar stays quiet until you need it.",
+    action: "Read the note",
+    cards: [
+      ["Refraction", "Focused glass bends the room behind it.", "#7c6cf6"],
+      ["Rhythm", "Every workspace switch feels like a page turn.", "#ffa666"],
+      ["Stacks", "Clipboards stay beside the window they belong to.", "#3fb8d8"],
+    ],
+  },
+  tiles: {
+    title: "Scrolling tiles",
+    url: "future.desktop/scrolling-tiles",
+    color: "#3fb68b",
+    eyebrow: "FIELD NOTES · 05",
+    heading: "An endless strip of windows",
+    text: "Opening a window never shrinks the others. Columns line up side by side and the strip scrolls to the one you need.",
+    action: "Read the note",
+    cards: [
+      ["Columns", "Stack windows that belong together.", "#3fb68b"],
+      ["Overview", "Zoom out to see every workspace at once.", "#58a6ff"],
+    ],
+  },
+  glass: {
+    title: "Glass checklist",
+    url: "future.desktop/glass-checklist",
+    color: "#f27aa5",
+    eyebrow: "CHECKLIST",
+    heading: "Where glass belongs",
+    text: "Glass is for the system and window frames. App pages stay on one plain colour so that text comes first.",
+    action: "Open checklist",
+    cards: [
+      ["Frames", "Title bars, sidebars and menus.", "#f27aa5"],
+      ["Pages", "One solid colour, no gradients.", "#8a94a8"],
+    ],
+  },
+  start: {
+    title: "New Tab",
+    url: "",
+    color: "#8a94a8",
+    eyebrow: "START PAGE",
+    heading: "Where to?",
+    text: "",
+    action: "",
+    cards: [],
+  },
+};
+
+// Wallpapers. The legacy id "bloom" selects the drawn Aurora scene; the others
+// are CSS backgrounds in styles.css (`data-wallpaper`), made for checking how
+// glass, text and shadows hold up. `colors` is what the accent is picked from;
+// `dark` ones stay dark in every theme.
+export const WALLPAPERS = [
+  { id: "bloom", label: "Aurora", colors: null },
+  { id: "vivid", label: "Vivid", colors: ["#ff0a54", "#ff7b00", "#ffe600", "#00d26a", "#00b3ff", "#6a00ff", "#ff00d4"] },
+  { id: "vivid-dark", label: "Vivid dark", dark: true, colors: ["#ff0a78", "#ff5a00", "#c6ff00", "#00e5a0", "#00a2ff", "#7a1cff"] },
+  { id: "test", label: "Test chart", colors: ["#ffff00", "#00ffff", "#00ff00", "#ff00ff", "#ff0000", "#0000ff"] },
+];
+
+// Contents behind the sidebars of the Files, Notes and Mail apps. The first
+// entry of each list is what a new window shows. In Files, `views` and `tags`
+// name the sidebar entries an item is listed under.
+export const FILE_VIEWS = [
+  { id: "recents", label: "Recents", icon: "folder" },
+  { id: "projects", label: "Projects", icon: "window" },
+  { id: "shelves", label: "Shelves", icon: "clipboard" },
+  { id: "reference", label: "Reference", icon: "image" },
+];
+
+export const FILE_TAGS = [
+  { id: "concept", label: "Concept", color: "#ffd166" },
+  { id: "glass", label: "Glass", color: "#8fb8ff" },
+  { id: "motion", label: "Motion", color: "#ff9270" },
+];
+
+export const FILES = [
+  { name: "Desktop study", kind: "Folder", modified: "Today", count: 12, views: ["recents", "projects"], tags: ["concept"] },
+  { name: "Shelf layouts", kind: "Folder", modified: "Yesterday", count: 8, views: ["recents", "projects", "shelves"], tags: ["glass"] },
+  { name: "Motion tests", kind: "Folder", modified: "Dec 18", count: 5, views: ["recents", "projects"], tags: ["motion"] },
+  { name: "brief.md", kind: "Markdown", modified: "Today", icon: "note", meta: "4 KB", views: ["recents", "projects"], tags: ["concept"] },
+  { name: "sketch.webp", kind: "Image", modified: "Yesterday", icon: "image", meta: "1280 × 800", views: ["recents", "reference"], tags: ["concept"] },
+  { name: "layout.tsx", kind: "TypeScript", modified: "Today", icon: "code", meta: "18 KB", views: ["recents", "shelves"], tags: ["glass"] },
+  { name: "tilt-notes.md", kind: "Markdown", modified: "Dec 18", icon: "note", meta: "2 KB", views: ["shelves"], tags: ["motion"] },
+  { name: "rim-light.png", kind: "Image", modified: "Dec 19", icon: "image", meta: "1920 × 1080", views: ["reference"], tags: ["glass"] },
+  { name: "easing-curves.svg", kind: "Image", modified: "Dec 16", icon: "image", meta: "6 KB", views: ["reference"], tags: ["motion"] },
+];
+
+export const NOTES = [
+  {
+    id: "concept",
+    title: "Concept sketch",
+    time: "Today · 9:40",
+    date: "NOTE · DEC 21",
+    intro: "Make the desktop feel like a room with a shelf, not a flat grid of icons.",
+    points: [
+      "Left and right shelves tilt toward the center, so cards feel like they recede into space.",
+      "Clipboards can live inside the same group as a window and stay visible while the window is open.",
+      "Focused windows refract the room; unfocused windows become solid and quiet.",
+    ],
+    callout: "Keep the status bar transparent until a maximized window merges with it.",
+  },
+  {
+    id: "gestures",
+    title: "Shelf gestures",
+    time: "Yesterday",
+    date: "NOTE · DEC 20",
+    intro: "Every gesture on the shelf should feel like moving a real card.",
+    points: [
+      "A long press picks a group up; a short drag takes a single card.",
+      "Dropping between two groups keeps the order of the others.",
+      "Hovering a card turns it to face you.",
+    ],
+    callout: "A card never jumps when it is picked up.",
+  },
+  {
+    id: "statusbar",
+    title: "Status bar ideas",
+    time: "Dec 18",
+    date: "NOTE · DEC 18",
+    intro: "The bar should stay quiet until it is needed.",
+    points: [
+      "Workspaces on the left, the clock in the center, system controls on the right.",
+      "Music and the timer sit beside the clock as black pills.",
+      "Icons can be dragged to a new place while Mod is held.",
+    ],
+    callout: "Text on the bar has to stay readable on every wallpaper.",
+  },
+  {
+    id: "glass",
+    title: "Glass checklist",
+    time: "Dec 16",
+    date: "NOTE · DEC 16",
+    intro: "Check these points before calling a surface glass.",
+    points: [
+      "The desktop bends at the rim and stays calm in the middle.",
+      "The upper edge catches the light; the shadow falls below.",
+      "Text passes the contrast check on light and dark backdrops.",
+    ],
+    callout: "Glass lies on top of things and is never pressed into them.",
+  },
+];
+
+export const MAILBOXES = [
+  {
+    id: "inbox",
+    label: "Inbox",
+    icon: "mail",
+    messages: [
+      { name: "Ada Lovelace", subject: "Shelf glass study", preview: "The refraction looks right when the window is focused…", time: "09:32", color: "#ffd166" },
+      { name: "Studio North", subject: "Moodboard review", preview: "Can we try the warm paper cards on the shelf?", time: "Yesterday", color: "#8fb8ff" },
+      { name: "Jon Bell", subject: "Launcher notes", preview: "The dock should rise out of the pill on hover.", time: "Dec 19", color: "#ff9270" },
+      { name: "Pulse", subject: "Weekly mix", preview: "Your ambient focus queue is ready.", time: "Dec 18", color: "#6ee7b7" },
+    ],
+  },
+  {
+    id: "drafts",
+    label: "Drafts",
+    icon: "note",
+    messages: [
+      { name: "Studio North", subject: "Re: Moodboard review", preview: "The paper cards work well. One question about the shadow:", time: "Yesterday", color: "#8fb8ff" },
+      { name: "Jon Bell", subject: "Dock spacing", preview: "Two pixels more between the icons might be enough.", time: "Dec 18", color: "#ff9270" },
+    ],
+  },
+  {
+    id: "sent",
+    label: "Sent",
+    icon: "check",
+    messages: [
+      { name: "Ada Lovelace", subject: "Re: Shelf glass study", preview: "Thank you, I softened the rim a little.", time: "Yesterday", color: "#ffd166" },
+      { name: "Jon Bell", subject: "Re: Launcher notes", preview: "Agreed, the pill now grows into the search field.", time: "Dec 19", color: "#ff9270" },
+    ],
+  },
+  {
+    id: "archive",
+    label: "Archive",
+    icon: "archive",
+    messages: [
+      { name: "Ada Lovelace", subject: "First tilt test", preview: "The perspective is right, the shadow is not yet.", time: "Dec 16", color: "#ffd166" },
+      { name: "Studio North", subject: "Wallpaper choices", preview: "We prefer the light blue one.", time: "Dec 16", color: "#8fb8ff" },
+    ],
+  },
+];
 
 export const FAVORITE_APPS = ["files", "browser", "code", "notes", "music", "terminal"];
 
@@ -162,8 +486,8 @@ export const WINDOWS_DEFS = {
     content: "music",
     x: 490,
     y: 170,
-    width: 580,
-    height: 430,
+    width: 720,
+    height: 470,
   },
   "win-terminal": {
     id: "win-terminal",
@@ -223,6 +547,66 @@ export const WINDOWS_DEFS = {
     x: 520,
     y: 120,
     width: 640,
+    height: 520,
+  },
+  "win-blokk": {
+    id: "win-blokk",
+    appId: "blokk",
+    title: "BLOKK — Task blocks",
+    content: "blokk",
+    x: 460,
+    y: 110,
+    width: 520,
+    height: 540,
+  },
+  "win-relay": {
+    id: "win-relay",
+    appId: "relay",
+    title: "Relay — Team chat",
+    content: "relay",
+    x: 400,
+    y: 130,
+    width: 760,
+    height: 520,
+  },
+  "win-tally": {
+    id: "win-tally",
+    appId: "tally",
+    title: "Tally — December",
+    content: "tally",
+    x: 430,
+    y: 120,
+    width: 620,
+    height: 540,
+  },
+  "win-burger": {
+    id: "win-burger",
+    appId: "burger",
+    title: "Sloppy Burger",
+    content: "burger",
+    x: 340,
+    y: 110,
+    width: 860,
+    height: 540,
+  },
+  "win-winver": {
+    id: "win-winver",
+    appId: "winver",
+    title: "osver",
+    content: "winver",
+    x: 520,
+    y: 150,
+    width: 470,
+    height: 480,
+  },
+  "win-notifier": {
+    id: "win-notifier",
+    appId: "notifier",
+    title: "Notification Test",
+    content: "notifier",
+    x: 460,
+    y: 130,
+    width: 560,
     height: 520,
   },
   "win-timer": {
@@ -900,8 +1284,9 @@ export const AI_REPLIES = [
   },
 ];
 
+// What apps may use, and which ones do
 export const PERMISSIONS_ITEMS = [
-  { id: "clip-1", title: "Clipboard history", description: "Mocked on the shelves and clipboard view." },
-  { id: "clip-2", title: "Files and folders", description: "Demo file entries only; no filesystem access." },
-  { id: "clip-3", title: "Notifications", description: "Simulated ambient notifications." },
+  { icon: "clipboard", title: "Clipboard history", description: "Mocked on the shelves and clipboard view.", apps: ["notes", "code", "mail"] },
+  { icon: "folder", title: "Files and folders", description: "Demo file entries only; no filesystem access.", apps: ["files", "photos", "code", "terminal"] },
+  { icon: "bell", title: "Notifications", description: "Simulated ambient notifications.", apps: ["mail", "calendar", "relay", "notifier"] },
 ];

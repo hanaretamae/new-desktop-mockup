@@ -1,15 +1,56 @@
 import {
   APPS,
+  BROWSER_PAGES,
+  BROWSER_START_TABS,
   CLIPBOARD_DEFS,
   PERMISSIONS_ITEMS,
   STORAGE_KEY,
+  BLOKK_IDEAS,
+  BLOKK_TASKS,
+  CALENDAR_EVENTS,
+  RELAY_CHANNELS,
+  WALLPAPERS,
+  FILES,
+  FILE_TAGS,
+  FILE_VIEWS,
+  MAILBOXES,
+  NOTES,
+  TALLY_CATEGORIES,
+  TALLY_ENTRIES,
 } from "./data.js";
-import { appIconArtwork, svgIcon } from "./icons.js";
+import { playPiece, playScore, setAudioVolume } from "./audio.js";
+import { levelTune, playBurgerSound, prepareBurgerSounds, setBurgerTune } from "./burger-sound.js";
+import { SYSTEM_SOUNDS, soundForStage } from "./sounds.js";
+import { PLAYLISTS, TRACKS, stepTrack } from "./tracks.js";
+import { changeWithSweep, changeWithWave } from "./transitions.js";
+import { LEVELS as BURGER_LEVELS } from "./burger.js";
+import { burgerHudMarkup, countUp } from "./burger-hud.js";
+import { burgerSession, forgetBurgerBest, installBurger, keepBurgerSessions, pokeBurgerLogo, showBurgerScreen, startBurgerLevel } from "./burger-view.js";
+import { MAKER_NAME, SHORTHORN_TEXT, osName, shorthornMark } from "./brand.js";
+import { coverUrl } from "./covers.js";
+import { CODE_FILES, highlightCode } from "./code-files.js";
+import { filePreviewMarkup, previewPlace, stepFile } from "./file-preview.js";
+import { installGlide } from "./glide.js";
+import { installSwipe } from "./swipe.js";
+import { NOTICE_SAMPLES, addNotice, initialNotices, noticeAge, removeNotice, surplusBanners } from "./notices.js";
+import { OS_BUILD, OS_NAME } from "./session.js";
+import { avatarMarkup, currentUser, installSession, isDesktopShown, isLocked, redrawPowerScreen, sessionAction, setLockRevealed } from "./session-view.js";
+import { appIconArtwork, fileArtwork, svgIcon } from "./icons.js";
+import { installWallpaperPicture } from "./wallpaper.js";
+import { installWallpaperMotion } from "./wallpaper-motion.js";
 import { CSS_SPRINGS, createMotion, ghostOrientation, springEasing } from "./motion.js";
 
 // Web Animations share the CSS spring curves (see CSS_SPRINGS).
 const EASE_SPRING = springEasing(CSS_SPRINGS["ease-spring"]);
 const EASE_OUT = springEasing(CSS_SPRINGS["ease-apple"]);
+import {
+  OVERVIEW_ZOOM,
+  insertHintRect,
+  overviewHit,
+  overviewPitch,
+  overviewTransform,
+  screenCornerAt,
+} from "./overview.js";
 import { ACCENT_PRESETS, accentForTheme, normalizeAccent, pickWallpaperAccent } from "./color.js";
 import {
   SUPPORTED_LANGUAGES,
@@ -18,6 +59,9 @@ import {
   t,
   translateDom,
 } from "./i18n.js";
+import { addDays, addMonths, dayKey, monthDays } from "./calendar.js";
+import { installPointerLight } from "./light.js";
+import { installPress } from "./press.js";
 import * as State from "./state.js";
 
 function appName(appId) {
@@ -86,14 +130,21 @@ const CUSTOMIZATION_STORAGE_KEY = "new-desktop-mockup/customization-v1";
 const LAYOUT_STORAGE_KEY = "new-desktop-mockup/layout-v1";
 const LANGUAGE_STORAGE_KEY = "new-desktop-mockup/language-v1";
 const APPEARANCE_STORAGE_KEY = "new-desktop-mockup/appearance-v1";
-// light: everything light (default) · dark: everything dark ·
+// light: everything light · dark: everything dark ·
 // system-dark: system UI (shelves, menus, launcher, dock, overlays) dark while
-// application windows stay light.
+// application windows stay light. Until one is chosen the browser's is used.
 const THEME_MODES = ["light", "dark", "system-dark"];
-const DEFAULT_THEME = "light";
+const browserDark = window.matchMedia("(prefers-color-scheme: dark)");
+const browserTheme = () => (browserDark.matches ? "dark" : "light");
+const DEFAULT_SHELF_TILT = 26;
+const MAX_SHELF_TILT = 40;
 
 function normalizeTheme(value) {
-  return THEME_MODES.includes(value) ? value : DEFAULT_THEME;
+  return THEME_MODES.includes(value) ? value : browserTheme();
+}
+
+function normalizeWallpaper(value) {
+  return WALLPAPERS.some((wallpaper) => wallpaper.id === value) ? value : WALLPAPERS[0].id;
 }
 
 function loadAppearance() {
@@ -101,16 +152,20 @@ function loadAppearance() {
     const raw = window.localStorage.getItem(APPEARANCE_STORAGE_KEY);
     const stored = raw ? JSON.parse(raw) : null;
     ui.theme = normalizeTheme(stored?.theme);
+    ui.themeChosen = ui.theme === stored?.theme;
     ui.accent = normalizeAccent(stored?.accent);
+    ui.wallpaper = normalizeWallpaper(stored?.wallpaper);
+    ui.display = normalizeDisplayOptions(stored?.display);
   } catch {
-    ui.theme = DEFAULT_THEME;
+    ui.theme = browserTheme();
     ui.accent = normalizeAccent(null);
+    ui.wallpaper = normalizeWallpaper(null);
   }
 }
 
 function persistAppearance() {
   try {
-    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ theme: ui.theme, accent: ui.accent }));
+    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ theme: ui.themeChosen ? ui.theme : null, accent: ui.accent, wallpaper: ui.wallpaper, display: ui.display }));
   } catch {
     // Appearance persistence is best-effort.
   }
@@ -118,7 +173,11 @@ function persistAppearance() {
 
 function applyTheme(mode = ui.theme) {
   ui.theme = normalizeTheme(mode);
+  // Everything changes in the same frame, without colour transitions.
+  els.app.classList.add("is-theme-changing");
   els.app.dataset.theme = ui.theme;
+  els.app.dataset.wallpaper = ui.wallpaper;
+  els.app.dataset.desktopTone = desktopTone();
   document.documentElement.style.colorScheme = ui.theme === "dark" ? "dark" : "light";
   document.querySelectorAll("[data-theme-mode]").forEach((button) => {
     const active = button.dataset.themeMode === ui.theme;
@@ -126,12 +185,87 @@ function applyTheme(mode = ui.theme) {
     button.setAttribute("aria-pressed", String(active));
   });
   applyAccent();
+  if (ui.popover?.kind === "control") renderControlBlur();
+  void els.app.offsetWidth;
+  window.requestAnimationFrame(() => els.app.classList.remove("is-theme-changing"));
 }
 
-// Colours the wallpaper is drawn with, read from its gradient stops (they
-// follow the theme through CSS variables).
+// Each of these can be switched off in Settings.
+// On #app, "no-<option>" stands for an option that is off.
+const DISPLAY_OPTIONS = ["transparency", "effects", "animations", "opaqueUnfocused", "notificationBadge"];
+
+function normalizeDisplayOptions(value) {
+  return Object.fromEntries(DISPLAY_OPTIONS.map((option) => [option, value?.[option] !== false]));
+}
+
+function applyDisplayOptions(options = ui.display) {
+  ui.display = normalizeDisplayOptions(options);
+  for (const option of DISPLAY_OPTIONS) {
+    const on = ui.display[option];
+    els.app.classList.toggle(`no-${option}`, !on);
+    document.querySelectorAll(`[data-display-option="${option}"]`).forEach((toggle) => {
+      toggle.classList.toggle("is-on", on);
+      toggle.setAttribute("aria-checked", String(on));
+    });
+  }
+  // The lens at the rim of the glass is an SVG filter.
+  document.querySelector("#liquid-glass feDisplacementMap")?.setAttribute("scale", ui.display.effects ? "34" : "0");
+  if (ui.popover?.kind === "control") renderControlBlur();
+}
+
+function setShelfTilt(degrees) {
+  ui.shelfTilt = clamp(Math.round(Number(degrees) || 0), 0, MAX_SHELF_TILT);
+  els.app.style.setProperty("--shelf-tilt", `${ui.shelfTilt}deg`);
+  document.querySelectorAll("[data-shelf-tilt]").forEach((range) => {
+    range.value = String(ui.shelfTilt);
+    range.parentElement.querySelector("output").textContent = `${ui.shelfTilt}°`;
+  });
+}
+
+// A black layer over the screen; even the lowest level stays readable.
+function applyBrightness() {
+  els.app.style.setProperty("--screen-dim", String(((100 - ui.control.brightness) / 100) * 0.85));
+}
+
+function soundOptionRow(option, title, note) {
+  return `<div class="setting-row"><span><strong>${escapeHtml(t(title))}</strong><small>${escapeHtml(t(note))}</small></span><button class="mock-toggle ${ui[option] ? "is-on" : ""}" type="button" role="switch" data-sound-option="${option}" aria-checked="${ui[option]}" aria-label="${escapeHtml(t(title))}"></button></div>`;
+}
+
+function displayOptionRow(option, title, note) {
+  const on = ui.display[option];
+  return `<div class="setting-row"><span><strong>${escapeHtml(t(title))}</strong><small>${escapeHtml(t(note))}</small></span><button class="mock-toggle ${on ? "is-on" : ""}" type="button" role="switch" data-display-option="${option}" aria-checked="${on}" aria-label="${escapeHtml(t(title))}"></button></div>`;
+}
+
+function setOverviewBackdrop(mode) {
+  ui.overviewBackdrop = mode === "plain" ? "plain" : "blur";
+  els.app.dataset.overviewBackdrop = ui.overviewBackdrop;
+  document.querySelectorAll("[data-overview-backdrop-choice]").forEach((button) => {
+    const active = button.dataset.overviewBackdropChoice === ui.overviewBackdrop;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+}
+
+function setWallpaperFromUser(id) {
+  ui.wallpaper = normalizeWallpaper(id);
+  document.querySelectorAll("[data-wallpaper-choice]").forEach((button) => {
+    const active = button.dataset.wallpaperChoice === ui.wallpaper;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", String(active));
+  });
+  applyTheme();
+  persistAppearance();
+  refreshAccentSettings();
+}
+
+// Colours the wallpaper is drawn with: listed for the plain ones, read from
+// the scene's gradient stops (they follow the theme through CSS variables)
+// for the drawn one.
 function wallpaperColors() {
-  return [...document.querySelectorAll(".wallpaper stop")].map((stop) => getComputedStyle(stop).stopColor);
+  const { colors } = WALLPAPERS.find((wallpaper) => wallpaper.id === ui.wallpaper);
+  if (colors) return colors;
+  const style = getComputedStyle(els.app);
+  return ["bloom-body", "bloom-bright", "bloom-ice", "wp-sky-1"].map((name) => style.getPropertyValue(`--${name}`).trim());
 }
 
 // The accent the user chose (wallpaper-derived, a template or a custom
@@ -167,6 +301,10 @@ function setAccentFromUser(mode, value) {
   ui.accent = normalizeAccent({ mode, value: value ?? ui.accent.value });
   applyAccent();
   persistAppearance();
+  refreshAccentSettings();
+}
+
+function refreshAccentSettings() {
   document.querySelectorAll(".accent-setting").forEach((element) => {
     element.outerHTML = accentSettingMarkup();
   });
@@ -214,7 +352,6 @@ function applyLanguage(language) {
   persistLanguage();
   document.documentElement.lang = next === "ja" ? "ja" : "en";
   translateDom(document);
-  document.title = t("New Desktop Mockup");
   for (const element of windowEls.values()) element.remove();
   windowEls.clear();
   ui.windowLayouts.clear();
@@ -231,6 +368,15 @@ function loadLayoutPreferences() {
     if (Number.isFinite(parsed?.tilingGap)) {
       ui.tilingGap = Math.max(0, Math.min(32, Math.round(parsed.tilingGap)));
     }
+    if (parsed?.filesView === "list") ui.filesView = "list";
+    if (parsed?.filePane === true) ui.filePane = true;
+    if (parsed?.systemSounds === false) ui.systemSounds = false;
+    if (parsed?.gameSound === false) ui.gameSound = false;
+    if (APP_NAME_DISPLAYS.includes(parsed?.appNameDisplay)) ui.appNameDisplay = parsed.appNameDisplay;
+    if (parsed?.browserTabs === "side") ui.browserTabs = "side";
+    if (parsed?.focusFollowsPointer === false) ui.focusFollowsPointer = false;
+    if (Number.isFinite(parsed?.shelfTilt)) ui.shelfTilt = clamp(Math.round(parsed.shelfTilt), 0, MAX_SHELF_TILT);
+    if (parsed?.overviewBackdrop === "plain") ui.overviewBackdrop = "plain";
   } catch {
     // Ignore malformed layout preferences.
   }
@@ -240,7 +386,7 @@ function persistLayoutPreferences() {
   try {
     window.localStorage.setItem(
       LAYOUT_STORAGE_KEY,
-      JSON.stringify({ tilingGap: ui.tilingGap }),
+      JSON.stringify({ tilingGap: ui.tilingGap, browserTabs: ui.browserTabs, focusFollowsPointer: ui.focusFollowsPointer, overviewBackdrop: ui.overviewBackdrop, shelfTilt: ui.shelfTilt, filesView: ui.filesView, filePane: ui.filePane, appNameDisplay: ui.appNameDisplay, systemSounds: ui.systemSounds, gameSound: ui.gameSound }),
     );
   } catch {
     // Layout preference persistence is best-effort.
@@ -251,7 +397,7 @@ function loadCustomization() {
   try {
     const raw = window.localStorage.getItem(CUSTOMIZATION_STORAGE_KEY);
     if (!raw) return State.normalizeCustomization(null);
-    return State.normalizeCustomization(JSON.parse(raw));
+    return State.restoreCustomization(JSON.parse(raw));
   } catch {
     return State.normalizeCustomization(null);
   }
@@ -259,7 +405,7 @@ function loadCustomization() {
 
 function persistCustomization() {
   try {
-    window.localStorage.setItem(CUSTOMIZATION_STORAGE_KEY, JSON.stringify(ui.customization));
+    window.localStorage.setItem(CUSTOMIZATION_STORAGE_KEY, JSON.stringify({ ...ui.customization, known: State.CUSTOMIZABLE_CONTROLS }));
   } catch {
     // Customization persistence is best-effort (storage can be unavailable).
   }
@@ -307,12 +453,6 @@ function persistDisplayGeometry() {
   }
 }
 
-const PLAYER_TRACKS = [
-  { title: "Tidal Drift", subtitle: "Glass Halls · Ambient focus", duration: 248, artA: "#ff78a8", artB: "#8b5cf6" },
-  { title: "Glass Halls", subtitle: "Soft Orbit · Ambient focus", duration: 212, artA: "#5eead4", artB: "#3b82f6" },
-  { title: "Soft Orbit", subtitle: "Tidal Drift · Ambient focus", duration: 236, artA: "#ffd166", artB: "#ff78a8" },
-];
-
 function formatPlayerTime(seconds) {
   const total = Math.max(0, Math.floor(seconds));
   const minutes = Math.floor(total / 60);
@@ -323,6 +463,8 @@ function formatPlayerTime(seconds) {
 let state = loadState();
 const ui = {
   theme: "light",
+  // Otherwise it follows the browser.
+  themeChosen: false,
   accent: normalizeAccent(null),
   player: { index: 0, position: 102, playing: true },
   timer: { running: true, seconds: 12 },
@@ -332,6 +474,20 @@ const ui = {
   launcherActiveIndex: 0,
   launcherResults: [],
   aiResponse: null,
+  blokk: { tasks: BLOKK_TASKS },
+  mediaSession: true,
+  // Sidebar entry chosen in a window, by window id; without one the first.
+  sidebar: new Map(),
+  // Month shown by the Calendar app; null is the current one.
+  calendarMonth: null,
+  relay: { channelId: RELAY_CHANNELS[0].id, channels: RELAY_CHANNELS },
+  // Entries of the third-party ledger Tally and the category it shows.
+  tally: { category: null, entries: TALLY_ENTRIES },
+  // How the Files app shows its items: "icons" or "list".
+  filesView: "icons",
+  // Name of the item selected in a Files window, by window id.
+  fileSelection: new Map(),
+  aiOpen: false,
   workspaceOverviewOpen: false,
   popover: null,
   contextMenu: null,
@@ -342,7 +498,7 @@ const ui = {
     wifi: true,
     focus: false,
     nightShift: false,
-    brightness: 72,
+    brightness: 100,
     volume: 54,
     lastVolume: 54,
   },
@@ -361,7 +517,33 @@ const ui = {
   shelfWorkspaceSwitchVisible: false,
   timerTickHandle: null,
   customization: State.normalizeCustomization(null),
+  // The controls of the task tray and the Control Center are being edited.
   customizing: false,
+  // The permissions in use are open as a popup in the status bar.
+  permissionsOpen: false,
+  // Control being dragged: { id, from, base, preview, target, ghost }.
+  customDrag: null,
+  display: { transparency: true, effects: true, animations: true, opaqueUnfocused: true, notificationBadge: true },
+  // How far shelf thumbnails turn towards the centre, in degrees.
+  shelfTilt: DEFAULT_SHELF_TILT,
+  // How the status bar shows the focused app: "full", "name" or "icon".
+  appNameDisplay: "full",
+  systemSounds: true,
+  gameSound: true,
+  notices: initialNotices(Date.now()),
+  // On screen as banners: { id, alert }.
+  banners: [],
+  noticeCount: 0,
+  // Choices in the notification test app.
+  notifier: { sender: 0, style: "banner", delay: 0 },
+  // Files windows that show a small preview of the selected file, and where
+  filePreview: new Map(),
+  // The open file in each window of the code editor
+  codeTab: new Map(),
+  // Files shows the selected file beside the list as well.
+  filePane: false,
+  // Behind the workspaces in the overview: "blur" (wallpaper) or "plain".
+  overviewBackdrop: "blur",
   shortcutOverlayOpen: false,
   paletteOpenedAt: 0,
   revealOccluded: false,
@@ -369,6 +551,12 @@ const ui = {
   occludedWindowIds: new Set(),
   tilingLayout: null,
   tilingGap: 8,
+  focusFollowsPointer: true,
+  islandSides: {},
+  wallpaper: WALLPAPERS[0].id,
+  islandGhost: null,
+  browser: new Map(),
+  browserTabs: "top",
   tileResizePreview: null,
   tilingKey: "",
   tilingWorkspace: null,
@@ -430,6 +618,7 @@ function cacheElements() {
     "island-timer",
     "control-center-button",
     "task-tray",
+    "status-permissions",
     "launcher-zone",
     "launcher-dock",
     "launcher-pill",
@@ -445,7 +634,10 @@ function cacheElements() {
     "popover",
     "context-menu",
     "drag-layer",
+    "control-blur",
     "toast",
+    "banners",
+    "session",
     "workspace-peek",
     "shelf-workspace-switch",
     "shelf-peek-left",
@@ -477,13 +669,45 @@ function showToast(message) {
   }, 2400);
 }
 
+function playSystemSound(name) {
+  if (name && ui.systemSounds) playScore(SYSTEM_SOUNDS[name].score);
+}
+
+const isBurgerShown = (win) => win?.content === "burger" && win.open && win.workspaceId === state.activeWorkspaceId;
+
+// The game is heard while it can be seen; closing it ends it.
+function syncBurgerSound() {
+  keepBurgerSessions((id) => Boolean(state.windows[id]?.open || state.windows[id]?.workspaceId));
+  const heard = ui.gameSound && !playerSound && isDesktopShown() && !document.hidden && !state.showDesktop;
+  const shown = heard ? [state.windows[state.focusedWindowId], ...Object.values(state.windows)].find(isBurgerShown) : null;
+  if (!shown) return setBurgerTune(null);
+  const { game, screen, clock } = burgerSession(shown.id);
+  prepareBurgerSounds();
+  // The result has a tune of its own.
+  if (screen === "story") return setBurgerTune("story", clock);
+  setBurgerTune(screen !== "play" ? "menu" : game.phase === "won" || game.phase === "lost" ? null : levelTune(BURGER_LEVELS[game.levelIndex]));
+}
+
+function handleBurgerSound(windowId, name) {
+  if (ui.gameSound && isBurgerShown(state.windows[windowId])) playBurgerSound(name);
+}
+
+function setSoundOption(option, on) {
+  ui[option] = on;
+  persistLayoutPreferences();
+  syncBurgerSound();
+  for (const toggle of document.querySelectorAll(`[data-sound-option="${option}"]`)) {
+    toggle.classList.toggle("is-on", on);
+    toggle.setAttribute("aria-checked", String(on));
+  }
+}
+
 function commit(next, options = {}) {
   if (!next || next === state) return false;
-  // Shelves stop arranging themselves: the first change keeps every group
-  // where it is on screen now.
-  next = State.freezeShelfPositions(next, renderedShelfPositions());
   const previous = state;
   state = next;
+  ui.mediaSession = State.nextMediaSession(previous, state, ui.mediaSession);
+  syncPlayerSound();
   persistState();
   const workspaceChanged = previous.activeWorkspaceId !== state.activeWorkspaceId;
   const flip = options.flip ?? workspaceChanged;
@@ -519,6 +743,7 @@ function render(options = {}) {
     triggerShelfFlip(Array.isArray(options.flip) ? options.flip : ["left", "right"]);
   }
   if (options.workspaceChanged) triggerWorkspaceSwitchAnimation();
+  syncBurgerSound();
 }
 
 function hydrateStaticIcons() {
@@ -596,6 +821,12 @@ function renderStatusBar() {
   els.statusbar.dataset.material = material;
   els.app.dataset.statusbarMaterial = material;
   els.app.classList.toggle("has-maximized", merged);
+  els.app.classList.toggle("is-warm", ui.control.nightShift);
+  els.app.classList.toggle("is-focus-mode", ui.control.focus);
+  document.querySelectorAll("[data-focus-mode]").forEach((toggle) => {
+    toggle.classList.toggle("is-on", ui.control.focus);
+    toggle.setAttribute("aria-checked", String(ui.control.focus));
+  });
   if (!merged && !document.querySelector(".shelf.is-peeking.is-obscured")) {
     window.clearTimeout(ui.shelfPeekTimer);
     ui.shelfPeekTimer = null;
@@ -605,6 +836,7 @@ function renderStatusBar() {
   els.statusbarShowDesktopEdge.setAttribute("aria-pressed", String(state.showDesktop));
   els.app.classList.toggle("is-show-desktop", state.showDesktop);
   renderWorkspaceStrip();
+  if (!ui.permissionsOpen || !els.statusPermissions.querySelector(".permission-popup")?.getAnimations({ subtree: true }).length) renderPermissions();
   renderTaskTray();
   renderFocusedApp();
   updateIslandVisibility();
@@ -631,7 +863,7 @@ const SYSTEM_CONTROLS = {
     icon: "monitor",
     isOn: () => ui.control.nightShift,
     status: (on) => (on ? t("Warm tint on") : t("Off")),
-    note: "Warms the glass highlights for evening viewing.",
+    note: "Shifts the whole screen to warmer colors for the evening.",
   },
 };
 
@@ -641,6 +873,7 @@ function customControlMeta(id) {
   }
   if (id === "battery") return { label: t("Battery"), icon: "battery" };
   if (id === "tiling") return { label: t("Tiling"), icon: "columns" };
+  if (CYCLE_CONTROLS[id]) return { label: t(CYCLE_CONTROLS[id].label), icon: CYCLE_CONTROLS[id].icon };
   const meta = SYSTEM_CONTROLS[id];
   return meta ? { label: t(meta.label), icon: meta.icon } : null;
 }
@@ -656,6 +889,11 @@ function trayButtonMarkup(id) {
   if (id === "tiling") {
     return `<button class="tray-item" type="button" data-tray-action="tiling" data-control-detail="tiling" title="${escapeHtml(t("Tiling"))}" aria-label="${escapeHtml(t("Tiling adjustments"))}">${svgIcon("columns")}</button>`;
   }
+  if (CYCLE_CONTROLS[id]) {
+    const { label, icon, value } = CYCLE_CONTROLS[id];
+    const text = escapeHtml(`${t(label)}: ${value()}`);
+    return `<button class="tray-item" type="button" data-tray-action="${id}" data-control-cycle="${id}" title="${text}" aria-label="${text}">${svgIcon(icon)}</button>`;
+  }
   const meta = SYSTEM_CONTROLS[id];
   if (!meta) return "";
   const on = Boolean(meta.isOn());
@@ -665,7 +903,31 @@ function trayButtonMarkup(id) {
 
 function renderTaskTray() {
   if (!els.taskTray) return;
-  els.taskTray.innerHTML = ui.customization.tray.map(trayButtonMarkup).join("");
+  const editing = ui.customizing || Boolean(ui.customDrag);
+  els.taskTray.classList.toggle("is-editing", editing);
+  els.taskTray.innerHTML = shownCustomization()
+    .tray.map((id) => (editing ? editedControlMarkup(id, "tray", trayButtonMarkup(id)) : trayButtonMarkup(id)))
+    .join("");
+}
+
+// While a control is dragged, the areas already show where it would land.
+function shownCustomization() {
+  return ui.customDrag?.preview || ui.customization;
+}
+
+function editedControlMarkup(id, scope, markup) {
+  const name = customControlMeta(id).label;
+  const dragged = ui.customDrag?.id === id && ui.customDrag.target?.scope === scope;
+  return `<div class="edit-item ${dragged ? "is-dragged" : ""}" data-edit-control="${id}" data-edit-scope="${scope}">${markup}${
+    ui.customizing ? `<button class="edit-remove" type="button" data-edit-remove aria-label="${escapeHtml(t("Remove {name}", { name }))}">${svgIcon("minus")}</button>` : ""
+  }</div>`;
+}
+
+function controlGridMarkup() {
+  const { center } = shownCustomization();
+  if (!ui.customizing) return center.map(centerButtonMarkup).join("");
+  if (!center.length) return `<p class="control-grid-empty">${escapeHtml(t("Drag controls here"))}</p>`;
+  return center.map((id) => editedControlMarkup(id, "center", centerButtonMarkup(id))).join("");
 }
 
 function centerButtonMarkup(id) {
@@ -678,6 +940,10 @@ function centerButtonMarkup(id) {
   }
   if (id === "tiling") {
     return `<button class="control-toggle" type="button" data-control-detail="tiling" aria-label="${escapeHtml(t("Tiling adjustments"))}">${svgIcon("columns")}<span>${escapeHtml(t("Tiling"))}</span><small>${ui.tilingGap}px</small></button>`;
+  }
+  if (CYCLE_CONTROLS[id]) {
+    const { label, icon, value } = CYCLE_CONTROLS[id];
+    return `<button class="control-toggle" type="button" data-control-detail="${id}">${svgIcon(icon)}<span>${escapeHtml(t(label))}</span><small>${escapeHtml(value())}</small></button>`;
   }
   const meta = SYSTEM_CONTROLS[id];
   if (!meta) return "";
@@ -696,37 +962,271 @@ function languageSwitcherMarkup() {
   </div>`;
 }
 
-function themeSwitcherMarkup() {
-  return `<div class="language-switch theme-switch" role="group" aria-label="${escapeHtml(t("Theme"))}">
-    ${THEME_MODES.map((mode) => {
-      const active = ui.theme === mode;
-      return `<button type="button" class="language-option ${active ? "is-active" : ""}" data-theme-mode="${mode}" aria-pressed="${active}">${escapeHtml(themeLabel(mode))}</button>`;
-    }).join("")}
-  </div>`;
+// Controls that go on to their next value with each click.
+const CYCLE_CONTROLS = {
+  theme: { label: "Theme", icon: "theme", value: () => themeLabel(ui.theme), next: (anchor) => setThemeFromUser(following(THEME_MODES, ui.theme), anchor), pick: "data-theme-choice", choices: () => THEME_MODES.map((mode) => [mode, themeLabel(mode), mode === ui.theme]) },
+  language: {
+    label: "Language",
+    icon: "globe",
+    value: () => SUPPORTED_LANGUAGES.find(({ code }) => code === getLanguage()).label,
+    next: () => chooseLanguage(following(SUPPORTED_LANGUAGES.map(({ code }) => code), getLanguage())),
+    pick: "data-language-choice",
+    choices: () => SUPPORTED_LANGUAGES.map(({ code, label }) => [code, label, code === getLanguage()]),
+  },
+};
+
+function following(list, value) {
+  return list[(list.indexOf(value) + 1) % list.length];
 }
 
-function setThemeFromUser(mode) {
-  applyTheme(mode);
-  persistAppearance();
+function cycleControl(id, anchor) {
+  CYCLE_CONTROLS[id].next(anchor);
 }
 
-function renderCustomizePanel() {
-  if (!ui.customizing) return "";
-  const group = (scope, title, hint) => `<div class="customize-group">
-    <div class="customize-group-head"><strong>${title}</strong><small>${hint}</small></div>
-    <div class="customize-chips">
-      ${State.CUSTOMIZABLE_CONTROLS.map((id) => {
-        const meta = customControlMeta(id);
-        if (!meta) return "";
-        const active = ui.customization[scope].includes(id);
-        return `<button type="button" class="customize-chip ${active ? "is-on" : ""}" data-customize-scope="${scope}" data-customize-control="${id}" aria-pressed="${active}">${svgIcon(meta.icon)}<span>${meta.label}</span>${active ? svgIcon("check") : ""}</button>`;
-      }).join("")}
+// A thick bar that fills up to its level, with its sign inside.
+function levelSliderMarkup(kind) {
+  const value = ui.control[kind];
+  const label = escapeHtml(t(kind === "volume" ? "Volume" : "Brightness"));
+  const min = kind === "brightness" ? 20 : 0;
+  return `<label class="level-slider" style="--level:${(value - min) / (100 - min)}" title="${label}"><i class="level-fill" aria-hidden="true"></i><i class="level-light" aria-hidden="true"></i><span class="level-icon">${svgIcon(levelIcon(kind))}</span><input type="range" min="${min}" max="100" value="${value}" data-control-range="${kind}" aria-label="${label}" /><output class="level-value">${value}%</output></label>`;
+}
+
+function levelIcon(kind) {
+  if (kind === "brightness") return "sun";
+  return ui.control.volume <= 0 ? "volumeX" : "volume";
+}
+
+function notificationIcon(notice) {
+  return notice.appId
+    ? `<span class="notification-icon notification-app-icon">${appIcon(notice.appId)}</span>`
+    : `<span class="notification-icon" style="--n:${notice.color}">${svgIcon(notice.icon)}</span>`;
+}
+
+function setThemeFromUser(mode, anchor) {
+  ui.themeChosen = true;
+  if (normalizeTheme(mode) === ui.theme) return persistAppearance();
+  changeWithWave(els.app, () => {
+    applyTheme(mode);
+    persistAppearance();
+    renderTaskTray();
+    renderChoiceAgain("data-theme-choice", mode);
+    refreshAccentSettings();
+    redrawPowerScreen();
+  }, { anchor, calm: prefersReducedMotion() });
+}
+
+// The open choice shows the new state and keeps the focus.
+function renderChoiceAgain(attribute, value) {
+  if (ui.popover?.kind !== "detail") return;
+  renderPopover();
+  els.popover.querySelector(`[${attribute}="${value}"]`)?.focus({ preventScroll: true });
+}
+
+function chooseLanguage(language) {
+  if (language === getLanguage()) return;
+  changeWithSweep(els.app, () => {
+    applyLanguage(language);
+    renderChoiceAgain("data-language-choice", language);
+    redrawPowerScreen();
+  }, { calm: prefersReducedMotion() });
+}
+
+// Takes the place of the notifications while the controls are edited.
+function renderControlGallery() {
+  return `<section class="control-notifications">
+    <div class="popover-head"><strong>${escapeHtml(t("Controls"))}</strong></div>
+    <div class="control-gallery">
+      <div class="control-gallery-grid" role="group" aria-label="${escapeHtml(t("Controls"))}">
+        ${State.CUSTOMIZABLE_CONTROLS.map((id) => {
+          const meta = customControlMeta(id);
+          return `<button class="gallery-control" type="button" data-edit-control="${id}" data-edit-scope="gallery" title="${escapeHtml(t("Click to add to the Control Center, Shift-click for the status bar"))}"><span class="gallery-icon">${svgIcon(meta.icon)}</span><span>${escapeHtml(meta.label)}</span></button>`;
+        }).join("")}
+      </div>
+      <p>${escapeHtml(t("Drag controls to the status bar or the Control Center, and drag them there to rearrange. Drag one out, or press −, to remove it."))} ${escapeHtml(t("The parts of the status bar can be dragged to another place too."))}</p>
     </div>
-  </div>`;
-  return `<div class="customize-panel" aria-label="${escapeHtml(t("Customize task tray and Control Center"))}">
-    ${group("tray", escapeHtml(t("Task tray")), escapeHtml(t("Status bar")))}
-    ${group("center", escapeHtml(t("Control Center")), escapeHtml(t("Circular buttons")))}
-  </div>`;
+  </section>`;
+}
+
+function setCustomizing(on) {
+  if (ui.customizing === on) return;
+  ui.customizing = on;
+  els.app.classList.toggle("is-customizing", on);
+  renderTaskTray();
+  renderPopover();
+  if (prefersReducedMotion()) return;
+  els.popover.querySelectorAll(".control-gallery, .notification-row").forEach((tile, index) => {
+    tile.animate(
+      [{ opacity: 0, transform: "translateY(10px) scale(0.97)" }, { opacity: 1, transform: "none" }],
+      { duration: 380, delay: index * 40, easing: EASE_OUT, fill: "backwards" },
+    );
+  });
+}
+
+// The places of the shown controls in both areas, by "scope:id".
+function editedControls() {
+  return new Map(
+    [...els.taskTray.children, ...els.popover.querySelectorAll(".control-grid > *")]
+      .filter((element) => element.dataset.editControl)
+      .map((element) => [`${element.dataset.editScope}:${element.dataset.editControl}`, element]),
+  );
+}
+
+// Draws both areas again; controls glide from where they were.
+function renderEditedControls() {
+  const before = new Map([...editedControls()].map(([key, element]) => [key, element.getBoundingClientRect()]));
+  renderTaskTray();
+  const grid = els.popover.querySelector(".control-grid");
+  if (grid && ui.popover?.kind === "control") {
+    grid.innerHTML = controlGridMarkup();
+    renderControlBlur();
+  }
+  if (prefersReducedMotion()) return;
+  for (const [key, element] of editedControls()) {
+    const from = before.get(key);
+    const to = element.getBoundingClientRect();
+    if (from && Math.abs(from.left - to.left) + Math.abs(from.top - to.top) < 1) continue;
+    element.animate(
+      [
+        from
+          ? { transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)` }
+          : { transform: "scale(0.6)", opacity: 0 },
+        { transform: "none" },
+      ],
+      { duration: 320, easing: EASE_OUT },
+    );
+  }
+}
+
+function setCustomization(next) {
+  ui.customization = next;
+  persistCustomization();
+  renderEditedControls();
+}
+
+// Clicks while editing: − removes, a control of the gallery is added.
+function handleEditClick(event) {
+  const item = ui.customizing && event.target.closest("[data-edit-control]");
+  if (!item) return false;
+  event.stopPropagation();
+  if (Date.now() < ui.suppressClickUntil) return true;
+  const { editControl: id, editScope: scope } = item.dataset;
+  if (event.target.closest("[data-edit-remove]")) {
+    setCustomization(State.removeCustomizationControl(ui.customization, scope, id));
+  } else if (scope === "gallery") {
+    const area = event.shiftKey ? "tray" : "center";
+    if (!ui.customization[area].includes(id)) setCustomization(State.placeCustomizationControl(ui.customization, area, id));
+    else if (!prefersReducedMotion()) {
+      editedControls().get(`${area}:${id}`)?.animate([{ transform: "none" }, { transform: "scale(1.14)" }, { transform: "none" }], { duration: 420, easing: EASE_OUT });
+    }
+  }
+  return true;
+}
+
+// Arrow keys move a placed control, Delete removes it.
+function handleEditKey(event) {
+  const item = ui.customizing && event.target.closest("[data-edit-control]");
+  if (!item || item.dataset.editScope === "gallery") return;
+  const { editControl: id, editScope: scope } = item.dataset;
+  const list = ui.customization[scope];
+  const index = list.indexOf(id);
+  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+  let focusId = id;
+  if (step) {
+    setCustomization(State.placeCustomizationControl(ui.customization, scope, id, index + step));
+  } else if (event.key === "Delete" || event.key === "Backspace") {
+    focusId = list[index + 1] || list[index - 1];
+    setCustomization(State.removeCustomizationControl(ui.customization, scope, id));
+  } else return;
+  event.preventDefault();
+  event.stopPropagation();
+  editedControls().get(`${scope}:${focusId}`)?.querySelector("button")?.focus();
+}
+
+// Where a dragged control would land: the slot under the pointer. Uses layout
+// positions, which running animations do not change.
+function controlDropTarget(x, y) {
+  const slot = (area, columns) => {
+    const items = [...area.children].filter((element) => element.dataset.editControl);
+    if (!items.length) return 0;
+    const [first] = items;
+    const { left, top } = area.getBoundingClientRect();
+    const style = getComputedStyle(area);
+    const column = Math.floor((x - left - first.offsetLeft) / (first.offsetWidth + parseFloat(style.columnGap)));
+    const row = columns === Infinity ? 0 : Math.floor((y - top - first.offsetTop) / (first.offsetHeight + parseFloat(style.rowGap)));
+    return clamp((row > 0 ? row * columns : 0) + clamp(column, 0, columns - 1), 0, items.length);
+  };
+  const tray = els.taskTray.getBoundingClientRect();
+  if (y < els.statusbar.offsetHeight + 8 && x > tray.left - 60 && x < tray.right + 30) {
+    return { scope: "tray", index: slot(els.taskTray, Infinity) };
+  }
+  const grid = ui.popover?.kind === "control" ? els.popover.querySelector(".control-grid") : null;
+  const area = grid?.getBoundingClientRect();
+  if (!area || x < area.left - 24 || x > area.right + 24 || y < area.top - 16 || y > area.bottom + 16) return null;
+  return { scope: "center", index: slot(grid, getComputedStyle(grid).gridTemplateColumns.split(" ").length) };
+}
+
+// Drags a control within and between the gallery, the status bar and the
+// Control Center. With Mod held, status bar icons also move without editing.
+function startControlDrag(event) {
+  const inTray = els.taskTray.contains(event.target);
+  if (event.button !== 0 || !(ui.customizing || (inTray && event.metaKey))) return;
+  const source = event.target.closest("[data-edit-control], [data-tray-action]");
+  if (!source || event.target.closest("[data-edit-remove]")) return;
+  event.preventDefault();
+  const id = source.closest("[data-edit-control]")?.dataset.editControl || source.dataset.trayAction;
+  const from = source.closest("[data-edit-scope]")?.dataset.editScope || "tray";
+  const base = ui.customization;
+
+  const show = (target) => {
+    const drag = ui.customDrag;
+    if (drag.target?.scope === target?.scope && drag.target?.index === target?.index) return;
+    drag.target = target;
+    // Leaving its area takes the control out of it.
+    const without = from === "gallery" ? base : State.removeCustomizationControl(base, from, id);
+    drag.preview = target ? State.placeCustomizationControl(without, target.scope, id, target.index) : without;
+    drag.ghost.dataset.over = target?.scope || (from === "gallery" ? "gallery" : "remove");
+    renderEditedControls();
+  };
+  const finish = (next) => {
+    const { ghost, target } = ui.customDrag;
+    ui.customDrag = null;
+    ui.suppressClickUntil = Date.now() + 260;
+    setCustomization(next);
+    const landing = target && next !== base ? editedControls().get(`${target.scope}:${id}`) || els.taskTray.querySelector(`[data-tray-action="${id}"]`) : null;
+    if (prefersReducedMotion()) return ghost.remove();
+    const rect = ghost.getBoundingClientRect();
+    const to = landing?.getBoundingClientRect();
+    ghost
+      .animate(
+        [
+          { transform: "translate(-50%, -50%)", opacity: 1 },
+          to
+            ? { transform: `translate(-50%, -50%) translate(${to.left + to.width / 2 - rect.left - rect.width / 2}px, ${to.top + to.height / 2 - rect.top - rect.height / 2}px)`, opacity: 0.4 }
+            : { transform: "translate(-50%, -50%) scale(0.4)", opacity: 0 },
+        ],
+        { duration: 220, easing: EASE_OUT, fill: "forwards" },
+      )
+      .finished.finally(() => ghost.remove());
+  };
+
+  trackPointer(event, {
+    threshold: 4,
+    onStart: () => {
+      if (!ui.customizing) closePopover();
+      const ghost = document.createElement("div");
+      ghost.className = "control-drag-ghost";
+      ghost.innerHTML = svgIcon(customControlMeta(id).icon);
+      els.app.append(ghost);
+      ui.customDrag = { id, from, base, preview: base, target: undefined, ghost };
+    },
+    onMove: (move) => {
+      ui.customDrag.ghost.style.left = `${move.clientX}px`;
+      ui.customDrag.ghost.style.top = `${move.clientY}px`;
+      show(controlDropTarget(move.clientX, move.clientY));
+    },
+    onEnd: () => finish(ui.customDrag.preview),
+    onCancel: () => finish(base),
+  });
 }
 
 // Column width presets offered by the tiling tray control (niri-style
@@ -747,7 +1247,7 @@ function tilingPresetWidth(proportion, layout) {
 // never on a single window.
 function activeTiledLayout() {
   const layout = ui.tilingLayout;
-  return layout && layout.columns.length ? layout : null;
+  return layout && layout.columns.length && !state.showDesktop ? layout : null;
 }
 
 function renderTilingDetail() {
@@ -825,18 +1325,18 @@ function applyTilingWidthPreset(proportion) {
 
 function renderControlDetailPopover(controlId) {
   if (controlId === "tiling") return renderTilingDetail();
+  if (CYCLE_CONTROLS[controlId]) return renderChoiceDetail(CYCLE_CONTROLS[controlId]);
   if (controlId === "volume" || controlId === "brightness") {
     const meta = controlId === "volume"
       ? { label: t("Volume"), icon: "volume" }
-      : { label: t("Brightness"), icon: "sparkle" };
-    const value = ui.control[controlId];
-    const muted = controlId === "volume" && value <= 0;
+      : { label: t("Brightness"), icon: "sun" };
+    const muted = controlId === "volume" && ui.control.volume <= 0;
     return `<div class="control-detail-card">
       <div class="control-detail-head">
         <span class="control-detail-icon ${muted ? "is-muted" : "is-on"}">${svgIcon(meta.icon)}</span>
         <div><strong>${escapeHtml(meta.label)}</strong><small>${muted ? escapeHtml(t("Muted")) : escapeHtml(t("System level"))}</small></div>
       </div>
-      <label class="control-slider control-detail-slider"><span>${svgIcon(meta.icon)} ${escapeHtml(t("Level"))}</span><input type="range" min="${controlId === "brightness" ? 20 : 0}" max="100" value="${value}" data-control-range="${controlId}" /><output>${value}%</output></label>
+      ${levelSliderMarkup(controlId)}
     </div>`;
   }
   if (controlId === "battery") {
@@ -864,8 +1364,33 @@ function renderControlDetailPopover(controlId) {
   </div>`;
 }
 
+function renderChoiceDetail({ label, icon, value, choices, pick }) {
+  return `<div class="control-detail-card">
+    <div class="control-detail-head">
+      <span class="control-detail-icon is-on">${svgIcon(icon)}</span>
+      <div><strong>${escapeHtml(t(label))}</strong><small>${escapeHtml(value())}</small></div>
+    </div>
+    <div class="detail-choices" role="group" aria-label="${escapeHtml(t(label))}">${choices().map(([id, text, active]) => `<button class="detail-choice ${active ? "is-active" : ""}" type="button" ${pick}="${id}" aria-pressed="${active}"><span>${escapeHtml(text)}</span>${active ? svgIcon("check") : ""}</button>`).join("")}</div>
+  </div>`;
+}
+
+// A detail opened in the Control Center lies in its place and leads back.
+function returnToControlCenter() {
+  const { controlId } = ui.popover.data;
+  ui.popover = { kind: "control", anchor: els.controlCenterButton, data: {} };
+  renderPopover();
+  const tile = els.popover.querySelector(`[data-control-detail="${controlId}"]`);
+  tile?.focus({ preventScroll: true });
+  if (prefersReducedMotion()) return;
+  for (const part of els.popover.querySelectorAll(CONTROL_TILES)) {
+    part.animate([{ opacity: 0, transform: "scale(0.96)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: EASE_OUT });
+  }
+}
+
 function openControlDetail(controlId, anchor) {
   if (!anchor || !anchor.isConnected) return;
+  const inside = ui.popover?.kind === "control" && Boolean(anchor.closest("#popover"));
+  const from = inside ? anchor.getBoundingClientRect() : null;
   const stableAnchor = anchor.closest("#popover")
     ? els.controlCenterButton
     : anchor.closest("#task-tray")
@@ -883,9 +1408,19 @@ function openControlDetail(controlId, anchor) {
   ui.popover = {
     kind: "detail",
     anchor: stableAnchor,
-    data: { controlId },
+    data: { controlId, inside },
   };
   renderPopover();
+  if (!inside) return;
+  els.popover.querySelector("[data-detail-back]").focus({ preventScroll: true });
+  if (prefersReducedMotion()) return;
+  // The card grows out of the tile that was pressed.
+  const card = els.popover.querySelector(".control-detail-card");
+  const to = card.getBoundingClientRect();
+  card.animate(
+    [{ opacity: 0, transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width}, ${from.height / to.height})` }, { opacity: 1, transform: "none" }],
+    { duration: 420, easing: EASE_OUT },
+  );
 }
 
 function toggleControlState(controlId) {
@@ -896,6 +1431,8 @@ function toggleControlState(controlId) {
     } else {
       ui.control.volume = ui.control.lastVolume || 54;
     }
+    setAudioVolume(ui.control.volume);
+    playSystemSound("volume");
   } else if (Object.prototype.hasOwnProperty.call(ui.control, controlId)) {
     ui.control[controlId] = !ui.control[controlId];
   } else {
@@ -907,7 +1444,7 @@ function toggleControlState(controlId) {
 // The media pill stays while a Music window exists, paused or playing; it
 // goes away only when the window is closed (which also stops playback).
 function mediaSessionActive() {
-  const active = State.hasMediaSession(state);
+  const active = ui.mediaSession && State.hasMediaSession(state);
   if (!active && ui.player.playing) ui.player.playing = false;
   return active;
 }
@@ -969,8 +1506,13 @@ function updateIslandVisibility() {
   const activeTimer = ui.timer.running;
   els.islandMediaPill?.classList.toggle("is-paused", activeMedia && !ui.player.playing);
   const visible = islandVisible();
-  setIslandPillVisible(els.islandMediaPill, activeMedia, 1);
-  setIslandPillVisible(els.islandTimerPill, activeTimer, -1);
+  // The first pill sits left of the clock, the next one right, and so on.
+  const active = [activeMedia && "media", activeTimer && "timer"].filter(Boolean);
+  ui.islandSides = State.assignIslandSides(ui.islandSides, active);
+  for (const [id, pill, shown] of [["media", els.islandMediaPill, activeMedia], ["timer", els.islandTimerPill, activeTimer]]) {
+    if (pill && shown) pill.dataset.islandSide = ui.islandSides[id];
+    setIslandPillVisible(pill, shown, pill?.dataset.islandSide === "right" ? -1 : 1);
+  }
   if (els.islandMedia) els.islandMedia.hidden = !activeMedia;
   if (els.islandTimer) els.islandTimer.hidden = !activeTimer;
   if (els.statusCenter) {
@@ -1018,6 +1560,7 @@ function tickTimer() {
   ui.timer.seconds = Math.max(0, ui.timer.seconds - 1);
   if (ui.timer.seconds <= 0) {
     ui.timer.running = false;
+    playSystemSound("timer");
     syncSystemUI();
     return;
   }
@@ -1060,19 +1603,18 @@ function minimizeWindowAnimated(windowId, options = {}) {
   const group = Object.values(state.groups).find((candidate) =>
     candidate.items.some((item) => item.type === "window" && item.id === windowId),
   );
-  const placement = group && Number.isFinite(group.y) ? null : minimizePlacement(windowId);
+  const placement = group?.placed ? null : minimizePlacement(windowId);
   const side = placement?.side || group?.side || "right";
   const shelfRect = document.querySelector(`.shelf-${side}`)?.getBoundingClientRect();
   const targetX = shelfRect ? shelfRect.left + shelfRect.width / 2 : side === "left" ? 80 : window.innerWidth - 80;
   const placedElement = group ? document.querySelector(`.shelf-group[data-group-id="${group.id}"]`) : null;
-  const targetY = placement
-    ? rect.top + rect.height / 2
-    : placedElement
-      ? placedElement.getBoundingClientRect().top + shelfGroupMetrics(placedElement).anchor
-      : shelfRect ? shelfRect.top + Math.min(shelfRect.height * 0.34, 300) : window.innerHeight * 0.45;
+  const followingGroup = () => shelfVisibleGroups(state.activeWorkspaceId, side).find((other) => other.order > group.order)?.id;
+  const targetY = placedElement
+    ? placedElement.getBoundingClientRect().top + shelfGroupMetrics(placedElement).anchor
+    : shelfLandingY(side, placement ? placement.before : group && followingGroup());
   const dx = targetX - (rect.left + rect.width / 2);
   const dy = targetY - (rect.top + rect.height / 2);
-  const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 320;
+  const duration = prefersReducedMotion() ? 0 : 320;
   element.classList.add("is-minimizing");
   element.style.pointerEvents = "none";
   element.style.transformOrigin = "center center";
@@ -1097,7 +1639,7 @@ function closeWindowAnimated(windowId) {
   const win = state.windows[windowId];
   if (!win) return;
   const element = windowEls.get(windowId);
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = prefersReducedMotion();
   if (!win.open || !element || reduced) {
     commit(State.closeWindow(state, windowId));
     return;
@@ -1172,8 +1714,8 @@ function renderWorkspaceStrip() {
       ${state.workspaces
         .map((workspace, index) => {
           const active = workspace.id === state.activeWorkspaceId;
-          const fadeLeft = !active && index === visibleStart;
-          const fadeRight = !active && index === visibleEnd && visibleEnd !== visibleStart;
+          const fadeLeft = !active && index === visibleStart && visibleStart > 0;
+          const fadeRight = !active && index === visibleEnd && visibleEnd < total - 1;
           return `<button class="workspace-slot ${active ? "is-active" : ""} ${workspace.dynamic ? "is-dynamic" : ""}${fadeLeft ? " is-edge-faded-left" : ""}${fadeRight ? " is-edge-faded-right" : ""}" type="button" data-workspace-id="${workspace.id}" aria-label="${escapeHtml(workspaceName(workspace.name))}" title="${escapeHtml(workspaceName(workspace.name))}" aria-pressed="${active}">
             <span>${index + 1}</span>${workspace.dynamic ? '<i class="dynamic-dot" aria-hidden="true"></i>' : ""}
           </button>`;
@@ -1245,53 +1787,176 @@ function totalWorkspacesForEdge() {
 function renderFocusedApp() {
   const focused = State.getFocusedWindow(state);
   if (state.showDesktop) {
-    els.focusedApp.innerHTML = `<span class="focused-app-icon desktop-icon">${svgIcon("desktop")}</span><span class="focused-app-title">${escapeHtml(t("Show Desktop"))}</span>`;
+    els.focusedApp.innerHTML = focusedAppLabel(`<span class="focused-app-icon desktop-icon">${svgIcon("desktop")}</span>`, t("Show Desktop"));
     return;
   }
   if (focused && focused.open && focused.workspaceId === state.activeWorkspaceId) {
     const app = APPS[focused.appId];
     const maximized = state.maximizedWindowId === focused.id;
-    const title = windowTitle(focused.title);
-    const statusMenus = state.appMenuMode === "statusbar";
-    if (maximized || statusMenus) {
-      const disabled = state.appMenuMode === "disabled";
-      const limLabels = app?.supportsMenu && app?.lim?.length ? app.lim : ["Window"];
-      const controls = maximized
-        ? `<div class="window-controls statusbar-window-controls">
+    const title = focused.content === "browser"
+      ? `${appName(focused.appId)} — ${t(browserActivePage(focused.id).title)}`
+      : windowTitle(focused.title);
+    // The name always opens the app's menu; the other menu styles add to it.
+    const limLabels = app?.supportsMenu && app?.lim?.length ? app.lim : ["Window"];
+    const showsMenus = state.appMenuMode === "statusbar" || (maximized && state.appMenuMode === "lim");
+    const controls = maximized
+      ? `<div class="window-controls statusbar-window-controls">
           <button class="win-control win-close" type="button" data-status-win-action="close" aria-label="${escapeHtml(t("Close window"))}">${svgIcon("x")}</button>
           <button class="win-control win-minimize" type="button" data-status-win-action="minimize" aria-label="${escapeHtml(t("Minimize window"))}">${svgIcon("minus")}</button>
           <button class="win-control win-maximize" type="button" data-status-win-action="maximize" aria-label="${escapeHtml(t("Restore window"))}">${svgIcon("restore")}</button>
         </div>`
-        : "";
-      els.focusedApp.innerHTML = `
+      : "";
+    els.focusedApp.innerHTML = `
         ${controls}
-        <button class="focused-app-button" type="button" data-status-app-menu="${focused.id}" ${disabled ? 'data-menu-disabled="true"' : ""} aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(focused.appId) }))}">
-          ${appIcon(focused.appId, "focused-app-icon")}
-          <span class="focused-app-title">${escapeHtml(title)}</span>
-          ${state.appMenuMode === "dropdown" ? `<span class="window-menu-arrow">${svgIcon("chevronDown")}</span>` : ""}
+        <button class="focused-app-button" type="button" data-status-app-menu="${focused.id}" title="${escapeHtml(title)}" aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(focused.appId) }))}">
+          ${focusedAppLabel(appIcon(focused.appId, "focused-app-icon"), title, appName(focused.appId))}
+          ${maximized && state.appMenuMode === "dropdown" ? `<span class="window-menu-arrow">${svgIcon("chevronDown")}</span>` : ""}
         </button>
-        ${
-          state.appMenuMode === "lim" || statusMenus
-            ? `<div class="focused-lim-menus" role="menubar" aria-label="${escapeHtml(t("Local integrated menu"))}">${limLabels
-                .map(
-                  (label) =>
-                    `<button class="lim-menu-button" type="button" role="menuitem" data-status-app-menu="${focused.id}" data-lim-label="${escapeHtml(label)}">${escapeHtml(t(label))}</button>`,
-                )
-                .join("")}</div>`
-            : ""
-        }`;
-      return;
-    }
-    els.focusedApp.innerHTML = `${appIcon(focused.appId, "focused-app-icon")}<span class="focused-app-title">${escapeHtml(title)}</span>`;
+        ${showsMenus
+          ? `<div class="focused-lim-menus" role="menubar" aria-label="${escapeHtml(t("Local integrated menu"))}">${limLabels
+              .map((label) => `<button class="lim-menu-button" type="button" role="menuitem" data-status-app-menu="${focused.id}" data-lim-label="${escapeHtml(label)}">${escapeHtml(t(label))}</button>`)
+              .join("")}</div>`
+          : ""}`;
     return;
   }
-  els.focusedApp.innerHTML = `<span class="focused-app-icon desktop-icon">${svgIcon("grid")}</span><span class="focused-app-title">${escapeHtml(t("Desktop"))}</span>`;
+  els.focusedApp.innerHTML = focusedAppLabel(`<span class="focused-app-icon desktop-icon">${svgIcon("grid")}</span>`, t("Desktop"));
+}
+
+// Icon and title, only the name, or only the icon (Settings › Status bar).
+// The first part is where the window controls of a maximized window appear.
+const APP_NAME_DISPLAYS = ["full", "name", "icon"];
+function focusedAppLabel(icon, title, name = title) {
+  if (ui.appNameDisplay === "icon") return `<span class="focused-app-zone">${icon}</span>`;
+  if (ui.appNameDisplay === "name") return `<span class="focused-app-zone"><span class="focused-app-title">${escapeHtml(name)}</span></span>`;
+  return `<span class="focused-app-zone">${icon}</span><span class="focused-app-title">${escapeHtml(title)}</span>`;
+}
+
+// ---------- Places in the status bar ----------
+const STATUS_PART_META = {
+  workspaces: { label: "Workspaces", icon: "grid" },
+  app: { label: "App name", icon: "window" },
+  clock: { label: "Clock", icon: "timer" },
+  tray: { label: "Task tray", icon: "slidersVertical" },
+};
+
+const statusPart = (part) => els.statusbar.querySelector(`[data-status-part="${part}"]`);
+
+// Puts the parts where the layout has them; they glide there.
+function applyStatusLayout(layout = ui.customization.status) {
+  const parts = State.STATUS_PARTS.map((part) => statusPart(part));
+  const before = parts.map((element) => element.getBoundingClientRect());
+  let moved = false;
+  for (const zone of State.STATUS_ZONES) {
+    const area = els.statusbar.querySelector(`[data-status-zone="${zone}"]`);
+    const wanted = layout[zone].map(statusPart);
+    if (wanted.length === area.children.length && wanted.every((element, index) => element === area.children[index])) continue;
+    area.append(...wanted);
+    moved = true;
+  }
+  if (!moved || prefersReducedMotion()) return;
+  parts.forEach((element, index) => {
+    const by = before[index].left - element.getBoundingClientRect().left;
+    if (before[index].width && Math.abs(by) > 1) element.animate([{ translate: `${by}px 0` }, { translate: "0 0" }], { duration: 420, easing: EASE_OUT });
+  });
+}
+
+function setStatusLayout(status) {
+  ui.customization = { ...ui.customization, status };
+  persistCustomization();
+  applyStatusLayout();
+  for (const button of document.querySelectorAll("[data-status-place]")) {
+    const [part, zone] = button.dataset.statusPlace.split(":");
+    markActive(button, status[zone].includes(part));
+  }
+}
+
+function markActive(button, active) {
+  button.classList.toggle("is-active", active);
+  button.setAttribute("aria-pressed", String(active));
+}
+
+function setAppNameDisplay(display) {
+  ui.appNameDisplay = APP_NAME_DISPLAYS.includes(display) ? display : "full";
+  renderFocusedApp();
+  for (const button of document.querySelectorAll("[data-app-name-display]")) markActive(button, button.dataset.appNameDisplay === ui.appNameDisplay);
+}
+
+// While the controls are edited, the parts of the bar can be dragged too.
+function startStatusPartDrag(event) {
+  if (!ui.customizing || event.button !== 0 || event.target.closest("[data-edit-control]")) return;
+  const element = event.target.closest("[data-status-part]");
+  if (!element) return;
+  event.preventDefault();
+  const part = element.dataset.statusPart;
+  let ghost = null;
+  let layout = ui.customization.status;
+  const end = (status) => {
+    ghost.remove();
+    element.classList.remove("is-dragged-part");
+    ui.suppressClickUntil = Date.now() + 260;
+    setStatusLayout(status);
+  };
+  trackPointer(event, {
+    threshold: 5,
+    onStart: () => {
+      ghost = document.createElement("div");
+      ghost.className = "control-drag-ghost";
+      ghost.innerHTML = svgIcon(STATUS_PART_META[part].icon);
+      els.app.append(ghost);
+      element.classList.add("is-dragged-part");
+    },
+    onMove: ({ clientX: x, clientY: y }) => {
+      ghost.style.left = `${x}px`;
+      ghost.style.top = `${y}px`;
+      const third = x / window.innerWidth;
+      const zone = third < 0.36 ? "left" : third > 0.64 ? "right" : "center";
+      const others = layout[zone].filter((other) => other !== part);
+      const index = others.filter((other) => {
+        // offsets do not see the parts that are still gliding
+        const { offsetWidth, offsetLeft } = statusPart(other);
+        return offsetLeft + offsetWidth / 2 < x;
+      }).length;
+      const next = State.placeStatusPart(layout, part, zone, index);
+      if (JSON.stringify(next) === JSON.stringify(layout)) return;
+      layout = next;
+      applyStatusLayout(layout);
+    },
+    onEnd: () => end(layout),
+    onCancel: () => end(ui.customization.status),
+  });
 }
 
 function shelfWorkspaceId(side) {
   const id = ui.shelfWorkspace?.[side];
   if (id && state.workspaces.some((workspace) => workspace.id === id)) return id;
   return state.activeWorkspaceId;
+}
+
+// Shelf groups with the items they show: windows on the desktop are left out.
+function shelfVisibleGroups(workspaceId, side) {
+  return State.getShelfGroups(state, workspaceId, side)
+    .map((group) => {
+      const items = group.items.filter(
+        (item) => !(item.type === "window" && state.windows[item.id]?.open),
+      );
+      return items.length ? { ...group, items } : null;
+    })
+    .filter(Boolean);
+}
+
+function shelfGroupTops(container) {
+  return new Map([...container.querySelectorAll(":scope > .shelf-group")].map((element) => [element.dataset.groupId, element.offsetTop]));
+}
+
+// Groups that got another place glide there instead of jumping.
+function slideShelfGroups(container, previousTops) {
+  if (prefersReducedMotion()) return;
+  for (const element of container.querySelectorAll(":scope > .shelf-group")) {
+    const from = previousTops.get(element.dataset.groupId);
+    const shift = from === undefined ? 0 : from - element.offsetTop;
+    if (Math.abs(shift) < 1) continue;
+    element.animate([{ top: `${shift}px` }, { top: "0px" }], { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+  }
 }
 
 function renderShelves() {
@@ -1348,6 +2013,7 @@ function renderShelves() {
     const sideChanged = ui.shelfScrollWorkspaces[side] !== workspaceId;
     const previousTop = sideChanged ? 0 : scroll.scrollTop;
     const selected = state.selectedGroupId;
+    const previousTops = sideChanged || suppressEnter ? new Map() : shelfGroupTops(container);
     if (
       ui.shelfClipboard &&
       ui.shelfClipboard.workspaceId === workspaceId &&
@@ -1358,21 +2024,15 @@ function renderShelves() {
         ? renderShelfClipboardView(group, ui.shelfClipboard.focusId)
         : "";
     } else {
-      const groups = State.getShelfGroups(state, workspaceId, side)
-        .map((group) => {
-          const items = group.items.filter(
-            (item) => !(item.type === "window" && state.windows[item.id]?.open),
-          );
-          return items.length ? { ...group, items } : null;
-        })
-        .filter(Boolean);
+      const groups = shelfVisibleGroups(workspaceId, side);
       container.innerHTML = groups.length
         ? groups.map((group) => renderShelfGroup(group, side, selected)).join("")
         : "";
     }
-    layoutShelfGroups(scroll);
+    evenShelfGroupSpacing(scroll);
     scroll.scrollTop = previousTop;
     updateShelfFade(scroll);
+    slideShelfGroups(container, previousTops);
     ui.shelfScrollWorkspaces[side] = workspaceId;
   }
 
@@ -1570,17 +2230,6 @@ function fitThumbnailDimensions(
   };
 }
 
-function renderScaledWindowPreview(win, maxWidth, maxHeight) {
-  const display = ui.windowDisplaySizes.get(win.id) || {
-    width: win.width || 520,
-    height: win.height || 380,
-  };
-  const dims = fitThumbnailDimensions(display.width, display.height, maxWidth, maxHeight);
-  const scaleX = dims.width / Math.max(1, display.width);
-  const scaleY = dims.height / Math.max(1, display.height);
-  return `<div class="preview-live" style="width:${dims.width}px;height:${dims.height}px"><div class="preview-live-content" style="width:${Math.max(1, Math.round(display.width))}px;height:${Math.max(1, Math.round(display.height))}px;transform:scale(${scaleX}, ${scaleY})">${renderWindowContent(win)}</div></div>`;
-}
-
 function thumbnailDimensionsForWindow(win) {
   const size = ui.windowDisplaySizes.get(win.id) || {
     width: win.width,
@@ -1606,10 +2255,6 @@ function renderShelfCard(item, index, group, options = {}) {
     const extraShift = options.extraShift || 0;
     return `<article class="shelf-card shelf-card-window ${win.open ? "is-open" : ""}${selectedClass}${enteringClass}" style="--stack-index:${index};--accent:${app.color};--thumb-w:${thumbnail.width}px;--thumb-h:${thumbnail.height}px;--extra-x:${extraShift}px;--extra-y:${Math.round(extraShift * 0.6)}px" data-item-kind="window" data-item-id="${win.id}" data-group-id="${group.id}" tabindex="0" role="button" aria-label="${escapeHtml(t("Open {name}", { name: title }))}">
       ${renderShelfThumb(win, app)}
-      <div class="shelf-card-caption">
-        <span class="caption-dot" style="--dot:${app.color}"></span>
-        <span>${escapeHtml(title)}</span>
-      </div>
     </article>`;
   }
 
@@ -1639,21 +2284,27 @@ function renderWidgetBody(win) {
     </div>`;
   }
   if (win.content === "music") {
-    const track = PLAYER_TRACKS[ui.player.index];
+    const track = TRACKS[ui.player.index];
     return `<div class="widget widget-music">
       <span class="widget-kicker">${escapeHtml(t("NOW PLAYING"))}</span>
       <div class="widget-music-row">
-        <button class="widget-disc" type="button" data-player-action="toggle" aria-label="${escapeHtml(t("Play or pause"))}"><span data-player-play-icon>${svgIcon(ui.player.playing ? "pause" : "play")}</span></button>
+        <button class="widget-disc" type="button" data-track-thumb style="--cover:${coverUrl(track.cover)}" data-player-action="toggle" aria-label="${escapeHtml(t("Play or pause"))}"><span data-player-play-icon>${svgIcon(ui.player.playing ? "pause" : "play")}</span></button>
         <span><strong data-player-title>${escapeHtml(t(track.title))}</strong><small data-player-subtitle>${escapeHtml(t(track.subtitle))}</small></span>
       </div>
       <div class="widget-player-row">${renderPlayerControls("mini widget-player-controls")}${renderPlayerSeek("mini widget-player-seek")}</div>
     </div>`;
   }
   if (win.content === "calendar") {
+    const today = todayDay();
+    const date = new Date(today.year, today.month, today.day);
+    const locale = getLanguage() === "ja" ? "ja-JP" : "en-US";
+    const event = CALENDAR_EVENTS[dayKey(today)];
+    const month = date.toLocaleDateString(locale, { month: "long" });
+    const weekday = date.toLocaleDateString(locale, { weekday: "short" });
     return `<div class="widget widget-calendar">
-      <span class="widget-kicker">${escapeHtml(getLanguage() === "ja" ? t("December") : "DECEMBER")}</span>
-      <strong class="widget-date">21</strong>
-      <span class="widget-sub">${escapeHtml(t("Mon · Shelf review"))}</span>
+      <span class="widget-kicker">${escapeHtml(getLanguage() === "ja" ? month : month.toUpperCase())}</span>
+      <strong class="widget-date">${today.day}</strong>
+      <span class="widget-sub">${escapeHtml(`${weekday} · ${event ? t(event.title) : t("No events")}`)}</span>
     </div>`;
   }
   if (win.content === "photos") {
@@ -1690,10 +2341,6 @@ function renderWidgetBody(win) {
 function renderShelfThumb(win, app) {
   if (win.content === "music") {
     return `<div class="shelf-thumb" style="--thumb-accent:${app.color}">
-      <div class="shelf-thumb-bar">
-        <span class="thumb-dots"><i></i><i></i><i></i></span>
-        <span class="thumb-title">${escapeHtml(t(win.title.split("—")[0].trim()))}</span>
-      </div>
       <div class="shelf-thumb-body">${renderThumbBody(win.content)}</div>
     </div>`;
   }
@@ -1743,7 +2390,7 @@ function fitShelfGroupGap(scroll) {
     if (list) list.style.removeProperty("gap");
     return;
   }
-  const heights = groups.map((group) => group.offsetHeight);
+  const heights = groups.map((group) => group.offsetHeight + (parseFloat(group.style.marginTop) || 0));
   const lead = groups[0].getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
   const available = scroll.clientHeight - lead;
   let gap = SHELF_GROUP_GAP;
@@ -1770,49 +2417,29 @@ function fitShelfGroupGap(scroll) {
 // at its top. Spacing by the boxes alone made some neighbours touch and
 // others sit far apart, so each group gets a top margin that makes the
 // visible gap from the cards above match the shelf's gap. Measured at rest
-// (never while a group is hovered and fanned out).
+// (never while a group is hovered and fanned out). Shelves always arrange
+// themselves like this, centred and evenly spaced; only the order is stored.
 function evenShelfGroupSpacing(scroll) {
   const list = scroll.querySelector(".shelf-groups");
   if (!list || scroll.closest(".shelf")?.classList.contains("is-clipboard-view")) return;
   const groups = [...list.querySelectorAll(":scope > .shelf-group")];
   groups.forEach((group) => group.style.removeProperty("margin-top"));
   if (groups.length < 2 || list.querySelector(":scope > .shelf-group:hover")) return;
-  const extents = groups.map((group) => {
-    const box = group.getBoundingClientRect();
-    let top = Infinity;
-    let bottom = -Infinity;
-    for (const part of group.querySelectorAll(".shelf-card, .group-footer")) {
-      const rect = part.getBoundingClientRect();
-      if (!rect.height) continue;
-      top = Math.min(top, rect.top);
-      bottom = Math.max(bottom, rect.bottom);
-    }
-    if (!Number.isFinite(top)) return { above: 0, below: 0 };
-    // above: how far the drawing reaches over the box top (negative when it
-    // starts lower); below: how far it hangs past the box bottom.
-    return { above: box.top - top, below: bottom - box.bottom };
-  });
+  const extents = groups.map(shelfGroupMetrics);
   for (let index = 1; index < groups.length; index += 1) {
     const extra = Math.round(extents[index].above + extents[index - 1].below);
     if (extra) groups[index].style.marginTop = `${extra}px`;
   }
 }
 
-// Shelf content coordinate of a viewport y: px below the top of the list in
-// free layout (the list then starts at the scroll area's content top).
-function shelfContentY(scroll, clientY) {
-  const rect = scroll.getBoundingClientRect();
-  const padTop = parseFloat(getComputedStyle(scroll).paddingTop) || 0;
-  return clientY - rect.top - scroll.clientTop + scroll.scrollTop - padTop;
-}
-
 function shelfScrollFor(side) {
   return side === "left" ? els.shelfLeftScroll : els.shelfRightScroll;
 }
 
-// Visible extent of a group around its box (cards fan above it, a single
-// card can leave headroom), and the centre of its front card, measured at
-// rest relative to the box top.
+// Visible extent of a group around its box, measured at rest. above: how far
+// the drawing reaches over the box top (negative when it starts lower);
+// below: how far it hangs past the box bottom. anchor: the centre of its
+// front card from the box top.
 function shelfGroupMetrics(group) {
   // Measure at rest: jump running animations (card enter) to their end
   // state for the measurement, then put them back.
@@ -1848,106 +2475,48 @@ function measureShelfGroup(group) {
   return { above: box.top - top, below: bottom - box.bottom, anchor };
 }
 
-// Free shelf layout: a group's stored y is where the centre of its front
-// card sits (the drop point), so a dropped card lands exactly under the
-// pointer whatever its size. Groups are never packed, re-centred or
-// reordered; the layout only adjusts placement so groups do not overlap
-// (keeping SHELF_GROUP_GAP between what they draw) and, where there is
-// room, stay inside the visible shelf. With no stored positions at all, the
-// original centred flow is used (evenShelfGroupSpacing) until the first
-// change freezes it.
-function layoutShelfGroups(scroll) {
-  const list = scroll.querySelector(".shelf-groups");
-  if (!list || scroll.closest(".shelf")?.classList.contains("is-clipboard-view")) return;
-  const groups = [...list.querySelectorAll(":scope > .shelf-group")];
-  const positions = groups.map((element) => state.groups[element.dataset.groupId]?.y);
-  const free = positions.some((y) => Number.isFinite(y));
-  list.classList.toggle("is-free", free);
-  if (!free) {
-    list.style.removeProperty("height");
-    groups.forEach((element) => element.style.removeProperty("top"));
-    evenShelfGroupSpacing(scroll);
-    return;
-  }
-  groups.forEach((element) => {
-    element.style.removeProperty("margin-top");
-    element.style.top = "0px";
+// The group a card or group dropped at this height goes in front of; null
+// for the end of the shelf.
+function shelfDropBefore(side, clientY, excludeId = null) {
+  if (!Number.isFinite(clientY)) return null;
+  const groups = [...(shelfScrollFor(side)?.querySelectorAll(".shelf-groups > .shelf-group") || [])];
+  const next = groups.find((element) => {
+    if (element.dataset.groupId === excludeId) return false;
+    const rect = element.getBoundingClientRect();
+    return clientY < rect.top + rect.height / 2;
   });
-  const metrics = groups.map(shelfGroupMetrics);
-  const heights = groups.map((element) => element.offsetHeight);
-  // Drawn top/bottom of group i when its box top is t (above/below may be
-  // negative: empty headroom inside the box can overlap a neighbour).
-  const drawnTop = (i, t) => t - metrics[i].above;
-  const drawnBottom = (i, t) => t + heights[i] + metrics[i].below;
-  const tops = groups.map((_, i) => {
-    const wanted = Number.isFinite(positions[i]) ? positions[i] - metrics[i].anchor : null;
-    return wanted;
-  });
-  // Forward pass: no overlap with the group above (groups without a y
-  // follow the group above).
-  for (let i = 0; i < groups.length; i += 1) {
-    const minimum = i === 0 ? metrics[0].above : drawnBottom(i - 1, tops[i - 1]) + SHELF_GROUP_GAP + metrics[i].above;
-    tops[i] = Math.max(tops[i] ?? minimum, Math.max(0, minimum));
-  }
-  // Backward pass: pull groups pushed past the visible bottom back up as
-  // far as the groups above allow.
-  const padTop = parseFloat(getComputedStyle(scroll).paddingTop) || 0;
-  const padBottom = parseFloat(getComputedStyle(scroll).paddingBottom) || 0;
-  let limit = scroll.clientHeight - padTop - padBottom;
-  for (let i = groups.length - 1; i >= 0; i -= 1) {
-    const maxTop = limit - heights[i] - metrics[i].below;
-    const minTop = i === 0 ? Math.max(0, metrics[0].above) : drawnBottom(i - 1, tops[i - 1]) + SHELF_GROUP_GAP + metrics[i].above;
-    if (tops[i] > maxTop) tops[i] = Math.max(minTop, maxTop);
-    limit = drawnTop(i, tops[i]) - SHELF_GROUP_GAP;
-  }
-  let contentBottom = 0;
-  groups.forEach((element, i) => {
-    const top = Math.round(tops[i]);
-    element.style.top = `${top}px`;
-    contentBottom = Math.max(contentBottom, drawnBottom(i, top));
-  });
-  list.style.height = `${Math.ceil(contentBottom + SHELF_GROUP_GAP)}px`;
+  return next?.dataset.groupId || null;
 }
 
-// Current front-card centres of rendered groups without a stored y, in
-// shelf content coordinates, so committing a change keeps the automatic
-// layout as it was.
-function renderedShelfPositions() {
-  const positions = {};
-  for (const scroll of [els.shelfLeftScroll, els.shelfRightScroll]) {
-    if (!scroll || scroll.closest(".shelf")?.classList.contains("is-clipboard-view")) continue;
-    for (const element of scroll.querySelectorAll(".shelf-groups > .shelf-group")) {
-      const group = state.groups[element.dataset.groupId];
-      if (!group || Number.isFinite(group.y)) continue;
-      const { anchor } = shelfGroupMetrics(element);
-      positions[group.id] = shelfContentY(scroll, element.getBoundingClientRect().top + anchor);
-    }
-  }
-  return positions;
+function shelfDropIndex(target, excludeId = null) {
+  const before = shelfDropBefore(target.side, target.dropY, excludeId);
+  return State.shelfIndexBefore(state, state.activeWorkspaceId, target.side, before, excludeId);
 }
 
-// Where a dropped card or group lands: the centre of its front card goes
-// to the pointer, matching the drag ghost (centred on the pointer).
-function shelfDropY(side, clientY) {
-  const scroll = shelfScrollFor(side);
-  if (!scroll || !Number.isFinite(clientY)) return null;
-  return Math.max(0, shelfContentY(scroll, clientY));
-}
-
-// A window without a group minimizes onto the shelf on its side of the
-// screen, level with its centre.
+// A window without a place on a shelf minimizes onto the one on its side of
+// the screen, between the groups above and below its centre.
 function minimizePlacement(windowId) {
   const element = windowEls.get(windowId);
   if (!element) return null;
   const rect = element.getBoundingClientRect();
   const centerX = rect.left + rect.width / 2;
   const side = centerX < window.innerWidth / 2 ? "left" : "right";
-  return { side, y: shelfDropY(side, rect.top + rect.height / 2) };
+  return { side, before: shelfDropBefore(side, rect.top + rect.height / 2) };
+}
+
+// About where a group arrives that goes in front of `before` on the shelf.
+function shelfLandingY(side, before) {
+  const groups = [...(shelfScrollFor(side)?.querySelectorAll(".shelf-groups > .shelf-group") || [])];
+  const next = groups.find((element) => element.dataset.groupId === before);
+  if (next) return next.getBoundingClientRect().top;
+  const last = groups.at(-1);
+  if (last) return Math.min(last.getBoundingClientRect().bottom, window.innerHeight - 80);
+  return window.innerHeight / 2;
 }
 
 function updateShelfFade(scroll) {
   if (!scroll) return;
-  if (!scroll.closest(".shelf")?.classList.contains("is-clipboard-view") && !scroll.querySelector(".shelf-groups.is-free")) fitShelfGroupGap(scroll);
+  if (!scroll.closest(".shelf")?.classList.contains("is-clipboard-view")) fitShelfGroupGap(scroll);
   const max = scroll.scrollHeight - scroll.clientHeight;
   scroll.classList.toggle("is-scrollable", max > 4);
   scroll.classList.toggle("has-top-fade", max > 4 && scroll.scrollTop > 4);
@@ -2136,8 +2705,10 @@ function buildTiledLayout(columns, widths, bounds, gap, verticals = null) {
   };
 }
 
-function computeTiledLayout() {
-  const columns = State.getTiledColumns(state);
+// Show Desktop only fades the windows out, so the layout ignores it: they
+// stay in their places and fade back in there.
+function computeTiledLayout(view = { ...state, showDesktop: false }) {
+  const columns = State.getTiledColumns(view);
   const bounds = tiledWorkBounds();
   const gap = tiledGapValue();
   const widths = computeColumnWidths(columns, bounds, gap);
@@ -2215,7 +2786,7 @@ function syncTiledLayout() {
 
 function applyTilingScroll(delta) {
   const layout = ui.tilingLayout;
-  if (!layout || layout.tiled.length === 0) return;
+  if (!layout || layout.tiled.length === 0 || state.showDesktop) return;
   const current = Number.isFinite(ui.tilingScrollTarget)
     ? ui.tilingScrollTarget
     : ui.tilingScroll;
@@ -2277,7 +2848,7 @@ const windowMotion = createMotion({
 });
 
 function prefersReducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return !ui.display.animations || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 // Places a window at `geometry` ({ x, y, width, height }); animated unless
@@ -2305,6 +2876,7 @@ function renderWindows() {
     .sort((a, b) => (Number(a.z) || 0) - (Number(b.z) || 0));
   const activeIds = new Set(open.map((win) => win.id));
 
+  keepBurgerSessions((id) => state.windows[id]);
   for (const [id, element] of windowEls) {
     if (!activeIds.has(id)) {
       element.remove();
@@ -2599,7 +3171,7 @@ function createWindowElement(win) {
         <button class="win-control win-minimize" type="button" data-win-action="minimize" aria-label="${escapeHtml(t("Minimize window"))}">${svgIcon("minus")}</button>
         <button class="win-control win-maximize" type="button" data-win-action="maximize" aria-label="${escapeHtml(t("Maximize window"))}">${svgIcon("maximize")}</button>
       </div>
-      <button class="window-app-button" type="button" data-app-menu="${win.id}" aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(win.appId) }))}">
+      ${app?.csd ? `<div class="csd-header">${renderCsdHeader(win)}</div>` : `<button class="window-app-button" type="button" data-app-menu="${win.id}" aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(win.appId) }))}">
         ${appIcon(win.appId)}
         <span class="window-title">${escapeHtml(windowTitle(win.title))}</span>
         <span class="window-menu-arrow">${svgIcon("chevronDown")}</span>
@@ -2611,7 +3183,7 @@ function createWindowElement(win) {
               `<button class="lim-menu-button" type="button" role="menuitem" data-app-menu="${win.id}" data-lim-label="${escapeHtml(label)}">${escapeHtml(t(label))}</button>`,
           )
           .join("")}
-      </div>
+      </div>`}
     </header>
     ${
       app?.supportsMenu && app?.lim?.length
@@ -2625,13 +3197,65 @@ function createWindowElement(win) {
     }
     <div class="window-body">${renderWindowContent(win)}</div>`;
   if (app?.supportsMenu && app?.lim?.length) element.classList.add("has-menubar");
+  if (app?.csd) element.classList.add("is-csd");
   return element;
 }
 
+const WINDOW_MAXIMIZE_MS = 560;
+
+// Maximizing grows the window from its place. Call before `is-maximized` is
+// set, and the returned function after it: the window and its parts are
+// measured in both layouts, and `--max-p` (0 to 1) leads from one to the
+// other. The title bar, which a maximized window may not have, fades.
+function prepareMaximize(element) {
+  const parts = [".titlebar", ".window-menubar", ".window-body"].map((selector) => element.querySelector(`:scope > ${selector}`)).filter(Boolean);
+  const measure = () => {
+    const outer = element.getBoundingClientRect();
+    return {
+      outer,
+      parts: parts.map((part) => {
+        const rect = part.getBoundingClientRect();
+        return rect.width ? { x: rect.left - outer.left, y: rect.top - outer.top, w: rect.width, h: rect.height } : null;
+      }),
+    };
+  };
+  const setBox = (target, name, box) => {
+    for (const key of ["x", "y", "w", "h"]) target.style.setProperty(`--${name}-${key}`, `${box[key]}px`);
+  };
+  const before = measure();
+  if (!before.outer.width) return null;
+  return () => {
+    const after = measure();
+    setBox(element, "from", { x: before.outer.left, y: before.outer.top, w: before.outer.width, h: before.outer.height });
+    parts.forEach((part, index) => {
+      const from = before.parts[index];
+      const to = after.parts[index];
+      part.classList.toggle("is-growing", Boolean(from));
+      part.classList.toggle("is-fading", Boolean(from && !to));
+      if (!from) return;
+      setBox(part, "from", from);
+      setBox(part, "to", to || { x: 0, y: 0, w: after.outer.width, h: from.h });
+    });
+    element._maximizeAnimation?.cancel();
+    element.classList.add("is-maximizing");
+    const animation = element.animate([{ "--max-p": 0 }, { "--max-p": 1 }], { duration: WINDOW_MAXIMIZE_MS, easing: EASE_OUT });
+    element._maximizeAnimation = animation;
+    animation.onfinish = animation.oncancel = () => {
+      if (element._maximizeAnimation !== animation) return;
+      element._maximizeAnimation = null;
+      element.classList.remove("is-maximizing");
+      parts.forEach((part) => part.classList.remove("is-growing", "is-fading"));
+    };
+  };
+}
+
 function updateWindowElement(element, win, layout) {
+  element.classList.toggle("is-desktop-hidden", state.showDesktop);
+  // Show Desktop: the window keeps its place, size and look while it fades.
+  if (state.showDesktop && element.style.left !== "") return;
   const material = State.getWindowMaterial(state, win.id);
   const maximized = state.maximizedWindowId === win.id;
-  const focused = state.focusedWindowId === win.id && !state.showDesktop;
+  const focused = state.focusedWindowId === win.id;
   const pinned = Boolean(win.pinned);
   const tiledPosition = layout?.positions.get(win.id) || null;
   const tiled = !pinned && Boolean(tiledPosition);
@@ -2641,11 +3265,18 @@ function updateWindowElement(element, win, layout) {
   element.classList.toggle("is-focused", focused);
   // Leaving maximize: start the spring from the full-screen rect so the
   // window glides back to its place instead of jumping there.
-  const restoringFromMaximized = element.classList.contains("is-maximized") && !maximized;
+  const wasMaximized = element.classList.contains("is-maximized");
+  const restoringFromMaximized = wasMaximized && !maximized;
+  const restoreRect = restoringFromMaximized ? element.getBoundingClientRect() : null;
+  if (restoringFromMaximized) element._maximizeAnimation?.cancel();
+  const grow =
+    maximized && !wasMaximized && element.style.left !== "" && !element.hidden && !prefersReducedMotion()
+      ? prepareMaximize(element)
+      : null;
   element.classList.toggle("is-maximized", maximized);
+  grow?.();
   element.classList.toggle("is-pinned", pinned);
   element.classList.toggle("is-tiled", tiled);
-  element.classList.toggle("is-desktop-hidden", state.showDesktop);
 
   let geometry;
   if (tiled) {
@@ -2660,11 +3291,12 @@ function updateWindowElement(element, win, layout) {
   }
   ui.windowLayouts.set(win.id, geometry);
   if (restoringFromMaximized && !prefersReducedMotion()) {
+    // Its rect on screen: not yet full-screen if it was still growing.
     windowMotion.set(win.id, {
-      x: 0,
-      y: 0,
-      width: window.innerWidth || 1440,
-      height: window.innerHeight || 900,
+      x: restoreRect.left,
+      y: restoreRect.top,
+      width: restoreRect.width,
+      height: restoreRect.height,
     });
     placeWindow(win.id, geometry);
     // Stay in front of the neighbouring tiles while gliding back.
@@ -2677,18 +3309,13 @@ function updateWindowElement(element, win, layout) {
   element.style.transform = "";
   element.style.transformOrigin = "";
   if (win.open) {
-    // A tiled column without its own width only stretches temporarily (e.g.
-    // to fill the strip after a neighbour is minimized); record its natural
-    // two-column width so equally sized windows get equally sized thumbnails.
-    const naturalWidth =
-      tiled && !(Number(win.tileWidth) > 0)
-        ? Math.min(geometry.width, autoColumnWidth(2, layout.bounds, layout.gap))
-        : geometry.width;
+    // The size on screen, so a window that fills the strip on its own also
+    // gets a large thumbnail.
     ui.windowDisplaySizes.set(
       win.id,
       maximized
         ? { width: window.innerWidth, height: window.innerHeight }
-        : { width: naturalWidth, height: geometry.height },
+        : { width: geometry.width, height: geometry.height },
     );
     ui.windowDisplayPositions.set(
       win.id,
@@ -2700,7 +3327,7 @@ function updateWindowElement(element, win, layout) {
   if (maximized) {
     element.style.zIndex = "";
   } else if (pinned) {
-    element.style.zIndex = String(32 + Math.min(Number(win.z) || 0, 7));
+    element.style.zIndex = String(pinnedZIndex(win));
   } else if (!tiled) {
     // Stacking layout: overlapping windows are raised by focus (win.z),
     // staying below pinned windows.
@@ -2724,6 +3351,11 @@ function updateWindowElement(element, win, layout) {
 
 // Position of a floating (stacking) window in its workspace's focus order,
 // from 0 (bottom) to at most 19 (top).
+// Pinned windows use 32–39, between the tiled strip and a maximized window.
+function pinnedZIndex(win) {
+  return 39 - Math.min(7, State.getPinnedDepth(state, win));
+}
+
 function stackingRank(win) {
   const floating = Object.values(state.windows)
     .filter((other) => other.open && !other.pinned && other.workspaceId === win.workspaceId)
@@ -2749,111 +3381,622 @@ function renderWindowContent(win) {
     settings: renderSettingsContent,
     help: renderHelpContent,
     timer: renderTimerContent,
+    blokk: renderBlokkContent,
+    relay: renderRelayContent,
+    tally: renderTallyContent,
+    burger: renderBurgerContent,
+    notifier: renderNotifierContent,
+    winver: renderWinverContent,
   };
   return (renderers[win.content] || renderNotesContent)(win);
 }
 
-function renderFilesContent() {
+// The entry of `entries` that is chosen in the sidebar of a window.
+function sidebarEntry(win, entries) {
+  return entries.find((entry) => entry.id === ui.sidebar.get(win.id)) || entries[0];
+}
+
+function sidebarButton(className, id, active, content) {
+  return `<button class="${className} ${active ? "is-active" : ""}" type="button" data-sidebar-entry="${id}" ${active ? 'aria-current="true"' : ""}>${content}</button>`;
+}
+
+// Shows what belongs to a sidebar entry. The sidebar itself stays, only the
+// part beside it is replaced.
+function selectSidebarEntry(windowId, entryId) {
+  const win = state.windows[windowId];
+  const content = windowEls.get(windowId)?.querySelector(".window-body > .content");
+  if (!win || !content || content.querySelector(".is-active[data-sidebar-entry]")?.dataset.sidebarEntry === entryId) return;
+  ui.sidebar.set(windowId, entryId);
+  for (const row of content.querySelectorAll("[data-sidebar-entry]")) {
+    const active = row.dataset.sidebarEntry === entryId;
+    row.classList.toggle("is-active", active);
+    if (active) row.setAttribute("aria-current", "true");
+    else row.removeAttribute("aria-current");
+  }
+  const template = document.createElement("template");
+  template.innerHTML = renderWindowContent(win);
+  const [, ...parts] = template.content.querySelector(".content").children;
+  while (content.children.length > 1) content.lastElementChild.remove();
+  content.append(...parts);
+  const [pane] = parts;
+  if (!prefersReducedMotion()) {
+    pane.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: EASE_OUT });
+  }
+}
+
+// One item of the Files app: a large icon over its name, or a row of details.
+function fileItem(file, selected) {
+  const { name, count, icon, meta, kind, modified } = file;
+  const label = count ? t(name) : name;
+  const size = count ? t("{count} items", { count }) : meta;
+  const details = ui.filesView === "list" ? `<span>${escapeHtml(t(modified))}</span><span>${escapeHtml(size)}</span><span>${escapeHtml(t(kind))}</span>` : "";
+  return `<button class="file-item ${selected ? "is-active" : ""}" type="button" data-file="${escapeHtml(name)}" aria-pressed="${selected}" title="${escapeHtml(label)}">${fileArtwork(count ? "folder" : icon)}<span class="file-name">${escapeHtml(label)}</span>${details}</button>`;
+}
+
+function selectFile(windowId, name) {
+  if (name) ui.fileSelection.set(windowId, name);
+  else ui.fileSelection.delete(windowId);
+  for (const item of windowEls.get(windowId)?.querySelectorAll("[data-file]") || []) {
+    const selected = item.dataset.file === name;
+    item.classList.toggle("is-active", selected);
+    item.setAttribute("aria-pressed", String(selected));
+  }
+  const button = windowEls.get(windowId)?.querySelector("[data-file-preview=open]");
+  if (button) button.disabled = !name;
+  updateFilePane(windowId);
+}
+
+function filePreviewCard(file, files, place) {
+  const facts = [t(file.kind), file.count ? t("{count} items", { count: file.count }) : file.meta, t(file.modified)].join(" · ");
+  const index = files.indexOf(file);
+  const button = (action, icon, label, disabled) => `<button type="button" data-file-preview="${action}" ${disabled ? "disabled" : ""} aria-label="${escapeHtml(t(label))}" title="${escapeHtml(t(label))}">${svgIcon(icon)}</button>`;
+  return `<section class="file-preview" ${place ? `style="left:${place.left}px;top:${place.top}px"` : ""} role="dialog" aria-label="${escapeHtml(t("Preview"))}">
+    <header><span><strong>${escapeHtml(file.count ? t(file.name) : file.name)}</strong><small>${escapeHtml(facts)}</small></span>${button("previous", "chevronLeft", "Previous", index === 0)}${button("next", "chevronRight", "Next", index === files.length - 1)}${button("close", "x", "Close", false)}</header>
+    <div class="file-preview-body">${filePreviewMarkup(file)}</div>
+  </section>`;
+}
+
+function previewedFile(windowId) {
+  return FILES.find((file) => file.name === ui.fileSelection.get(windowId));
+}
+
+// The preview pane at the right shows whatever is selected.
+function filePaneMarkup(file) {
+  if (!file) return `<aside class="file-pane is-empty"><p>${escapeHtml(t("Select a file to preview."))}</p></aside>`;
+  const facts = [["Kind", t(file.kind)], ["Size", file.count ? t("{count} items", { count: file.count }) : file.meta], ["Modified", t(file.modified)]];
+  return `<aside class="file-pane" aria-label="${escapeHtml(t("Preview pane"))}">
+    <div class="file-pane-body">${filePreviewMarkup(file)}</div>
+    <strong>${escapeHtml(file.count ? t(file.name) : file.name)}</strong>
+    <dl>${facts.map(([label, value]) => `<div><dt>${escapeHtml(t(label))}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>
+  </aside>`;
+}
+
+function updateFilePane(windowId) {
+  const pane = windowEls.get(windowId)?.querySelector(".file-pane");
+  if (pane) pane.outerHTML = filePaneMarkup(previewedFile(windowId));
+}
+
+function setFilePane(on) {
+  ui.filePane = on;
+  persistLayoutPreferences();
+  for (const [id, element] of windowEls) {
+    if (state.windows[id]?.content !== "files") continue;
+    $(".window-body", element).innerHTML = renderWindowContent(state.windows[id]);
+    const pane = element.querySelector(".file-pane");
+    if (pane && !prefersReducedMotion()) pane.animate([{ opacity: 0, transform: "translateX(24px)" }, { opacity: 1, transform: "none" }], { duration: 340, easing: EASE_OUT });
+  }
+}
+
+// Opens, closes or updates the small preview. It grows out of `point`, the
+// pointer; without one it belongs to the item it shows.
+function showFilePreview(windowId, on, { turned = false, point } = {}) {
+  const main = windowEls.get(windowId)?.querySelector(".files-main");
+  const item = main?.querySelector(".file-item.is-active");
+  if (!main || (on && !item)) return;
+  const old = main.querySelector(".file-preview");
+  const calm = prefersReducedMotion();
+  if (!on) {
+    ui.filePreview.delete(windowId);
+    if (!old) return;
+    old.inert = true;
+    if (item && main.contains(document.activeElement)) item.focus({ preventScroll: true });
+    if (calm) old.remove();
+    else old.animate([{ transform: "none", opacity: 1 }, { transform: "scale(0.7)", opacity: 0 }], { duration: 180, easing: "cubic-bezier(0.4, 0, 0.6, 1)", fill: "forwards" }).finished.then(() => old.remove(), () => old.remove());
+    return;
+  }
+  const area = main.getBoundingClientRect();
+  const icon = (item.querySelector(".file-art") || item).getBoundingClientRect();
+  const at = { x: (point?.x ?? icon.left + icon.width / 2) - area.left, y: (point?.y ?? icon.bottom - 14) - area.top };
+  const files = [...main.querySelectorAll("[data-file]")].map((entry) => FILES.find((file) => file.name === entry.dataset.file));
+  old?.remove();
+  main.insertAdjacentHTML("beforeend", filePreviewCard(files.find((file) => file.name === item.dataset.file), files));
+  const card = main.querySelector(".file-preview");
+  const place = previewPlace(at, { width: card.offsetWidth, height: card.offsetHeight }, area);
+  ui.filePreview.set(windowId, place);
+  placeFilePreview(card, place);
+  if (calm) return;
+  card.style.transformOrigin = `${at.x - place.left}px ${at.y - place.top}px`;
+  if (turned) card.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 200 });
+  else card.animate([{ transform: "scale(0.3)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, easing: EASE_SPRING });
+}
+
+function placeFilePreview(card, { left, top }) {
+  card.style.left = `${left}px`;
+  card.style.top = `${top}px`;
+}
+
+// Moves the selection to a neighbour; an open preview follows.
+function turnFile(windowId, key) {
+  const main = windowEls.get(windowId).querySelector(".files-main");
+  const items = [...main.querySelectorAll("[data-file]")];
+  const columns = items.findIndex((item) => item.offsetTop > items[0].offsetTop);
+  const index = items.findIndex((item) => item.classList.contains("is-active"));
+  const next = items[stepFile(index, key, items.length, columns < 1 ? items.length : columns)];
+  if (!next || next === items[index]) return;
+  selectFile(windowId, next.dataset.file);
+  next.scrollIntoView({ block: "nearest" });
+  if (ui.filePreview.has(windowId)) showFilePreview(windowId, true, { turned: true });
+  if (!document.activeElement?.closest(".file-preview")) next.focus({ preventScroll: true });
+}
+
+function handleFilesKey(event) {
+  const main = event.target.closest(".window .files-main");
+  if (!main || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+  const { windowId } = main.closest(".window").dataset;
+  const shown = ui.filePreview.has(windowId);
+  const onItem = event.target.closest("[data-file]");
+  if (!onItem && !shown) return;
+  if (event.key === " " && (onItem || shown)) {
+    if (onItem) selectFile(windowId, onItem.dataset.file);
+    showFilePreview(windowId, !shown);
+  } else if (event.key === "Escape" && shown) showFilePreview(windowId, false);
+  else if (event.key.startsWith("Arrow")) turnFile(windowId, event.key);
+  else return;
+  event.preventDefault();
+  event.stopPropagation();
+}
+
+// All Files windows use the same view.
+function setFilesView(view) {
+  ui.filesView = view;
+  for (const [id, element] of windowEls) {
+    if (state.windows[id]?.content === "files") $(".window-body", element).innerHTML = renderWindowContent(state.windows[id]);
+  }
+}
+
+function renderFilesContent(win) {
+  const entry = sidebarEntry(win, [...FILE_VIEWS, ...FILE_TAGS]);
+  const files = FILES.filter(({ views, tags }) => views.includes(entry.id) || tags.includes(entry.id));
+  const chosen = files.find((file) => file.name === ui.fileSelection.get(win.id));
+  const folders = files.filter((file) => file.count).length;
+  const status = [t("{count} items", { count: files.length }), folders === 1 ? t("1 folder") : folders ? t("{count} folders", { count: folders }) : ""];
   return `<div class="content content-files">
     <aside class="files-sidebar">
       <div class="sidebar-label">${escapeHtml(t("Favorites"))}</div>
-      <div class="sidebar-row is-active">${svgIcon("folder")}<span>${escapeHtml(t("Recents"))}</span></div>
-      <div class="sidebar-row">${svgIcon("window")}<span>${escapeHtml(t("Projects"))}</span></div>
-      <div class="sidebar-row">${svgIcon("clipboard")}<span>${escapeHtml(t("Shelves"))}</span></div>
-      <div class="sidebar-row">${svgIcon("image")}<span>${escapeHtml(t("Reference"))}</span></div>
+      ${FILE_VIEWS.map(({ id, label, icon }) => sidebarButton("sidebar-row", id, id === entry.id, `${svgIcon(icon)}<span>${escapeHtml(t(label))}</span>`)).join("")}
       <div class="sidebar-label">${escapeHtml(t("Tags"))}</div>
-      <div class="sidebar-row"><i class="tag-dot" style="--tag:#ffd166"></i><span>${escapeHtml(t("Concept"))}</span></div>
-      <div class="sidebar-row"><i class="tag-dot" style="--tag:#8fb8ff"></i><span>${escapeHtml(t("Glass"))}</span></div>
-      <div class="sidebar-row"><i class="tag-dot" style="--tag:#ff9270"></i><span>${escapeHtml(t("Motion"))}</span></div>
+      ${FILE_TAGS.map(({ id, label, color }) => sidebarButton("sidebar-row", id, id === entry.id, `<i class="tag-dot" style="--tag:${color}"></i><span>${escapeHtml(t(label))}</span>`)).join("")}
     </aside>
     <div class="files-main">
       <div class="content-toolbar">
-        <span class="toolbar-title">${escapeHtml(t("Projects"))}</span>
-        <span class="toolbar-actions">${svgIcon("grid")}${svgIcon("search")}</span>
+        <span class="toolbar-title">${escapeHtml(t(entry.label))}</span>
+        <span class="menu-mode-segment files-view" role="group" aria-label="${escapeHtml(t("View"))}">${[["icons", "grid", "Icons"], ["list", "list", "List"]].map(([view, icon, label]) => `<button class="menu-mode-option ${ui.filesView === view ? "is-active" : ""}" type="button" data-files-view="${view}" aria-pressed="${ui.filesView === view}" aria-label="${escapeHtml(t(label))}" title="${escapeHtml(t(label))}">${svgIcon(icon)}</button>`).join("")}</span>
+        <button class="files-preview-button" type="button" data-file-preview="open" ${chosen ? "" : "disabled"} aria-label="${escapeHtml(t("Preview"))}" title="${escapeHtml(t("Preview"))} (Space)">${svgIcon("eye")}</button>
+        <button class="files-preview-button ${ui.filePane ? "is-active" : ""}" type="button" data-file-pane aria-pressed="${ui.filePane}" aria-label="${escapeHtml(t("Preview pane"))}" title="${escapeHtml(t("Preview pane"))}">${svgIcon("paneRight")}</button>
       </div>
-      <div class="files-grid">
-        <div class="file-tile is-folder"><span class="file-tile-icon">${svgIcon("folder")}</span><span class="file-tile-name">${escapeHtml(t("Desktop study"))}</span><span class="file-tile-meta">${escapeHtml(t("{count} items", { count: 12 }))}</span></div>
-        <div class="file-tile is-folder"><span class="file-tile-icon">${svgIcon("folder")}</span><span class="file-tile-name">${escapeHtml(t("Shelf layouts"))}</span><span class="file-tile-meta">${escapeHtml(t("{count} items", { count: 8 }))}</span></div>
-        <div class="file-tile is-folder"><span class="file-tile-icon">${svgIcon("folder")}</span><span class="file-tile-name">${escapeHtml(t("Motion tests"))}</span><span class="file-tile-meta">${escapeHtml(t("{count} items", { count: 5 }))}</span></div>
-        <div class="file-tile"><span class="file-tile-icon file-paper">${svgIcon("note")}</span><span class="file-tile-name">brief.md</span><span class="file-tile-meta">4 KB</span></div>
-        <div class="file-tile"><span class="file-tile-icon file-paper">${svgIcon("image")}</span><span class="file-tile-name">sketch.webp</span><span class="file-tile-meta">1280 × 800</span></div>
-        <div class="file-tile"><span class="file-tile-icon file-paper">${svgIcon("code")}</span><span class="file-tile-name">layout.tsx</span><span class="file-tile-meta">18 KB</span></div>
-      </div>
-      <div class="content-status">${escapeHtml(t("6 items · 3 folders"))}</div>
+      ${ui.filesView === "list" ? `<div class="file-columns" aria-hidden="true"><span>${escapeHtml(t("Name"))}</span><span>${escapeHtml(t("Modified"))}</span><span>${escapeHtml(t("Size"))}</span><span>${escapeHtml(t("Kind"))}</span></div>` : ""}
+      <div class="files-${ui.filesView}">${files.map((file) => fileItem(file, ui.fileSelection.get(win.id) === file.name)).join("")}</div>
+      <div class="content-status">${escapeHtml(status.filter(Boolean).join(" · "))}</div>
+      ${chosen && ui.filePreview.has(win.id) ? filePreviewCard(chosen, files, ui.filePreview.get(win.id)) : ""}
     </div>
+    ${ui.filePane ? filePaneMarkup(chosen) : ""}
   </div>`;
 }
 
-function renderBrowserContent() {
+// Browser: tabs belong to a window and are not persisted; where the tabs
+// sit (ui.browserTabs) applies to every browser window and is.
+function browserSession(windowId) {
+  let session = ui.browser.get(windowId);
+  if (!session) {
+    session = { tabs: BROWSER_START_TABS.map((page, index) => ({ id: index + 1, page })), activeId: 1, nextId: BROWSER_START_TABS.length + 1 };
+    ui.browser.set(windowId, session);
+  }
+  return session;
+}
+
+function browserActivePage(windowId) {
+  const session = browserSession(windowId);
+  return BROWSER_PAGES[session.tabs.find((tab) => tab.id === session.activeId).page];
+}
+
+function browserButton(action, icon, label, attributes = "") {
+  return `<button class="browser-button" type="button" data-browser-action="${action}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" ${attributes}>${svgIcon(icon)}</button>`;
+}
+
+function renderBrowserTabs(win) {
+  const session = browserSession(win.id);
+  const tabs = session.tabs
+    .map((tab) => {
+      const page = BROWSER_PAGES[tab.page];
+      const title = t(page.title);
+      const active = tab.id === session.activeId;
+      return `<div class="browser-tab ${active ? "is-active" : ""}">
+        <button class="browser-tab-main" type="button" role="tab" aria-selected="${active}" data-browser-action="select" data-browser-tab="${tab.id}" title="${escapeHtml(title)}"><i style="--tab-color:${page.color}"></i><span>${escapeHtml(title)}</span></button>
+        <button class="browser-tab-close" type="button" data-browser-action="close" data-browser-tab="${tab.id}" aria-label="${escapeHtml(t("Close tab {name}", { name: title }))}">${svgIcon("x")}</button>
+      </div>`;
+    })
+    .join("");
+  return `<div class="browser-tabs" role="tablist" aria-label="${escapeHtml(t("Tabs"))}" aria-orientation="${ui.browserTabs === "side" ? "vertical" : "horizontal"}">${tabs}</div>`;
+}
+
+function renderBrowserBar(win) {
+  const page = browserActivePage(win.id);
+  // The pages have no links, so there is nowhere to go back to yet.
+  return `<span class="browser-nav">${browserButton("back", "arrowRight", t("Back"), "disabled")}${browserButton("forward", "arrowRight", t("Forward"), "disabled")}${browserButton("reload", "restart", t("Reload"))}</span>
+    <span class="browser-address">${svgIcon(page.url ? "globe" : "search")}<span>${escapeHtml(page.url || t("Search or enter address"))}</span></span>`;
+}
+
+function renderBrowserTools(win) {
+  const side = ui.browserTabs === "side";
+  return `<span class="browser-tools">
+    ${browserButton("layout", side ? "tabsTop" : "tabsSide", side ? t("Show tabs at the top") : t("Show tabs on the left"))}
+  </span>`;
+}
+
+// The browser's own window header (client-side decorations), beside the
+// window controls: the tabs, or with tabs on the left the address bar.
+function renderCsdHeader(win) {
+  const renderers = { blokk: renderBlokkHeader, relay: renderRelayHeader, tally: renderTallyHeader };
+  return (renderers[win.content] || renderBrowserHeader)(win);
+}
+
+// Tally, a third-party household ledger on paper.
+function renderTallyHeader(win) {
+  return `<button class="window-app-button tally-brand" type="button" data-app-menu="${win.id}" aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(win.appId) }))}">Tally</button>
+    <span class="csd-spacer"></span>`;
+}
+
+function tallyAmount(amount) {
+  return `¥${amount.toLocaleString("en-US")}`;
+}
+
+function renderTallyContent() {
+  const { category, entries } = ui.tally;
+  const shown = entries.filter((entry) => !category || entry.category === category);
+  const total = shown.reduce((sum, entry) => sum + entry.amount, 0);
+  const tabs = [{ id: "", label: "All" }, ...TALLY_CATEGORIES]
+    .map(({ id, label }) => `<button class="tally-tab ${id === (category || "") ? "is-current" : ""}" type="button" data-tally-category="${id}" aria-pressed="${id === (category || "")}">${escapeHtml(t(label))}</button>`)
+    .join("");
+  const rows = shown
+    .map((entry) => `<li><time>${entry.day}</time><i style="background:${TALLY_CATEGORIES.find(({ id }) => id === entry.category).color}" aria-hidden="true"></i><span>${escapeHtml(entry.own ? entry.text : t(entry.text))}</span><b>${tallyAmount(entry.amount)}</b></li>`)
+    .join("");
+  return `<div class="content content-tally">
+    <header class="tally-head"><p><span>${escapeHtml(t("December"))}</span><strong>${tallyAmount(total)}</strong></p><nav aria-label="${escapeHtml(t("Categories"))}">${tabs}</nav></header>
+    <ol class="tally-entries">${rows}</ol>
+    <form class="tally-form" data-tally-form>
+      <input type="text" name="text" maxlength="60" autocomplete="off" required placeholder="${escapeHtml(t("What for?"))}" aria-label="${escapeHtml(t("What for?"))}">
+      <input type="number" name="amount" min="1" max="9999999" step="1" required placeholder="¥" aria-label="${escapeHtml(t("Amount"))}">
+      <button class="tally-add" type="submit">${escapeHtml(t("Enter"))}</button>
+    </form>
+  </div>`;
+}
+
+// All Tally windows show the same book.
+function updateTally(tally) {
+  ui.tally = tally;
+  for (const [id, element] of windowEls) {
+    if (state.windows[id]?.content === "tally") $(".window-body", element).innerHTML = renderTallyContent();
+  }
+  renderShelves();
+}
+
+function addTallyEntry(text, amount) {
+  const category = ui.tally.category || TALLY_CATEGORIES[0].id;
+  updateTally({ ...ui.tally, entries: [{ day: String(todayDay().day).padStart(2, "0"), text, amount, category, own: true }, ...ui.tally.entries] });
+}
+
+// Sloppy Burger, a game. burger-view.js draws and plays the stage;
+// burger-hud.js has the signs over it.
+const renderBurgerHud = (windowId) => burgerHudMarkup(windowId, ui.gameSound);
+
+function renderBurgerContent(win) {
+  return `<div class="content content-burger">
+    <sloppy-burger data-window="${win.id}" tabindex="0" role="application" aria-label="${escapeHtml(t("Sling: arrow keys aim, Space shoots and uses the burger's ability"))}"></sloppy-burger>
+    <div class="burger-hud">${renderBurgerHud(win.id)}</div>
+  </div>`;
+}
+
+function renderWinverContent() {
+  return `<div class="content content-winver">
+    <header>${shorthornMark()}<p>${osName()}</p></header>
+    <div class="winver-text">
+      <p>${OS_NAME}<br>${escapeHtml(t("Version {number}", { number: "6.0" }))} (${OS_BUILD})</p>
+      <p>${escapeHtml(t("Evaluation copy"))}<br>${escapeHtml(t("Nothing in this system is real, and any likeness to an unfinished one from 2003 is meant kindly."))}</p>
+      <p class="winver-user">${avatarMarkup(currentUser())}<span><small>${escapeHtml(t("This copy is lent to"))}</small><strong>${escapeHtml(t(currentUser().name))}</strong></span></p>
+    </div>
+    <footer><button class="winver-ok" type="button" data-winver-close>OK</button></footer>
+  </div>`;
+}
+
+// Notification test: sends banners and alerts through notify().
+const NOTIFIER_DELAYS = [0, 3, 10];
+
+function notifierSegment(name, label, choices) {
+  return `<div class="setting-row"><span><strong>${escapeHtml(t(label))}</strong></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t(label))}">${choices
+    .map(([value, text]) => `<button class="menu-mode-option ${ui.notifier[name] === value ? "is-active" : ""}" type="button" data-notifier="${name}:${value}" aria-pressed="${ui.notifier[name] === value}">${escapeHtml(text)}</button>`)
+    .join("")}</span></div>`;
+}
+
+function renderNotifierContent() {
+  const sample = NOTICE_SAMPLES[ui.notifier.sender];
+  const field = (name, label) => `<label class="setting-row notifier-field"><span><strong>${escapeHtml(t(label))}</strong></span><input type="text" name="${name}" maxlength="120" autocomplete="off" placeholder="${escapeHtml(t(sample[name]))}"></label>`;
+  return `<div class="content content-notifier">
+    <h2>${escapeHtml(t("Send a notification"))}</h2>
+    <p>${escapeHtml(t("A banner leaves by itself, an alert waits for you. Focus keeps both off the screen."))}</p>
+    <div class="app-sheet">
+      ${notifierSegment("sender", "From", NOTICE_SAMPLES.map(({ appId }, index) => [index, appName(appId)]))}
+      ${field("title", "Title")}${field("text", "Message")}
+      ${notifierSegment("style", "Style", [["banner", t("Banner")], ["alert", t("Alert")]])}
+      ${notifierSegment("delay", "When", NOTIFIER_DELAYS.map((delay) => [delay, delay ? t("In {count} s", { count: delay }) : t("At once")]))}
+    </div>
+    <div class="notifier-actions"><button type="button" data-notifier-send="3">${escapeHtml(t("Send 3 in a row"))}</button><button class="is-main" type="button" data-notifier-send="1">${escapeHtml(t("Send"))}</button></div>
+  </div>`;
+}
+
+function setNotifierChoice(name, value) {
+  ui.notifier[name] = name === "style" ? value : Number(value);
+  const sample = NOTICE_SAMPLES[ui.notifier.sender];
+  for (const content of document.querySelectorAll(".content-notifier")) {
+    for (const option of content.querySelectorAll(`[data-notifier^="${name}:"]`)) {
+      const active = option.dataset.notifier === `${name}:${value}`;
+      option.classList.toggle("is-active", active);
+      option.setAttribute("aria-pressed", String(active));
+    }
+    for (const input of content.querySelectorAll("input")) input.placeholder = t(sample[input.name]);
+  }
+}
+
+function sendTestNotices(content, count) {
+  const { sender, style, delay } = ui.notifier;
+  const typed = (name) => content.querySelector(`[name="${name}"]`).value.trim();
+  const [title, text] = [typed("title"), typed("text")];
+  for (let index = 0; index < count; index += 1) {
+    // A row of them comes from one app after the other.
+    const sample = NOTICE_SAMPLES[(sender + index) % NOTICE_SAMPLES.length];
+    window.setTimeout(() => notify({ ...sample, title: title || sample.title, text: text || sample.text, alert: style === "alert" }), delay * 1000 + index * 700);
+  }
+}
+
+// Relay, a third-party team chat with its own parts and colours.
+function renderRelayHeader(win) {
+  return `<button class="window-app-button relay-brand" type="button" data-app-menu="${win.id}" aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(win.appId) }))}">${appIcon("relay")}<span>Relay</span></button>
+    <span class="csd-drag-space"></span>`;
+}
+
+function renderRelayContent() {
+  const { channels, channelId } = ui.relay;
+  const current = channels.find((channel) => channel.id === channelId) || channels[0];
+  const rows = channels
+    .map((channel) => `<button class="relay-channel ${channel === current ? "is-current" : ""} ${channel.unread ? "has-unread" : ""}" type="button" data-relay-channel="${channel.id}" aria-current="${channel === current}"><i aria-hidden="true">#</i><span>${escapeHtml(t(channel.name))}</span>${channel.unread ? `<b aria-label="${escapeHtml(t("{count} unread", { count: channel.unread }))}">${channel.unread}</b>` : ""}</button>`)
+    .join("");
+  const messages = current.messages
+    .map((message) => {
+      const name = message.own ? t("You") : message.from;
+      return `<li class="relay-message"><span class="relay-avatar" style="background:${message.color || "#0f8a6d"}" aria-hidden="true">${escapeHtml(name.slice(0, 1))}</span><div><p class="relay-meta"><strong>${escapeHtml(name)}</strong><time>${escapeHtml(message.time)}</time></p><p>${escapeHtml(message.own ? message.text : t(message.text))}</p></div></li>`;
+    })
+    .join("");
+  const placeholder = escapeHtml(t("Message #{name}", { name: t(current.name) }));
+  return `<div class="content content-relay">
+    <nav class="relay-side" aria-label="${escapeHtml(t("Channels"))}"><h3>${escapeHtml(t("Channels"))}</h3>${rows}</nav>
+    <section class="relay-main">
+      <header class="relay-head"><strong># ${escapeHtml(t(current.name))}</strong><span>${escapeHtml(t(current.topic))}</span></header>
+      <ol class="relay-messages">${messages}</ol>
+      <form class="relay-composer" data-relay-form><input type="text" name="text" autocomplete="off" maxlength="200" placeholder="${placeholder}" aria-label="${placeholder}"><button class="relay-send" type="submit">${escapeHtml(t("Send"))}</button></form>
+    </section>
+  </div>`;
+}
+
+// All Relay windows show the same channel.
+function updateRelay(relay) {
+  ui.relay = relay;
+  for (const [id, element] of windowEls) {
+    if (state.windows[id]?.content !== "relay") continue;
+    $(".window-body", element).innerHTML = renderWindowContent(state.windows[id]);
+    const list = $(".relay-messages", element);
+    list.scrollTop = list.scrollHeight;
+  }
+  renderShelves();
+}
+
+function selectRelayChannel(channelId) {
+  updateRelay({
+    channelId,
+    channels: ui.relay.channels.map((channel) => (channel.id === channelId ? { ...channel, unread: 0 } : channel)),
+  });
+}
+
+function sendRelayMessage(text) {
+  const now = new Date();
+  const message = { own: true, time: `${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`, text };
+  updateRelay({
+    ...ui.relay,
+    channels: ui.relay.channels.map((channel) =>
+      channel.id === ui.relay.channelId ? { ...channel, messages: [...channel.messages, message] } : channel),
+  });
+}
+
+// BLOKK, a third-party app: nothing here uses the shared parts, and the look
+// is its own block at the end of styles.css.
+function renderBlokkHeader(win) {
+  return `<button class="window-app-button blokk-logo" type="button" data-app-menu="${win.id}" aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(win.appId) }))}">BLOKK*</button>
+    <span class="csd-drag-space"></span>
+    <button class="blokk-button" type="button" data-blokk-add>+ ${escapeHtml(t("ADD"))}</button>`;
+}
+
+function renderBlokkContent() {
+  const tasks = ui.blokk.tasks;
+  const left = tasks.filter((task) => !task.done).length;
+  return `<div class="content content-blokk">
+    <h2 class="blokk-title">${escapeHtml(t("DO IT. LOUD."))}</h2>
+    <div class="blokk-tasks" role="group" aria-label="${escapeHtml(t("Task blocks"))}">${tasks
+      .map((task, index) => `<button class="blokk-task ${task.done ? "is-done" : ""}" type="button" role="checkbox" aria-checked="${task.done}" data-blokk-task="${index}"><i aria-hidden="true">${task.done ? "X" : ""}</i><span>${escapeHtml(t(task.text))}</span></button>`)
+      .join("")}</div>
+    <div class="blokk-foot"><strong>${escapeHtml(t("{count} LEFT", { count: left }))}</strong><span class="blokk-bar" aria-hidden="true">${tasks.map((task) => `<i class="${task.done ? "is-done" : ""}"></i>`).join("")}</span></div>
+  </div>`;
+}
+
+// All BLOKK windows show the same list.
+function updateBlokk(tasks) {
+  ui.blokk.tasks = tasks;
+  for (const [id, element] of windowEls) {
+    if (state.windows[id]?.content !== "blokk") continue;
+    const list = $(".blokk-tasks", element);
+    const scroll = list?.scrollTop || 0;
+    $(".window-body", element).innerHTML = renderWindowContent(state.windows[id]);
+    $(".blokk-tasks", element).scrollTop = scroll;
+  }
+  renderShelves();
+}
+
+function renderBrowserHeader(win) {
+  // The app icon opens the application menu, as in every title bar.
+  const appButton = `<button class="window-app-button" type="button" data-app-menu="${win.id}" aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(win.appId) }))}">${appIcon(win.appId)}<span class="window-menu-arrow">${svgIcon("chevronDown")}</span></button>`;
+  return ui.browserTabs === "side"
+    ? `${appButton}${renderBrowserBar(win)}${renderBrowserTools(win)}`
+    : `${appButton}${renderBrowserTabs(win)}${browserButton("new", "plus", t("New Tab"))}<span class="csd-drag-space"></span>${renderBrowserTools(win)}`;
+}
+
+function renderBrowserContent(win) {
+  const page = browserActivePage(win.id);
+  const side = ui.browserTabs === "side";
+  const cards = page.cards
+    .map(([title, text, color]) => `<article class="browser-card"><span class="browser-card-mark" style="--mark:${color}"></span><strong>${escapeHtml(t(title))}</strong><p>${escapeHtml(t(text))}</p></article>`)
+    .join("");
+  const pageMarkup = `<div class="browser-page">
+      <header class="browser-hero">
+        <span class="eyebrow">${escapeHtml(t(page.eyebrow))}</span>
+        <h2>${escapeHtml(t(page.heading))}</h2>
+        ${page.text ? `<p>${escapeHtml(t(page.text))}</p>` : ""}
+        ${page.action ? `<span class="mock-pill">${escapeHtml(t(page.action))}</span>` : ""}
+      </header>
+      ${cards ? `<div class="browser-cards">${cards}</div>` : ""}
+    </div>`;
+  if (side) {
+    return `<div class="content content-browser is-side">
+      <aside class="files-sidebar browser-sidebar">
+        <div class="sidebar-label">${escapeHtml(t("Tabs"))}</div>
+        ${renderBrowserTabs(win)}
+        <button class="browser-new-tab" type="button" data-browser-action="new">${svgIcon("plus")}<span>${escapeHtml(t("New Tab"))}</span></button>
+      </aside>
+      ${pageMarkup}
+    </div>`;
+  }
   return `<div class="content content-browser">
-    <div class="browser-toolbar">
-      <span class="browser-dots"><i></i><i></i><i></i></span>
-      <span class="browser-nav">${svgIcon("chevronRight", "flip-x")}${svgIcon("chevronRight")}</span>
-      <span class="browser-address">${svgIcon("globe")}<span>future.desktop/shelf-notes</span></span>
-      <span class="browser-tools">${svgIcon("plus")}${svgIcon("grid")}</span>
-    </div>
-    <div class="browser-page">
-      <div class="browser-hero">
-        <span class="eyebrow">${escapeHtml(t("FIELD NOTES · 04"))}</span>
-        <h2>${escapeHtml(t("The desktop as a shelf"))}</h2>
-        <p>${escapeHtml(t("Windows and clipboard fragments live together on a shelf you can tilt, scroll and rearrange. The status bar stays quiet until you need it."))}</p>
-        <span class="mock-pill">${escapeHtml(t("Read the note"))}</span>
-      </div>
-      <div class="browser-cards">
-        <article class="browser-card"><span class="browser-card-mark"></span><strong>${escapeHtml(t("Refraction"))}</strong><p>${escapeHtml(t("Focused glass bends the room behind it."))}</p></article>
-        <article class="browser-card"><span class="browser-card-mark mark-warm"></span><strong>${escapeHtml(t("Rhythm"))}</strong><p>${escapeHtml(t("Every workspace switch feels like a page turn."))}</p></article>
-        <article class="browser-card"><span class="browser-card-mark mark-cool"></span><strong>${escapeHtml(t("Stacks"))}</strong><p>${escapeHtml(t("Clipboards stay beside the window they belong to."))}</p></article>
-      </div>
-    </div>
+    <div class="browser-toolbar">${renderBrowserBar(win)}</div>
+    ${pageMarkup}
   </div>`;
 }
 
-function renderCodeContent() {
+function refreshBrowserWindow(windowId) {
+  const element = windowEls.get(windowId);
+  const win = state.windows[windowId];
+  if (!element || !win) return;
+  $(".csd-header", element).innerHTML = renderBrowserHeader(win);
+  $(".window-body", element).innerHTML = renderWindowContent(win);
+  if (state.focusedWindowId === windowId) renderFocusedApp();
+}
+
+function handleBrowserAction(windowId, action, tabId) {
+  const session = browserSession(windowId);
+  if (action === "layout") {
+    ui.browserTabs = ui.browserTabs === "side" ? "top" : "side";
+    persistLayoutPreferences();
+    for (const id of windowEls.keys()) {
+      if (state.windows[id]?.content === "browser") refreshBrowserWindow(id);
+    }
+    renderShelves();
+    return;
+  }
+  if (action === "reload") {
+    refreshBrowserWindow(windowId);
+    const element = windowEls.get(windowId);
+    element.querySelector('[data-browser-action="reload"]')?.focus({ preventScroll: true });
+    if (prefersReducedMotion()) return;
+    element.querySelector('[data-browser-action="reload"] .icon')?.animate([{ rotate: "0turn" }, { rotate: "1turn" }], { duration: 620, easing: EASE_OUT });
+    element.querySelector(".browser-page")?.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
+    return;
+  }
+  if (action === "select") {
+    session.activeId = tabId;
+  } else if (action === "new") {
+    session.activeId = session.nextId;
+    session.tabs.push({ id: session.nextId, page: "start" });
+    session.nextId += 1;
+  } else if (action === "close") {
+    // Closing the last tab closes the window.
+    if (session.tabs.length === 1) {
+      ui.browser.delete(windowId);
+      closeWindowAnimated(windowId);
+      return;
+    }
+    const index = session.tabs.findIndex((tab) => tab.id === tabId);
+    session.tabs.splice(index, 1);
+    if (session.activeId === tabId) session.activeId = session.tabs[Math.min(index, session.tabs.length - 1)].id;
+  }
+  refreshBrowserWindow(windowId);
+}
+
+function renderCodeContent(win) {
+  const open = CODE_FILES.find(({ name }) => name === ui.codeTab.get(win.id)) || CODE_FILES[0];
+  const lines = open.code.split("\n");
   return `<div class="content content-code">
-    <div class="code-tabs"><span class="code-tab is-active">desktop.js</span><span class="code-tab">shelf.css</span><span class="code-tab">workspaces.js</span></div>
+    <div class="code-tabs" role="tablist">${CODE_FILES.map(({ name }) => `<button class="code-tab ${name === open.name ? "is-active" : ""}" type="button" role="tab" aria-selected="${name === open.name}" data-code-tab="${name}">${name}</button>`).join("")}</div>
     <div class="code-editor">
-      <div class="code-gutter"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span></div>
-      <pre class="code-lines"><span><b class="kw">const</b> shelf = <b class="fn">createShelf</b>({</span><span>  side: <b class="str">"left"</b>,</span><span>  tilt: <b class="num">26</b>,</span><span>  items: [<b class="str">"files"</b>, <b class="str">"brief"</b>],</span><span>});</span><span></span><span><b class="kw">function</b> <b class="fn">focus</b>(win) {</span><span>  win.material = <b class="str">"refracting"</b>;</span><span>  <b class="kw">return</b> shelf.<b class="fn">raise</b>(win);</span><span>}</span><span></span><span>workspace.<b class="fn">on</b>(<b class="str">"switch"</b>, flipPage);</span></pre>
+      <div class="code-gutter">${lines.map((_, index) => `<span>${index + 1}</span>`).join("")}</div>
+      <pre class="code-lines">${lines.map((line) => `<span>${highlightCode(line)}</span>`).join("")}</pre>
     </div>
   </div>`;
 }
 
-function renderNotesContent() {
+function renderNotesContent(win) {
+  const note = sidebarEntry(win, NOTES);
   return `<div class="content content-notes">
     <aside class="notes-list">
       <div class="sidebar-label">${escapeHtml(t("Notes"))}</div>
-      <div class="note-item is-active"><strong>${escapeHtml(t("Concept sketch"))}</strong><span>${escapeHtml(t("Today · 9:40"))}</span></div>
-      <div class="note-item"><strong>${escapeHtml(t("Shelf gestures"))}</strong><span>${escapeHtml(t("Yesterday"))}</span></div>
-      <div class="note-item"><strong>${escapeHtml(t("Status bar ideas"))}</strong><span>${escapeHtml(t("Dec 18"))}</span></div>
-      <div class="note-item"><strong>${escapeHtml(t("Glass checklist"))}</strong><span>${escapeHtml(t("Dec 16"))}</span></div>
+      ${NOTES.map(({ id, title, time }) => sidebarButton("note-item", id, id === note.id, `<strong>${escapeHtml(t(title))}</strong><span>${escapeHtml(t(time))}</span>`)).join("")}
     </aside>
     <div class="notes-editor">
-      <span class="eyebrow">${escapeHtml(t("NOTE · DEC 21"))}</span>
-      <h2>${escapeHtml(t("Concept sketch"))}</h2>
-      <p>${escapeHtml(t("Make the desktop feel like a room with a shelf, not a flat grid of icons."))}</p>
-      <ul>
-        <li>${escapeHtml(t("Left and right shelves tilt toward the center, so cards feel like they recede into space."))}</li>
-        <li>${escapeHtml(t("Clipboards can live inside the same group as a window and stay visible while the window is open."))}</li>
-        <li>${escapeHtml(t("Focused windows refract the room; unfocused windows become solid and quiet."))}</li>
-      </ul>
-      <div class="note-callout"><span class="note-callout-dot"></span>${escapeHtml(t("Keep the status bar transparent until a maximized window merges with it."))}</div>
+      <span class="eyebrow">${escapeHtml(t(note.date))}</span>
+      <h2>${escapeHtml(t(note.title))}</h2>
+      <p>${escapeHtml(t(note.intro))}</p>
+      <ul>${note.points.map((point) => `<li>${escapeHtml(t(point))}</li>`).join("")}</ul>
+      <div class="note-callout"><span class="note-callout-dot"></span>${escapeHtml(t(note.callout))}</div>
     </div>
   </div>`;
 }
 
-function renderMusicContent() {
-  const track = PLAYER_TRACKS[ui.player.index];
+const MUSIC_LISTS = PLAYLISTS.map(({ name }, index) => ({ id: `list-${index}`, label: name, index }));
+
+function renderMusicContent(win) {
+  const track = TRACKS[ui.player.index];
+  const list = sidebarEntry(win, MUSIC_LISTS);
+  const rows = TRACKS.map((entry, index) => ({ ...entry, index })).filter(({ playlist }) => playlist === list.index);
   return `<div class="content content-music">
-    <div class="music-art">
-      <div class="music-art-ring"></div>
-      <div class="music-disc"><i></i></div>
-    </div>
-    <div class="music-info">
-      <span class="eyebrow">${escapeHtml(t("NOW PLAYING · AMBIENT FOCUS"))}</span>
-      <h2 data-player-title>${escapeHtml(t(track.title))}</h2>
-      <p data-player-subtitle>${escapeHtml(t(track.subtitle))}</p>
-      ${renderPlayerSeek()}
-      ${renderPlayerControls("music-player-controls")}
+    <aside class="files-sidebar music-sidebar">
+      <div class="sidebar-label">${escapeHtml(t("Playlists"))}</div>
+      ${MUSIC_LISTS.map(({ id, label, index }) => sidebarButton("sidebar-row", id, id === list.id, `<i class="music-list-cover" style="--cover:${coverUrl(PLAYLISTS[index].tracks[0].cover)}" aria-hidden="true"></i><span>${escapeHtml(t(label))}</span>`)).join("")}
+    </aside>
+    <div class="music-main">
+      <div class="music-now">
+        <div class="music-art" data-track-thumb="${escapeHtml(track.cover)}" style="--cover:${coverUrl(track.cover)}" aria-hidden="true"></div>
+        <div class="music-info">
+          <h2 data-player-title>${escapeHtml(t(track.title))}</h2>
+          <p data-player-subtitle>${escapeHtml(t(track.subtitle))}</p>
+          ${renderPlayerSeek()}
+          ${renderPlayerControls("music-player-controls")}
+        </div>
+      </div>
+      <div class="music-tracks">${rows.map(({ title, duration, index }, place) => `<button class="music-track ${index === ui.player.index ? "is-active" : ""} ${index === ui.player.index && ui.player.playing ? "is-playing" : ""}" type="button" data-player-track="${index}" aria-pressed="${index === ui.player.index && ui.player.playing}"><i aria-hidden="true"><b>${place + 1}</b><span></span><span></span><span></span></i><strong>${escapeHtml(t(title))}</strong><time>${formatPlayerTime(duration)}</time></button>`).join("")}</div>
     </div>
   </div>`;
 }
@@ -2870,46 +4013,21 @@ function terminalInitialLines() {
   ];
 }
 
-// fastfetch's large NixOS logo (`fastfetch -l nixos`), as runs of
-// [colour, text]: 1 = blue, 2 = cyan.
-const FASTFETCH_LOGO = [
-  [[1,"          ▗▄▄▄       "],[2,"▗▄▄▄▄    ▄▄▄▖"]],
-  [[2,"          "],[1,"▜███▙       "],[2,"▜███▙  ▟███▛"]],
-  [[2,"           "],[1,"▜███▙       "],[2,"▜███▙▟███▛"]],
-  [[2,"            "],[1,"▜███▙       "],[2,"▜██████▛"]],
-  [[2,"     "],[1,"▟█████████████████▙ "],[2,"▜████▛     "],[1,"▟▙"]],
-  [[1,"    ▟███████████████████▙ "],[2,"▜███▙    "],[1,"▟██▙"]],
-  [[1,"           "],[2,"▄▄▄▄▖           ▜███▙  "],[1,"▟███▛"]],
-  [[1,"          "],[2,"▟███▛             ▜██▛ "],[1,"▟███▛"]],
-  [[1,"         "],[2,"▟███▛               ▜▛ "],[1,"▟███▛"]],
-  [[2,"▟███████████▛                  "],[1,"▟██████████▙"]],
-  [[2,"▜██████████▛                  "],[1,"▟███████████▛"]],
-  [[1,"      "],[2,"▟███▛ "],[1,"▟▙               ▟███▛"]],
-  [[1,"     "],[2,"▟███▛ "],[1,"▟██▙             ▟███▛"]],
-  [[1,"    "],[2,"▟███▛  "],[1,"▜███▙           ▝▀▀▀▀"]],
-  [[1,"    "],[2,"▜██▛    "],[1,"▜███▙ "],[2,"▜██████████████████▛"]],
-  [[2,"     ▜▛     "],[1,"▟████▙ "],[2,"▜████████████████▛"]],
-  [[2,"           "],[1,"▟██████▙         "],[2,"▜███▙"]],
-  [[2,"          "],[1,"▟███▛▜███▙         "],[2,"▜███▙"]],
-  [[2,"         "],[1,"▟███▛  ▜███▙         "],[2,"▜███▙"]],
-  [[2,"         "],[1,"▝▀▀▀    ▀▀▀▀▘         "],[2,"▀▀▀▘"]],
-];
-
 function renderFastfetchOutput() {
-  const logo = FASTFETCH_LOGO.map((runs) =>
-    runs.map(([color, text]) => `<span class="ff-c${color}">${escapeHtml(text)}</span>`).join(""),
-  ).join("\n");
   const swatches = ["#ff5f6d", "#ffd166", "#6ee7b7", "#58a6ff", "#c4b5fd", "#ff78a8"]
     .map((color) => `<i style="background:${color}"></i>`)
     .join("");
   return `<div class="fastfetch-output">
-    <pre class="fastfetch-logo">${logo}</pre>
+    <pre class="fastfetch-logo" aria-hidden="true">${SHORTHORN_TEXT}</pre>
     <div class="fastfetch-info">
-      <div><b>user</b>@<b>new-desktop</b></div>
+      <div><b>${escapeHtml(currentUser().name.toLowerCase())}</b>@<b>shorthorn</b></div>
       <div class="ff-dim">----------------------------</div>
-      <div><b>${escapeHtml(t("OS"))}</b>: NixOS / ${escapeHtml(t("Future Desktop Mockup"))}</div>
+      <div><b>${escapeHtml(t("OS"))}</b>: ${OS_NAME}</div>
+      <div><b>${escapeHtml(t("Version"))}</b>: 6.0 (${OS_BUILD})</div>
+      <div><b>${escapeHtml(t("Host"))}</b>: ${MAKER_NAME}</div>
       <div><b>${escapeHtml(t("Shell"))}</b>: zsh 5.9 (mock)</div>
       <div><b>${escapeHtml(t("WM"))}</b>: ${escapeHtml(t("niri-style tiling"))}</div>
+      <div><b>${escapeHtml(t("Theme"))}</b>: ${escapeHtml(themeLabel(ui.theme))}</div>
       <div><b>${escapeHtml(t("Terminal"))}</b>: ${escapeHtml(t("Web Terminal"))}</div>
       <div><b>${escapeHtml(t("Packages"))}</b>: 42 (mock)</div>
       <div class="ff-swatch">${swatches}</div>
@@ -2971,53 +4089,66 @@ function renderTimerContent() {
   </div>`;
 }
 
-function renderMailContent() {
-  const messages = [
-    ["Ada Lovelace", "Shelf glass study", "The refraction looks right when the window is focused…", "09:32"],
-    ["Studio North", "Moodboard review", "Can we try the warm paper cards on the shelf?", "Yesterday"],
-    ["Jon Bell", "Launcher notes", "The dock should rise out of the pill on hover.", "Dec 19"],
-    ["Pulse", "Weekly mix", "Your ambient focus queue is ready.", "Dec 18"],
-  ];
+function renderMailContent(win) {
+  const mailbox = sidebarEntry(win, MAILBOXES);
   return `<div class="content content-mail">
     <aside class="mail-sidebar">
       <div class="sidebar-label">${escapeHtml(t("Mailboxes"))}</div>
-      <div class="sidebar-row is-active">${svgIcon("mail")}<span>${escapeHtml(t("Inbox"))}</span><b>4</b></div>
-      <div class="sidebar-row">${svgIcon("note")}<span>${escapeHtml(t("Drafts"))}</span></div>
-      <div class="sidebar-row">${svgIcon("check")}<span>${escapeHtml(t("Sent"))}</span></div>
-      <div class="sidebar-row">${svgIcon("archive")}<span>${escapeHtml(t("Archive"))}</span></div>
+      ${MAILBOXES.map(({ id, label, icon, messages }) => sidebarButton("sidebar-row", id, id === mailbox.id, `${svgIcon(icon)}<span>${escapeHtml(t(label))}</span>${id === "inbox" ? `<b>${messages.length}</b>` : ""}`)).join("")}
     </aside>
     <div class="mail-list">
-      <div class="mail-list-head"><strong>${escapeHtml(t("Inbox"))}</strong><span>${escapeHtml(t("4 messages"))}</span></div>
-      ${messages
+      <div class="mail-list-head"><strong>${escapeHtml(t(mailbox.label))}</strong><span>${escapeHtml(t("{count} messages", { count: mailbox.messages.length }))}</span></div>
+      <div class="app-sheet">${mailbox.messages
         .map(
-          ([name, subject, preview, time], index) => `<div class="mail-row ${index === 0 ? "is-active" : ""}">
-            <span class="mail-avatar" style="--avatar:${["#ffd166", "#8fb8ff", "#ff9270", "#6ee7b7"][index]}"></span>
+          ({ name, subject, preview, time, color }, index) => `<div class="mail-row ${index === 0 ? "is-active" : ""}">
+            <span class="mail-avatar" style="--avatar:${color}"></span>
             <span class="mail-text"><strong>${escapeHtml(t(name))} · ${escapeHtml(t(subject))}</strong><span>${escapeHtml(t(preview))}</span></span>
             <time>${escapeHtml(t(time))}</time>
           </div>`,
         )
-        .join("")}
+        .join("")}</div>
     </div>
   </div>`;
 }
 
 function renderCalendarContent() {
+  const locale = getLanguage() === "ja" ? "ja-JP" : "en-US";
   const days = getLanguage() === "ja"
     ? ["月", "火", "水", "木", "金", "土", "日"]
     : ["M", "T", "W", "T", "F", "S", "S"];
-  const cells = [];
-  for (let i = 0; i < 35; i += 1) {
-    const day = i - 1;
-    const show = day >= 1 && day <= 31;
-    const events =
-      day === 21 ? `<span class="cal-event warm">${escapeHtml(t("Shelf review"))}</span>` : day === 23 ? `<span class="cal-event cool">${escapeHtml(t("Focus block"))}</span>` : day === 26 ? `<span class="cal-event green">${escapeHtml(t("Mockup handoff"))}</span>` : "";
-    cells.push(`<span class="cal-cell ${day === 21 ? "is-today" : ""} ${show ? "" : "is-muted"}"><b>${show ? day : ""}</b>${events}</span>`);
-  }
+  const today = todayDay();
+  const { year, month } = ui.calendarMonth || today;
+  const first = new Date(year, month, 1);
+  const cells = monthDays(year, month, 1).map((day) => {
+    const key = dayKey(day);
+    const event = CALENDAR_EVENTS[key];
+    const isToday = key === dayKey(today);
+    return `<span class="cal-cell ${isToday ? "is-today" : ""} ${day.month === month ? "" : "is-muted"}" ${isToday ? 'aria-current="date"' : ""}><b>${day.day}</b>${event ? `<span class="cal-event ${event.tone}">${escapeHtml(t(event.title))}</span>` : ""}</span>`;
+  });
   return `<div class="content content-calendar">
-    <div class="calendar-head"><div><span class="eyebrow">${escapeHtml(t("December 2026"))}</span><h2>${escapeHtml(t("Month"))}</h2></div><div class="calendar-nav"><button type="button" aria-label="${escapeHtml(t("Previous month"))}">${svgIcon("chevronRight", "flip-x")}</button><button type="button" aria-label="${escapeHtml(t("Next month"))}">${svgIcon("chevronRight")}</button></div></div>
+    <div class="calendar-head"><div><span class="eyebrow">${escapeHtml(getLanguage() === "ja" ? `${year}年` : String(year))}</span><h2 aria-live="polite">${escapeHtml(first.toLocaleDateString(locale, { month: "long" }))}</h2></div><div class="calendar-nav"><button class="calendar-today" type="button" data-calendar-app="today">${escapeHtml(t("Today"))}</button><button type="button" data-calendar-app="-1" aria-label="${escapeHtml(t("Previous month"))}">${svgIcon("chevronRight", "flip-x")}</button><button type="button" data-calendar-app="1" aria-label="${escapeHtml(t("Next month"))}">${svgIcon("chevronRight")}</button></div></div>
     <div class="calendar-weekdays">${days.map((day) => `<span>${day}</span>`).join("")}</div>
-    <div class="calendar-grid">${cells.join("")}</div>
+    <div class="calendar-grid app-sheet">${cells.join("")}</div>
   </div>`;
+}
+
+// All Calendar windows show the same month.
+function showCalendarMonth(month) {
+  const from = ui.calendarMonth || todayDay();
+  const to = month || todayDay();
+  ui.calendarMonth = month;
+  const direction = Math.sign((to.year - from.year) * 12 + to.month - from.month);
+  for (const [id, element] of windowEls) {
+    if (state.windows[id]?.content !== "calendar") continue;
+    $(".window-body", element).innerHTML = renderWindowContent(state.windows[id]);
+    if (direction && !prefersReducedMotion()) {
+      $(".calendar-grid", element).animate(
+        [{ opacity: 0, transform: `translateX(${direction * 24}px)` }, { opacity: 1, transform: "none" }],
+        { duration: 360, easing: EASE_OUT },
+      );
+    }
+  }
+  renderShelves();
 }
 
 function renderPhotosContent() {
@@ -3041,88 +4172,104 @@ const HELP_TOPICS = [
     id: "basics",
     icon: "desktop",
     title: "Getting started",
+    lead: "Open apps, find anything and make the desktop your own.",
     items: [
-      ["Launcher", "Click the pill at the bottom of the screen or press Mod+Space. Type to search apps, windows, clipboards and workspaces; use ↑/↓ to move the selection and Enter to open. Opening an app always starts a new window."],
-      ["Lists", "In the launcher, the Window, Clipboard, Workspace and Group lists can be searched. View the Window and Clipboard lists all together, per workspace or per group."],
-      ["Dock", "Hover the pill to show the dock with your favorite apps. Right-click an app in the dock, in the launcher or a window to add it to or remove it from the dock; with no favorites the dock stays hidden."],
-      ["Status bar", "Workspaces are on the left, the clock and Dynamic Island in the center, and the task tray and Control Center on the right."],
-      ["Themes", "Choose Light, Dark or System dark in the Control Center or in Settings › Appearance."],
-      ["Language", "Switch between English and Japanese in the Control Center or Settings."],
-      ["Accent color", "Settings › Appearance takes the accent color from the wallpaper, or lets you pick a template or any color."],
+      ["search", "Launcher", "Click the pill at the bottom of the screen or press Mod+Space. Type to search apps, windows, clipboards and workspaces; use ↑/↓ to move the selection and Enter to open. Opening an app always starts a new window."],
+      ["list", "Lists", "In the launcher, the Window, Clipboard, Workspace and Group lists can be searched. View the Window and Clipboard lists all together, per workspace or per group."],
+      ["grip", "Dock", "Hover the pill to show the dock with your favorite apps. Right-click an app in the dock, in the launcher or a window to add it to or remove it from the dock; with no favorites the dock stays hidden."],
+      ["monitor", "Status bar", "Workspaces are on the left, the clock and Dynamic Island in the center, and the task tray and Control Center on the right; Settings › Status bar moves them. Press the current workspace for the overview, or the app name for its menu."],
+      ["sliders", "Edit controls", "Choose Edit controls in the Control Center, then drag controls to the status bar or the Control Center, rearrange them, or drag them out to remove them. Status bar icons can also be dragged at any time with Mod held."],
+      ["eye", "Themes", "Choose Light, Dark or System dark in the Control Center or in Settings › Appearance."],
+      ["image", "Wallpaper", "Settings › Appearance offers the standard wallpaper and three loud ones for checking how glass and text look on them."],
+      ["sparkle", "Display options", "Settings › Appearance can switch off transparency, effects and animations, each on its own."],
+      ["globe", "Language", "Switch between English and Japanese in the Control Center or Settings."],
+      ["photos", "Accent color", "Settings › Appearance takes the accent color from the wallpaper, or lets you pick a template or any color."],
     ],
   },
   {
     id: "windows",
     icon: "window",
     title: "Windows and tiling",
+    lead: "Windows place themselves side by side. You only decide what stands where.",
     items: [
-      ["Tiled columns", "Windows line up in a horizontal strip of columns. Scroll over the desktop or a title bar to move along the strip."],
-      ["Focus follows the pointer", "Moving the pointer over a window focuses it; no click is needed."],
-      ["Move and stack", "Drag a title bar between columns to move a window, or onto the middle of a column to stack it there."],
-      ["Resize", "Drag any border. Columns can grow up to the full screen width, and a lone window can extend over the launcher pill."],
-      ["Maximize", "The window merges with the status bar. Its window controls appear when the pointer is over the status bar."],
-      ["Picture in picture", "Pin a window as PiP from its app menu to float it above the strip."],
-      ["App menus", "Choose in Settings where app menus appear: a dropdown, LIM labels in the title bar, or the status bar, shown always or on hover. With the menu off, apps show a menu bar under the title bar."],
-      ["Tiling adjustments", "The Tiling button in the task tray sets the width of all columns and the window gap, resets all sizes, and switches the workspace to a stacking layout where windows overlap and move freely."],
+      ["columns", "Tiled columns", "Windows line up in a horizontal strip of columns. Scroll over the desktop or a title bar to move along the strip."],
+      ["eye", "Focus follows the pointer", "Moving the pointer over a window focuses it; no click is needed. Turn this off in Settings › Windows to focus by clicking."],
+      ["grid", "Move and stack", "Drag a title bar between columns to move a window, or onto the middle of a column to stack it there."],
+      ["maximize", "Resize", "Drag any border. Columns can grow up to the full screen width, and a lone window can extend over the launcher pill."],
+      ["window", "Maximize", "The window merges with the status bar. Its window controls appear when the pointer is over the app icon in the status bar."],
+      ["monitor", "Picture in picture", "Pin a window as PiP from its app menu to float it above the strip."],
+      ["menu", "App menus", "Choose in Settings › Windows where app menus appear: a dropdown, LIM labels in the title bar, or the status bar, shown always or on hover. With the menu off, apps show a menu bar under the title bar."],
+      ["slidersVertical", "Tiling adjustments", "The Tiling button in the task tray sets the width of all columns and the window gap, resets all sizes, and switches the workspace to a stacking layout where windows overlap and move freely."],
     ],
   },
   {
     id: "shelves",
     icon: "clipboard",
     title: "Shelves and clipboards",
+    lead: "What you put aside stays in sight on the left and right.",
     items: [
-      ["Shelves", "Minimized windows and clipboards rest on the left and right shelves in tilted groups. Hover a group to bring it forward; hover a thumbnail to face it."],
-      ["Groups", "Drag cards between groups or shelves. Long-press a group to select all of its thumbnails, then drag them to move the whole group."],
-      ["Shelf workspaces", "Hover near a shelf to switch which workspace it shows."],
-      ["Clipboard lists", "Click a clipboard card to list its group's clipboards. Drag an entry out, or rest it on the back arrow to return to the groups and drop it into another group."],
-      ["Hidden shelves", "When a window covers a shelf, the shelf hides; move the pointer to the screen edge to reveal it."],
+      ["archive", "Shelves", "Minimized windows and clipboards rest on the left and right shelves in tilted groups. Hover a group to bring it forward; hover a thumbnail to face it."],
+      ["grid", "Groups", "Drag cards between groups or shelves. Long-press a group to select all of its thumbnails, then drag them to move the whole group."],
+      ["desktop", "Shelf workspaces", "Hover near a shelf to switch which workspace it shows."],
+      ["clipboard", "Clipboard lists", "Click a clipboard card to list its group's clipboards. Drag an entry out, or rest it on the back arrow to return to the groups and drop it into another group."],
+      ["eye", "Hidden shelves", "When a window covers a shelf, the shelf hides; move the pointer to the screen edge to reveal it."],
     ],
   },
   {
     id: "workspaces",
     icon: "grid",
     title: "Workspaces",
+    lead: "A room for each kind of work, stacked one above the other.",
     items: [
-      ["Switching", "Click a workspace number in the status bar or press Mod+1–9."],
-      ["Overview", "Press Mod+Tab, or drag a window or card to the top of the screen, to see all workspaces."],
-      ["Dynamic workspaces", "Drop something on a new workspace to create one; empty ones clean themselves up."],
+      ["desktop", "Switching", "Click a workspace number in the status bar or press Mod+1–9. The number of the workspace you are in opens the overview."],
+      ["grid", "Overview", "Press Mod+Tab, or drag a window or card to the top of the screen, to zoom out to all workspaces. Click a window to go to it, or drag it to another place, workspace or the gap between two. Move or drag to any screen corner to go back."],
+      ["plus", "Dynamic workspaces", "Drop something on a new workspace to create one; empty ones clean themselves up."],
     ],
   },
   {
     id: "keys",
     icon: "list",
     title: "Keyboard shortcuts",
-    items: [
-      ["Focus", "Mod+←/→ columns, Mod+↑/↓ windows in a column, Mod+Home/End first/last column."],
-      ["Move", "Mod+Ctrl+←/→ move the column, Mod+Ctrl+↑/↓ move within the column."],
-      ["Columns", "Mod+[ / ] consume or expel, Mod+, consume, Mod+P expel."],
-      ["Size", "Mod+− / Mod+= change the column width, Mod+F maximize."],
-      ["All shortcuts", "Press Mod+? to show every shortcut."],
-    ],
+    lead: "Everything within reach without leaving the keys.",
   },
 ];
 
-function renderHelpContent() {
+// Small drawings of the desktop for the help topics.
+const HELP_ART = {
+  basics: `<rect class="art-glass" x="62" y="26" width="116" height="60" rx="9"/><rect class="art-line" x="76" y="38" width="66" height="7" rx="3.5"/><g class="art-soft"><rect x="76" y="54" width="18" height="18" rx="5"/><rect x="100" y="54" width="18" height="18" rx="5"/><rect x="124" y="54" width="18" height="18" rx="5"/><rect x="148" y="54" width="18" height="18" rx="5"/></g><rect class="art-accent" x="96" y="106" width="48" height="6" rx="3"/>`,
+  windows: `<rect class="art-glass" x="16" y="28" width="62" height="78" rx="8"/><rect class="art-main" x="86" y="28" width="76" height="78" rx="8"/><rect class="art-glass" x="170" y="28" width="54" height="36" rx="8"/><rect class="art-glass" x="170" y="70" width="54" height="36" rx="8"/><g class="art-soft"><circle cx="96" cy="38" r="2.5"/><circle cx="104" cy="38" r="2.5"/><circle cx="112" cy="38" r="2.5"/></g>`,
+  shelves: `<path class="art-glass" d="M14 30l34 7v26l-34 7z"/><path class="art-main" d="M14 78l34-7v26l-34 7z"/><rect class="art-glass" x="70" y="26" width="100" height="84" rx="8"/><path class="art-glass" d="M226 30l-34 7v26l34 7z"/><path class="art-glass" d="M226 78l-34-7v26l34 7z"/>`,
+  workspaces: `<rect class="art-glass" x="72" y="6" width="96" height="34" rx="6"/><rect class="art-main" x="60" y="46" width="120" height="42" rx="7"/><rect class="art-glass" x="72" y="94" width="96" height="34" rx="6"/><g class="art-soft"><rect x="68" y="54" width="32" height="26" rx="4"/><rect x="104" y="54" width="42" height="26" rx="4"/><rect x="150" y="54" width="22" height="26" rx="4"/></g>`,
+  keys: `<rect class="art-main" x="36" y="42" width="66" height="46" rx="9"/><rect class="art-glass" x="112" y="42" width="42" height="46" rx="9"/><rect class="art-glass" x="164" y="42" width="42" height="46" rx="9"/><path class="art-stroke" d="M140 65h-14m6-6-6 6 6 6M178 65h14m-6-6 6 6-6 6"/><text x="69" y="70" text-anchor="middle">Mod</text>`,
+};
+
+// Key names within a help text become key caps.
+function helpText(text) {
+  return escapeHtml(text).replace(/Mod(?:\+(?:Space|Tab|Ctrl|Shift|\d(?:[–-]\d)?|\?|[A-Z\[\],=−]))*|↑\/↓|←\/→|\bEnter\b/g, (keys) =>
+    keys.split("+").map((key) => `<kbd>${key}</kbd>`).join(""));
+}
+
+function renderHelpContent(win) {
+  const topic = sidebarEntry(win, HELP_TOPICS);
+  const next = HELP_TOPICS[HELP_TOPICS.indexOf(topic) + 1];
+  const body = topic.items
+    ? `<div class="help-cards">${topic.items
+        .map(([icon, title, text]) => `<article class="help-card"><span class="help-card-icon">${svgIcon(icon)}</span><h3>${escapeHtml(t(title))}</h3><p>${helpText(t(text))}</p></article>`)
+        .join("")}</div>`
+    : `<div class="help-keys">${niriShortcutGroups()
+        .map((group) => `<section><h3>${escapeHtml(group.title)}</h3><dl class="app-sheet">${group.items
+          .map(({ keys, label }) => `<div><dt>${escapeHtml(label)}</dt><dd>${keys.map((key) => `<kbd>${escapeHtml(key)}</kbd>`).join("")}</dd></div>`)
+          .join("")}</dl></section>`)
+        .join("")}</div>`;
   return `<div class="content content-help">
     <aside class="settings-sidebar help-sidebar">
       <div class="sidebar-label">${escapeHtml(t("Help"))}</div>
-      ${HELP_TOPICS.map(
-        (topic, index) =>
-          `<a class="sidebar-row ${index === 0 ? "is-active" : ""}" href="#help-${topic.id}" data-help-topic="${topic.id}">${svgIcon(topic.icon)}<span>${escapeHtml(t(topic.title))}</span></a>`,
-      ).join("")}
+      ${HELP_TOPICS.map(({ id, icon, title }) => sidebarButton("sidebar-row", id, id === topic.id, `${svgIcon(icon)}<span>${escapeHtml(t(title))}</span>`)).join("")}
     </aside>
     <div class="settings-pane help-pane">
-      ${HELP_TOPICS.map(
-        (topic) => `<section class="help-section" id="help-${topic.id}">
-        <h2>${escapeHtml(t(topic.title))}</h2>
-        ${topic.items
-          .map(
-            ([title, body]) =>
-              `<div class="help-item"><strong>${escapeHtml(t(title))}</strong><p>${escapeHtml(t(body))}</p></div>`,
-          )
-          .join("")}
-      </section>`,
-      ).join("")}
+      <header class="help-hero"><div><h2>${escapeHtml(t(topic.title))}</h2><p>${escapeHtml(t(topic.lead))}</p></div><svg class="help-art" viewBox="0 0 240 134" aria-hidden="true">${HELP_ART[topic.id]}</svg></header>
+      ${body}
+      ${next ? `<button class="help-next" type="button" data-sidebar-entry="${next.id}"><span>${escapeHtml(t("Next"))}</span><strong>${escapeHtml(t(next.title))}</strong>${svgIcon("chevronRight")}</button>` : ""}
     </div>
   </div>`;
 }
@@ -3134,43 +4281,89 @@ function menuModeLabel(mode) {
   return t("Off");
 }
 
-function renderSettingsContent() {
-  return `<div class="content content-settings">
-    <aside class="settings-sidebar">
-      <div class="sidebar-label">${escapeHtml(t("Settings"))}</div>
-      <div class="sidebar-row is-active">${svgIcon("sliders")}<span>${escapeHtml(t("Appearance"))}</span></div>
-      <div class="sidebar-row">${svgIcon("window")}<span>${escapeHtml(t("Windows"))}</span></div>
-      <div class="sidebar-row">${svgIcon("desktop")}<span>${escapeHtml(t("Desktop"))}</span></div>
-      <div class="sidebar-row">${svgIcon("bell")}<span>${escapeHtml(t("Notifications"))}</span></div>
-    </aside>
-    <div class="settings-pane">
-      <span class="eyebrow">${escapeHtml(t("APPEARANCE"))}</span>
-      <h2>${escapeHtml(t("Materials"))}</h2>
-      <div class="setting-row"><span><strong>${escapeHtml(t("Theme"))}</strong><small>${escapeHtml(t("Light, dark, or a dark system UI with light app windows."))}</small></span><span class="menu-mode-segment theme-segment" role="group" aria-label="${escapeHtml(t("Theme"))}">${THEME_MODES
+// Sections of the Settings sidebar.
+const SETTINGS_SECTIONS = [
+  { id: "appearance", label: "Appearance", icon: "sliders", title: "Materials", rows: () => `
+    <div class="setting-row"><span><strong>${escapeHtml(t("Theme"))}</strong><small>${escapeHtml(t("Light, dark, or a dark system UI with light app windows."))}</small></span><span class="menu-mode-segment theme-segment" role="group" aria-label="${escapeHtml(t("Theme"))}">${THEME_MODES
         .map(
           (mode) =>
             `<button class="menu-mode-option ${ui.theme === mode ? "is-active" : ""}" type="button" data-theme-mode="${mode}" aria-pressed="${ui.theme === mode}">${escapeHtml(themeLabel(mode))}</button>`,
         )
         .join("")}</span></div>
-      <div class="setting-row setting-row-wide"><span><strong>${escapeHtml(t("Accent color"))}</strong><small>${escapeHtml(t("Take it from the wallpaper, pick a template or choose your own."))}</small></span>${accentSettingMarkup()}</div>
-      <div class="setting-row"><span><strong>${escapeHtml(t("Refracting glass"))}</strong><small>${escapeHtml(t("Focused windows bend the desktop behind them."))}</small></span><span class="mock-toggle is-on"></span></div>
-      <div class="setting-row"><span><strong>${escapeHtml(t("Opaque unfocused"))}</strong><small>${escapeHtml(t("Quiet windows turn solid when they lose focus."))}</small></span><span class="mock-toggle is-on"></span></div>
-      <div class="setting-row"><span><strong>${escapeHtml(t("App menu"))}</strong><small>${escapeHtml(t("Choose a dropdown chevron, Ubuntu-style LIM, a status bar menu, or turn it off (apps then show a menu bar)."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("App menu style"))}">${State.APP_MENU_MODES
+    <div class="setting-row"><span><strong>${escapeHtml(t("Wallpaper"))}</strong><small>${escapeHtml(t("The vivid ones and the test chart show how glass and text hold up on a loud background."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("Wallpaper"))}">${WALLPAPERS
+        .map(
+          ({ id, label }) =>
+            `<button class="menu-mode-option ${ui.wallpaper === id ? "is-active" : ""}" type="button" data-wallpaper-choice="${id}" aria-pressed="${ui.wallpaper === id}">${escapeHtml(t(label))}</button>`,
+        )
+        .join("")}</span></div>
+    <div class="setting-row setting-row-wide"><span><strong>${escapeHtml(t("Accent color"))}</strong><small>${escapeHtml(t("Take it from the wallpaper, pick a template or choose your own."))}</small></span>${accentSettingMarkup()}</div>
+    ${displayOptionRow("transparency", "Transparency", "Glass lets the desktop show through. When off, bars, menus and panels are solid.")}
+    ${displayOptionRow("effects", "Effects", "The light under the pointer, refraction at the rim of the glass, and glows.")}
+    ${displayOptionRow("animations", "Animations", "Movement when things open, close and change place.")}
+    <div class="setting-row"><span><strong>${escapeHtml(t("Language"))}</strong><small>${escapeHtml(t("Switch interface language between English and Japanese."))}</small></span>${languageSwitcherMarkup()}</div>` },
+  { id: "windows", label: "Windows", icon: "window", title: "Windows and menus", rows: () => `
+    ${displayOptionRow("opaqueUnfocused", "Opaque unfocused", "Quiet windows turn solid when they lose focus. When off, they stay glass.")}
+    <div class="setting-row"><span><strong>${escapeHtml(t("App menu"))}</strong><small>${escapeHtml(t("Choose a dropdown chevron, Ubuntu-style LIM, a status bar menu, or turn it off (apps then show a menu bar)."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("App menu style"))}">${State.APP_MENU_MODES
         .map(
           (mode) =>
             `<button class="menu-mode-option ${state.appMenuMode === mode ? "is-active" : ""}" type="button" data-menu-mode="${mode}" aria-pressed="${state.appMenuMode === mode}">${escapeHtml(menuModeLabel(mode))}</button>`,
         )
         .join("")}</span></div>
-      <div class="setting-row ${["lim", "statusbar"].includes(state.appMenuMode) ? "" : "is-unavailable"}"><span><strong>${escapeHtml(t("Show menus"))}</strong><small>${escapeHtml(t("For LIM and the status bar menu: always beside the title, or in its place while the pointer is over the bar."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("Show menus"))}">${State.APP_MENU_REVEALS
+    <div class="setting-row ${["lim", "statusbar"].includes(state.appMenuMode) ? "" : "is-unavailable"}"><span><strong>${escapeHtml(t("Show menus"))}</strong><small>${escapeHtml(t("For LIM and the status bar menu: always beside the title, or in its place while the pointer is over the bar."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("Show menus"))}">${State.APP_MENU_REVEALS
         .map(
           (reveal) =>
             `<button class="menu-mode-option ${state.appMenuReveal === reveal ? "is-active" : ""}" type="button" data-menu-reveal="${reveal}" aria-pressed="${state.appMenuReveal === reveal}" ${["lim", "statusbar"].includes(state.appMenuMode) ? "" : "disabled"}>${escapeHtml(reveal === "hover" ? t("On hover") : t("Always"))}</button>`,
         )
         .join("")}</span></div>
-      <div class="setting-row"><span><strong>${escapeHtml(t("Shelf tilt"))}</strong><small>${escapeHtml(t("Left and right shelves lean toward the center."))}</small></span><span class="mock-slider"><i style="--value:64%"></i></span></div>
-      <div class="setting-row"><span><strong>${escapeHtml(t("Window gap"))}</strong><small>${escapeHtml(t("Space between tiled windows. Columns expand to fill the free area."))}</small></span><label class="setting-slider"><input type="range" min="0" max="24" step="1" value="${ui.tilingGap}" data-tiling-gap aria-label="${escapeHtml(t("Window gap"))}" /><output>${ui.tilingGap}px</output></label></div>
-      <div class="setting-row"><span><strong>${escapeHtml(t("Language"))}</strong><small>${escapeHtml(t("Switch interface language between English and Japanese."))}</small></span>${languageSwitcherMarkup()}</div>
-      <div class="setting-row"><span><strong>${escapeHtml(t("Reduced motion"))}</strong><small>${escapeHtml(t("Respect the system preference for calmer transitions."))}</small></span><span class="mock-toggle"></span></div>
+    <div class="setting-row"><span><strong>${escapeHtml(t("Focus under the pointer"))}</strong><small>${escapeHtml(t("Move the pointer over a window to focus it. When off, click a window to focus it."))}</small></span><button class="mock-toggle ${ui.focusFollowsPointer ? "is-on" : ""}" type="button" role="switch" data-focus-follows aria-checked="${ui.focusFollowsPointer}" aria-label="${escapeHtml(t("Focus under the pointer"))}"></button></div>
+    <div class="setting-row"><span><strong>${escapeHtml(t("Window gap"))}</strong><small>${escapeHtml(t("Space between tiled windows. Columns expand to fill the free area."))}</small></span><label class="setting-slider"><input type="range" min="0" max="24" step="1" value="${ui.tilingGap}" data-tiling-gap aria-label="${escapeHtml(t("Window gap"))}" /><output>${ui.tilingGap}px</output></label></div>` },
+  { id: "statusbar", label: "Status bar", icon: "monitor", title: "Contents and places", rows: () => `
+    <div class="setting-row"><span><strong>${escapeHtml(t("App name"))}</strong><small>${escapeHtml(t("How the focused app is shown. A click on it opens its menu."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("App name"))}">${[["full", "Icon and title"], ["name", "Name only"], ["icon", "Icon only"]]
+        .map(([display, label]) => `<button class="menu-mode-option ${ui.appNameDisplay === display ? "is-active" : ""}" type="button" data-app-name-display="${display}" aria-pressed="${ui.appNameDisplay === display}">${escapeHtml(t(label))}</button>`)
+        .join("")}</span></div>
+    ${State.STATUS_PARTS.map((part) => {
+      const name = t({ app: "Place of the app name" }[part] || STATUS_PART_META[part].label);
+      return `<div class="setting-row"><span><strong>${escapeHtml(name)}</strong></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(name)}">${[["left", "Left"], ["center", "Center"], ["right", "Right"]]
+        .map(([zone, label]) => {
+          const active = ui.customization.status[zone].includes(part);
+          return `<button class="menu-mode-option ${active ? "is-active" : ""}" type="button" data-status-place="${part}:${zone}" aria-pressed="${active}">${escapeHtml(t(label))}</button>`;
+        })
+        .join("")}</span></div>`;
+    }).join("")}
+    <p class="setting-note">${escapeHtml(t("Edit controls in the Control Center also lets you drag them into any order."))}</p>` },
+  { id: "desktop", label: "Desktop", icon: "desktop", title: "Shelves and overview", rows: () => `
+    <div class="setting-row"><span><strong>${escapeHtml(t("Overview background"))}</strong><small>${escapeHtml(t("What shows behind the workspaces in the overview."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("Overview background"))}">${[["blur", "Blurred wallpaper"], ["plain", "Solid color"]]
+        .map(
+          ([mode, label]) =>
+            `<button class="menu-mode-option ${ui.overviewBackdrop === mode ? "is-active" : ""}" type="button" data-overview-backdrop-choice="${mode}" aria-pressed="${ui.overviewBackdrop === mode}">${escapeHtml(t(label))}</button>`,
+        )
+        .join("")}</span></div>
+    <div class="setting-row"><span><strong>${escapeHtml(t("Shelf tilt"))}</strong><small>${escapeHtml(t("Left and right shelves lean toward the center."))}</small></span><label class="setting-slider"><input type="range" min="0" max="${MAX_SHELF_TILT}" step="1" value="${ui.shelfTilt}" data-shelf-tilt aria-label="${escapeHtml(t("Shelf tilt"))}" /><output>${ui.shelfTilt}°</output></label></div>` },
+  { id: "notifications", label: "Notifications", icon: "bell", title: "Alerts and badge", rows: () => `
+    <div class="setting-row"><span><strong>${escapeHtml(t("Do Not Disturb"))}</strong><small>${escapeHtml(t("The same as Focus in the Control Center: hides the badge while it is on."))}</small></span><button class="mock-toggle ${ui.control.focus ? "is-on" : ""}" type="button" role="switch" data-focus-mode aria-checked="${ui.control.focus}" aria-label="${escapeHtml(t("Do Not Disturb"))}"></button></div>
+    ${displayOptionRow("notificationBadge", "Badge in the status bar", "A red dot beside the Control Center icon marks new notifications.")}` },
+  { id: "sound", label: "Sound", icon: "volume", title: "Sounds of the system", rows: () => `
+    ${soundOptionRow("systemSounds", "System sounds", "Starting up, signing in, notifications and errors. The volume is in the Control Center.")}
+    ${soundOptionRow("gameSound", "Game sound", "Music and sounds of Sloppy Burger.")}
+    <div class="setting-row sound-row"><span><strong>${escapeHtml(t("Listen"))}</strong></span><span class="sound-samples">${Object.entries(SYSTEM_SOUNDS)
+      .map(([name, { label }]) => `<button class="setting-reset is-plain" type="button" data-sound-sample="${name}">${escapeHtml(t(label))}</button>`)
+      .join("")}</span></div>` },
+  { id: "about", label: "About", icon: "help", title: OS_NAME, rows: () => `
+    <div class="setting-row about-row">${shorthornMark()}<span>${osName()}<small>${escapeHtml(t("Evaluation copy"))} ${OS_BUILD}</small></span></div>
+    <div class="setting-row"><span><strong>${escapeHtml(t("Reset mockup"))}</strong><small>${escapeHtml(t("Puts windows, shelves and settings back to the initial state."))}</small></span><button class="setting-reset" type="button" data-mockup-reset>${escapeHtml(t("Reset"))}</button></div>` },
+];
+
+function renderSettingsContent(win) {
+  const section = sidebarEntry(win, SETTINGS_SECTIONS);
+  return `<div class="content content-settings">
+    <aside class="settings-sidebar">
+      <div class="sidebar-label">${escapeHtml(t("Settings"))}</div>
+      ${SETTINGS_SECTIONS.map(({ id, label, icon }) => sidebarButton("sidebar-row", id, id === section.id, `${svgIcon(icon)}<span>${escapeHtml(t(label))}</span>`)).join("")}
+    </aside>
+    <div class="settings-pane">
+      <span class="eyebrow">${escapeHtml(t(section.label).toUpperCase())}</span>
+      <h2>${escapeHtml(t(section.title))}</h2>
+      <div class="app-sheet">${section.rows()}</div>
     </div>
   </div>`;
 }
@@ -3323,6 +4516,15 @@ function defaultLauncherResults() {
       color: "#8fb8ff",
       action: { type: "new-workspace" },
     },
+    ...SESSION_ACTIONS.map(({ id, label, icon }) => ({
+      id: `action:${id}`,
+      type: "action",
+      title: t(label),
+      subtitle: t("Session"),
+      icon,
+      color: "#9aa4b2",
+      action: { type: "session", session: id },
+    })),
     {
       id: "action:reset",
       type: "action",
@@ -3583,14 +4785,12 @@ function renderLauncherPalette() {
     els.launcherAi.hidden = true;
     els.launcherAi.innerHTML = "";
   } else {
-    els.launcherAi.hidden = false;
+    els.launcherAi.hidden = !ui.aiResponse && !ui.aiOpen;
     if (ui.aiResponse) {
       els.launcherAi.innerHTML = `<div class="ai-answer">
         <div class="ai-answer-head">${svgIcon("sparkle")} <span>${escapeHtml(t("Mock AI"))}</span><small>${escapeHtml(t("deterministic"))}</small></div>
         <p>${escapeHtml(t(ui.aiResponse))}</p>
       </div>`;
-    } else if (query) {
-      els.launcherAi.innerHTML = `<div class="ai-hint">${svgIcon("sparkle")} <span>${escapeHtml(t("Choose “Ask mock AI” to get a canned response for “{query}”.", { query: ui.launcherQuery.trim() }))}</span></div>`;
     } else {
       els.launcherAi.innerHTML = `<div class="ai-suggestions">
         <span class="ai-suggestions-label">${svgIcon("sparkle")} ${escapeHtml(t("Mock AI"))}</span>
@@ -3615,7 +4815,11 @@ function renderLauncherPalette() {
   const emptyHint = panelText ? t(panelText.empty) : t("Try an app, a workspace, or ask the mock AI.");
   // The back button and the list's view options live in the search row.
   if (els.launcherBackSlot) els.launcherBackSlot.innerHTML = backButton;
-  if (els.launcherTools) els.launcherTools.innerHTML = groupingBar;
+  const aiShown = Boolean(ui.aiResponse || ui.aiOpen);
+  const aiButton = panel
+    ? ""
+    : `<button class="palette-ai-button ${aiShown ? "is-active" : ""}" type="button" data-launcher-ai aria-expanded="${aiShown}" aria-controls="launcher-ai" title="${escapeHtml(t("Ask mock AI"))}">${svgIcon("sparkle")}<span>${escapeHtml(t("Mock AI"))}</span></button>`;
+  if (els.launcherTools) els.launcherTools.innerHTML = aiButton + groupingBar;
   els.launcherPalette.classList.toggle("is-in-panel", Boolean(panel));
   els.launcherResults.innerHTML =
     (results.length
@@ -3651,117 +4855,657 @@ function resultTypeLabel(type) {
       action: t("Action"),
       panel: t("List"),
       group: t("Group"),
-      ai: t("AI"),
     }[type] || t("Item")
   );
 }
 
-function workspacePreviewEntries(workspaceId, openWindows = []) {
-  const entries = [];
-  const seenWindows = new Set();
-  for (const win of openWindows) {
-    seenWindows.add(win.id);
-    entries.push({ kind: "window", win });
-  }
-  for (const side of ["left", "right"]) {
-    for (const group of State.getShelfGroups(state, workspaceId, side)) {
-      for (const item of group.items) {
-        if (item.type === "window") {
-          if (seenWindows.has(item.id)) continue;
-          const win = state.windows[item.id];
-          if (!win) continue;
-          seenWindows.add(item.id);
-          entries.push({ kind: "window", win });
-        } else if (item.type === "clipboard") {
-          const clip = state.clipboards[item.id];
-          if (clip) entries.push({ kind: "clipboard", clip });
-        }
-      }
-    }
-  }
-  return entries;
+// ---------- Workspace overview (niri-style) ----------
+// Every workspace is drawn at full size on one vertical track (wallpaper,
+// windows and shelves where they are on the desktop) and the track zooms
+// out. It is entered with a drag to the top of the screen (ui.dragOverview)
+// or opened to browse (ui.workspaceOverviewOpen); leaving zooms back into
+// the active workspace, after which the overlay is removed.
+const OVERVIEW_ZOOM_MS = 440;
+// Dragging: how long the pointer rests at the top/bottom edge per workspace
+// step, and how long after opening the corners start to work.
+const OVERVIEW_EDGE_ZONE = 56;
+const OVERVIEW_EDGE_STEP_MS = 480;
+const OVERVIEW_CORNER_DELAY_MS = 350;
+
+const overview = {
+  // Position (in overviewSlots) of the workspace in the middle.
+  index: 0,
+  selectedWindowId: null,
+  origin: null,
+  scenes: new Map(),
+  // Strip scroll of workspaces scrolled in the overview.
+  scrolls: new Map(),
+  renderedActiveId: null,
+  renderedOrder: [],
+  openedAt: 0,
+  closeTimer: null,
+  pointer: null,
+  pointerTimer: null,
+  cornerArmed: false,
+  edgeArmed: false,
+  edgeStepAt: 0,
+  // Where a dropped window was let go, so it glides from there.
+  dropRect: null,
+  wheel: 0,
+  wheelAt: 0,
+  wheelStepAt: 0,
+};
+
+function overviewActive() {
+  return ui.dragOverview || ui.workspaceOverviewOpen;
 }
 
-function renderNiriOverview() {
-  const browsing = !ui.drag && ui.workspaceOverviewOpen;
-  const dragKind = ui.drag?.kind || "window";
-  const eyebrow = browsing
-    ? t("WORKSPACE OVERVIEW")
-    : dragKind === "window"
-      ? t("MOVE WINDOW")
-      : dragKind === "group"
-        ? t("MOVE GROUP")
-        : t("MOVE ITEM");
-  const hint = browsing
-    ? t("Select a workspace to switch · Esc closes")
-    : t("Drag upward to switch workspace · drop on a workspace · Esc cancels");
-  const workspaces = state.workspaces
-    .map((workspace, index) => {
-      const wins = Object.values(state.windows)
-        .filter((win) => win.open && win.workspaceId === workspace.id)
-        .sort(
-          (a, b) =>
-            (Number(a.tileOrder) || 0) - (Number(b.tileOrder) || 0) ||
-            a.id.localeCompare(b.id),
-        );
-      const leftGroups = State.getShelfGroups(state, workspace.id, "left");
-      const rightGroups = State.getShelfGroups(state, workspace.id, "right");
-      const groups = leftGroups.length + rightGroups.length;
-      const entries = workspacePreviewEntries(workspace.id, wins);
-      const previews = entries.length
-        ? entries
-            .slice(0, 5)
-            .map((entry) => {
-              if (entry.kind === "window") {
-                const app = APPS[entry.win.appId];
-                return `<div class="niri-thumb niri-thumb-window" style="--niri-color:${app?.color || "#8fb8ff"}">
-                  <span class="niri-thumb-badge">${appIcon(entry.win.appId, "niri-thumb-app")}</span>
-                  <div class="niri-thumb-preview">${renderScaledWindowPreview(entry.win, 120, 44)}</div>
-                  <span class="niri-thumb-label">${escapeHtml(windowTitle(entry.win.title))}</span>
-                </div>`;
-              }
-              const clip = entry.clip;
-              const text = clipText(clip);
-              return `<div class="niri-thumb niri-thumb-clip" style="--clip-color:${clip.color}">
-                <span class="niri-thumb-badge niri-thumb-badge-clip">${svgIcon(clipboardKindIcon(clip.kind))}</span>
-                <div class="niri-thumb-clip-body"><strong>${escapeHtml(text.title)}</strong><small>${escapeHtml(text.preview)}</small></div>
-              </div>`;
-            })
-            .join("") +
-          (entries.length > 5 ? `<span class="niri-more">+${entries.length - 5}</span>` : "")
-        : `<span class="niri-empty">${escapeHtml(t("Empty workspace"))}</span>`;
-      const active = workspace.id === state.activeWorkspaceId;
-      return `<div class="niri-workspace ${active ? "is-active" : ""}" data-drop-workspace="${workspace.id}" role="button" tabindex="0" aria-label="${escapeHtml(t(browsing ? "Switch to {name}" : "Move to {name}", { name: workspaceName(workspace.name) }))}">
-        <div class="niri-workspace-head">
-          <span class="workspace-index">${index + 1}</span>
-          <span class="niri-workspace-name">${escapeHtml(workspaceName(workspace.name))}</span>
-          ${workspace.dynamic ? `<span class="workspace-badge">${escapeHtml(t("dynamic"))}</span>` : ""}
-          <span class="niri-workspace-meta">${escapeHtml(t("{open} open · {groups}{current}", { open: wins.length, groups: t("{count} groups", { count: groups }), current: active ? ` · ${t("Current")}` : "" }))}</span>
-        </div>
-        <div class="niri-workspace-canvas">${previews}</div>
-      </div>`;
-    })
-    .join("");
-  return `<div class="niri-overview-backdrop" aria-hidden="true"></div>
-    <div class="niri-overview ${browsing ? "is-browsing" : ""}" role="dialog" aria-modal="true" aria-label="${escapeHtml(t(browsing ? "Workspace overview" : "Move to workspace"))}">
-      <header class="niri-overview-head">
-        <span class="eyebrow">${escapeHtml(eyebrow)}</span>
-        <strong>${escapeHtml(t("Workspaces"))}</strong>
-        <span class="niri-overview-hint">${escapeHtml(hint)}</span>
-        ${browsing ? `<button class="panel-close niri-overview-close" type="button" data-close-workspace aria-label="${escapeHtml(t("Close workspace overview"))}">${svgIcon("x")}</button>` : ""}
-      </header>
-      <div class="niri-strip">
-        ${workspaces}
-        <div class="niri-workspace niri-new" data-drop-workspace="new" role="button" tabindex="0" aria-label="${escapeHtml(t(browsing ? "Create and open a new workspace" : "Move to a new workspace"))}">
-          <div class="niri-workspace-head">
-            <span class="workspace-index">${svgIcon("plus")}</span>
-            <span class="niri-workspace-name">${escapeHtml(t("New workspace"))}</span>
-            <span class="niri-workspace-meta">${escapeHtml(t(browsing ? "Dynamic · created and opened" : "Dynamic · created on drop"))}</span>
-          </div>
-          <div class="niri-workspace-canvas"><span class="niri-empty">${escapeHtml(t("New workspace below the current stack"))}</span></div>
-        </div>
-      </div>
-    </div>`;
+function overviewViewport() {
+  return { width: window.innerWidth || 1440, height: window.innerHeight || 900 };
+}
+
+// The workspaces plus the empty one at the end that creates a new workspace.
+function overviewSlots() {
+  return [...state.workspaces.map((workspace) => workspace.id), "new"];
+}
+
+function overviewActiveIndex() {
+  return Math.max(0, state.workspaces.findIndex((workspace) => workspace.id === state.activeWorkspaceId));
+}
+
+// Layout of any workspace as it would be on screen. A window being dragged
+// is taken out, so the others close up like in niri.
+function overviewWorkspaceLayout(workspaceId) {
+  const draggedId = ui.drag?.kind === "window" ? ui.drag.windowId : null;
+  const windows = draggedId
+    ? { ...state.windows, [draggedId]: { ...state.windows[draggedId], open: false } }
+    : state.windows;
+  const open = Object.values(windows)
+    .filter((win) => win.open && win.workspaceId === workspaceId)
+    .sort((a, b) => (Number(a.z) || 0) - (Number(b.z) || 0));
+  const layout = computeTiledLayout({ ...state, windows, activeWorkspaceId: workspaceId, showDesktop: false });
+  const active = workspaceId === state.activeWorkspaceId;
+  const focusedId = active && open.some((win) => win.id === state.focusedWindowId)
+    ? state.focusedWindowId
+    : open[open.length - 1]?.id || null;
+  let scroll = layout.maxScroll;
+  if (overview.scrolls.has(workspaceId)) scroll = overview.scrolls.get(workspaceId);
+  else if (active && ui.tilingWorkspace === workspaceId) scroll = ui.tilingScroll;
+  else if (layout.positions.has(focusedId)) scroll = scrollToRevealColumn(layout, layout.positions.get(focusedId), scroll);
+  return { open, layout, active, focusedId, scroll: clamp(scroll, layout.minScroll, layout.maxScroll) };
+}
+
+function createOverviewScene(workspaceId) {
+  const scene = document.createElement("section");
+  scene.className = "overview-workspace";
+  scene.dataset.overviewWorkspace = workspaceId;
+  scene.setAttribute("role", "button");
+  scene.tabIndex = 0;
+  const wallpaper = document.querySelector(".wallpaper").cloneNode(true);
+  scene.innerHTML = `<div class="overview-label"></div><div class="overview-screen"></div><div class="overview-content"></div>`;
+  scene.querySelector(".overview-screen").append(wallpaper);
+  if (workspaceId === "new") {
+    scene.classList.add("is-new");
+    scene.querySelector(".overview-screen").insertAdjacentHTML("beforeend", `<span class="overview-new-icon">${svgIcon("plus")}</span>`);
+  }
+  return scene;
+}
+
+function overviewWindowElement(win, view) {
+  const element = createWindowElement(win);
+  delete element.dataset.windowId;
+  element.dataset.overviewWindow = win.id;
+  element.setAttribute("role", "button");
+  element.tabIndex = 0;
+  for (const child of element.children) child.inert = true;
+  const position = win.pinned ? null : view.layout.positions.get(win.id);
+  const focused = view.active && win.id === view.focusedId;
+  const maximized = view.active && state.maximizedWindowId === win.id;
+  element.dataset.material = focused ? "refracting" : "opaque";
+  element.dataset.focused = String(focused);
+  element.classList.toggle("is-focused", focused);
+  element.classList.toggle("is-tiled", Boolean(position));
+  element.classList.toggle("is-pinned", Boolean(win.pinned));
+  element.classList.toggle("is-maximized", maximized);
+  element.classList.toggle("is-overview-selected", overview.selectedWindowId === win.id);
+  const box = position ? { ...position, x: position.x + view.scroll } : win;
+  element.style.left = `${box.x}px`;
+  element.style.top = `${box.y}px`;
+  element.style.width = `${box.width}px`;
+  element.style.height = `${box.height}px`;
+  element.style.zIndex = String(win.pinned ? pinnedZIndex(win) : position ? 11 : 11 + stackingRank(win));
+  return element;
+}
+
+function overviewShelfElement(workspaceId, side) {
+  const shelf = document.createElement("div");
+  shelf.className = `shelf shelf-${side} overview-shelf`;
+  const groups = shelfVisibleGroups(workspaceId, side);
+  shelf.innerHTML = `<div class="shelf-scroll"><div class="shelf-groups">${groups.map((group) => renderShelfGroup(group, side, null)).join("")}</div></div>`;
+  return shelf;
+}
+
+// Must run while the track is not scaled: the shelf layout measures rects.
+function syncOverviewScene(scene, workspaceId, index) {
+  const name = workspaceId === "new" ? t("New workspace") : workspaceName(State.getWorkspaceById(state, workspaceId).name);
+  scene.style.transform = `translateY(${index * overviewPitch(overviewViewport().height)}px)`;
+  scene.classList.toggle("is-active", workspaceId === state.activeWorkspaceId);
+  scene.setAttribute("aria-label", workspaceId === "new" ? t("Create and open a new workspace") : t("Switch to {name}", { name }));
+  scene.querySelector(".overview-label").innerHTML = `<span>${escapeHtml(name)}</span>`;
+  const content = scene.querySelector(".overview-content");
+  content.replaceChildren();
+  if (workspaceId === "new") return;
+  const view = overviewWorkspaceLayout(workspaceId);
+  content.append(...view.open.map((win) => overviewWindowElement(win, view)));
+  if (view.active && state.maximizedWindowId) return;
+
+  const entering = ui.shelfEnteringKeys;
+  ui.shelfEnteringKeys = new Set();
+  const shelves = ["left", "right"].map((side) => overviewShelfElement(workspaceId, side));
+  ui.shelfEnteringKeys = entering;
+  content.append(...shelves);
+  const dragged = new Set((ui.drag?.items || []).map((item) => `${item.groupId}:${item.id}`));
+  for (const shelf of shelves) {
+    evenShelfGroupSpacing(shelf.querySelector(".shelf-scroll"));
+    updateShelfFade(shelf.querySelector(".shelf-scroll"));
+    // Not part of the real shelves: other code looks those up by these ids.
+    for (const group of shelf.querySelectorAll(".shelf-group")) group.removeAttribute("data-group-id");
+    for (const card of shelf.querySelectorAll(".shelf-card")) {
+      card.classList.toggle("is-drag-source", dragged.has(`${card.dataset.groupId}:${card.dataset.itemId}`));
+      card.dataset.overviewItem = card.dataset.itemId;
+      card.dataset.overviewGroup = card.dataset.groupId;
+      card.removeAttribute("data-item-id");
+      card.removeAttribute("data-group-id");
+      card.tabIndex = -1;
+    }
+    for (const footer of shelf.querySelectorAll(".group-footer")) footer.inert = true;
+  }
+}
+
+function overviewWindowRects() {
+  const rects = new Map();
+  for (const element of els.workspaceOverlay.querySelectorAll("[data-overview-window]")) {
+    rects.set(element.dataset.overviewWindow, element.getBoundingClientRect());
+  }
+  if (overview.dropRect) rects.set(overview.dropRect.id, overview.dropRect.rect);
+  overview.dropRect = null;
+  return rects;
+}
+
+// Windows glide from where they were drawn before to their new place.
+function animateOverviewWindows(before) {
+  if (prefersReducedMotion()) return;
+  for (const element of els.workspaceOverlay.querySelectorAll("[data-overview-window]:not(.is-maximized)")) {
+    const from = before.get(element.dataset.overviewWindow);
+    const to = element.getBoundingClientRect();
+    if (!from?.width || !to.width || !element.offsetWidth) continue;
+    const scale = to.width / element.offsetWidth;
+    const dx = (from.left - to.left) / scale;
+    const dy = (from.top - to.top) / scale;
+    if (Math.abs(dx) + Math.abs(dy) < 1 && Math.abs(from.width - to.width) < 1 && Math.abs(from.height - to.height) < 1) continue;
+    element.animate(
+      [
+        { transformOrigin: "0 0", transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+        { transformOrigin: "0 0", transform: "none" },
+      ],
+      { duration: OVERVIEW_ZOOM_MS, easing: EASE_OUT },
+    );
+  }
+}
+
+function overviewTrackTransform(zoom) {
+  const { x, y, scale } = overviewTransform({ ...overviewViewport(), index: overview.index, zoom });
+  return `translate(${x}px, ${y}px) scale(${scale})`;
+}
+
+function moveOverviewTrack() {
+  const track = els.workspaceOverlay.querySelector(".overview-track");
+  if (track) track.style.transform = overviewTrackTransform(overviewActive() ? OVERVIEW_ZOOM : 1);
+}
+
+function removeOverview() {
+  window.clearTimeout(overview.closeTimer);
+  overview.closeTimer = null;
+  overview.scenes.clear();
+  overview.scrolls.clear();
+  overview.renderedOrder = [];
+  overview.selectedWindowId = null;
+  els.app.classList.remove("is-overview", "is-overview-closing");
+  els.workspaceOverlay.classList.remove("is-overview-overlay");
+  els.workspaceOverlay.hidden = true;
+  els.workspaceOverlay.innerHTML = "";
+}
+
+function renderWorkspaceOverlay() {
+  if (!overviewActive() && overview.closeTimer === null) {
+    if (!els.workspaceOverlay.hidden) removeOverview();
+    return;
+  }
+  const overlay = els.workspaceOverlay;
+  let track = overlay.querySelector(".overview-track");
+  const fresh = !track;
+  if (fresh) {
+    overlay.hidden = false;
+    overlay.classList.add("is-overview-overlay");
+    els.app.classList.add("is-overview");
+    overlay.innerHTML = `<div class="overview-track"><div class="overview-insert" aria-hidden="true"></div></div>
+      ${["top-left", "top-right", "bottom-left", "bottom-right"].map((corner) => `<span class="overview-corner" data-corner="${corner}" aria-hidden="true"></span>`).join("")}
+      <div class="overview-hint"></div>`;
+    track = overlay.querySelector(".overview-track");
+    const backdrop = document.createElement("div");
+    backdrop.className = "overview-backdrop";
+    backdrop.append(document.querySelector(".wallpaper").cloneNode(true));
+    overlay.prepend(backdrop);
+  }
+  overlay.querySelector(".overview-hint").textContent = ui.drag
+    ? t("Drop on a workspace or between two · drag to a screen corner to go back")
+    : t("Scroll to change workspace · drag windows to move them · Esc or a screen corner goes back");
+
+  const slots = overviewSlots();
+  const before = overviewWindowRects();
+  const matrix = fresh ? null : new DOMMatrix(getComputedStyle(track).transform);
+  const centredId = overview.renderedOrder[overview.index];
+  if (fresh || !overviewActive() || overview.renderedActiveId !== state.activeWorkspaceId) {
+    overview.index = overviewActiveIndex();
+  } else {
+    const kept = slots.indexOf(centredId);
+    overview.index = kept >= 0 ? kept : clamp(overview.index, 0, slots.length - 1);
+  }
+  overview.renderedActiveId = state.activeWorkspaceId;
+
+  track.style.transition = "none";
+  track.style.transform = "none";
+  for (const [id, scene] of overview.scenes) {
+    if (slots.includes(id)) continue;
+    scene.remove();
+    overview.scenes.delete(id);
+  }
+  slots.forEach((id, index) => {
+    let scene = overview.scenes.get(id);
+    if (!scene) {
+      scene = createOverviewScene(id);
+      overview.scenes.set(id, scene);
+      track.append(scene);
+    }
+    syncOverviewScene(scene, id, index);
+  });
+  if (matrix) {
+    // Workspaces added or removed above shift the others: keep the picture
+    // still by moving the track the other way.
+    if (slots.includes(centredId)) {
+      const shift = slots.indexOf(centredId) - overview.renderedOrder.indexOf(centredId);
+      matrix.f -= shift * overviewPitch(overviewViewport().height) * matrix.a;
+    }
+    track.style.transform = matrix.toString();
+    animateOverviewWindows(before);
+  } else {
+    track.style.transform = overviewTrackTransform(1);
+  }
+  overview.renderedOrder = slots;
+  void track.offsetWidth;
+  track.style.transition = "";
+  moveOverviewTrack();
+  renderOverviewTarget();
+}
+
+// Marks the drop target: the workspace, and where in it a tiled window will
+// go, or the gap where a new workspace will be inserted.
+function renderOverviewTarget() {
+  const insert = els.workspaceOverlay.querySelector(".overview-insert");
+  if (!insert) return;
+  const target = ui.dragOverview || ui.drag?.fromOverview ? ui.dragTarget : null;
+  for (const [id, scene] of overview.scenes) {
+    scene.classList.toggle("is-drop-target", target?.workspaceId === id && !Number.isInteger(target.index));
+  }
+  const { width, height } = overviewViewport();
+  const pitch = overviewPitch(height);
+  let rect = null;
+  if (Number.isInteger(target?.index)) {
+    const thickness = (pitch - height) * 0.5;
+    rect = { x: 0, y: target.index * pitch - (pitch - height + thickness) / 2, width, height: thickness };
+  } else if (target?.tile) {
+    const view = overviewWorkspaceLayout(target.workspaceId);
+    rect = insertHintRect(view.layout, target.tile, view.scroll);
+    if (rect) rect.y += overview.renderedOrder.indexOf(target.workspaceId) * pitch;
+  }
+  insert.classList.toggle("is-visible", Boolean(rect));
+  if (!rect) return;
+  insert.style.left = `${rect.x}px`;
+  insert.style.top = `${rect.y}px`;
+  insert.style.width = `${rect.width}px`;
+  insert.style.height = `${rect.height}px`;
+}
+
+function overviewDropTarget(x, y, drag) {
+  const viewport = overviewViewport();
+  if (screenCornerAt(x, y, viewport.width, viewport.height)) return null;
+  const slots = overviewSlots();
+  const hit = overviewHit({ ...viewport, index: overview.index, count: slots.length }, x, y);
+  if (!hit) return null;
+  if (hit.type === "between") return { type: "workspace", workspaceId: "new", index: hit.index };
+  const workspaceId = slots[hit.index];
+  const target = { type: "workspace", workspaceId };
+  if (workspaceId === "new") return target;
+  if (drag.kind === "window") {
+    target.point = { x: hit.x, y: hit.y };
+    if (!state.windows[drag.windowId]?.pinned && State.getWorkspaceLayout(state, workspaceId) === "tiling") {
+      const view = overviewWorkspaceLayout(workspaceId);
+      target.tile = computeTileDropTarget(view.layout, null, hit.x, hit.y, view.scroll);
+    }
+  } else if (hit.x < viewport.width / 3) {
+    target.side = "left";
+  } else if (hit.x > (viewport.width * 2) / 3) {
+    target.side = "right";
+  }
+  return target;
+}
+
+function stepOverview(step) {
+  const next = clamp(overview.index + step, 0, overviewSlots().length - 1);
+  if (next === overview.index) return false;
+  overview.index = next;
+  if (overview.selectedWindowId) {
+    overview.selectedWindowId = null;
+    renderOverviewSelection();
+  }
+  moveOverviewTrack();
+  return true;
+}
+
+function renderOverviewSelection() {
+  for (const element of els.workspaceOverlay.querySelectorAll("[data-overview-window]")) {
+    element.classList.toggle("is-overview-selected", element.dataset.overviewWindow === overview.selectedWindowId);
+  }
+}
+
+function stepOverviewWindow(step) {
+  const workspaceId = overviewSlots()[overview.index];
+  if (workspaceId === "new") return;
+  const view = overviewWorkspaceLayout(workspaceId);
+  const ids = [...view.layout.tiled, ...view.open.filter((win) => !view.layout.positions.has(win.id))].map((win) => win.id);
+  if (!ids.length) return;
+  const current = ids.indexOf(overview.selectedWindowId || view.focusedId);
+  overview.selectedWindowId = ids[clamp(current + step, 0, ids.length - 1)];
+  const position = view.layout.positions.get(overview.selectedWindowId);
+  if (position) setOverviewScroll(workspaceId, scrollToRevealColumn(view.layout, position, view.scroll));
+  renderOverviewSelection();
+}
+
+function setOverviewScroll(workspaceId, scroll) {
+  const { layout } = overviewWorkspaceLayout(workspaceId);
+  const next = clamp(scroll, layout.minScroll, layout.maxScroll);
+  overview.scrolls.set(workspaceId, next);
+  for (const element of overview.scenes.get(workspaceId)?.querySelectorAll("[data-overview-window].is-tiled") || []) {
+    const position = layout.positions.get(element.dataset.overviewWindow);
+    if (position) element.style.left = `${position.x + next}px`;
+  }
+}
+
+function handleOverviewWheel(event) {
+  event.preventDefault();
+  if (!overviewActive()) return;
+  const horizontal = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
+  if (horizontal) {
+    const slots = overviewSlots();
+    const hit = overviewHit({ ...overviewViewport(), index: overview.index, count: slots.length }, event.clientX, event.clientY);
+    const workspaceId = hit?.type === "workspace" ? slots[hit.index] : null;
+    if (!workspaceId || workspaceId === "new") return;
+    const delta = event.deltaX || event.deltaY;
+    setOverviewScroll(workspaceId, overviewWorkspaceLayout(workspaceId).scroll - delta / OVERVIEW_ZOOM);
+    return;
+  }
+  // One workspace per wheel notch; touchpads add up to a notch.
+  const now = performance.now();
+  if (now - overview.wheelAt > 260) overview.wheel = 0;
+  overview.wheel += event.deltaMode ? event.deltaY * 40 : event.deltaY;
+  if (Math.abs(overview.wheel) < 50) {
+    overview.wheelAt = now;
+    return;
+  }
+  if (now - overview.wheelStepAt < 160) return;
+  stepOverview(Math.sign(overview.wheel));
+  overview.wheel = 0;
+  overview.wheelAt = now;
+  overview.wheelStepAt = now;
+}
+
+// Shared by both ways in. Reopening while it zooms back in just reverses it.
+function beginOverview() {
+  window.clearTimeout(overview.closeTimer);
+  overview.closeTimer = null;
+  els.app.classList.remove("is-overview-closing");
+  overview.origin = { workspaceId: state.activeWorkspaceId, windowId: state.focusedWindowId };
+  overview.openedAt = performance.now();
+  overview.cornerArmed = false;
+  overview.edgeArmed = false;
+  overview.pointer = null;
+  overview.pointerTimer = window.setInterval(watchOverviewPointer, 50);
+}
+
+function endOverview() {
+  if (!overviewActive()) return false;
+  ui.dragOverview = false;
+  ui.workspaceOverviewOpen = false;
+  overview.selectedWindowId = null;
+  window.clearInterval(overview.pointerTimer);
+  els.app.classList.remove("is-drag-overview");
+  els.app.classList.add("is-overview-closing");
+  window.clearTimeout(overview.closeTimer);
+  overview.closeTimer = window.setTimeout(removeOverview, prefersReducedMotion() ? 0 : OVERVIEW_ZOOM_MS);
+  return true;
+}
+
+function openWorkspaceOverview() {
+  closeLauncher();
+  closePopover();
+  closeContextMenu();
+  hideWorkspacePeek();
+  hideShelfWorkspaceSwitch();
+  beginOverview();
+  ui.workspaceOverviewOpen = true;
+  renderWorkspaceOverlay();
+}
+
+function closeWorkspaceOverview() {
+  return ui.workspaceOverviewOpen && endOverview();
+}
+
+// Back to the workspace and window the overview was opened from.
+function returnFromOverview() {
+  const { origin } = overview;
+  if (!closeWorkspaceOverview()) return;
+  overview.scrolls.clear();
+  let next = State.setActiveWorkspace(state, origin.workspaceId);
+  const win = next.windows[origin.windowId];
+  if (next !== state && win?.open && win.workspaceId === origin.workspaceId) {
+    next = State.focusWindow(next, win.id);
+  }
+  if (!commit(next)) renderWorkspaceOverlay();
+}
+
+// Zooms into a workspace, or into one of its windows.
+function activateFromOverview(workspaceId, windowId = null) {
+  if (workspaceId === "new") {
+    createAndSwitchWorkspace();
+    return;
+  }
+  if (overview.scrolls.has(workspaceId) && workspaceId === state.activeWorkspaceId) {
+    ui.tilingScroll = overview.scrolls.get(workspaceId);
+    ui.tilingScrollTarget = ui.tilingScroll;
+  }
+  overview.scrolls.clear();
+  ui.peekSuppressUntil = Date.now() + 400;
+  closeWorkspaceOverview();
+  const next = windowId ? State.focusWindow(state, windowId) : State.setActiveWorkspace(state, workspaceId);
+  if (!commit(next)) render();
+}
+
+function handleOverviewKeydown(event) {
+  if (!ui.workspaceOverviewOpen || ui.drag) return false;
+  if (event.metaKey || event.ctrlKey || event.altKey) return false;
+  if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+    stepOverview(event.key === "ArrowDown" ? 1 : -1);
+  } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    stepOverviewWindow(event.key === "ArrowRight" ? 1 : -1);
+  } else if (event.key === "Enter" || event.key === " ") {
+    const windowId = document.activeElement?.closest?.("[data-overview-window]")?.dataset.overviewWindow;
+    const scene = document.activeElement?.closest?.("[data-overview-workspace]");
+    activateFromOverview(
+      scene?.dataset.overviewWorkspace || overviewSlots()[overview.index],
+      windowId || (scene ? null : overview.selectedWindowId),
+    );
+  } else {
+    return false;
+  }
+  event.preventDefault();
+  return true;
+}
+
+function trackOverviewPointer(event) {
+  overview.pointer = { x: event.clientX, y: event.clientY };
+  watchOverviewPointer();
+}
+
+// Follows the pointer while the overview is open, also when it rests: a
+// screen corner leads back to the windows, and a drag that stays at the top
+// or bottom edge moves on to the next workspace.
+function watchOverviewPointer() {
+  if (!overviewActive() || !overview.pointer) return;
+  const { x, y } = overview.pointer;
+  const { width, height } = overviewViewport();
+  const now = performance.now();
+  const corner = screenCornerAt(x, y, width, height);
+  for (const mark of els.workspaceOverlay.querySelectorAll(".overview-corner")) {
+    mark.classList.toggle("is-hot", mark.dataset.corner === corner);
+  }
+  if (corner) {
+    if (overview.cornerArmed && now - overview.openedAt > OVERVIEW_CORNER_DELAY_MS) leaveOverviewAtCorner();
+    return;
+  }
+  overview.cornerArmed = true;
+  if (!ui.drag) return;
+  const edge = y <= OVERVIEW_EDGE_ZONE ? -1 : y >= height - OVERVIEW_EDGE_ZONE ? 1 : 0;
+  if (!edge) {
+    overview.edgeArmed = true;
+    overview.edgeStepAt = now;
+  } else if (overview.edgeArmed && now - overview.edgeStepAt > OVERVIEW_EDGE_STEP_MS) {
+    overview.edgeStepAt = now;
+    if (stepOverview(edge)) {
+      ui.dragTarget = overviewDropTarget(x, y, ui.drag);
+      renderOverviewTarget();
+    }
+  }
+}
+
+function leaveOverviewAtCorner() {
+  const drag = ui.drag;
+  if (ui.dragOverview) {
+    // The drag goes on over the normal desktop. Letting go in the corner
+    // puts everything back where it was.
+    drag.atReturnCorner = true;
+    drag.overviewLatched = true;
+    ui.dragTarget = null;
+    endOverview();
+    renderWorkspaceOverlay();
+    return;
+  }
+  if (drag?.fromOverview) finishDrag();
+  returnFromOverview();
+}
+
+// Dragging inside the browsing overview: windows and shelf cards move to
+// another place or workspace and the overview stays open.
+function startOverviewDrag(event) {
+  const scene = event.target.closest("[data-overview-workspace]");
+  const windowElement = event.target.closest("[data-overview-window]");
+  const card = event.target.closest("[data-overview-item]");
+  if (!scene || (!windowElement && !card)) return;
+  event.preventDefault();
+  let drag = null;
+  // The drag can end early, at a screen corner.
+  const running = () => drag !== null && ui.drag === drag;
+  const movePointer = (moveEvent) => {
+    if (windowElement) {
+      const ghost = els.dragLayer.firstElementChild;
+      ghost.style.left = `${moveEvent.clientX}px`;
+      ghost.style.top = `${moveEvent.clientY}px`;
+    } else {
+      positionGhost(moveEvent);
+    }
+  };
+  trackPointer(event, {
+    onStart: (startEvent) => {
+      if (windowElement) {
+        const rect = windowElement.getBoundingClientRect();
+        const grab = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+        drag = {
+          kind: "window",
+          windowId: windowElement.dataset.overviewWindow,
+          fromOverview: true,
+          grabOffset: { x: grab.x / OVERVIEW_ZOOM, y: grab.y / OVERVIEW_ZOOM },
+        };
+        els.dragLayer.innerHTML = `<div class="overview-ghost"></div>`;
+        const ghost = els.dragLayer.firstElementChild;
+        ghost.style.transform = `translate(${-grab.x}px, ${-grab.y}px) scale(${OVERVIEW_ZOOM})`;
+        const clone = windowElement.cloneNode(true);
+        clone.style.left = "0px";
+        clone.style.top = "0px";
+        if (clone.classList.contains("is-maximized")) {
+          clone.classList.remove("is-maximized");
+          clone.style.width = `${windowElement.offsetWidth}px`;
+          clone.style.height = `${windowElement.offsetHeight}px`;
+        }
+        ghost.append(clone);
+      } else {
+        const item = { type: card.dataset.itemKind, id: card.dataset.overviewItem };
+        const groupId = card.dataset.overviewGroup;
+        drag = {
+          kind: "item",
+          item,
+          items: [{ ...item, groupId }],
+          sourceGroupId: groupId,
+          fromOverview: true,
+        };
+      }
+      ui.drag = drag;
+      if (card && !windowElement) {
+        const ghost = createThumbnailGhost(card, "is-item-ghost", "", {
+          shelfSide: card.closest(".shelf-right") ? "right" : "left",
+        });
+        ghost.dataset.itemKind = drag.item.type;
+        positionGhost(startEvent);
+        anchorGhostToGrab(ghost, card, startEvent);
+      }
+      els.app.classList.add("is-dragging");
+      renderWorkspaceOverlay();
+    },
+    onMove: (moveEvent) => {
+      if (!running()) return;
+      movePointer(moveEvent);
+      trackOverviewPointer(moveEvent);
+      if (!running()) return;
+      ui.dragTarget = overviewDropTarget(moveEvent.clientX, moveEvent.clientY, drag);
+      renderDropTargetHighlight();
+    },
+    onEnd: (endEvent) => {
+      if (!running()) return;
+      const target = overviewDropTarget(endEvent.clientX, endEvent.clientY, drag);
+      if (windowElement) rememberOverviewDrop(drag.windowId, els.dragLayer.querySelector(".window"));
+      finishDrag();
+      if (!target) return;
+      if (drag.kind === "window") applyWindowDrop(drag, target);
+      else applyItemDrop(drag, target);
+    },
+    onCancel: () => {
+      if (!running()) return;
+      if (windowElement) rememberOverviewDrop(drag.windowId, els.dragLayer.querySelector(".window"));
+      finishDrag();
+    },
+  });
+}
+
+function rememberOverviewDrop(id, element) {
+  if (element) overview.dropRect = { id, rect: element.getBoundingClientRect() };
 }
 
 function niriShortcutGroups() {
@@ -3860,6 +5604,7 @@ function openShortcutOverlay() {
 function closeShortcutOverlay() {
   if (!ui.shortcutOverlayOpen) return false;
   ui.shortcutOverlayOpen = false;
+  dismissPopup(els.shortcutOverlay);
   renderShortcutOverlay();
   return true;
 }
@@ -3869,24 +5614,9 @@ function toggleShortcutOverlay() {
   else openShortcutOverlay();
 }
 
-function renderWorkspaceOverlay() {
-  if (ui.dragOverview || ui.workspaceOverviewOpen) {
-    els.workspaceOverlay.hidden = false;
-    els.workspaceOverlay.classList.add("is-niri-overview");
-    els.workspaceOverlay.innerHTML = renderNiriOverview();
-    window.requestAnimationFrame(() => {
-      const active = els.workspaceOverlay.querySelector(".niri-workspace.is-active");
-      active?.scrollIntoView({ block: "nearest" });
-    });
-    return;
-  }
-  els.workspaceOverlay.classList.remove("is-niri-overview");
-  els.workspaceOverlay.hidden = true;
-  els.workspaceOverlay.innerHTML = "";
-}
-
 function renderDropTargetHighlight() {
   $$(".is-drop-target").forEach((element) => element.classList.remove("is-drop-target"));
+  renderOverviewTarget();
   const target = ui.dragTarget;
   if (!target) return;
   if (target.element) target.element.classList.add("is-drop-target");
@@ -3975,6 +5705,7 @@ function showWorkspacePeek(workspaceId, anchor) {
 function hideWorkspacePeek() {
   if (!els.workspacePeek) return;
   ui.peekWorkspaceId = null;
+  dismissPopup(els.workspacePeek);
   els.workspacePeek.hidden = true;
   els.workspacePeek.innerHTML = "";
 }
@@ -4062,119 +5793,282 @@ function shelfThumbnailNear(shelf, x, y) {
 
 // The part of a group that is actually drawn: its cards and the icon row,
 // rather than the padded group box.
-function shelfGroupVisualRect(groupElement) {
-  const parts = groupElement.querySelectorAll(".shelf-card, .group-footer");
-  let left = Infinity;
-  let top = Infinity;
-  let right = -Infinity;
-  let bottom = -Infinity;
-  for (const part of parts) {
-    const rect = part.getBoundingClientRect();
-    if (!rect.width || !rect.height) continue;
-    left = Math.min(left, rect.left);
-    top = Math.min(top, rect.top);
-    right = Math.max(right, rect.right);
-    bottom = Math.max(bottom, rect.bottom);
-  }
-  if (!Number.isFinite(top)) return groupElement.getBoundingClientRect();
-  return { left, top, right, bottom, width: right - left, height: bottom - top };
-}
+// Distance of the switcher from the status bar and from the screen bottom.
+const SHELF_SWITCH_GAP = 6;
+const SHELF_SWITCH_BOTTOM = 22;
 
-const SHELF_SWITCH_GAP = 8;
-
+// The switcher has two fixed places per shelf: at the very top and at the
+// very bottom. It shows at the end nearer to the pointer, for a pointer near
+// a thumbnail or at the place of the switcher itself.
+const SHELF_SWITCH_REACH = 44;
 function showShelfWorkspaceSwitch(shelf, x, y) {
   if (!els.shelfWorkspaceSwitch || state.workspaces.length < 2 || ui.drag) return;
   if (!shelf) return;
-  const card = shelfThumbnailNear(shelf, x, y);
-  if (!card) {
-    if (ui.shelfWorkspaceSwitchVisible) scheduleShelfWorkspaceSwitchHide();
+  const shelfRect = shelf.getBoundingClientRect();
+  const barBottom = els.statusbar?.getBoundingClientRect().bottom || 42;
+  const atSwitch =
+    x >= shelfRect.left && x <= shelfRect.right &&
+    ((y >= barBottom && y <= barBottom + SHELF_SWITCH_REACH) || y >= window.innerHeight - SHELF_SWITCH_BOTTOM - SHELF_SWITCH_REACH);
+  if (ui.popover || (!atSwitch && !shelfThumbnailNear(shelf, x, y))) {
+    if (ui.shelfWorkspaceSwitchVisible && !ui.shelfWorkspaceSwitchTimer) scheduleShelfWorkspaceSwitchHide();
     return;
   }
   window.clearTimeout(ui.shelfWorkspaceSwitchTimer);
+  ui.shelfWorkspaceSwitchTimer = null;
   const side = shelf.dataset.side;
+  const element = els.shelfWorkspaceSwitch;
   renderShelfWorkspaceSwitchContent(side);
-  els.shelfWorkspaceSwitch.dataset.side = side;
-  els.shelfWorkspaceSwitch.hidden = false;
+  element.dataset.side = side;
+  element.hidden = false;
   ui.shelfWorkspaceSwitchVisible = true;
-  const shelfRect = shelf.getBoundingClientRect();
-  // The switcher spans the full shelf width.
-  els.shelfWorkspaceSwitch.style.width = `${Math.round(shelfRect.width)}px`;
-  const switchWidth = els.shelfWorkspaceSwitch.offsetWidth;
-  const switchHeight = els.shelfWorkspaceSwitch.offsetHeight;
-  const groupElement = card.closest(".shelf-group");
-  const groupRect = groupElement ? shelfGroupVisualRect(groupElement) : card.getBoundingClientRect();
-  // Distance between the switcher and the thumbnails (about 1.3× the former
-  // visible spacing).
-  const gap = SHELF_SWITCH_GAP;
-  const visibleGroups = [...shelf.querySelectorAll(".shelf-group")]
-    .map((element) => shelfGroupVisualRect(element))
-    .filter((rect) => rect.bottom > shelfRect.top && rect.top < shelfRect.bottom);
-  if (!visibleGroups.some((rect) => rect.top === groupRect.top && rect.bottom === groupRect.bottom)) {
-    visibleGroups.push(groupRect);
+  const atTop = y < shelfRect.top + shelfRect.height / 2;
+  const top = atTop
+    ? barBottom + SHELF_SWITCH_GAP
+    : window.innerHeight - SHELF_SWITCH_BOTTOM - element.offsetHeight;
+  element.dataset.placement = atTop ? "top" : "bottom";
+  // It spans the full shelf width.
+  element.style.width = `${Math.round(shelfRect.width)}px`;
+  element.style.left = `${Math.round(shelfRect.left)}px`;
+  element.style.top = `${Math.round(top)}px`;
+}
+
+function headAction(action, icon, label) {
+  const text = escapeHtml(t(label));
+  return `<button type="button" data-popover-action="${action}" aria-label="${text}" title="${text}">${svgIcon(icon)}</button>`;
+}
+
+// Which permissions are in use now: a pill with just their icons, to the right
+// of the task tray. On a press it grows into a popup, like the Dynamic Island, with the apps that use them.
+function permissionListMarkup() {
+  const used = State.permissionsInUse(state, PERMISSIONS_ITEMS);
+  if (!used.length) return "";
+  const open = ui.permissionsOpen;
+  const title = escapeHtml(t("Permissions in use"));
+  const icons = used.map(({ icon, title: name }) => `<i title="${escapeHtml(t(name))}">${svgIcon(icon)}</i>`).join("");
+  const appIcons = (apps) => apps.map((appId) => `<i title="${escapeHtml(appName(appId))}">${appIcon(appId)}</i>`).join("");
+  const rows = used.map(({ icon, title: name, description, apps }) => `<div class="permission-item" title="${escapeHtml(t(description))}">${svgIcon(icon)}<span>${escapeHtml(t(name))}</span><span class="permission-apps" role="img" aria-label="${escapeHtml(apps.map(appName).join(", "))}">${appIcons(apps)}</span></div>`).join("");
+  return `<div class="permission-list ${open ? "is-open" : ""}">
+    <button class="permission-summary" type="button" data-permissions-toggle aria-expanded="${open}" aria-label="${title}: ${escapeHtml(used.map(({ title: name }) => t(name)).join(", "))}">${icons}</button>
+    ${open ? `<div class="permission-popup" role="group" aria-label="${title}"><i class="permission-shell" aria-hidden="true"></i>
+      <button class="permission-head" type="button" data-permissions-toggle aria-expanded="true"><span>${title}</span>${svgIcon("chevronDown")}</button>
+      ${rows}</div>` : ""}
+  </div>`;
+}
+
+// Only when it differs, so that a press or a movement is not cut short
+function renderPermissions() {
+  const markup = permissionListMarkup();
+  if (markup === ui.permissionsMarkup) return;
+  ui.permissionsMarkup = markup;
+  // Without any in use there is no popup left to close.
+  if (!markup) ui.permissionsOpen = false;
+  els.statusPermissions.innerHTML = markup;
+}
+
+function togglePermissions(open = !ui.permissionsOpen) {
+  if (open === ui.permissionsOpen) return;
+  ui.permissionsOpen = open;
+  const focus = () => els.statusPermissions.querySelector(open ? ".permission-head" : ".permission-summary")?.focus({ preventScroll: true });
+  if (open) {
+    closePopover();
+    renderPermissions();
+    animatePermissions(true);
+    focus();
+    return;
   }
-  const topLimit = (els.statusbar?.getBoundingClientRect().bottom || 42) + 4;
-  const bottomLimit = (els.launcherPill?.getBoundingClientRect().top || window.innerHeight - 32) - 4;
-  const isTopmost = !visibleGroups.some((rect) => rect.bottom <= groupRect.top + 1);
-  const isBottommost = !visibleGroups.some((rect) => rect.top >= groupRect.bottom - 1);
-  const preferAbove = y < groupRect.top + groupRect.height / 2;
-  const aboveTop = groupRect.top - switchHeight - gap;
-  const belowTop = groupRect.bottom + gap;
-  let placement = null;
-  let top = 0;
-  const placeAboveHovered = () => {
-    if (!isTopmost) return false;
-    if (aboveTop < topLimit) return false;
-    top = aboveTop;
-    placement = "above";
-    return true;
+  const popup = els.statusPermissions.querySelector(".permission-popup");
+  // Not when something else was pressed meanwhile
+  const focused = popup?.contains(document.activeElement);
+  const done = () => {
+    if (!popup?.isConnected || ui.permissionsOpen) return;
+    renderPermissions();
+    if (focused) focus();
   };
-  const placeBelowHovered = () => {
-    if (!isBottommost) return false;
-    if (belowTop + switchHeight > bottomLimit) return false;
-    top = belowTop;
-    placement = "below";
-    return true;
+  const shrinking = animatePermissions(false);
+  if (shrinking) shrinking.finished.then(done, () => {});
+  else done();
+}
+
+// The pill grows into the popup or back, as the island does, and its icons
+// travel to their rows.
+function animatePermissions(opening) {
+  const popup = els.statusPermissions.querySelector(".permission-popup");
+  const pill = els.statusPermissions.querySelector(".permission-summary");
+  if (!popup || !pill || prefersReducedMotion() || typeof popup.animate !== "function") return null;
+  const box = popup.getBoundingClientRect();
+  const small = pill.getBoundingClientRect();
+  const timing = {
+    duration: opening ? ISLAND_OPEN_MS : ISLAND_CLOSE_MS,
+    easing: opening ? EASE_SPRING : "cubic-bezier(0.4, 0, 0.2, 1)",
+    fill: opening ? "backwards" : "forwards",
   };
-  if (preferAbove) {
-    if (!placeAboveHovered()) placeBelowHovered();
-  } else if (!placeBelowHovered()) {
-    placeAboveHovered();
+  const play = (element, from, to, options) => element.animate(opening ? [from, to] : [to, from], { ...timing, ...options });
+  const icons = [...pill.querySelectorAll(".icon")];
+  popup.querySelectorAll(".permission-item").forEach((row, index) => {
+    const icon = row.querySelector(".icon");
+    const start = icons[index].getBoundingClientRect();
+    const end = icon.getBoundingClientRect();
+    // Not by transform: that may run ahead of the shell, which is laid out.
+    play(icon, { left: `${start.left - end.left}px`, top: `${start.top - end.top}px` }, { left: "0px", top: "0px" });
+  });
+  const fading = opening ? { duration: ISLAND_OPEN_MS - 160, delay: 160, easing: EASE_OUT } : { duration: ISLAND_CONTENT_OUT_MS, easing: "ease-out" };
+  for (const part of popup.querySelectorAll(".permission-head, .permission-item > span")) {
+    play(part, { opacity: 0, filter: "blur(5px)" }, { opacity: 1, filter: "blur(0px)" }, fading);
   }
-  if (!placement) {
-    // The hovered group sits between others; place outside the whole visible stack
-    // rather than ever drawing the switcher in a gap between groups.
-    const stackTop = Math.min(...visibleGroups.map((rect) => rect.top));
-    const stackBottom = Math.max(...visibleGroups.map((rect) => rect.bottom));
-    const stackAbove = stackTop - switchHeight - gap;
-    const stackBelow = stackBottom + gap;
-    if (preferAbove && stackAbove >= topLimit) {
-      top = stackAbove;
-      placement = "above";
-    } else if (!preferAbove && stackBelow + switchHeight <= bottomLimit) {
-      top = stackBelow;
-      placement = "below";
-    } else if (stackAbove >= topLimit) {
-      top = stackAbove;
-      placement = "above";
-    } else {
-      top = Math.max(topLimit, Math.min(bottomLimit - switchHeight, stackBelow));
-      placement = "below";
-    }
-  }
-  // Horizontally fixed per shelf (spanning it), whichever thumbnail is hovered.
-  let left = shelfRect.left + (shelfRect.width - switchWidth) / 2;
-  left = Math.max(0, Math.min(window.innerWidth - switchWidth, left));
-  els.shelfWorkspaceSwitch.dataset.placement = placement;
-  els.shelfWorkspaceSwitch.style.left = `${Math.round(left)}px`;
-  els.shelfWorkspaceSwitch.style.top = `${Math.round(top)}px`;
+  const shell = popup.querySelector(".permission-shell");
+  const size = `100% ${box.height}px`;
+  return play(
+    shell,
+    { left: `${small.left - box.left}px`, top: `${small.top - box.top}px`, width: `${small.width}px`, height: `${small.height}px`, borderRadius: `${small.height / 2}px`, backgroundSize: size },
+    { left: "0px", top: "0px", width: `${box.width}px`, height: `${box.height}px`, borderRadius: getComputedStyle(shell).borderRadius, backgroundSize: size },
+  );
 }
 
 function renderNotificationRows() {
-  return `<div class="notification-list">
-    <div class="notification-row"><span class="notification-icon" style="--n:#ffd166">${svgIcon("clipboard")}</span><span><strong>${escapeHtml(t("Clipboards grouped"))}</strong><small>${escapeHtml(t("Shelf layout updated in Workspace 1."))}</small></span><time>${escapeHtml(t("now"))}</time></div>
-    <div class="notification-row"><span class="notification-icon notification-app-icon" style="--n:#ff78a8">${appIcon("music")}</span><span><strong>${escapeHtml(t("Pulse"))}</strong><small>${escapeHtml(t("Ambient focus is still playing."))}</small></span><time>4m</time></div>
-    <div class="notification-row"><span class="notification-icon" style="--n:#8fb8ff">${svgIcon("grid")}</span><span><strong>${escapeHtml(t("Workspace 5 is ready"))}</strong><small>${escapeHtml(t("Drop a card there to start using it."))}</small></span><time>12m</time></div>
-  </div>`;
+  if (!ui.notices.length) return "";
+  return `<div class="notification-list">${ui.notices
+    .map((notice) => `<div class="notification-row" data-notice-id="${notice.id}">${notificationIcon(notice)}<span><strong>${escapeHtml(t(notice.title))}</strong><small>${escapeHtml(t(notice.text))}</small></span><time>${escapeHtml(noticeAge(notice.at, Date.now()) || t("now"))}</time><button class="notice-remove" type="button" data-remove-notice="${notice.id}" aria-label="${escapeHtml(t("Remove"))}">${svgIcon("x")}</button></div>`)
+    .join("")}</div>`;
+}
+
+function setNotices(notices) {
+  ui.notices = notices;
+  els.app.classList.toggle("has-no-notices", !notices.length);
+  if (ui.popover?.kind === "control" && !ui.customizing) renderPopover();
+}
+
+// ---------- Notification banners ----------
+// They wait under the status bar on the right: a banner goes by itself, an
+// alert waits for an answer. Focus keeps both away; the list gets them anyway.
+const BANNER_MS = 5200;
+const BANNER_REFILL = 6; // how much faster its light goes back under the pointer
+
+function notify({ title, text, appId, alert = false }) {
+  ui.noticeCount += 1;
+  const notice = { id: `notice-new-${ui.noticeCount}`, appId, title, text, alert, at: Date.now() };
+  setNotices(addNotice(ui.notices, notice));
+  const seenInList = ui.popover?.kind === "control" && !ui.customizing;
+  if (!ui.control.focus && !seenInList && (isDesktopShown() || isLocked())) showBanner(notice);
+  if (!ui.control.focus && (isDesktopShown() || isLocked())) playSystemSound(alert ? "alert" : "notify");
+}
+
+function showBanner(notice) {
+  const element = document.createElement("article");
+  element.className = "banner";
+  element.dataset.noticeId = notice.id;
+  element.innerHTML = `<button class="banner-main" type="button" data-banner="open">${notificationIcon(notice)}<span><strong>${escapeHtml(t(notice.title))}</strong><small>${escapeHtml(t(notice.text))}</small></span><time>${escapeHtml(t("now"))}</time></button>
+    <button class="banner-close" type="button" data-banner="close" aria-label="${escapeHtml(t("Close"))}">${svgIcon("x")}</button>
+    ${notice.alert ? `<div class="banner-actions"><button type="button" data-banner="close">${escapeHtml(t("Later"))}</button><button type="button" class="is-main" data-banner="open">${escapeHtml(t("Open now"))}</button></div>` : `<span class="banner-light" aria-hidden="true"><i></i></span>`}`;
+  shiftBanners(() => els.banners.prepend(element));
+  ui.banners.push({ id: notice.id, alert: notice.alert });
+  for (const id of surplusBanners(ui.banners)) closeBanner(id);
+  if (!prefersReducedMotion()) {
+    element.animate([{ transform: "translateX(calc(100% + 24px))" }, { transform: "none" }], { duration: 560, easing: EASE_OUT });
+  }
+  if (notice.alert) return;
+  // The light on its upper edge is the timer itself: when it has come to the
+  // right the banner goes. Under the pointer it returns to the left.
+  const light = element.querySelector(".banner-light i").animate([{ transform: "translateX(-74%)" }, { transform: "translateX(26%)" }], { duration: BANNER_MS, fill: "both" });
+  light.onfinish = () => {
+    if (light.playbackRate > 0) closeBanner(notice.id);
+  };
+  const run = (rate) => {
+    light.playbackRate = rate;
+    // Already full: played backwards from the start it would jump to the end.
+    if (rate > 0 || light.currentTime > 0) light.play();
+  };
+  element.addEventListener("pointerenter", () => run(-BANNER_REFILL));
+  element.addEventListener("pointerleave", () => run(1));
+}
+
+// The other banners glide to their new places.
+function shiftBanners(change) {
+  const before = new Map([...els.banners.children].map((banner) => [banner, banner.offsetTop]));
+  change();
+  if (prefersReducedMotion()) return;
+  for (const [banner, top] of before) {
+    const moved = top - banner.offsetTop;
+    if (banner.isConnected && moved) banner.animate([{ translate: `0 ${moved}px` }, { translate: "0 0" }], { duration: 420, easing: EASE_OUT });
+  }
+}
+
+function closeBanner(id) {
+  if (!ui.banners.some((banner) => banner.id === id)) return;
+  ui.banners = ui.banners.filter((banner) => banner.id !== id);
+  const element = els.banners.querySelector(`[data-notice-id="${id}"]`);
+  const remove = () => shiftBanners(() => element.remove());
+  if (prefersReducedMotion()) return remove();
+  element.inert = true;
+  element.animate([{ transform: "none", opacity: 1 }, { transform: "translateX(calc(100% + 24px))", opacity: 0.6 }], { duration: 300, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" }).finished.then(remove, remove);
+}
+
+// One that has left the screen already
+function dropBanner(id) {
+  ui.banners = ui.banners.filter((banner) => banner.id !== id);
+  shiftBanners(() => els.banners.querySelector(`[data-notice-id="${id}"]`)?.remove());
+}
+
+// The rows below close the gap.
+function removeNoticeRow(id) {
+  const rows = () => [...els.popover.querySelectorAll(".notification-row")];
+  const before = new Map(rows().map((row) => [row.dataset.noticeId, row.offsetTop]));
+  closeBanner(id);
+  setNotices(removeNotice(ui.notices, id));
+  if (prefersReducedMotion()) return;
+  for (const row of rows()) {
+    const moved = before.get(row.dataset.noticeId) - row.offsetTop;
+    if (moved) row.animate([{ translate: `0 ${moved}px` }, { translate: "0 0" }], { duration: 420, easing: EASE_OUT });
+  }
+}
+
+function closeAllBanners() {
+  for (const { id } of ui.banners) closeBanner(id);
+}
+
+function handleBannerClick(event) {
+  const action = event.target.closest("[data-banner]")?.dataset.banner;
+  if (!action) return;
+  const { noticeId } = event.target.closest(".banner").dataset;
+  if (action === "open" && isLocked()) {
+    setLockRevealed(true);
+    return;
+  }
+  closeBanner(noticeId);
+  if (action !== "open") return;
+  const { appId } = ui.notices.find(({ id }) => id === noticeId) || {};
+  setNotices(removeNotice(ui.notices, noticeId));
+  if (appId) commit(State.launchApp(state, appId));
+}
+
+// ---------- Signing in and out ----------
+const SESSION_ACTIONS = [
+  { id: "lock", label: "Lock", icon: "lock" },
+  { id: "logout", label: "Log out", icon: "logout" },
+  { id: "restart", label: "Restart", icon: "restart" },
+  { id: "shutdown", label: "Shut down", icon: "power" },
+];
+
+let setWallpaperStage = null; // the wallpaper moves behind the sign-in
+
+function handleSessionStage(stage, previous, returning) {
+  setWallpaperStage(stage);
+  if (previous !== null) playSystemSound(soundForStage(stage, previous, returning));
+  // The stage is set once this has run.
+  window.queueMicrotask(syncBurgerSound);
+  if (stage === "desktop" || previous === null) return;
+  closeLauncher();
+  closePopover();
+  closeContextMenu();
+  closeShortcutOverlay();
+  endOverview();
+  hideWorkspacePeek();
+  if (stage === "lock") return;
+  closeAllBanners();
+  if (!ui.player.playing && !ui.timer.running) return;
+  ui.player.playing = false;
+  ui.timer.running = false;
+  syncPlayerSound();
+  syncSystemUI();
 }
 
 function renderPlayerControls(extraClass = "") {
@@ -4187,45 +6081,82 @@ function renderPlayerControls(extraClass = "") {
 }
 
 function renderPlayerSeek(extraClass = "") {
-  const track = PLAYER_TRACKS[ui.player.index];
+  const track = TRACKS[ui.player.index];
   const position = Math.min(ui.player.position, track.duration);
   const progress = track.duration > 0 ? Math.min(100, Math.max(0, (position / track.duration) * 100)) : 0;
   return `<div class="player-seek ${extraClass} ${ui.player.playing ? "is-playing" : "is-paused"}">
     <span class="player-time" data-player-time-current>${formatPlayerTime(position)}</span>
-    <span class="player-range-wrap" style="--seek-progress:${progress.toFixed(2)}%">
+    <span class="player-range-wrap" style="--seek-progress:${(progress / 100).toFixed(4)}">
       <input class="player-range" type="range" min="0" max="${track.duration}" step="1" value="${Math.round(position)}" data-player-seek aria-label="${escapeHtml(t("Seek position"))}" />
-      <span class="player-range-light" aria-hidden="true"></span>
+      <span class="player-range-dot" aria-hidden="true"></span>
     </span>
     <span class="player-time" data-player-time-total>${formatPlayerTime(track.duration)}</span>
   </div>`;
 }
 
 function handlePlayerAction(action) {
-  const count = PLAYER_TRACKS.length;
+  // Playing from a thumbnail or widget starts the session again.
+  ui.mediaSession = true;
   if (action === "toggle") {
     ui.player.playing = !ui.player.playing;
   } else if (action === "next") {
-    ui.player.index = (ui.player.index + 1) % count;
+    ui.player.index = stepTrack(ui.player.index, 1);
     ui.player.position = 0;
     ui.player.playing = true;
   } else if (action === "previous") {
     if (ui.player.position > 4) {
       ui.player.position = 0;
     } else {
-      ui.player.index = (ui.player.index - 1 + count) % count;
+      ui.player.index = stepTrack(ui.player.index, -1);
       ui.player.position = 0;
     }
     ui.player.playing = true;
   } else {
     return;
   }
+  syncPlayerSound(action !== "toggle");
   syncSystemUI();
 }
 
+function playTrack(index) {
+  if (index === ui.player.index) return handlePlayerAction("toggle");
+  ui.mediaSession = true;
+  ui.player.index = index;
+  ui.player.position = 0;
+  ui.player.playing = true;
+  syncPlayerSound(true);
+  syncSystemUI();
+}
+
+// What is heard of the player: { index, piece }, or null with a silent track
+let playerSound = null;
+
+function syncPlayerSound(again = false) {
+  const { part, amount } = TRACKS[ui.player.index];
+  const heard = Boolean(part) && ui.player.playing && mediaSessionActive();
+  const before = playerSound;
+  if (playerSound && (again || !heard || playerSound.index !== ui.player.index)) {
+    playerSound.piece.stop();
+    playerSound = null;
+  }
+  if (heard && !playerSound) {
+    const piece = playPiece(part, { from: ui.player.position, amount });
+    if (piece) playerSound = { index: ui.player.index, piece };
+  }
+  // The game's own music gives way.
+  if (Boolean(before) !== Boolean(playerSound)) syncBurgerSound();
+}
+
 function updatePlayerUI() {
-  const track = PLAYER_TRACKS[ui.player.index];
+  const track = TRACKS[ui.player.index];
   const position = Math.min(ui.player.position, track.duration);
   const playing = ui.player.playing;
+  document.querySelectorAll("[data-player-track]").forEach((element) => {
+    const active = Number(element.dataset.playerTrack) === ui.player.index;
+    element.classList.toggle("is-active", active);
+    element.classList.toggle("is-playing", active && playing);
+    element.setAttribute("aria-pressed", String(active && playing));
+  });
   document.querySelectorAll("[data-player-title]").forEach((element) => {
     element.textContent = t(track.title);
   });
@@ -4233,8 +6164,9 @@ function updatePlayerUI() {
     element.textContent = t(track.subtitle);
   });
   document.querySelectorAll("[data-track-thumb]").forEach((element) => {
-    element.style.setProperty("--art-a", track.artA);
-    element.style.setProperty("--art-b", track.artB);
+    if (element.dataset.trackThumb === track.cover) return;
+    element.dataset.trackThumb = track.cover;
+    element.style.setProperty("--cover", coverUrl(track.cover));
   });
   document.querySelectorAll("[data-player-time-current]").forEach((element) => {
     element.textContent = formatPlayerTime(position);
@@ -4248,7 +6180,7 @@ function updatePlayerUI() {
     element.value = String(Math.round(position));
     const progress = Math.min(100, Math.max(0, (position / duration) * 100));
     const wrap = element.closest(".player-range-wrap");
-    if (wrap) wrap.style.setProperty("--seek-progress", `${progress.toFixed(2)}%`);
+    if (wrap) wrap.style.setProperty("--seek-progress", (progress / 100).toFixed(4));
     const seek = element.closest(".player-seek");
     if (seek) {
       seek.classList.toggle("is-playing", playing);
@@ -4265,51 +6197,115 @@ function updatePlayerUI() {
 
 function tickPlayer() {
   if (!ui.player.playing) return;
-  const track = PLAYER_TRACKS[ui.player.index];
-  ui.player.position += 1;
+  const track = TRACKS[ui.player.index];
+  // The sound knows best where it is.
+  ui.player.position = playerSound ? Math.max(0, playerSound.piece.position()) : ui.player.position + 1;
   if (ui.player.position >= track.duration) {
-    ui.player.index = (ui.player.index + 1) % PLAYER_TRACKS.length;
+    ui.player.index = stepTrack(ui.player.index, 1);
     ui.player.position = 0;
   }
+  syncPlayerSound();
   updatePlayerUI();
 }
 
-function renderMiniCalendar(now) {
+function todayDay() {
+  const now = new Date();
+  return { year: now.getFullYear(), month: now.getMonth(), day: now.getDate() };
+}
+
+// The clock popup's calendar. `ui.calendarDay` is the selected day, whose
+// month is shown; it is today again whenever the popup opens.
+function renderMiniCalendar() {
   const locale = getLanguage() === "ja" ? "ja-JP" : "en-US";
-  const year = now.getFullYear();
-  const month = now.getMonth();
-  const today = now.getDate();
-  const firstDay = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  const monthLabel = now.toLocaleDateString(locale, { month: "long", year: "numeric" });
+  const today = todayDay();
+  const selected = ui.calendarDay || today;
+  const asDate = ({ year, month, day }) => new Date(year, month, day);
+  const monthLabel = asDate(selected).toLocaleDateString(locale, { month: "long", year: "numeric" });
   const weekdays = getLanguage() === "ja"
     ? ["日", "月", "火", "水", "木", "金", "土"]
     : ["S", "M", "T", "W", "T", "F", "S"];
-  const cells = [];
-  for (let i = 0; i < firstDay; i += 1) {
-    cells.push('<span class="island-cal-cell is-empty"></span>');
-  }
-  for (let day = 1; day <= daysInMonth; day += 1) {
-    cells.push(
-      `<span class="island-cal-cell ${day === today ? "is-today" : ""}"><b>${day}</b></span>`,
-    );
-  }
-  const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
-  for (let i = firstDay + daysInMonth; i < totalCells; i += 1) {
-    cells.push('<span class="island-cal-cell is-empty"></span>');
-  }
+  const cells = monthDays(selected.year, selected.month).map((day) => {
+    const key = dayKey(day);
+    const event = CALENDAR_EVENTS[key];
+    const isSelected = key === dayKey(selected);
+    const classes = [
+      "island-cal-cell",
+      day.month !== selected.month && "is-outside",
+      key === dayKey(today) && "is-today",
+      isSelected && "is-selected",
+    ].filter(Boolean).join(" ");
+    const label = asDate(day).toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" });
+    return `<button class="${classes}" type="button" data-calendar-day="${key}" tabindex="${isSelected ? 0 : -1}" aria-pressed="${isSelected}" ${key === dayKey(today) ? 'aria-current="date"' : ""} aria-label="${escapeHtml(event ? `${label}, ${t(event.title)}` : label)}"><b>${day.day}</b>${event ? `<i class="${event.tone}" aria-hidden="true"></i>` : ""}</button>`;
+  });
+  const event = CALENDAR_EVENTS[dayKey(selected)];
+  const dayLabel = asDate(selected).toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric" });
   return `<div class="island-calendar" aria-label="${escapeHtml(t("Calendar"))}">
-    <div class="island-cal-head"><strong>${escapeHtml(monthLabel)}</strong><span>${escapeHtml(t("Today {day}", { day: today }))}</span></div>
+    <div class="island-cal-head"><strong aria-live="polite">${escapeHtml(monthLabel)}</strong>
+      <button class="island-cal-today" type="button" data-calendar-move="today" aria-label="${escapeHtml(t("Go to today"))}">${escapeHtml(t("Today {day}", { day: today.day }))}</button>
+      <button class="island-cal-step" type="button" data-calendar-move="-1" aria-label="${escapeHtml(t("Previous month"))}">${svgIcon("chevronRight", "flip-x")}</button>
+      <button class="island-cal-step" type="button" data-calendar-move="1" aria-label="${escapeHtml(t("Next month"))}">${svgIcon("chevronRight")}</button>
+    </div>
     <div class="island-cal-weekdays">${weekdays.map((day) => `<span>${day}</span>`).join("")}</div>
     <div class="island-cal-grid">${cells.join("")}</div>
+    <p class="island-cal-day ${event ? `has-event ${event.tone}` : ""}"><span>${escapeHtml(dayLabel)}</span><strong>${escapeHtml(event ? t(event.title) : t("No events"))}</strong></p>
   </div>`;
+}
+
+function selectCalendarDay(day, focus) {
+  const before = ui.calendarDay || todayDay();
+  ui.calendarDay = day;
+  const calendar = $(".island-calendar", els.popover);
+  if (!calendar) return;
+  calendar.outerHTML = renderMiniCalendar();
+  $(focus || ".island-cal-cell.is-selected", els.popover)?.focus({ preventScroll: true });
+  const direction = Math.sign((day.year - before.year) * 12 + day.month - before.month);
+  if (direction && !prefersReducedMotion()) {
+    $(".island-cal-grid", els.popover).animate(
+      [{ opacity: 0, transform: `translateX(${direction * 18}px)` }, { opacity: 1, transform: "none" }],
+      { duration: 320, easing: EASE_OUT },
+    );
+  }
+}
+
+function handleCalendarClick(event) {
+  const move = event.target.closest("[data-calendar-move]")?.dataset.calendarMove;
+  const key = event.target.closest("[data-calendar-day]")?.dataset.calendarDay;
+  if (!move && !key) return false;
+  // The clicked button is replaced: nothing outside may judge the click by it.
+  event.stopPropagation();
+  if (key) {
+    const [year, month, day] = key.split("-").map(Number);
+    selectCalendarDay({ year, month: month - 1, day });
+  } else {
+    const day = move === "today" ? todayDay() : addMonths(ui.calendarDay || todayDay(), Number(move));
+    selectCalendarDay(day, `[data-calendar-move="${move}"]`);
+  }
+  return true;
+}
+
+function handleCalendarKey(event) {
+  if (!event.target.closest(".island-cal-cell") || event.ctrlKey || event.metaKey || event.altKey) return;
+  const day = ui.calendarDay || todayDay();
+  const next = {
+    ArrowLeft: () => addDays(day, -1),
+    ArrowRight: () => addDays(day, 1),
+    ArrowUp: () => addDays(day, -7),
+    ArrowDown: () => addDays(day, 7),
+    PageUp: () => addMonths(day, -1),
+    PageDown: () => addMonths(day, 1),
+    Home: () => todayDay(),
+  }[event.key]?.();
+  if (!next) return;
+  event.preventDefault();
+  event.stopPropagation();
+  selectCalendarDay(next);
 }
 
 function renderIslandDetailsContent() {
   const now = new Date();
   const locale = getLanguage() === "ja" ? "ja-JP" : "en-US";
   const hasDynamic = islandVisible();
-  const track = PLAYER_TRACKS[ui.player.index];
+  const track = TRACKS[ui.player.index];
   const timeText = now.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
   const dateText = now.toLocaleDateString(locale, {
     weekday: "long",
@@ -4319,39 +6315,116 @@ function renderIslandDetailsContent() {
   const dynamicRegion = hasDynamic
     ? `<section class="island-dynamic-region" aria-label="${escapeHtml(t("Media and timer"))}">
         <div class="island-region-head"><span class="island-region-dot" aria-hidden="true"></span><span>${escapeHtml(t("Media & timer"))}</span></div>
-        <div class="island-now-playing">
+        ${mediaSessionActive() ? `<div class="island-now-playing">
           <button class="island-media-link" type="button" data-popover-action="open-media">
-            <span class="island-media-art" data-track-thumb style="--art-a:${track.artA};--art-b:${track.artB}"></span>
+            <span class="island-media-art" data-track-thumb style="--cover:${coverUrl(track.cover)}"></span>
             <span class="island-track"><strong data-player-title>${escapeHtml(t(track.title))}</strong><small data-player-subtitle>${escapeHtml(t(track.subtitle))}</small></span>
           </button>
           ${renderPlayerControls("compact")}
           ${renderPlayerSeek("compact")}
-        </div>
-        <div class="island-timer-panel ${ui.timer.running ? "is-running" : ""}">
+        </div>` : ""}
+        ${ui.timer.running ? `<div class="island-timer-panel is-running">
           <button class="island-timer-link" type="button" data-popover-action="open-timer" aria-label="${escapeHtml(t("Open Timer app"))}">
             <span class="island-timer-icon">${appIcon("timer", "island-timer-app-icon")}</span>
             <span class="island-timer-info"><small>${escapeHtml(t("TIMER"))}</small><strong data-timer-display>${ui.timer.seconds}s</strong></span>
           </button>
           <button class="island-timer-toggle" type="button" data-timer-action="toggle">
-            <span data-timer-toggle-icon>${svgIcon(ui.timer.running ? "pause" : "play")}</span>
-            <span data-timer-toggle-label>${escapeHtml(ui.timer.running ? t("Stop") : t("Start"))}</span>
+            <span data-timer-toggle-icon>${svgIcon("pause")}</span>
+            <span data-timer-toggle-label>${escapeHtml(t("Stop"))}</span>
           </button>
-        </div>
+        </div>` : ""}
       </section>`
     : "";
+  const clockMarkup = `<span class="island-clock-time">${timeText}</span>
+        <span class="island-clock-date">${escapeHtml(dateText)}</span>`;
   return `<div class="island-popover ${hasDynamic ? "has-dynamic-content" : "is-clock-only"}">
+    ${hasDynamic ? '<div class="island-shell" aria-hidden="true"></div>' : ""}
     <section class="island-clock-panel" aria-label="${escapeHtml(t("Calendar and clock"))}">
-      <div class="island-clock-now">
-        <span class="island-clock-time">${timeText}</span>
-        <span class="island-clock-date">${escapeHtml(dateText)}</span>
-      </div>
-      ${renderMiniCalendar(now)}
+      ${hasDynamic
+        ? `<button class="island-clock-now" type="button" data-popover-action="close" title="${escapeHtml(t("Close"))}">${clockMarkup}</button>`
+        : `<div class="island-clock-now">${clockMarkup}</div>`}
+      ${renderMiniCalendar()}
     </section>
     ${dynamicRegion}
   </div>`;
 }
 
+// Blur behind the notifications and the Control Center: strongest around
+// their elements and thinning out gradually towards the surroundings. Each
+// column gets its own field, made of layers that reach less far out the
+// stronger they blur. It lies below the status bar.
+const CONTROL_BLUR_LAYERS = 5;
+
+// The desktop follows the theme, except for wallpapers that are always dark.
+function desktopTone() {
+  if (WALLPAPERS.find(({ id }) => id === ui.wallpaper)?.dark) return "dark";
+  return ui.theme === "light" ? "light" : "dark";
+}
+
+// "dark" or "light": what lies behind an area of the screen for the most
+// part. Windows count by the colour of their content.
+function backdropTone(rect) {
+  const desktop = desktopTone() === "light" ? 1 : 0;
+  let light = 0;
+  let count = 0;
+  for (const fx of [0.1, 0.5, 0.9]) {
+    for (const fy of [0.03, 0.35, 0.65, 0.95]) {
+      const behind = document
+        .elementsFromPoint(rect.left + rect.width * fx, rect.top + rect.height * fy)
+        .find((element) => element.closest(".window-layer .window") && !element.closest(".is-desktop-hidden"));
+      let tone = desktop;
+      for (let element = behind; element && !element.matches(".window-layer"); element = element.parentElement) {
+        const [red, green, blue, alpha = 1] = (getComputedStyle(element).backgroundColor.match(/[\d.]+/g) || []).map(Number);
+        if (red === undefined || alpha < 0.6) continue;
+        tone = (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255 > 0.5 ? 1 : 0;
+        break;
+      }
+      light += tone;
+      count += 1;
+    }
+  }
+  return light * 2 >= count ? "light" : "dark";
+}
+
+function renderControlBlur() {
+  const shown = ui.popover?.kind === "control";
+  if (shown) hideShelfWorkspaceSwitch();
+  els.controlBlur.classList.toggle("is-visible", shown);
+  if (!shown) return;
+  const sections = [...els.popover.querySelectorAll(".control-notifications, .control-main")];
+  while (els.controlBlur.children.length < sections.length) {
+    els.controlBlur.insertAdjacentHTML("beforeend", `<div class="control-blur-field">${"<i></i>".repeat(CONTROL_BLUR_LAYERS)}</div>`);
+  }
+  // offset sizes ignore the popover's opening animation.
+  sections.forEach((section, index) => {
+    const area = {
+      left: els.popover.offsetLeft + section.offsetLeft,
+      top: els.popover.offsetTop + section.offsetTop,
+      width: section.offsetWidth,
+      height: section.offsetHeight,
+    };
+    // Tiles follow the theme; where the desktop behind them has the other
+    // tone their glass gets denser. Titles lie on the desktop itself and
+    // take their ink from it.
+    const theme = ui.theme === "light" ? "light" : "dark";
+    section.dataset.tone = theme;
+    // Without transparency each column lies on a solid panel.
+    const solid = !ui.display.transparency;
+    section.classList.toggle("is-on-contrast", !solid && backdropTone(area) !== theme);
+    for (const title of section.querySelectorAll(".popover-head")) {
+      title.dataset.tone = solid ? theme : backdropTone({ ...area, top: area.top + title.offsetTop - section.offsetTop, height: title.offsetHeight });
+    }
+    const field = els.controlBlur.children[index];
+    field.style.left = `${els.popover.offsetLeft + section.offsetLeft}px`;
+    field.style.top = `${els.popover.offsetTop + section.offsetTop}px`;
+    field.style.setProperty("--above", `${Math.max(0, els.popover.offsetTop + section.offsetTop - (els.statusbar?.offsetHeight || 42))}px`);
+    field.style.width = `${section.offsetWidth}px`;
+    field.style.height = `${section.offsetHeight}px`;
+  });
+}
+
 function renderPopover() {
+  if (ui.popover?.kind !== "control") els.controlBlur.classList.remove("is-visible");
   if (!ui.popover) {
     els.popover.hidden = true;
     els.popover.innerHTML = "";
@@ -4364,40 +6437,54 @@ function renderPopover() {
 
   const { kind, anchor, data } = ui.popover;
   const positionAnchor = kind === "island" && els.statusCenter ? els.statusCenter : anchor;
+  // With media or a timer the Dynamic Island itself grows into the popup.
+  const expandedIsland = kind === "island" && islandVisible();
+  const before = kind === "island" && !els.popover.hidden && els.popover.classList.contains("popover-island")
+    ? { expanded: els.popover.classList.contains("is-expanded-island"), height: els.popover.offsetHeight }
+    : null;
+  // The last dynamic item ended while the island is open: it settles into the
+  // plain clock card instead of being swapped for it.
+  const settling = before?.expanded && !expandedIsland ? leavePopupGhost(els.popover) : null;
+  if (before && !before.expanded && expandedIsland) dismissPopup(els.popover);
   els.popover.hidden = false;
-  els.popover.className = `popover popover-${kind}`;
+  els.popover.className = `popover popover-${kind}${expandedIsland ? " is-expanded-island" : ""}`;
+  els.app.classList.toggle("is-island-open", expandedIsland);
 
   if (kind === "control") {
     const control = ui.control;
     els.popover.innerHTML = `<div class="control-center-layout">
-      <section class="control-notifications">
-        <div class="popover-head"><strong>${escapeHtml(t("Notifications"))}</strong><span>${escapeHtml(t("3 new"))}</span></div>
+      ${ui.customizing ? renderControlGallery() : `<section class="control-notifications">
+        <div class="popover-head"><strong>${escapeHtml(t("Notifications"))}</strong>${ui.notices.length ? `<button class="notices-clear" type="button" data-popover-action="clear-notices">${escapeHtml(t("Clear all"))}</button>` : ""}</div>
         ${renderNotificationRows()}
-      </section>
-      <section class="control-main">
-        <div class="popover-head"><strong>${escapeHtml(t("Control Center"))}</strong><span>${escapeHtml(t("Mock controls"))}</span></div>
-        <div class="control-grid">
-          ${ui.customization.center.map(centerButtonMarkup).join("")}
+      </section>`}
+      <section class="control-main ${ui.customizing ? "is-editing" : ""}">
+        <div class="popover-head"><strong>${escapeHtml(t("Control Center"))}</strong>${ui.customizing ? "" : `<span class="control-head-actions">${headAction("customize", "sliders", "Edit controls")}</span>`}</div>
+        <div class="control-grid">${controlGridMarkup()}</div>
+        <div class="control-fixed" ${ui.customizing ? "inert" : ""}>
+        ${levelSliderMarkup("brightness")}
+        ${levelSliderMarkup("volume")}
+        <div class="session-row">${avatarMarkup(currentUser())}<strong>${escapeHtml(t(currentUser().name))}</strong>
+          <button type="button" data-popover-action="open-settings" aria-label="${escapeHtml(t("Settings"))}" title="${escapeHtml(t("Settings"))}">${svgIcon("gear")}</button>
+          <button type="button" data-session-action="lock" aria-label="${escapeHtml(t("Lock"))}" title="${escapeHtml(t("Lock"))}">${svgIcon("lock")}</button>
+          <button type="button" data-popover-action="power" aria-label="${escapeHtml(t("Power"))}" title="${escapeHtml(t("Power"))}">${svgIcon("power")}</button></div>
         </div>
-        <label class="control-slider"><span>${svgIcon("sparkle")} ${escapeHtml(t("Brightness"))}</span><input type="range" min="20" max="100" value="${control.brightness}" data-control-range="brightness" /><output>${control.brightness}%</output></label>
-        <label class="control-slider"><span>${svgIcon("music")} ${escapeHtml(t("Volume"))}</span><input type="range" min="0" max="100" value="${control.volume}" data-control-range="volume" /><output>${control.volume}%</output></label>
-        <div class="language-row"><span>${svgIcon("globe")} ${escapeHtml(t("Language"))}</span>${languageSwitcherMarkup()}</div>
-        <div class="language-row theme-row"><span>${svgIcon("monitor")} ${escapeHtml(t("Theme"))}</span>${themeSwitcherMarkup()}</div>
-        ${renderCustomizePanel()}
-        <div class="permission-list">
-          <div class="permission-title">${svgIcon("eye")} ${escapeHtml(t("Simulated permissions"))}</div>
-          ${PERMISSIONS_ITEMS.map((item) => `<div class="permission-row"><span>${escapeHtml(t(item.title))}</span><small>${escapeHtml(t(item.description))}</small></div>`).join("")}
-        </div>
-        <div class="popover-actions">
-          <button type="button" class="customize-trigger ${ui.customizing ? "is-active" : ""}" data-popover-action="customize" aria-expanded="${ui.customizing}">${svgIcon("sliders")} ${escapeHtml(t("Customize"))}</button>
+        ${ui.customizing ? `<div class="popover-actions">
+          <button type="button" data-popover-action="default-controls">${escapeHtml(t("Restore defaults"))}</button>
           <button type="button" class="danger-soft" data-popover-action="reset">${svgIcon("shuffle")} ${escapeHtml(t("Reset mockup"))}</button>
-        </div>
+          <button type="button" class="edit-done" data-popover-action="customize">${svgIcon("check")} ${escapeHtml(t("Done"))}</button>
+        </div>` : ""}
       </section>
     </div>`;
   } else if (kind === "island") {
     els.popover.innerHTML = renderIslandDetailsContent();
+  } else if (kind === "power") {
+    els.popover.classList.add("popover-app-menu");
+    els.popover.innerHTML = SESSION_ACTIONS.map(({ id, label, icon }) => `<button class="popover-menu-item power-item" type="button" data-session-action="${id}">${svgIcon(icon)}${escapeHtml(t(label))}</button>`).join("");
   } else if (kind === "detail") {
     els.popover.innerHTML = renderControlDetailPopover(data.controlId);
+    if (data.inside) {
+      els.popover.querySelector(".control-detail-card").insertAdjacentHTML("afterbegin", `<button class="detail-back" type="button" data-detail-back>${svgIcon("chevronLeft")}<span>${escapeHtml(t("Control Center"))}</span></button>`);
+    }
   } else if (kind === "app-menu") {
     const win = state.windows[data.windowId];
     if (!win) return closePopover();
@@ -4428,12 +6515,16 @@ function renderPopover() {
     if (rect.left > window.innerWidth / 2) left = rect.right - width;
   }
   left = Math.max(8, Math.min(window.innerWidth - width - 8, left));
-  let top = rect.bottom + 8;
+  let top = expandedIsland ? islandRect().top : rect.bottom + 8;
   if (top + height > window.innerHeight - 8) {
     top = Math.max(8, rect.top - height - 8);
   }
   els.popover.style.left = `${left}px`;
   els.popover.style.top = `${top}px`;
+  if (settling) settleIsland(settling);
+  else if (before && !before.expanded && expandedIsland) animateIslandShell(els.popover, true);
+  else if (before?.expanded && expandedIsland) resizeIslandShell(before.height);
+  renderControlBlur();
 }
 
 function renderContextMenu() {
@@ -4461,9 +6552,18 @@ function renderContextMenu() {
 function closePopover() {
   if (!ui.popover && els.popover.hidden) return;
   ui.popover = null;
-  ui.customizing = false;
+  ui.calendarDay = null;
+  if (ui.customizing) {
+    ui.customizing = false;
+    els.app.classList.remove("is-customizing");
+    renderTaskTray();
+  }
+  els.controlBlur.classList.remove("is-visible");
+  if (els.app.classList.contains("is-island-open")) closeExpandedIsland();
+  else dismissPopup(els.popover);
   els.popover.hidden = true;
   els.popover.innerHTML = "";
+  els.popover.style.animation = "";
 }
 
 function toggleDockFavorite(appId) {
@@ -4495,6 +6595,7 @@ function openDockContextMenu(event, appId) {
 function closeContextMenu() {
   if (!ui.contextMenu && els.contextMenu.hidden) return;
   ui.contextMenu = null;
+  dismissPopup(els.contextMenu);
   els.contextMenu.hidden = true;
   els.contextMenu.innerHTML = "";
 }
@@ -4505,8 +6606,173 @@ function togglePopover(kind, anchor, data = {}) {
     return;
   }
   closeContextMenu();
+  finishIslandClosing();
   ui.popover = { kind, anchor, data };
   renderPopover();
+  if (els.app.classList.contains("is-island-open")) {
+    animateIslandShell(els.popover, true);
+  }
+}
+
+// Closing a popup leaves a copy behind that plays the closing animation, so
+// the popup itself is free at once (e.g. to open for something else).
+const POPUP_CLOSE_MS = 180;
+
+function leavePopupGhost(element) {
+  if (element.hidden || prefersReducedMotion() || typeof element.animate !== "function") return null;
+  const ghost = element.cloneNode(true);
+  ghost.removeAttribute("id");
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.inert = true;
+  ghost.classList.add("is-leaving-popup");
+  element.after(ghost);
+  ghost.scrollTop = element.scrollTop;
+  return ghost;
+}
+
+// Elements that carry their own glass (Control Center tiles) fade one by
+// one: opacity on a common parent would cut their glass off from the desktop.
+const CONTROL_TILES = ".popover-head, .notification-row, .control-toggle, .level-slider, .session-row, .control-gallery, .popover-actions button";
+
+function dismissPopup(element) {
+  const ghost = leavePopupGhost(element);
+  if (!ghost) return;
+  const selector = ghost.classList.contains("popover-control")
+    ? CONTROL_TILES
+    : ghost.classList.contains("shortcut-overlay") ? ".shortcut-backdrop, .shortcut-panel" : null;
+  const parts = selector ? [...ghost.querySelectorAll(selector)] : [ghost];
+  const animations = parts.map((part) =>
+    part.animate(
+      [
+        { opacity: 1, transform: "none" },
+        { opacity: 0, transform: part.classList.contains("shortcut-backdrop") ? "none" : "translateY(-6px) scale(0.96)" },
+      ],
+      { duration: POPUP_CLOSE_MS, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+    ),
+  );
+  Promise.allSettled(animations.map((animation) => animation.finished)).then(() => ghost.remove());
+}
+
+// The box around the clock and the pills beside it in the status bar.
+function islandRect() {
+  const rects = [els.islandMediaPill, els.islandClockButton, els.islandTimerPill]
+    .filter((element) => element && !element.hidden)
+    .map((element) => element.getBoundingClientRect());
+  const left = Math.min(...rects.map((rect) => rect.left));
+  const top = Math.min(...rects.map((rect) => rect.top));
+  const right = Math.max(...rects.map((rect) => rect.right));
+  const bottom = Math.max(...rects.map((rect) => rect.bottom));
+  return { left, top, width: right - left, height: bottom - top };
+}
+
+const ISLAND_OPEN_MS = 460;
+const ISLAND_CLOSE_MS = 300;
+const ISLAND_CONTENT_OUT_MS = 100;
+const ISLAND_SETTLE_MS = 440;
+
+// The black shell grows from the island's place to the whole popup (or back)
+// while the content fades. Returns the shell's animation.
+function animateIslandShell(popup, opening) {
+  const shell = popup.querySelector(".island-shell");
+  if (!shell || prefersReducedMotion() || typeof shell.animate !== "function") return null;
+  const island = islandRect();
+  const pill = {
+    left: `${island.left - popup.offsetLeft}px`,
+    top: `${island.top - popup.offsetTop}px`,
+    width: `${island.width}px`,
+    height: `${island.height}px`,
+    borderRadius: `${island.height / 2}px`,
+    // Solid black at the start: the gradient is taller than the pill.
+    backgroundSize: `100% ${popup.offsetHeight}px`,
+  };
+  const full = {
+    left: "0px",
+    top: "0px",
+    width: `${popup.offsetWidth}px`,
+    height: `${popup.offsetHeight}px`,
+    borderRadius: getComputedStyle(shell).borderRadius,
+    backgroundSize: `100% ${popup.offsetHeight}px`,
+  };
+  for (const section of popup.querySelectorAll(".island-clock-panel, .island-dynamic-region")) {
+    const hiddenFrame = { opacity: 0, transform: "translateY(-14px) scale(0.94)", filter: "blur(6px)" };
+    const shown = { opacity: 1, transform: "none", filter: "blur(0px)" };
+    section.animate(opening ? [hiddenFrame, shown] : [shown, hiddenFrame], opening
+      ? { duration: ISLAND_OPEN_MS - 120, delay: 120, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
+      : { duration: ISLAND_CONTENT_OUT_MS, easing: "ease-out", fill: "forwards" });
+  }
+  return shell.animate(opening ? [pill, full] : [full, pill], {
+    duration: opening ? ISLAND_OPEN_MS : ISLAND_CLOSE_MS,
+    // The content is gone before the shell gets smaller than it.
+    delay: opening ? 0 : ISLAND_CONTENT_OUT_MS * 0.6,
+    easing: opening ? EASE_SPRING : "cubic-bezier(0.4, 0, 0.2, 1)",
+    fill: opening ? "none" : "forwards",
+  });
+}
+
+// One of several dynamic items ended: the frame follows its content.
+function resizeIslandShell(fromHeight) {
+  const height = els.popover.offsetHeight;
+  if (Math.abs(fromHeight - height) < 1 || prefersReducedMotion()) return;
+  els.popover.querySelector(".island-shell")?.animate([{ height: `${fromHeight}px` }, { height: `${height}px` }], {
+    duration: ISLAND_SETTLE_MS,
+    easing: EASE_OUT,
+  });
+}
+
+// The open island (a copy) shrinks onto the clock card that replaces it and
+// fades out there, its clock and calendar gliding along with the new ones,
+// while the status bar comes back.
+function settleIsland(ghost) {
+  const timing = { duration: ISLAND_SETTLE_MS, easing: EASE_OUT, fill: "forwards" };
+  const fade = (element, options) => element?.animate([{ opacity: 1 }, { opacity: 0 }], { easing: "ease-in-out", fill: "forwards", ...options });
+  // No entrance of its own (cleared in closePopover).
+  els.popover.style.animation = "none";
+  const shell = ghost.querySelector(".island-shell");
+  const oldPanel = ghost.querySelector(".island-clock-panel");
+  const panel = els.popover.querySelector(".island-clock-panel");
+  const origin = ghost.getBoundingClientRect();
+  const card = panel.getBoundingClientRect();
+  const clock = (root) => root.querySelector(".island-clock-now").getBoundingClientRect();
+  const from = clock(ghost);
+  const to = clock(els.popover);
+  const x = to.left - from.left;
+  const y = to.top - from.top;
+  shell.animate([
+    { left: "0px", top: "0px", width: `${origin.width}px`, height: `${origin.height}px`, borderRadius: getComputedStyle(shell).borderRadius },
+    { left: `${card.left - origin.left}px`, top: `${card.top - origin.top}px`, width: `${card.width}px`, height: `${card.height}px`, borderRadius: getComputedStyle(panel).borderRadius },
+  ], timing);
+  oldPanel.animate([{ transform: "none" }, { transform: `translate(${x}px, ${y}px)` }], timing);
+  fade(ghost.querySelector(".island-dynamic-region"), { duration: 140 });
+  fade(oldPanel, { duration: 220, delay: 160 });
+  const end = fade(shell, { duration: ISLAND_SETTLE_MS - 160, delay: 160 });
+  // Old and new text move as one while they cross-fade.
+  for (const part of panel.children) {
+    part.animate([{ transform: `translate(${-x}px, ${-y}px)` }, { transform: "none" }], { ...timing, fill: "none" });
+  }
+  panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 120, fill: "backwards", easing: "ease-out" });
+  els.statusCenter.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 160, fill: "backwards", easing: "ease-out" });
+  const done = () => ghost.remove();
+  end.finished.then(done, done);
+}
+
+function closeExpandedIsland() {
+  els.app.classList.remove("is-island-open");
+  const ghost = leavePopupGhost(els.popover);
+  const animation = ghost && animateIslandShell(ghost, false);
+  if (!animation) {
+    ghost?.remove();
+    return;
+  }
+  // The pills stay hidden until the shell has shrunk back to them.
+  els.app.classList.add("is-island-closing");
+  ui.islandGhost = ghost;
+  animation.finished.then(finishIslandClosing, () => {});
+}
+
+function finishIslandClosing() {
+  ui.islandGhost?.remove();
+  ui.islandGhost = null;
+  els.app.classList.remove("is-island-closing");
 }
 
 function cancelDockClose() {
@@ -4541,6 +6807,7 @@ function openLauncher() {
   ui.launcherQuery = "";
   ui.launcherActiveIndex = 0;
   ui.aiResponse = null;
+  ui.aiOpen = false;
   ui.paletteOpenedAt = Date.now();
   els.launcherInput.value = "";
   render();
@@ -4631,6 +6898,7 @@ function closeLauncher() {
   ui.launcherOpen = false;
   ui.launcherPanel = null;
   ui.aiResponse = null;
+  ui.aiOpen = false;
   morphLauncher("close", () => renderLauncherPalette());
   renderLauncherPalette();
   if (els.launcherPalette.contains(document.activeElement)) {
@@ -4644,6 +6912,7 @@ function launcherGoBack() {
   ui.launcherQuery = "";
   ui.launcherActiveIndex = 0;
   ui.aiResponse = null;
+  ui.aiOpen = false;
   els.launcherInput.value = "";
   renderLauncherPalette();
   els.launcherInput.focus();
@@ -4665,6 +6934,7 @@ function executeLauncherResult(result, options = {}) {
     ui.launcherQuery = "";
     ui.launcherActiveIndex = 0;
     ui.aiResponse = null;
+    ui.aiOpen = false;
     els.launcherInput.value = "";
     renderLauncherPalette();
     els.launcherInput.focus();
@@ -4719,24 +6989,27 @@ function executeLauncherResult(result, options = {}) {
     commit(State.toggleShowDesktop(state));
   } else if (action.type === "new-workspace") {
     createAndSwitchWorkspace();
+  } else if (action.type === "session") {
+    sessionAction(action.session);
   } else if (action.type === "reset") {
     resetMockup();
-  } else if (action.type === "ai") {
-    openLauncherWithQuery(action.prompt || "");
-    ui.aiResponse = State.getAiReply(action.prompt || "");
-    renderLauncherPalette();
   }
 }
 
-function openLauncherWithQuery(query) {
-  ui.launcherOpen = true;
-  ui.launcherPanel = null;
-  ui.launcherQuery = query;
-  ui.launcherActiveIndex = 0;
-  ui.aiResponse = null;
-  els.launcherInput.value = query;
-  render();
-  window.requestAnimationFrame(() => els.launcherInput.focus());
+// The Mock AI button in the search box: answers what is typed there, or
+// offers some questions while it is empty. Pressing it again puts them away.
+function toggleLauncherAi() {
+  const query = ui.launcherQuery.trim();
+  if (ui.aiResponse || ui.aiOpen) {
+    ui.aiResponse = null;
+    ui.aiOpen = false;
+  } else if (query) {
+    ui.aiResponse = State.getAiReply(query);
+  } else {
+    ui.aiOpen = true;
+  }
+  renderLauncherPalette();
+  els.launcherInput.focus();
 }
 
 function submitAiPrompt(prompt) {
@@ -4751,29 +7024,11 @@ function submitAiPrompt(prompt) {
   renderLauncherPalette();
 }
 
-function openWorkspaceOverview() {
-  closeLauncher();
-  closePopover();
-  closeContextMenu();
-  hideWorkspacePeek();
-  ui.workspaceOverviewOpen = true;
-  els.app.classList.add("is-workspace-overview");
-  renderWorkspaceOverlay();
-}
-
-function closeWorkspaceOverview() {
-  if (!ui.workspaceOverviewOpen) return false;
-  ui.workspaceOverviewOpen = false;
-  els.app.classList.remove("is-workspace-overview");
-  return true;
-}
-
 function createAndSwitchWorkspace() {
   let next = State.createDynamicWorkspace(state);
   const workspace = next.workspaces[next.workspaces.length - 1];
   next = State.setActiveWorkspace(next, workspace.id);
   closeWorkspaceOverview();
-  renderWorkspaceOverlay();
   commit(next);
 }
 
@@ -4793,8 +7048,7 @@ function toggleWindowPin(windowId) {
 }
 
 function resetMockup() {
-  closeWorkspaceOverview();
-  ui.dragOverview = false;
+  endOverview();
   ui.clipboardFocusId = null;
   ui.shelfClipboard = null;
   ui.shelfWorkspace = { left: state.activeWorkspaceId, right: state.activeWorkspaceId };
@@ -4808,10 +7062,53 @@ function resetMockup() {
   ui.windowDisplaySizes.clear();
   ui.windowDisplayPositions.clear();
   ui.customization = State.normalizeCustomization(null);
+  setStatusLayout(ui.customization.status);
+  setAppNameDisplay("full");
   ui.customizing = false;
+  setSoundOption("systemSounds", true);
+  setSoundOption("gameSound", true);
   ui.tilingGap = 8;
+  ui.focusFollowsPointer = true;
+  setOverviewBackdrop("blur");
+  applyDisplayOptions(null);
+  setShelfTilt(DEFAULT_SHELF_TILT);
+  ui.control.brightness = 100;
+  ui.control.nightShift = false;
+  ui.control.focus = false;
+  for (const id of [...ui.sidebar.keys()]) {
+    const first = windowEls.get(id)?.querySelector("[data-sidebar-entry]")?.dataset.sidebarEntry;
+    if (first) selectSidebarEntry(id, first);
+  }
+  ui.sidebar.clear();
+  applyBrightness();
+  ui.mediaSession = true;
+  showCalendarMonth(null);
+  updateBlokk(BLOKK_TASKS);
+  updateRelay({ channelId: RELAY_CHANNELS[0].id, channels: RELAY_CHANNELS });
+  updateTally({ category: null, entries: TALLY_ENTRIES });
+  ui.fileSelection.clear();
+  ui.codeTab.clear();
+  ui.filePane = false;
+  setFilesView("icons");
+  keepBurgerSessions(() => false);
+  forgetBurgerBest();
+  for (const [id, element] of windowEls) {
+    if (state.windows[id]?.content === "burger") $(".window-body", element).innerHTML = renderWindowContent(state.windows[id]);
+  }
+  ui.filePreview.clear();
+  closeAllBanners();
+  setNotices(initialNotices(Date.now()));
+  ui.notifier = { sender: 0, style: "banner", delay: 0 };
+  for (const [name, value] of Object.entries(ui.notifier)) setNotifierChoice(name, String(value));
+  ui.browser.clear();
+  ui.browserTabs = "top";
+  for (const id of windowEls.keys()) {
+    if (state.windows[id]?.content === "browser") refreshBrowserWindow(id);
+  }
   ui.accent = normalizeAccent(null);
-  applyTheme(DEFAULT_THEME);
+  ui.wallpaper = normalizeWallpaper(null);
+  ui.themeChosen = false;
+  applyTheme(browserTheme());
   try {
     window.localStorage.removeItem(APPEARANCE_STORAGE_KEY);
     window.localStorage.removeItem(DISPLAY_STORAGE_KEY);
@@ -5144,7 +7441,7 @@ function findExternalDropTarget(event) {
       type: "shelf",
       side: shelfElement.dataset.side,
       element: shelfElement,
-      dropY: shelfDropY(shelfElement.dataset.side, event.clientY),
+      dropY: event.clientY,
     };
   }
   if (event.target.closest?.(".desktop-canvas")) {
@@ -5281,7 +7578,7 @@ function handleExternalDrop(event) {
     next = State.addDroppedEntries(state, entries, {
       workspaceId: state.activeWorkspaceId,
       side: target.side,
-      y: shelfDropY(target.side, event.clientY),
+      before: shelfDropBefore(target.side, event.clientY),
     });
   } else {
     next = State.addDroppedEntries(state, entries, {
@@ -5343,6 +7640,57 @@ function trackPointer(downEvent, handlers) {
   window.addEventListener("keydown", onKey, true);
 }
 
+// The light of a held thumbnail goes on where it was in the copy and fades.
+function fadeClonedLight(light, source) {
+  const style = getComputedStyle(source);
+  const from = { opacity: style.opacity, "--light-p": style.getPropertyValue("--light-p") || "0" };
+  light.classList.remove("is-lit", "is-spread");
+  requestAnimationFrame(() => {
+    light.animate([from, { opacity: 0, "--light-p": from["--light-p"] }], { duration: 500, easing: "ease-out" }).onfinish = () => light.remove();
+  });
+}
+
+const GHOST_LIFT_MS = 520;
+
+// Picking up must not show a cut from the thumbnail to its ghost: the ghost
+// starts as an exact copy of the thumbnail (place, size, tilt, no shadow) and
+// `--ghost-lift` takes it from there to the carried look, while an offset that
+// runs out lets it catch up with the pointer.
+function liftGhost(ghost, sourceElement, sourceCard) {
+  ghost.classList.add("is-picked-up");
+  const sources = sourceElement.matches(".shelf-card") ? [sourceElement] : [...sourceElement.querySelectorAll(".shelf-card")];
+  const cards = [...ghost.querySelectorAll(".shelf-card")];
+  cards.forEach((card, index) => {
+    const style = getComputedStyle(sources[index]);
+    for (const [name, from] of [["--from-tilt", "--sm-tilt"], ["--from-scale", "--sm-lift"], ["--from-stack", "--sm-scale"]]) {
+      card.style.setProperty(name, style.getPropertyValue(from).trim());
+    }
+    const [, brightness = 1] = style.filter.match(/brightness\(([\d.]+)\)/) || [];
+    const [, saturate = 1] = style.filter.match(/saturate\(([\d.]+)\)/) || [];
+    card.style.setProperty("--from-light", brightness);
+    card.style.setProperty("--from-saturate", saturate);
+    card.style.setProperty("--from-w", `${sources[index].offsetWidth}px`);
+    card.style.setProperty("--from-h", `${sources[index].offsetHeight}px`);
+  });
+  return (event) => {
+    if (prefersReducedMotion()) return;
+    ghost.classList.add("is-lifting");
+    const card = frontShelfCard(ghost);
+    ghost.style.setProperty("--ghost-lift", "0");
+    const from = sourceCard.getBoundingClientRect();
+    const start = card.getBoundingClientRect();
+    ghost.style.removeProperty("--ghost-lift");
+    const x = from.left + from.width / 2 - start.left - start.width / 2;
+    const y = from.top + from.height / 2 - start.top - start.height / 2;
+    const animation = ghost.animate(
+      [{ "--ghost-lift": 0, translate: `${x}px ${y}px` }, { "--ghost-lift": 1, translate: "0px 0px" }],
+      { duration: GHOST_LIFT_MS, easing: EASE_OUT },
+    );
+    animation.onfinish = () => ghost.classList.remove("is-lifting");
+    positionGhost(event);
+  };
+}
+
 function createThumbnailGhost(sourceElement, extraClass = "", wrapperClass = "", options = {}) {
   els.dragLayer.innerHTML = `<div class="drag-ghost-thumb ${extraClass} ${wrapperClass}"></div>`;
   const ghost = $(".drag-ghost-thumb", els.dragLayer);
@@ -5359,6 +7707,8 @@ function createThumbnailGhost(sourceElement, extraClass = "", wrapperClass = "",
     clone.querySelectorAll(`[${attribute}]`).forEach((element) => element.removeAttribute(attribute));
   }
   clone.classList.remove("is-selected", "is-drag-source");
+  const lights = [...sourceElement.querySelectorAll("pointer-light")];
+  clone.querySelectorAll("pointer-light").forEach((light, index) => fadeClonedLight(light, lights[index]));
   host.append(clone);
   return ghost;
 }
@@ -5446,6 +7796,7 @@ function positionGhost(event) {
 }
 
 function enterDragOverview() {
+  beginOverview();
   ui.dragOverview = true;
   hideShelfWorkspaceSwitch();
   els.app.classList.add("is-drag-overview");
@@ -5455,8 +7806,16 @@ function enterDragOverview() {
 function syncDragOverview(event) {
   const drag = ui.drag;
   if (!drag || drag.kind === "desktop" || drag.kind === "external") return;
-  if (ui.dragOverview) return;
-  if (dragOverviewTriggered(drag, event.clientY)) {
+  if (ui.dragOverview) {
+    trackOverviewPointer(event);
+    return;
+  }
+  // After leaving at a corner the overview opens again only once the pointer
+  // has been away from the top of the screen.
+  const { width, height } = overviewViewport();
+  if (!screenCornerAt(event.clientX, event.clientY, width, height)) drag.atReturnCorner = false;
+  if (event.clientY > DRAG_OVERVIEW_ZONE) drag.overviewLatched = false;
+  if (!drag.overviewLatched && dragOverviewTriggered(drag, event.clientY)) {
     enterDragOverview();
   }
 }
@@ -5474,21 +7833,39 @@ function clearDragState() {
 
 function finishDrag() {
   clearDragState();
-  if (ui.dragOverview) {
-    ui.dragOverview = false;
-    els.app.classList.remove("is-drag-overview");
-  }
+  if (ui.dragOverview) endOverview();
   ui.suppressClickUntil = Date.now() + 260;
   renderWorkspaceOverlay();
 }
+
+// Height of the area at the top of the screen that opens the overview.
+const DRAG_OVERVIEW_ZONE = 78;
 
 function dragOverviewTriggered(drag, y) {
   return Boolean(
     drag &&
       Number.isFinite(drag.startY) &&
-      y <= 78 &&
+      y <= DRAG_OVERVIEW_ZONE &&
       y < drag.startY - 8,
   );
+}
+
+function hideDragSources(entries) {
+  for (const entry of entries) {
+    const sourceCard = shelfCardElement(entry.groupId, entry.id);
+    if (!sourceCard) continue;
+    sourceCard.classList.add("is-drag-source");
+    const groupElement = sourceCard.closest(".shelf-group");
+    if (!groupElement) continue;
+    if (entry.type === "window") {
+      const appId = state.windows[entry.id]?.appId;
+      groupElement
+        .querySelector(`.group-app-icon[data-app-icon="${CSS.escape(appId || "")}"]`)
+        ?.classList.add("is-drag-source");
+    } else {
+      groupElement.querySelector(".group-clipboard-icon")?.classList.add("is-drag-source");
+    }
+  }
 }
 
 function startItemDrag(event, card) {
@@ -5543,23 +7920,6 @@ function startItemDrag(event, card) {
         sourceElement: card,
         startY: pointerStartY,
       };
-      for (const entry of dragItems) {
-        const sourceCard = document.querySelector(
-          `.shelf-card[data-group-id="${CSS.escape(entry.groupId)}"][data-item-id="${CSS.escape(entry.id)}"]`,
-        );
-        if (!sourceCard) continue;
-        sourceCard.classList.add("is-drag-source");
-        const groupElement = sourceCard.closest(".shelf-group");
-        if (!groupElement) continue;
-        if (entry.type === "window") {
-          const appId = state.windows[entry.id]?.appId;
-          groupElement
-            .querySelector(`.group-app-icon[data-app-icon="${CSS.escape(appId || "")}"]`)
-            ?.classList.add("is-drag-source");
-        } else {
-          groupElement.querySelector(".group-clipboard-icon")?.classList.add("is-drag-source");
-        }
-      }
       const ghost = createThumbnailGhost(card, "is-item-ghost", "", {
         shelfSide: card.closest(".shelf")?.dataset.side || (card.closest(".shelf-right") ? "right" : "left"),
       });
@@ -5571,9 +7931,12 @@ function startItemDrag(event, card) {
           `<span class="drag-multi-count">${dragItems.length}</span>`,
         );
       }
+      const lift = liftGhost(ghost, card, card);
       positionGhost(startEvent);
       els.app.classList.add("is-dragging");
       anchorGhostToGrab(ghost, card, startEvent);
+      lift(startEvent);
+      hideDragSources(dragItems);
     },
     onMove: (moveEvent) => {
       syncDragOverview(moveEvent);
@@ -5754,7 +8117,11 @@ function selectWholeGroup(groupId) {
   closeContextMenu();
   ui.selection.clear();
   for (const item of group.items) ui.selection.add(selectionKey(groupId, item.id));
-  renderShelves();
+  // On the thumbnails as they are: rendering them again would cut off their
+  // hover state, their light and the transition to the selected look.
+  $$(".shelf .shelf-card[data-item-id]").forEach((card) => {
+    card.classList.toggle("is-multi-selected", ui.selection.has(selectionKey(card.dataset.groupId, card.dataset.itemId)));
+  });
 }
 
 function startGroupDrag(event, groupId, options = {}) {
@@ -5814,29 +8181,23 @@ function beginGroupDrag(startEvent, groupId, startY) {
   // Keep the grab point under the cursor instead of centring the group on it.
   ghost.style.setProperty("--grab-x", `${startEvent.clientX - rect.left}px`);
   ghost.style.setProperty("--grab-y", `${startEvent.clientY - rect.top}px`);
-  positionGhost(startEvent);
   const frontSource = frontShelfCard(sourceElement);
+  const lift = liftGhost(ghost, sourceElement, frontSource);
+  positionGhost(startEvent);
   els.app.classList.add("is-dragging");
   anchorGhostToGrab(ghost, frontSource, startEvent);
+  lift(startEvent);
   sourceElement.classList.add("is-drag-source");
   return true;
 }
 
-function distanceToRect(x, y, rect) {
-  const dx = Math.max(rect.left - x, 0, x - rect.right);
-  const dy = Math.max(rect.top - y, 0, y - rect.bottom);
-  return Math.hypot(dx, dy);
-}
-
-function shelfProximityProgress(x, y) {
-  const shelves = document.querySelectorAll(".shelf-left, .shelf-right");
-  let minimum = Number.POSITIVE_INFINITY;
-  for (const shelf of shelves) {
-    minimum = Math.min(minimum, distanceToRect(x, y, shelf.getBoundingClientRect()));
-  }
-  if (!Number.isFinite(minimum)) return 0;
-  const influence = 220;
-  return Math.max(0, Math.min(1, 1 - minimum / influence));
+// True within a shelf's column, up to the screen edge beside it.
+function isOverShelf(x, y) {
+  return ["left", "right"].some((side) => {
+    const rect = document.querySelector(`.shelf-${side}`)?.getBoundingClientRect();
+    if (!rect || y < rect.top || y > rect.bottom) return false;
+    return side === "left" ? x <= rect.right : x >= rect.left;
+  });
 }
 
 // Columns of the strip with the dragged window taken out, keeping a map from
@@ -5857,13 +8218,13 @@ function tileDragColumns(layout, dragId) {
 // drag started (so the preview never feeds back into the hit test): the
 // middle of a column stacks the window into it, anywhere else inserts a new
 // column between its neighbours.
-function computeTileDropTarget(layout, dragId, pointerX, pointerY) {
+function computeTileDropTarget(layout, dragId, pointerX, pointerY, scroll = ui.tilingScroll) {
   const { columns, indexMap } = tileDragColumns(layout, dragId);
   let columnIndex = 0;
   for (const [originalIndex, rect] of layout.columnRects.entries()) {
     const mapped = indexMap.get(originalIndex);
     if (mapped === undefined) continue;
-    const left = rect.x + ui.tilingScroll;
+    const left = rect.x + scroll;
     const right = left + rect.width;
     const inset = rect.width * TILE_STACK_ZONE_INSET;
     if (pointerX >= left + inset && pointerX <= right - inset) {
@@ -6230,6 +8591,15 @@ function startWindowDrag(event, windowId) {
   let currentX = originX;
   let currentY = originY;
 
+  const restore = () => {
+    clearTileDragPreview(tileLayout, windowId);
+    element.classList.remove("is-dragging-window");
+    element.style.transform = "";
+    element.style.transformOrigin = "";
+    finishDrag();
+    renderWindows();
+  };
+
   trackPointer(event, {
     threshold: 5,
     onStart: () => {
@@ -6241,11 +8611,13 @@ function startWindowDrag(event, windowId) {
         windowId,
         element,
         wasTiled,
+        grabOffset: { x: originOffsetX, y: originOffsetY },
         startY,
         tileTarget: null,
         tilePreviewActive: false,
       };
       windowMotion.stop(windowId);
+      element.style.setProperty("--overview-grab", `${originOffsetX}px ${originOffsetY}px`);
       element.classList.add("is-dragging-window");
       els.app.classList.add("is-dragging");
     },
@@ -6261,21 +8633,20 @@ function startWindowDrag(event, windowId) {
         46,
         Math.min(vh - 80, originY + moveEvent.clientY - startY),
       );
+      if (ui.dragOverview) {
+        // Zoomed out, the window stays under the pointer everywhere.
+        currentX = moveEvent.clientX - originOffsetX;
+        currentY = moveEvent.clientY - originOffsetY;
+      }
       element.style.left = `${currentX}px`;
       element.style.top = `${currentY}px`;
-      const progress = shelfProximityProgress(
-        moveEvent.clientX,
-        moveEvent.clientY,
-      );
-      if (progress > 0.01) {
-        const scaleX = 1 - progress * (1 - targetScaleX);
-        const scaleY = 1 - progress * (1 - targetScaleY);
-        element.style.transformOrigin = `${originOffsetX}px ${originOffsetY}px`;
-        element.style.transform = `scale(${scaleX}, ${scaleY})`;
-      } else {
-        element.style.transform = "";
-        element.style.transformOrigin = "";
-      }
+      // Over a shelf the window takes the size of its thumbnail, around the
+      // point where it is held; anywhere else it keeps its own size.
+      element.style.transformOrigin = `${originOffsetX}px ${originOffsetY}px`;
+      const overShelf = isOverShelf(moveEvent.clientX, moveEvent.clientY);
+      element.style.transform = overShelf
+        ? `scale(${targetScaleX}, ${targetScaleY})`
+        : "";
       const savedLayout = ui.windowLayouts.get(windowId);
       if (savedLayout) {
         ui.windowLayouts.set(windowId, {
@@ -6291,6 +8662,7 @@ function startWindowDrag(event, windowId) {
       if (!dragState || dragState.kind !== "window" || !tileLayout) return;
       const canReorder =
         !ui.dragOverview &&
+        !dragState.atReturnCorner &&
         (!ui.dragTarget || ui.dragTarget.type === "desktop");
       if (canReorder) {
         dragState.tileTarget = applyTileDragPreview(
@@ -6310,6 +8682,11 @@ function startWindowDrag(event, windowId) {
       syncDragOverview(endEvent);
       const drag = ui.drag;
       const target = findDropTarget(endEvent.clientX, endEvent.clientY, drag);
+      if (ui.dragOverview) rememberOverviewDrop(windowId, element);
+      if (!target && (ui.dragOverview || drag?.atReturnCorner)) {
+        restore();
+        return;
+      }
       const tileTarget = drag?.tileTarget;
       clearTileDragPreview(tileLayout, windowId);
       element.classList.remove("is-dragging-window");
@@ -6330,25 +8707,8 @@ function startWindowDrag(event, windowId) {
       }
     },
     onCancel: () => {
-      clearTileDragPreview(tileLayout, windowId);
-      element.classList.remove("is-dragging-window");
-      element.style.transform = "";
-      element.style.transformOrigin = "";
-      finishDrag();
-      element.style.left = `${originX}px`;
-      element.style.top = `${originY}px`;
-      if (wasTiled) {
-        const pos = ui.tilingLayout?.positions.get(windowId);
-        if (pos) {
-          element.style.left = `${pos.x + ui.tilingScroll}px`;
-          element.style.top = `${pos.y}px`;
-          element.style.width = `${pos.width}px`;
-          element.style.height = `${pos.height}px`;
-        }
-      }
-      const saved = ui.windowLayouts.get(windowId);
-      if (saved) ui.windowLayouts.set(windowId, { ...saved, x: originX, y: originY });
-      updateLauncherVisibility();
+      if (ui.dragOverview) rememberOverviewDrop(windowId, element);
+      restore();
     },
   });
 }
@@ -6371,34 +8731,8 @@ function findDropTarget(x, y, drag) {
     return null;
   }
 
-  if (ui.dragOverview) {
-    if (y <= 78) {
-      const activeIndex = state.workspaces.findIndex(
-        (workspace) => workspace.id === state.activeWorkspaceId,
-      );
-      const above = state.workspaces[activeIndex - 1];
-      if (above) {
-        const aboveElement = document.querySelector(
-          `.niri-workspace[data-drop-workspace="${CSS.escape(above.id)}"]`,
-        );
-        if (aboveElement) {
-          return {
-            type: "workspace",
-            workspaceId: above.id,
-            element: aboveElement,
-          };
-        }
-      }
-    }
-    if (workspaceTarget) {
-      return {
-        type: "workspace",
-        workspaceId: workspaceTarget.dataset.dropWorkspace,
-        element: workspaceTarget,
-      };
-    }
-    return null;
-  }
+  if (drag.atReturnCorner) return null;
+  if (ui.dragOverview) return overviewDropTarget(x, y, drag);
   if (stack.some((candidate) => candidate.closest?.(".workspace-overlay"))) {
     return null;
   }
@@ -6419,7 +8753,7 @@ function findDropTarget(x, y, drag) {
       type: "shelf",
       side: shelfElement.dataset.side,
       element: shelfElement,
-      dropY: shelfDropY(shelfElement.dataset.side, y + (drag?.cardCenterDy || 0)),
+      dropY: y + (drag?.cardCenterDy || 0),
     };
   }
 
@@ -6477,7 +8811,7 @@ function applyMultipleItemDrop(items, target) {
     for (const item of items) {
       if (!createdId) {
         const before = new Set(Object.keys(next.groups));
-        next = State.moveItemToNewGroup(next, item, state.activeWorkspaceId, target.side, null, target.dropY);
+        next = State.moveItemToNewGroup(next, item, state.activeWorkspaceId, target.side, shelfDropIndex(target));
         createdId = Object.keys(next.groups).find((id) => !before.has(id)) || null;
       } else {
         next = State.moveItemToGroup(next, item, createdId);
@@ -6485,16 +8819,15 @@ function applyMultipleItemDrop(items, target) {
     }
   } else if (target.type === "workspace") {
     if (target.workspaceId === "new") {
-      const created = State.createDynamicWorkspace(next);
-      const workspace = created.workspaces[created.workspaces.length - 1];
-      next = created;
+      const workspaceId = `ws-${next.nextWorkspaceNumber}`;
+      next = State.createDynamicWorkspace(next, null, target.index);
       for (const item of items) {
-        next = State.moveItemToWorkspace(next, item, workspace.id);
+        next = State.moveItemToWorkspace(next, item, workspaceId);
       }
-      next = State.setActiveWorkspace(next, workspace.id);
+      next = State.setActiveWorkspace(next, workspaceId);
     } else {
       for (const item of items) {
-        next = State.moveItemToWorkspace(next, item, target.workspaceId);
+        next = State.moveItemToWorkspace(next, item, target.workspaceId, target.side);
       }
       next = State.setActiveWorkspace(next, target.workspaceId);
     }
@@ -6554,12 +8887,15 @@ function applyItemDrop(drag, target, event) {
   if (target.type === "group") {
     commit(State.moveItemToGroup(state, item, target.groupId));
   } else if (target.type === "shelf") {
-    commit(State.moveItemToNewGroup(state, item, state.activeWorkspaceId, target.side, null, target.dropY));
+    commit(State.moveItemToNewGroup(state, item, state.activeWorkspaceId, target.side, shelfDropIndex(target)));
   } else if (target.type === "workspace") {
     if (target.workspaceId === "new") {
-      commit(State.moveItemToNewWorkspace(state, item));
+      commit(State.moveItemToNewWorkspace(state, item, null, target.index));
     } else {
-      let next = State.moveItemToWorkspace(state, item, target.workspaceId);
+      // Dropped where it already is: nothing moves.
+      const source = State.getItemGroup(state, item);
+      if (source?.workspaceId === target.workspaceId && source.side === (target.side || source.side)) return;
+      let next = State.moveItemToWorkspace(state, item, target.workspaceId, target.side);
       next = State.setActiveWorkspace(next, target.workspaceId);
       commit(next);
     }
@@ -6595,16 +8931,18 @@ function applyGroupDrop(drag, target) {
   }
   ui.selection.clear();
   if (target.type === "shelf") {
-    commit(State.moveGroupTo(state, group.id, state.activeWorkspaceId, target.side, null, target.dropY));
+    commit(State.moveGroupTo(state, group.id, state.activeWorkspaceId, target.side, shelfDropIndex(target, group.id)));
   } else if (target.type === "workspace") {
     if (target.workspaceId === "new") {
-      let next = State.createDynamicWorkspace(state);
-      const workspace = next.workspaces[next.workspaces.length - 1];
-      next = State.moveGroupTo(next, group.id, workspace.id, group.side);
-      next = State.setActiveWorkspace(next, workspace.id);
+      const workspaceId = `ws-${state.nextWorkspaceNumber}`;
+      let next = State.createDynamicWorkspace(state, null, target.index);
+      next = State.moveGroupTo(next, group.id, workspaceId, group.side);
+      next = State.setActiveWorkspace(next, workspaceId);
       commit(next);
     } else {
-      let next = State.moveGroupTo(state, group.id, target.workspaceId, group.side);
+      const side = target.side || group.side;
+      if (group.workspaceId === target.workspaceId && group.side === side) return;
+      let next = State.moveGroupTo(state, group.id, target.workspaceId, side);
       next = State.setActiveWorkspace(next, target.workspaceId);
       commit(next);
     }
@@ -6619,48 +8957,57 @@ function applyWindowDrop(drag, target, event) {
     next = State.minimizeWindow(next, drag.windowId);
     commit(next);
   } else if (target.type === "shelf") {
-    let next = State.moveItemToNewGroup(state, item, state.activeWorkspaceId, target.side, null, target.dropY);
+    let next = State.moveItemToNewGroup(state, item, state.activeWorkspaceId, target.side, shelfDropIndex(target));
     next = State.minimizeWindow(next, drag.windowId);
     commit(next);
   } else if (target.type === "workspace") {
     if (target.workspaceId === "new") {
-      const next = State.moveItemToNewWorkspace(state, item);
-      commit(next);
-    } else {
-      if (drag.windowId === state.focusedWindowId) {
-        // Move the open window to another workspace and switch there so it stays visible.
-        let next = State.moveItemToWorkspace(state, item, target.workspaceId);
-        next = State.setActiveWorkspace(next, target.workspaceId);
-        next = State.focusWindow(next, drag.windowId);
-        commit(next);
-      } else {
-        commit(State.moveItemToWorkspace(state, item, target.workspaceId));
-      }
+      commit(State.focusWindow(State.moveItemToNewWorkspace(state, item, null, target.index), drag.windowId));
+      return;
     }
+    // Follow the window to the workspace, and put it where it was dropped.
+    let next = state;
+    if (state.windows[drag.windowId].workspaceId !== target.workspaceId) {
+      next = State.moveItemToWorkspace(next, item, target.workspaceId);
+    }
+    next = State.focusWindow(next, drag.windowId);
+    if (target.tile) {
+      next = State.moveTiledWindow(next, drag.windowId, target.tile);
+    } else if (target.point) {
+      next = State.setWindowPosition(
+        next,
+        drag.windowId,
+        target.point.x - drag.grabOffset.x,
+        Math.max(46, target.point.y - drag.grabOffset.y),
+      );
+    }
+    commit(next);
   }
 }
 
 function handlePopoverAction(event) {
-  const themeButton = event.target.closest("[data-theme-mode]");
-  if (themeButton) {
-    setThemeFromUser(themeButton.dataset.themeMode);
+  if (event.target.closest("[data-detail-back]")) {
+    returnToControlCenter();
     return;
   }
-  const languageButton = event.target.closest("[data-language]");
-  if (languageButton) {
-    applyLanguage(languageButton.dataset.language);
+  const theme = event.target.closest("[data-theme-choice]");
+  if (theme) {
+    setThemeFromUser(theme.dataset.themeChoice, theme);
     return;
   }
-  const customizeToggle = event.target.closest("[data-customize-scope]");
-  if (customizeToggle) {
-    ui.customization = State.toggleCustomizationControl(
-      ui.customization,
-      customizeToggle.dataset.customizeScope,
-      customizeToggle.dataset.customizeControl,
-    );
-    persistCustomization();
-    renderTaskTray();
-    renderPopover();
+  const language = event.target.closest("[data-language-choice]");
+  if (language) {
+    chooseLanguage(language.dataset.languageChoice);
+    return;
+  }
+  const session = event.target.closest("[data-session-action]");
+  if (session) {
+    sessionAction(session.dataset.sessionAction);
+    return;
+  }
+  const removed = event.target.closest("[data-remove-notice]");
+  if (removed) {
+    removeNoticeRow(removed.dataset.removeNotice);
     return;
   }
   const trigger = event.target.closest(
@@ -6701,6 +9048,9 @@ function handlePopoverAction(event) {
     if (!winId) return;
     const action = target.dataset.menuAction;
     closePopover();
+    if (action === "app" && target.dataset.menuLabel === "New Tab" && state.windows[winId]?.content === "browser") {
+      handleBrowserAction(winId, "new");
+    }
     if (action === "minimize") minimizeWindowAnimated(winId);
     if (action === "maximize") commit(State.toggleMaximize(state, winId));
     if (action === "pin") toggleWindowPin(winId);
@@ -6709,9 +9059,20 @@ function handlePopoverAction(event) {
   }
 
   const action = target.dataset.popoverAction;
-  if (action === "customize") {
-    ui.customizing = !ui.customizing;
-    renderPopover();
+  if (action === "close") {
+    closePopover();
+  } else if (action === "clear-notices") {
+    setNotices([]);
+  } else if (action === "power") {
+    closePopover();
+    togglePopover("power", els.controlCenterButton);
+  } else if (action === "customize") {
+    setCustomizing(!ui.customizing);
+    els.popover.querySelector('[data-popover-action="customize"]')?.focus({ preventScroll: true });
+  } else if (action === "default-controls") {
+    const { tray, center, status } = State.normalizeCustomization(null);
+    setCustomization({ ...ui.customization, tray, center });
+    setStatusLayout(status);
   } else if (action === "new-workspace") {
     closePopover();
     createAndSwitchWorkspace();
@@ -6721,6 +9082,9 @@ function handlePopoverAction(event) {
   } else if (action === "open-media") {
     closePopover();
     commit(State.launchApp(state, "music"));
+  } else if (action === "open-settings") {
+    closePopover();
+    commit(State.launchApp(state, "settings"));
   } else if (action === "open-timer") {
     closePopover();
     commit(State.launchApp(state, "timer"));
@@ -6991,8 +9355,9 @@ function handleNiriKeydown(event) {
       handled = true;
     } else if (code === "Tab") {
       if (ui.workspaceOverviewOpen) {
-        closeWorkspaceOverview();
-        renderWorkspaceOverlay();
+        // Like niri, closing zooms into the workspace in the middle.
+        const target = overviewSlots()[overview.index];
+        activateFromOverview(target === "new" ? state.workspaces.at(-1).id : target, overview.selectedWindowId);
       } else if (!ui.dragOverview) {
         openWorkspaceOverview();
       }
@@ -7136,10 +9501,22 @@ function bindEvents() {
     });
   });
 
+  els.statusbar.addEventListener("pointerdown", startStatusPartDrag);
+  // Parts that are being arranged do not do what they usually do.
+  els.statusbar.addEventListener("click", (event) => {
+    const arranged = ui.customizing && event.target.closest('[data-status-part]:not([data-status-part="tray"])');
+    if (arranged || (Date.now() < ui.suppressClickUntil && event.target.closest("#control-center-button"))) event.stopPropagation();
+  }, true);
   els.statusbar.addEventListener("click", (event) => {
     const workspaceButton = event.target.closest(".workspace-slot");
     if (workspaceButton) {
       const id = workspaceButton.dataset.workspaceId;
+      // The one that is shown leads to the overview and back.
+      if (id === state.activeWorkspaceId) {
+        if (ui.workspaceOverviewOpen) closeWorkspaceOverview();
+        else openWorkspaceOverview();
+        return;
+      }
       if (id && id !== state.activeWorkspaceId) switchWorkspace(id);
     }
   });
@@ -7147,7 +9524,7 @@ function bindEvents() {
   els.workspaceStrip.addEventListener("pointerover", (event) => {
     const slot = event.target.closest(".workspace-slot");
     if (!slot) return;
-    if (Date.now() < ui.peekSuppressUntil) return;
+    if (ui.workspaceOverviewOpen || Date.now() < ui.peekSuppressUntil) return;
     const workspaceId = slot.dataset.workspaceId;
     if (workspaceId && workspaceId !== ui.peekWorkspaceId) {
       showWorkspacePeek(workspaceId, slot);
@@ -7187,9 +9564,23 @@ function bindEvents() {
     restoreWorkspaceStripPosition();
   });
 
+  els.statusPermissions.addEventListener("click", (event) => {
+    if (event.target.closest("[data-permissions-toggle]")) togglePermissions();
+  });
+  // A press beside the open permissions closes them.
+  document.addEventListener("pointerdown", (event) => {
+    if (ui.permissionsOpen && !els.statusPermissions.contains(event.target)) togglePermissions(false);
+  }, true);
+  els.taskTray.addEventListener("pointerdown", startControlDrag);
+  els.taskTray.addEventListener("keydown", handleEditKey);
   els.taskTray.addEventListener("click", (event) => {
+    if (handleEditClick(event) || Date.now() < ui.suppressClickUntil) return;
     const button = event.target.closest("[data-tray-action]");
     if (!button) return;
+    if (button.dataset.controlCycle) {
+      cycleControl(button.dataset.controlCycle, button);
+      return;
+    }
     const detailControl = button.dataset.controlDetail;
     if (detailControl) {
       openControlDetail(detailControl, button);
@@ -7212,6 +9603,10 @@ function bindEvents() {
   els.islandMediaPill?.addEventListener("click", toggleIslandDetails);
   els.islandTimerPill?.addEventListener("click", toggleIslandDetails);
   els.islandClockButton.addEventListener("click", toggleIslandDetails);
+  // The pills beside the clock keep their distance from it.
+  new ResizeObserver(() => {
+    if (els.islandClockButton.offsetWidth) els.statusCenter.style.setProperty("--clock-half", `${els.islandClockButton.offsetWidth / 2}px`);
+  }).observe(els.islandClockButton);
   els.statusbarShowDesktopEdge.addEventListener("click", () => {
     closePopover();
     const next = State.toggleShowDesktop(state);
@@ -7226,13 +9621,33 @@ function bindEvents() {
       return;
     }
     const menuButton = event.target.closest("[data-status-app-menu]");
-    if (!menuButton || state.appMenuMode === "disabled") return;
-    const windowId = state.maximizedWindowId || (state.appMenuMode === "statusbar" ? menuButton.dataset.statusAppMenu : null);
-    if (!windowId) return;
+    if (!menuButton) return;
     togglePopover("app-menu", menuButton, {
-      windowId,
+      windowId: menuButton.dataset.statusAppMenu,
       limLabel: menuButton.dataset.limLabel || null,
     });
+  });
+
+  els.desktop.addEventListener("submit", (event) => {
+    const ledger = event.target.closest("[data-tally-form]");
+    if (ledger) {
+      event.preventDefault();
+      const owner = ledger.closest(".window");
+      const entry = ledger.elements.text.value.trim();
+      const amount = Math.round(Number(ledger.elements.amount.value));
+      if (!entry || !(amount > 0)) return;
+      addTallyEntry(entry, amount);
+      owner?.querySelector("[data-tally-form] input")?.focus({ preventScroll: true });
+      return;
+    }
+    const form = event.target.closest("[data-relay-form]");
+    if (!form) return;
+    event.preventDefault();
+    const windowElement = form.closest(".window");
+    const text = form.elements.text.value.trim();
+    if (!text) return;
+    sendRelayMessage(text);
+    windowElement?.querySelector("[data-relay-form] input")?.focus({ preventScroll: true });
   });
 
   els.desktop.addEventListener("contextmenu", handleContextMenu);
@@ -7240,7 +9655,7 @@ function bindEvents() {
   els.desktop.addEventListener("pointerdown", (event) => {
     if (Date.now() < ui.suppressClickUntil) return;
     if (event.button !== 0) return;
-    if (event.target.closest("[data-player-action], [data-player-seek]")) return;
+    if (event.target.closest("[data-player-action], [data-player-seek], [data-player-track]")) return;
 
     const listItem = event.target.closest("[data-shelf-clipboard-item]");
     if (listItem) {
@@ -7357,7 +9772,7 @@ function bindEvents() {
         setRevealOccluded(true, 4200);
         return;
       }
-      const layout = ui.tilingLayout;
+      const layout = state.showDesktop ? null : ui.tilingLayout;
       if (layout && layout.maxScroll - layout.minScroll > 1) {
         event.preventDefault();
         const raw =
@@ -7368,13 +9783,14 @@ function bindEvents() {
     { passive: false },
   );
 
-  // Focus follows the mouse (niri focus-follows-mouse): moving the pointer
+  // Focus follows the mouse (niri focus-follows-mouse; can be turned off in
+  // Settings, windows are then focused by clicking): moving the pointer
   // onto a window focuses it without clicking. Only real pointer movement
   // counts, nothing is focused while a button is held, dragging or resizing,
   // or while a menu, popover, launcher or overview is open. A partly hidden
   // window focused this way is scrolled into view (see syncTiledLayout).
   els.windowLayer.addEventListener("pointermove", (event) => {
-    if (event.pointerType === "touch") return;
+    if (!ui.focusFollowsPointer || event.pointerType === "touch") return;
     if (!event.movementX && !event.movementY) return;
     if (event.buttons !== 0 || ui.drag || ui.dragOverview) return;
     if (performance.now() < (ui.pointerFocusPausedUntil || 0)) return;
@@ -7389,6 +9805,16 @@ function bindEvents() {
     const next = State.focusWindow(state, windowId);
     if (!commit(next)) ui.focusFromPointer = false;
   });
+
+  // A press anywhere outside the small preview closes it. Its own button does
+  // that by itself.
+  document.addEventListener("pointerdown", (event) => {
+    if (!ui.filePreview.size || event.target.closest?.(".file-preview, [data-file-preview]")) return;
+    for (const windowId of [...ui.filePreview.keys()]) {
+      if (windowEls.has(windowId)) showFilePreview(windowId, false);
+      else ui.filePreview.delete(windowId);
+    }
+  }, true);
 
   els.windowLayer.addEventListener("pointerdown", (event) => {
     if (event.button !== 0) return;
@@ -7408,26 +9834,119 @@ function bindEvents() {
     if (state.focusedWindowId !== windowId) {
       commit(State.focusWindow(state, windowId));
     }
-    const isWindowControl = event.target.closest(".window-controls button, .lim-menu-button");
+    const isWindowControl = event.target.closest(".window-controls button, .lim-menu-button, .browser-button, .browser-tab-close");
     if (!isWindowControl && event.target.closest(".titlebar")) {
       startWindowDrag(event, windowId);
     }
   });
 
+  els.banners.addEventListener("click", handleBannerClick);
+  // A banner that is swiped away stays in the list; swiped there, it is gone.
+  installSwipe(els.banners, ".banner", { reduced: prefersReducedMotion, gone: (element) => dropBanner(element.dataset.noticeId) });
+  installSwipe(els.popover, ".notification-row", { reduced: prefersReducedMotion, gone: (element) => removeNoticeRow(element.dataset.noticeId) });
+  els.windowLayer.addEventListener("keydown", handleFilesKey);
+  els.windowLayer.addEventListener("dblclick", (event) => {
+    const item = event.target.closest(".files-main [data-file]");
+    if (item) showFilePreview(item.closest(".window").dataset.windowId, true, { point: { x: event.clientX, y: event.clientY } });
+  });
   els.windowLayer.addEventListener("click", (event) => {
     if (Date.now() < ui.suppressClickUntil) return;
     const languageButton = event.target.closest("[data-language]");
     if (languageButton) {
-      applyLanguage(languageButton.dataset.language);
+      chooseLanguage(languageButton.dataset.language);
       return;
     }
-    const helpLink = event.target.closest("[data-help-topic]");
-    if (helpLink) {
-      event.preventDefault();
-      const pane = helpLink.closest(".content-help")?.querySelector(".help-pane");
-      const section = pane?.querySelector(`#help-${helpLink.dataset.helpTopic}`);
-      if (pane && section) pane.scrollTo({ top: section.offsetTop - pane.offsetTop - 8, behavior: prefersReducedMotion() ? "auto" : "smooth" });
-      helpLink.parentElement.querySelectorAll("[data-help-topic]").forEach((link) => link.classList.toggle("is-active", link === helpLink));
+    const filesView = event.target.closest("[data-files-view]");
+    if (filesView) {
+      setFilesView(filesView.dataset.filesView);
+      persistLayoutPreferences();
+      event.target.closest(".window")?.querySelector(`[data-files-view="${ui.filesView}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    if (event.target.closest(".files-icons, .files-list")) {
+      selectFile(event.target.closest(".window").dataset.windowId, event.target.closest("[data-file]")?.dataset.file);
+      return;
+    }
+    if (event.target.closest("[data-file-pane]")) {
+      const { windowId } = event.target.closest(".window").dataset;
+      setFilePane(!ui.filePane);
+      windowEls.get(windowId).querySelector("[data-file-pane]")?.focus({ preventScroll: true });
+      return;
+    }
+    const previewButton = event.target.closest("[data-file-preview]");
+    if (previewButton) {
+      const { windowId } = previewButton.closest(".window").dataset;
+      const { filePreview: action } = previewButton.dataset;
+      if (action === "previous" || action === "next") turnFile(windowId, action === "next" ? "ArrowRight" : "ArrowLeft");
+      else showFilePreview(windowId, action === "open" && !ui.filePreview.has(windowId));
+      if (action === "open" && ui.filePreview.has(windowId)) windowEls.get(windowId).querySelector(".file-preview [data-file-preview=close]")?.focus({ preventScroll: true });
+      return;
+    }
+    const notifierChoice = event.target.closest("[data-notifier]");
+    if (notifierChoice) {
+      setNotifierChoice(...notifierChoice.dataset.notifier.split(":"));
+      return;
+    }
+    const notifierSend = event.target.closest("[data-notifier-send]");
+    if (notifierSend) {
+      sendTestNotices(notifierSend.closest(".content-notifier"), Number(notifierSend.dataset.notifierSend));
+      return;
+    }
+    const tallyTab = event.target.closest("[data-tally-category]");
+    if (tallyTab) {
+      const id = tallyTab.dataset.tallyCategory;
+      const owner = tallyTab.closest(".window");
+      updateTally({ ...ui.tally, category: id || null });
+      owner.querySelector(`[data-tally-category="${id}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    const codeTab = event.target.closest("[data-code-tab]");
+    if (codeTab) {
+      const { windowId } = codeTab.closest(".window").dataset;
+      ui.codeTab.set(windowId, codeTab.dataset.codeTab);
+      const body = windowEls.get(windowId).querySelector(".window-body");
+      body.innerHTML = renderWindowContent(state.windows[windowId]);
+      body.querySelector(".code-tab.is-active").focus({ preventScroll: true });
+      return;
+    }
+    const playerTrack = event.target.closest("[data-player-track]");
+    if (playerTrack) {
+      playTrack(Number(playerTrack.dataset.playerTrack));
+      return;
+    }
+    const winverDone = event.target.closest("[data-winver-close]");
+    if (winverDone) {
+      closeWindowAnimated(winverDone.closest(".window").dataset.windowId);
+      return;
+    }
+    const burgerLogo = event.target.closest("[data-burger-logo]");
+    if (burgerLogo) {
+      pokeBurgerLogo(burgerLogo.closest(".window").dataset.windowId, burgerLogo);
+      return;
+    }
+    const burgerScreen = event.target.closest("[data-burger-screen]");
+    if (burgerScreen) {
+      const owner = burgerScreen.closest(".window");
+      handleBurgerSound(owner.dataset.windowId, "press");
+      showBurgerScreen(owner.dataset.windowId, burgerScreen.dataset.burgerScreen);
+      owner.querySelector(".burger-card, .is-large")?.focus({ preventScroll: true });
+      return;
+    }
+    const burgerLevel = event.target.closest("[data-burger-level]");
+    if (burgerLevel) {
+      const owner = burgerLevel.closest(".window");
+      handleBurgerSound(owner.dataset.windowId, "press");
+      startBurgerLevel(owner.dataset.windowId, Number(burgerLevel.dataset.burgerLevel));
+      owner.querySelector("sloppy-burger")?.focus({ preventScroll: true });
+      return;
+    }
+    const sidebarRow = event.target.closest("[data-sidebar-entry]");
+    if (sidebarRow) {
+      selectSidebarEntry(sidebarRow.closest(".window").dataset.windowId, sidebarRow.dataset.sidebarEntry);
+      return;
+    }
+    if (event.target.closest("[data-focus-mode]")) {
+      toggleControlState("focus");
       return;
     }
     const accentPreset = event.target.closest("[data-accent-preset]");
@@ -7439,9 +9958,64 @@ function bindEvents() {
       setAccentFromUser("wallpaper");
       return;
     }
+    const wallpaperButton = event.target.closest("[data-wallpaper-choice]");
+    if (wallpaperButton) {
+      setWallpaperFromUser(wallpaperButton.dataset.wallpaperChoice);
+      return;
+    }
+    const displayToggle = event.target.closest("[data-display-option]");
+    if (displayToggle) {
+      const { displayOption } = displayToggle.dataset;
+      applyDisplayOptions({ ...ui.display, [displayOption]: !ui.display[displayOption] });
+      persistAppearance();
+      return;
+    }
+    const backdropButton = event.target.closest("[data-overview-backdrop-choice]");
+    if (backdropButton) {
+      setOverviewBackdrop(backdropButton.dataset.overviewBackdropChoice);
+      persistLayoutPreferences();
+      return;
+    }
+    if (event.target.closest("[data-focus-follows]")) {
+      ui.focusFollowsPointer = !ui.focusFollowsPointer;
+      persistLayoutPreferences();
+      document.querySelectorAll("[data-focus-follows]").forEach((toggle) => {
+        toggle.classList.toggle("is-on", ui.focusFollowsPointer);
+        toggle.setAttribute("aria-checked", String(ui.focusFollowsPointer));
+      });
+      return;
+    }
     const themeButton = event.target.closest("[data-theme-mode]");
     if (themeButton) {
-      setThemeFromUser(themeButton.dataset.themeMode);
+      setThemeFromUser(themeButton.dataset.themeMode, themeButton);
+      return;
+    }
+    const soundSample = event.target.closest("[data-sound-sample]");
+    if (soundSample) {
+      playScore(SYSTEM_SOUNDS[soundSample.dataset.soundSample].score);
+      return;
+    }
+    const soundOption = event.target.closest("[data-sound-option]")?.dataset.soundOption;
+    if (soundOption) {
+      const inGame = event.target.closest(".window")?.querySelector(".burger-hud");
+      setSoundOption(soundOption, !ui[soundOption]);
+      inGame?.querySelector("[data-sound-option]")?.focus({ preventScroll: true });
+      return;
+    }
+    if (event.target.closest("[data-mockup-reset]")) {
+      resetMockup();
+      return;
+    }
+    const nameDisplay = event.target.closest("[data-app-name-display]");
+    if (nameDisplay) {
+      setAppNameDisplay(nameDisplay.dataset.appNameDisplay);
+      persistLayoutPreferences();
+      return;
+    }
+    const statusPlace = event.target.closest("[data-status-place]");
+    if (statusPlace) {
+      const [part, zone] = statusPlace.dataset.statusPlace.split(":");
+      if (!ui.customization.status[zone].includes(part)) setStatusLayout(State.placeStatusPart(ui.customization.status, part, zone));
       return;
     }
     const modeButton = event.target.closest("[data-menu-mode]");
@@ -7461,6 +10035,38 @@ function bindEvents() {
     const windowId = windowElement.dataset.windowId;
     if (actionButton) {
       handleWindowAction(actionButton.dataset.winAction, windowId);
+      return;
+    }
+    const calendarStep = event.target.closest("[data-calendar-app]")?.dataset.calendarApp;
+    if (calendarStep) {
+      showCalendarMonth(calendarStep === "today" ? null : addMonths({ ...(ui.calendarMonth || todayDay()), day: 1 }, Number(calendarStep)));
+      windowElement.querySelector(`[data-calendar-app="${calendarStep}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    const relayChannel = event.target.closest("[data-relay-channel]");
+    if (relayChannel) {
+      const channelId = relayChannel.dataset.relayChannel;
+      selectRelayChannel(channelId);
+      windowElement.querySelector(`[data-relay-channel="${CSS.escape(channelId)}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    const blokkTask = event.target.closest("[data-blokk-task]");
+    if (blokkTask) {
+      const index = Number(blokkTask.dataset.blokkTask);
+      updateBlokk(ui.blokk.tasks.map((task, position) => (position === index ? { ...task, done: !task.done } : task)));
+      windowElement.querySelector(`[data-blokk-task="${index}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    if (event.target.closest("[data-blokk-add]")) {
+      const text = BLOKK_IDEAS[(ui.blokk.tasks.length - BLOKK_TASKS.length) % BLOKK_IDEAS.length];
+      updateBlokk([...ui.blokk.tasks, { text, done: false }]);
+      const list = $(".blokk-tasks", windowElement);
+      list.scrollTop = list.scrollHeight;
+      return;
+    }
+    const browserAction = event.target.closest("[data-browser-action]");
+    if (browserAction) {
+      handleBrowserAction(windowId, browserAction.dataset.browserAction, Number(browserAction.dataset.browserTab));
       return;
     }
     const menuButton = event.target.closest("[data-app-menu]");
@@ -7531,8 +10137,31 @@ function bindEvents() {
       scheduleShelfWorkspaceSwitchHide();
     });
   }
+  // The desktop above and below a shelf, where the switcher sits.
+  els.desktop.addEventListener("pointermove", (event) => {
+    if (ui.drag || ui.dragOverview || event.target.closest(".shelf, .window, .shelf-workspace-switch")) return;
+    for (const shelf of document.querySelectorAll(".shelf-layer .shelf")) {
+      const rect = shelf.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right) continue;
+      if (event.clientY >= rect.top && event.clientY <= rect.bottom) continue;
+      if (state.maximizedWindowId || shelf.classList.contains("is-obscured")) continue;
+      showShelfWorkspaceSwitch(shelf, event.clientX, event.clientY);
+      return;
+    }
+    if (ui.shelfWorkspaceSwitchVisible && !ui.shelfWorkspaceSwitchTimer) scheduleShelfWorkspaceSwitchHide();
+  });
+  // Wherever else the pointer goes (status bar, windows, popups, out of the
+  // screen), the switcher goes away.
+  els.app.addEventListener("pointermove", (event) => {
+    if (!ui.shelfWorkspaceSwitchVisible || ui.shelfWorkspaceSwitchTimer) return;
+    if (!event.target.closest(".shelf, .shelf-workspace-switch, .desktop-canvas") || event.target.closest(".window")) scheduleShelfWorkspaceSwitchHide(400);
+  });
+  document.documentElement.addEventListener("pointerleave", () => {
+    if (ui.shelfWorkspaceSwitchVisible) scheduleShelfWorkspaceSwitchHide(400);
+  });
   els.shelfWorkspaceSwitch.addEventListener("pointerenter", () => {
     window.clearTimeout(ui.shelfWorkspaceSwitchTimer);
+    ui.shelfWorkspaceSwitchTimer = null;
   });
   els.shelfWorkspaceSwitch.addEventListener("pointerleave", () =>
     scheduleShelfWorkspaceSwitchHide(800),
@@ -7589,6 +10218,10 @@ function bindEvents() {
       launcherGoBack();
       return;
     }
+    if (event.target.closest("[data-launcher-ai]")) {
+      toggleLauncherAi();
+      return;
+    }
     const suggestion = event.target.closest("[data-ai-suggestion]");
     if (suggestion) {
       submitAiPrompt(suggestion.dataset.aiSuggestion);
@@ -7601,10 +10234,14 @@ function bindEvents() {
     }
   });
 
+  installPress(els.app);
+  installPointerLight(els.app, () => !ui.display.effects || Boolean(ui.drag || ui.customDrag));
+
   els.launcherInput.addEventListener("input", () => {
     ui.launcherQuery = els.launcherInput.value;
     ui.launcherActiveIndex = 0;
     ui.aiResponse = null;
+    ui.aiOpen = false;
     renderLauncherPalette();
   });
 
@@ -7637,36 +10274,21 @@ function bindEvents() {
     }
   });
 
-  els.workspaceOverlay.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    const row = ui.workspaceOverviewOpen && !ui.dragOverview
-      ? event.target.closest(".niri-workspace[data-drop-workspace]")
-      : null;
-    if (!row) return;
-    event.preventDefault();
-    const targetId = row.dataset.dropWorkspace;
-    if (targetId === "new") {
-      createAndSwitchWorkspace();
-      return;
-    }
-    if (targetId) switchWorkspace(targetId);
+  els.workspaceOverlay.addEventListener("wheel", handleOverviewWheel, { passive: false });
+  els.workspaceOverlay.addEventListener("pointerdown", (event) => {
+    if (ui.workspaceOverviewOpen && !ui.drag) startOverviewDrag(event);
   });
-
+  els.workspaceOverlay.addEventListener("pointermove", (event) => {
+    if (ui.workspaceOverviewOpen && !ui.drag) trackOverviewPointer(event);
+  });
   els.workspaceOverlay.addEventListener("click", (event) => {
     if (Date.now() < ui.suppressClickUntil) return;
-    if (event.target.closest("[data-close-workspace]") || event.target.closest(".niri-overview-backdrop")) {
-      if (closeWorkspaceOverview()) renderWorkspaceOverlay();
-      return;
-    }
-    if (!ui.workspaceOverviewOpen || ui.dragOverview) return;
-    const row = event.target.closest(".niri-workspace[data-drop-workspace]");
-    if (!row) return;
-    const targetId = row.dataset.dropWorkspace;
-    if (targetId === "new") {
-      createAndSwitchWorkspace();
-      return;
-    }
-    if (targetId) switchWorkspace(targetId);
+    if (!ui.workspaceOverviewOpen || ui.drag) return;
+    const windowId = event.target.closest("[data-overview-window]")?.dataset.overviewWindow;
+    const slots = overviewSlots();
+    const hit = overviewHit({ ...overviewViewport(), index: overview.index, count: slots.length }, event.clientX, event.clientY);
+    if (windowId) activateFromOverview(state.windows[windowId].workspaceId, windowId);
+    else if (hit?.type === "workspace") activateFromOverview(slots[hit.index]);
   });
 
   els.workspaceDropBar.addEventListener("click", (event) => {
@@ -7686,7 +10308,15 @@ function bindEvents() {
     }
   });
 
-  els.popover.addEventListener("click", handlePopoverAction);
+  els.popover.addEventListener("click", (event) => {
+    if (!handleEditClick(event) && !handleCalendarClick(event)) handlePopoverAction(event);
+  });
+  els.popover.addEventListener("pointerdown", startControlDrag);
+  els.popover.addEventListener("keydown", handleEditKey);
+  els.popover.addEventListener("keydown", handleCalendarKey);
+  els.popover.addEventListener("change", (event) => {
+    if (event.target.matches('[data-control-range="volume"]')) playSystemSound("volume");
+  });
   els.popover.addEventListener("input", (event) => {
     const range = event.target.closest("[data-control-range]");
     if (!range) return;
@@ -7694,8 +10324,12 @@ function bindEvents() {
     const kind = range.dataset.controlRange;
     ui.control[kind] = value;
     if (kind === "volume" && value > 0) ui.control.lastVolume = value;
-    const output = range.parentElement.querySelector("output");
-    if (output) output.textContent = `${range.value}%`;
+    if (kind === "brightness") applyBrightness();
+    if (kind === "volume") setAudioVolume(value);
+    const slider = range.closest(".level-slider");
+    slider.style.setProperty("--level", (value - range.min) / (range.max - range.min));
+    slider.querySelector("output").textContent = `${value}%`;
+    slider.querySelector(".level-icon").innerHTML = svgIcon(levelIcon(kind));
     renderTaskTray();
   });
 
@@ -7710,7 +10344,8 @@ function bindEvents() {
   document.addEventListener("pointerdown", (event) => {
     if (ui.popover) {
       const anchor = ui.popover.anchor;
-      if (!els.popover.contains(event.target) && !(anchor && anchor.contains(event.target))) {
+      const editsTray = ui.customizing && els.statusbar.contains(event.target);
+      if (!els.popover.contains(event.target) && !(anchor && anchor.contains(event.target)) && !editsTray) {
         closePopover();
       }
     }
@@ -7761,6 +10396,12 @@ function bindEvents() {
   }, true);
 
   document.addEventListener("input", (event) => {
+    const tiltRange = event.target.closest?.("[data-shelf-tilt]");
+    if (tiltRange) {
+      setShelfTilt(tiltRange.value);
+      persistLayoutPreferences();
+      return;
+    }
     const gapRange = event.target.closest?.("[data-tiling-gap]");
     if (gapRange) {
       ui.tilingGap = clamp(Number(gapRange.value) || 0, 0, 24);
@@ -7781,6 +10422,7 @@ function bindEvents() {
       els.app.classList.remove("is-seek-scrubbing");
     }, 220);
     ui.player.position = Number(seek.value) || 0;
+    syncPlayerSound(true);
     updatePlayerUI();
   }, true);
 
@@ -7822,12 +10464,21 @@ function bindEvents() {
         return;
       }
       if (ui.workspaceOverviewOpen) {
-        closeWorkspaceOverview();
-        renderWorkspaceOverlay();
+        // Escape during a drag only cancels the drag (see trackPointer).
+        if (!event.defaultPrevented) returnFromOverview();
+        return;
+      }
+      if (ui.customizing) {
+        if (!event.defaultPrevented) setCustomizing(false);
+        return;
+      }
+      if (ui.permissionsOpen) {
+        togglePermissions(false);
         return;
       }
       if (ui.popover) {
-        closePopover();
+        if (ui.popover.data?.inside) returnToControlCenter();
+        else closePopover();
         return;
       }
       if (ui.contextMenu) {
@@ -7852,6 +10503,7 @@ function bindEvents() {
       return;
     }
 
+    if (handleOverviewKeydown(event)) return;
     if (handleNiriKeydown(event)) return;
 
     if (event.altKey && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
@@ -7871,6 +10523,7 @@ function bindEvents() {
 
   window.addEventListener("resize", () => {
     if (!ui.drag) renderWindows();
+    if (!ui.drag) renderWorkspaceOverlay();
     if (ui.popover) renderPopover();
     if (ui.contextMenu) renderContextMenu();
     hideWorkspacePeek();
@@ -7886,9 +10539,50 @@ function init() {
   hydrateStaticIcons();
   cacheElements();
   applyTheme();
+  applyDisplayOptions();
+  installWallpaperPicture(els.app, THEME_MODES);
+  installBurger({
+    reduced: prefersReducedMotion,
+    onChange: (windowId) => {
+      const hud = windowEls.get(windowId)?.querySelector(".burger-hud");
+      if (hud) hud.innerHTML = renderBurgerHud(windowId);
+      if (hud && !prefersReducedMotion()) countUp(hud);
+      syncBurgerSound();
+    },
+    onSound: handleBurgerSound,
+  });
+  setAudioVolume(ui.control.volume);
+  document.addEventListener("visibilitychange", syncBurgerSound);
+  // A page that was reloaded may play only after the first click or key.
+  for (const type of ["pointerup", "keydown"]) document.addEventListener(type, () => window.setTimeout(syncBurgerSound), { once: true });
+  applyStatusLayout();
+  setShelfTilt(ui.shelfTilt);
+  applyBrightness();
+  setOverviewBackdrop(ui.overviewBackdrop);
+  // Before the desktop's own listeners, which rest while a stage is shown.
+  setWallpaperStage = installWallpaperMotion(els.app, { reduced: prefersReducedMotion });
+  installSession({ root: els.app, layer: els.session, keep: ".banners, .toast", reduced: prefersReducedMotion, onStage: handleSessionStage, onRefuse: () => playSystemSound("error"),
+    choices: () => [
+      { id: "reset", icon: "shuffle", label: escapeHtml(t("Reset mockup")) },
+      ...["language", "theme"].map((id) => ({ id, icon: CYCLE_CONTROLS[id].icon, label: escapeHtml(t(CYCLE_CONTROLS[id].label)), value: escapeHtml(CYCLE_CONTROLS[id].value()) })),
+    ],
+    choose: (id, button) => {
+      if (id !== "reset") return CYCLE_CONTROLS[id].next(button);
+      resetMockup();
+      redrawPowerScreen(); // the theme is back to the first one
+    } });
+  browserDark.addEventListener("change", () => {
+    if (ui.themeChosen) return;
+    applyTheme(browserTheme());
+    renderTaskTray();
+    refreshAccentSettings();
+    redrawPowerScreen();
+  });
   bindEvents();
+  installGlide(els.app, { reduced: prefersReducedMotion });
+  // The browser's own menu never shows; the desktop has its own.
+  document.addEventListener("contextmenu", (event) => event.preventDefault());
   translateDom(document);
-  document.title = t("New Desktop Mockup");
   render();
   window.setInterval(updateClock, 1000);
   window.setInterval(tickPlayer, 1000);
