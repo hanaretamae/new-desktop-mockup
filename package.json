@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check src/main.js && node --check src/state.js && node --check src/data.js && node --check src/icons.js && node --check src/motion.js && node --check src/overview.js && node --check src/light.js && node --check src/press.js && node --check src/calendar.js && node --check src/wallpaper.js && node --check src/wallpaper-motion.js && node --check src/wallpaper-worker.js && node --check src/prism-wallpaper.js && node --check src/burger.js && node --check src/burger-view.js && node --check src/burger-art.js && node --check src/burger-hud.js && node --check src/audio.js && node --check src/sounds.js && node --check src/burger-sound.js && node --check src/session.js && node --check src/session-view.js && node --check src/slab.js && node --check src/brand.js && node --check src/covers.js && node --check src/code-files.js && node --check src/tracks.js && node --check src/avatars.js && node --check src/burger-story.js && node --check src/burger-scenes.js && node --check src/transitions.js && node --check src/glide.js && node --check src/notices.js && node --check src/swipe.js && node --check src/file-preview.js && node --check src/text.js && node --check src/color.js && node --check src/i18n.js && node --check src/locales/en.js && node --check src/locales/ja.js && node --check scripts/serve.mjs"
+    "check": "node scripts/file-map.mjs --check",
+    "map": "node scripts/file-map.mjs"
   }
 }

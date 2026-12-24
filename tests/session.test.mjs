@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
-import { STAGES, USERS, acceptsPassword, act, advance, restoreSession, userById } from "../src/session.js";
+import { beginsAnew, STAGES, USERS, acceptsPassword, act, advance, restoreSession, shelfUsers, userById, isRenewal } from "../src/session.js";
 import { soundForStage } from "../src/sounds.js";
-import { DEFAULT_STATUS_LAYOUT, STATUS_PARTS, normalizeStatusLayout, placeStatusPart, restoreCustomization } from "../src/state.js";
+import { DEFAULT_STATUS_LAYOUT, STATUS_PARTS, joinStatusParts, normalizeCustomization, normalizeStatusLayout, placeStatusPart, restoreCustomization } from "../src/state.js";
 
 const at = (stage) => ({ stage, userId: "nagi" });
 const arrive = (session) => {
@@ -39,9 +40,26 @@ test("an action that does not fit the stage changes nothing", () => {
 test("a new tab waits for the power button, a reload stays where it was", () => {
   assert.equal(restoreSession(null).stage, "off");
   assert.equal(restoreSession({ stage: "nonsense" }).stage, "off");
-  for (const stage of ["desktop", "lock", "login", "off"]) assert.deepEqual(restoreSession(at(stage)), { ...at(stage), returning: false });
+  for (const stage of ["desktop", "lock", "login", "off"]) {
+    const signedIn = stage === "desktop" || stage === "lock" ? ["nagi"] : [];
+    assert.deepEqual(restoreSession(at(stage)), { ...at(stage), signedIn, returning: false });
+  }
   const moved = { welcome: "desktop", logout: "login", shutdown: "off", boot: "firmware", restart: "firmware" };
   for (const [from, to] of Object.entries(moved)) assert.equal(restoreSession(at(from)).stage, to, from);
+});
+
+test("the shelf tells who is signed in from the others", () => {
+  const shelf = (session) => shelfUsers(session).map((side) => side.map(({ id }) => id));
+  const all = USERS.map(({ id }) => id);
+  let session = act({ ...restoreSession(null), stage: "login", userId: "nagi" }, "signIn");
+  session = act(act(advance(session), "lock"), "switchUser");
+  assert.deepEqual(shelf(session), [["nagi"], ["sora", "guest"]]);
+  assert.deepEqual(shelf(restoreSession(session)), [["nagi"], ["sora", "guest"]], "also after a reload");
+  session = advance(act({ ...session, userId: "guest" }, "signIn"));
+  assert.deepEqual(shelf(session), [["nagi", "guest"], ["sora"]]);
+  assert.deepEqual(shelf(act(session, "logout")), [["nagi"], ["sora", "guest"]], "only the one who logs out");
+  assert.deepEqual(shelf(act(session, "restart")), [[], all]);
+  assert.deepEqual(shelf(act(act(act(session, "lock"), "switchUser"), "shutdown")), [[], all]);
 });
 
 test("only signing in after logging out, and unlocking, sound like signing in", () => {
@@ -82,11 +100,114 @@ test("every part of the status bar has exactly one place", () => {
   const all = (layout) => Object.values(layout).flat().sort();
   assert.deepEqual(normalizeStatusLayout(null), DEFAULT_STATUS_LAYOUT);
   const odd = normalizeStatusLayout({ left: ["clock", "clock", "bogus"], right: ["clock", "app"] });
-  assert.deepEqual(odd, { left: ["clock", "workspaces"], center: [], right: ["app", "tray"] });
+  assert.deepEqual(odd, { left: ["clock", "island", "workspaces"], center: [], right: ["app", "tray", "notices", "control"] });
   const moved = placeStatusPart(DEFAULT_STATUS_LAYOUT, "clock", "left", 0);
-  assert.deepEqual(moved, { left: ["clock", "workspaces", "app"], center: [], right: ["tray"] });
+  assert.deepEqual(moved, { left: ["clock", "workspaces", "app"], center: ["island"], right: ["tray", "notices", "control"] });
   assert.deepEqual(all(moved), [...STATUS_PARTS].sort());
-  assert.deepEqual(placeStatusPart(moved, "clock", "right").right, ["tray", "clock"]);
+  assert.deepEqual(placeStatusPart(moved, "clock", "right").right, ["tray", "notices", "control", "clock"]);
   assert.deepEqual(placeStatusPart(moved, "clock", "nowhere"), moved);
   assert.deepEqual(DEFAULT_STATUS_LAYOUT.left, ["workspaces", "app"], "the defaults stay as they are");
+});
+
+test("a joined part of the status bar stays beside the other, a separate one where it is put", () => {
+  // Stored before there were separate parts: nothing moves away.
+  const old = normalizeCustomization({ status: { left: ["tray", "workspaces"], center: ["app"], right: ["clock"] } });
+  assert.deepEqual(old.links, { island: true, center: true });
+  assert.deepEqual(old.status, { left: ["tray", "notices", "control", "workspaces"], center: ["app"], right: ["clock", "island"] });
+
+  const joined = joinStatusParts(placeStatusPart(placeStatusPart(DEFAULT_STATUS_LAYOUT, "clock", "left"), "control", "center"), { island: true, center: true });
+  assert.deepEqual(joined, { left: ["workspaces", "app", "clock", "island"], center: ["notices", "control"], right: ["tray"] });
+
+  const status = placeStatusPart(placeStatusPart(DEFAULT_STATUS_LAYOUT, "island", "left"), "notices", "center", 0);
+  assert.deepEqual(normalizeCustomization({ status, links: { island: false, center: false } }).status, status);
+  assert.deepEqual(normalizeCustomization({ status, links: { island: false } }).status.right, ["tray", "notices", "control"]);
+});
+
+test("shutting down and restarting load the page anew and go on after it, logging out does not", () => {
+  assert.deepEqual(Object.keys(STAGES).filter(isRenewal), ["shutdown", "restart"]);
+  for (const [stage, next] of [["shutdown", "off"], ["restart", "firmware"]]) {
+    const kept = advance({ stage, userId: "nagi", signedIn: [], returning: false });
+    const after = restoreSession(JSON.parse(JSON.stringify(kept)));
+    assert.equal(after.stage, next);
+    assert.equal(after.userId, "nagi");
+    assert.deepEqual(after.signedIn, []);
+  }
+});
+
+test("the desktop begins from the start only when nobody is signed in", () => {
+  for (const stage of ["off", "firmware", "boot", "login"]) {
+    assert.equal(beginsAnew({ stage, signedIn: [] }), true, stage);
+    assert.equal(beginsAnew({ stage, signedIn: ["sora"] }), false, stage);
+  }
+  for (const stage of ["welcome", "desktop", "lock", "restart"]) assert.equal(beginsAnew({ stage, signedIn: [] }), false, stage);
+});
+
+test("the console shows the log of a start and an end as time passes", async () => {
+  const { hasLog, logAt } = await import("../src/boot-log.js");
+  assert.deepEqual(Object.keys(STAGES).filter(hasLog).sort(), ["boot", "restart", "shutdown"]);
+  for (const stage of ["boot", "shutdown", "restart"]) {
+    const counts = [0, 1000, 2500, 4000, STAGES[stage].after].map((passed) => logAt(stage, passed).length);
+    assert.ok(counts[0] === 0 && counts.every((count, index) => !index || count > counts[index - 1]), stage);
+    assert.equal(logAt(stage, STAGES[stage].after).length, logAt(stage, 1e9).length, "all is said before the stage ends");
+  }
+  assert.match(logAt("shutdown", 1e9).at(-1)[1], /power off/);
+  assert.match(logAt("restart", 1e9).at(-1)[1], /starting again/);
+  const [lit, out] = [["boot", "lit"], ["shutdown", "out"]].map(([stage, mark]) => logAt(stage, 1e9).filter(([own]) => own === mark).map(([, text]) => text));
+  assert.deepEqual(lit.filter((text) => !out.includes(text)), [], "what is lit is put out");
+  const { DRIVES, ROOT } = await import("../src/file-tree.js");
+  const names = JSON.stringify(DRIVES) + JSON.stringify(["boot", "shutdown", "restart"].flatMap((stage) => logAt(stage, 1e9))) + JSON.stringify(ROOT, (key, value) => (value && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.entries(value)) : value));
+  assert.doesNotMatch(names, /systemd|systemctl|pipewire|wayland|grub|linux|btrfs|ext4|vfat|exfat|ntfs|d-bus|networkmanager|bluetooth|plymouth/i, "no real software");
+  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  assert.doesNotMatch(view, /Esc(ape)?[^"\n]*<\/|<kbd>Esc/, "no word of it on the screen");
+});
+
+test("a click does not skip the start", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const view = await readFile(new URL("../src/session-view.js", import.meta.url), "utf8");
+  const clicks = view.slice(view.indexOf('layer.addEventListener("click"'), view.indexOf('layer.addEventListener("pointermove"'));
+  assert.ok(clicks.length > 100 && !clicks.includes("skip"));
+});
+
+test("Aquarelle starts and ends with four strokes, and asks on a page", async () => {
+  const { SCREEN_SETS, formOf } = await import("../src/screen-sets.js");
+  const { bandsMarkup, pageMarkup } = await import("../src/paper-screens.js");
+  assert.deepEqual(["boot", "login", "lock"].map((area) => SCREEN_SETS[area].map((set) => formOf(area, set))), [[null, "bands", null], [null, "page", "plates"], [null, "page", "plates"]]);
+  const start = bandsMarkup({ label: "Starting", takes: 5400 });
+  assert.equal(start.match(/--at:\d/g).length, 4);
+  assert.match(start, /role="status" aria-label="Starting"/);
+  assert.ok(!start.includes("<p>Starting") && bandsMarkup({ label: "Restarting…", takes: 1, ending: true }).includes("<p>Restarting…"));
+  assert.match(pageMarkup({ heading: "Welcome", note: "Click", then: "Type" }), /<h1>Welcome<\/h1><p>Click<\/p><p class="page-then">Type/);
+});
+
+test("Bevel starts and ends with a box that shows every part of the system", async () => {
+  const { endMarkup, startMarkup, waitMarkup } = await import("../src/start-panel.js");
+  const { LAMPS } = await import("../src/boot-log.js");
+  const { ICONS } = await import("../src/icons.js");
+  const { SCREEN_SETS, hasPanel } = await import("../src/screen-sets.js");
+  const { ja } = await import("../src/locales/ja.js").then((module) => ({ ja: module.ja ?? module.default }));
+  assert.deepEqual(["boot", "login", "lock"].map((area) => SCREEN_SETS[area].map((set) => hasPanel(area, set))), [[false, false, true], [false, false, true], [false, false, false]]);
+  const start = startMarkup({ label: "Starting", takes: STAGES.boot.after });
+  assert.ok(start.includes(`--takes:${STAGES.boot.after}ms`));
+  for (const [, what] of LAMPS) assert.ok(start.includes(`Starting: ${what}`) && ja[what], what);
+  assert.equal(start.match(/--at:\d/g).length, LAMPS.length);
+  assert.ok(!start.includes("undefined") && ICONS);
+  assert.match(endMarkup({ label: "Shutting down…", takes: 1, last: "You can now switch off the computer." }), /start-over"><p>You can now/);
+  assert.match(endMarkup({ label: "Restarting…", takes: 1 }), /start-over"><p><\/p>/);
+  assert.match(waitMarkup({ label: "Logging out…", takes: 1 }), /role="status"/);
+});
+
+test("the sign-in screen says who is signed in: in a list at once, on the shelf once chosen", async () => {
+  const { readFileSync } = await import("node:fs");
+  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  assert.match(view, /isIn && isPage\(\) \? `<small>\$\{t\("Signed in"\)\}/);
+  assert.match(view, /const isInside = \(user\) => session\.stage === "login" && /, "not on the lock screen or in the greeting");
+  assert.match(view, /<p>\$\{isInside\(user\) \? t\("Signed in"\) : ""\}<\/p>/);
+});
+
+test("the screen of the end stays for as long as its sound", async () => {
+  const { endTimes } = await import("../src/session.js");
+  assert.equal(endTimes("shutdown").after, STAGES.shutdown.after, "as before without a sound");
+  assert.deepEqual(endTimes("restart", { sound: 10400 }), { shown: 10400, after: 11700 });
+  const read = endTimes("shutdown", { sound: 10400, hasLast: true });
+  assert.ok(read.shown === 10400 && read.after - read.shown >= 2000, "the last line can be read");
 });

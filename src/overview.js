@@ -27,7 +27,7 @@ export function overviewTransform({ width, height, index, zoom }) {
 // What lies under a screen point: { type: "workspace", index, x, y } with the
 // point in that workspace's own coordinates (windows may run past its sides,
 // so the whole row counts), { type: "between", index } for the gap above
-// workspace `index`, or null outside the track.
+// workspace `index`, which the first does not have, or null outside the track.
 export function overviewHit({ width, height, index, count, zoom = OVERVIEW_ZOOM }, pointX, pointY) {
   const track = overviewTransform({ width, height, index, zoom });
   const pitch = overviewPitch(height);
@@ -37,11 +37,13 @@ export function overviewHit({ width, height, index, count, zoom = OVERVIEW_ZOOM 
   const gap = pitch - height;
   const row = Math.floor((y + gap / 2) / pitch);
   const inside = y - row * pitch;
+  // Nothing can be added above the first.
+  if (row === 0 && inside < reach) return inside < 0 ? null : { type: "workspace", index: 0, x, y: inside };
   if (inside < reach) {
     return row >= 0 && row < count ? { type: "between", index: row } : null;
   }
   if (inside > height - reach) {
-    return row >= -1 && row + 1 < count ? { type: "between", index: row + 1 } : null;
+    return row >= 0 && row + 1 < count ? { type: "between", index: row + 1 } : null;
   }
   return row >= 0 && row < count ? { type: "workspace", index: row, x, y: inside } : null;
 }

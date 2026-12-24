@@ -28,5 +28,7 @@ npm run check  # Check JavaScript syntax
 
 - [Requirements](docs/REQUIREMENTS.md): what the mockup must do and how it is accepted.
 - [Specification](docs/SPEC.md): UI structure, state model, interactions and persistence.
+- [Designs](docs/design/README.md): the designs of the system, what they have in common and how to add one. Aurora is the default: its [look](docs/design/aurora/LOOK.md), [shadows](docs/design/aurora/SHADOWS.md), [icons](docs/design/aurora/ICONS.md) and [sounds](docs/design/aurora/SOUNDS.md).
+- [Design references](docs/design/REFERENCES.md): talks, guidelines and systems the design looks at.
 - [ADR 0001: static web mockup](docs/adr/0001-static-web-mockup.md): why it is a dependency-free static site.
 - [AGENTS.md](AGENTS.md) and [AI development policy](docs/AI_DEVELOPMENT.md): instructions for AI coding agents.

@@ -1,45 +1,61 @@
 // The marks of the operating system and of the made-up computer it runs on.
 import { OS_LINES } from "./session.js";
 
-// A shorthorn reduced to three ideas: short horns, a balanced face and its
-// central blaze. Solid currentColor and generous negative space keep the mark
-// monochrome and legible from the sign-in footer to the large boot screen.
-export function shorthornMark(className = "") {
-  const both = (art) => `${art}<g transform="matrix(-1 0 0 1 120 0)">${art}</g>`;
-  return `<svg class="shorthorn ${className}" viewBox="0 0 120 120" fill="currentColor" aria-hidden="true" focusable="false">
-  ${both(`<path d="M47 40C37 39 29 35 25 29c-3-5-3-11 0-15 3 6 8 9 16 10l7 1z"/><path d="M39 45c-9-6-18-5-25 2 6 8 15 10 25 8z"/>`)}
-  <path fill-rule="evenodd" d="M60 27c15 0 25 10 25 25v5c0 10-4 18-9 25-5-4-10-6-16-6s-11 2-16 6c-5-7-9-15-9-25v-5c0-15 10-25 25-25zm0 8c-5 0-7.5 3.5-6.6 8.5L56 64h8l2.6-20.5c.9-5-1.6-8.5-6.6-8.5zM47 54c-2 0-3 1.6-3 3.5s1 3.5 3 3.5 3-1.6 3-3.5-1-3.5-3-3.5zm26 0c-2 0-3 1.6-3 3.5s1 3.5 3 3.5 3-1.6 3-3.5-1-3.5-3-3.5z"/>
-  <path fill-rule="evenodd" d="M60 73c11 0 18 5 19 14 1 12-6 21-19 21S40 99 41 87c1-9 8-14 19-14zM49 86c2-1 5 1 5 4s-2 5-4 5-4-2-4-4c0-2 1-4 3-5zm22 0c-2-1-5 1-5 4s2 5 4 5 4-2 4-4c0-2-1-4-3-5z"/></svg>`;
-}
+// The head of a Shorthorn from the front, in a box of 24 by 24: the left half, from
+// the poll down to the chin. As its breeders want it (docs/design/REFERENCES.md),
+// the horns are short and thick and grow outwards, not much upwards, no longer than
+// the ears below them; the forehead is broad, the face short, the muzzle wide. The
+// logo, the wallpaper and the icon of osver are all this one outline.
+const HALF = [[12, 3.9],
+  [10.7, 3.9, 9.8, 4.5, 8.7, 5.2], [7.3, 6, 5.3, 6, 3.9, 4.9], [3.3, 4.5, 2.7, 4.8, 2.8, 5.5], [3.1, 7.7, 4.9, 9.1, 7.3, 9.3],
+  [5.3, 9.4, 3, 10.3, 1.9, 12.2], [1.7, 12.6, 1.9, 13, 2.4, 13.1], [4.3, 13.6, 6.2, 13.2, 7.5, 12.2],
+  [7.8, 14, 8.3, 15.3, 8.4, 16.6], [7.6, 17.3, 7.2, 18.1, 7.3, 19], [7.5, 20.8, 9.6, 21.6, 12, 21.6]];
+const mirrored = (value) => Number((24 - value).toFixed(2));
+export const SHORTHORN_HEAD = `M${HALF[0].join(" ")}${HALF.slice(1).map((curve) => `C${curve.join(" ")}`).join("")}${HALF.slice(1).map(([ax, ay, bx, by], index) => {
+  const [x, y] = HALF[index].slice(-2);
+  return `C${mirrored(bx)} ${by} ${mirrored(ax)} ${ay} ${mirrored(x)} ${y}`;
+}).reverse().join("")}Z`;
+
+// The cast glass of the wallpaper in one ink: nothing but the solid outline, so the
+// gaps between horns, ears and muzzle alone show the head.
+export const shorthornMark = (className = "") => `<svg class="shorthorn ${className}" viewBox="1.4 2.1 21.2 21.2" fill="currentColor" aria-hidden="true" focusable="false"><path d="${SHORTHORN_HEAD}"/></svg>`;
 
 // The name as set in the logo: the lines end together, the n of Shorthorn under
 // the last e of Codename (styles.css).
-export const osName = () => `<span class="os-name"><small>${OS_LINES[0]}</small><strong class="shorthorn-word">${OS_LINES[1]}</strong></span>`;
+// Set as in other times (`manner`), it goes with the logos of classic-logo.js: "classic", a narrow face
+// with serifs below the maker on a bar of ink; "wash", the maker and, a little apart
+// from it, the code name on one line above the name.
+const [OS_MAKER, OS_CODENAME] = OS_LINES[0].split(" ");
+const OS_NAMES = {
+  classic: `<small><b>${OS_MAKER}</b> <i>${OS_CODENAME}</i></small><strong class="shorthorn-word">${OS_LINES[1]}</strong>`,
+  wash: `<small><b>${OS_MAKER}</b> <i>${OS_CODENAME}</i></small><strong class="shorthorn-word">${OS_LINES[1]}</strong>`,
+};
+export const osName = ({ manner } = {}) => `<span class="os-name${manner ? ` is-${manner}` : ""}">${OS_NAMES[manner] ?? `<small>${OS_LINES[0]}</small><strong class="shorthorn-word">${OS_LINES[1]}</strong>`}</span>`;
 
-// The same mark in block characters, for fastfetch in the terminal
+// The same mark in block characters, for hornfetch in the terminal
 export const SHORTHORN_TEXT = [
-  "   ▗▙                          ▟▖",
-  "   ▐██▄                      ▄██▌",
-  "   ▐██████▄▄▄▖        ▗▄▄▄██████▌",
-  "    ▜████████▄▄██████▄▄████████▛",
-  "     ▝▜██████████████████████▛▘",
-  "        ▀▜█████▛    ▜█████▛▀",
-  "  ▄▄▄▄▄▄▄██████▌    ▐██████▄▄▄▄▄▄▄",
-  "▄██████████████▌    ▐██████████████▄",
-  " ▜█████████████▙    ▟█████████████▛",
-  "   ▀▀▀▀▀████▀▀██    ██▀▀████▀▀▀▀▀",
-  "        ▜███ ▗██    ██▖ ███▛",
-  "        ▐███████▙▄▄▟███████▌",
-  "        ▝██████████████████▘",
-  "         ▜████████████████▛",
-  "          ▜██████████████▛",
+  "              ▄▄████▄▄",
+  "  ██▄       ▄██████████▄       ▄██",
+  "  █████▄▄▟████████████████▙▄▄█████",
+  "  ▐██████████████████████████████▌",
+  "   ▜████████████████████████████▛",
+  "    ▝▜████████████████████████▛▘",
+  "       ▀████████████████████▀",
+  "    ▄▄████████████████████████▄▄",
+  "  ▄██████████████████████████████▄",
+  " ▟████████████████████████████████▙",
+  "▟████████▀████████████████▀████████▙",
+  "▝▀▀▀▀▀▀▘  ▐██████████████▌  ▝▀▀▀▀▀▀▘",
+  "          ▝██████████████▘",
   "           ██████████████",
+  "           ▐████████████▌",
+  "           ▐████████████▌",
   "          ▗██████████████▖",
-  "          ▐█▛  ▐████▌  ▜█▌",
-  "          ▐█▙  ▟████▙  ▟█▌",
-  "           ▜████████████▛",
-  "            ▜██████████▛",
-  "             ▝▀██████▀▘",
+  "          ████████████████",
+  "         ▐████████████████▌",
+  "          ████████████████",
+  "          ▝▜████████████▛▘",
+  "            ▝▀▜██████▛▀▘",
 ].join("\n");
 
 // The maker of the computer, which does not exist: Tsubamex, after tsubame, the
@@ -47,6 +63,35 @@ export const SHORTHORN_TEXT = [
 // tail, as one solid shape in the same ink as the OS mark.
 export const MAKER_NAME = "TSUBAMEX";
 
-export function makerMark() {
-  return `<svg class="maker-mark" viewBox="0 0 120 120" fill="currentColor" aria-hidden="true" focusable="false"><path transform="rotate(42 60 60)" d="M60 13C65 16 67 23 67 31C86 32 105 45 116 71C100 58 83 53 69 57C69 64 68 70 67 75C70 89 77 100 86 111C74 105 64 96 60 87C56 96 46 105 34 111C43 100 50 89 53 75C52 70 51 64 51 57C37 53 20 58 4 71C15 45 34 32 53 31C53 23 55 16 60 13z"/></svg>`;
+const SWALLOW = "M60 13C65 16 67 23 67 31C86 32 105 45 116 71C100 58 83 53 69 57C69 64 68 70 67 75C70 89 77 100 86 111C74 105 64 96 60 87C56 96 46 105 34 111C43 100 50 89 53 75C52 70 51 64 51 57C37 53 20 58 4 71C15 45 34 32 53 31C53 23 55 16 60 13z";
+
+// In colour it is the swallow itself: blue above, a red throat, a pale belly. The
+// outline stays the same.
+export function makerMark({ colored = false } = {}) {
+  const bird = colored
+    ? `<defs><linearGradient id="maker-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa2ff"/><stop offset=".45" stop-color="#2f6df6"/><stop offset="1" stop-color="#2447c9"/></linearGradient><clipPath id="maker-bird"><path d="${SWALLOW}"/></clipPath></defs><g transform="rotate(42 60 60)"><path fill="url(#maker-blue)" d="${SWALLOW}"/><g clip-path="url(#maker-bird)"><path fill="#f7f1e6" d="M53 33C56 36 64 36 67 33C67.5 45 67 55 65 63C64 70 62.5 77 60 84C57.5 77 56 70 55 63C53 55 52.5 45 53 33z"/><path fill="#f0532d" d="M51 24C56 20.5 64 20.5 69 24V31C66.5 36.5 63.5 39 60 39.5C56.5 39 53.5 36.5 51 31z"/></g></g>`
+    : `<path transform="rotate(42 60 60)" d="${SWALLOW}"/>`;
+  return `<svg class="maker-mark" viewBox="0 0 120 120" fill="currentColor" aria-hidden="true" focusable="false">${bird}</svg>`;
 }
+
+// Its name in letters of its own, all of one stroke, leaning forward as the bird
+// flies: an E of three beams, an A that stands on the forked tail, and an X whose
+// long stroke is the wing, drawn out beyond the line.
+const LETTERS = [
+  [0, "M0 4H35M17.5 4V40"], // T
+  [43, "M33 4H12a8 8 0 0 0 0 16H22a8 8 0 0 1 0 16H1"], // S
+  [84, "M4 0V25a11 11 0 0 0 11 11h4a11 11 0 0 0 11-11V0"], // U
+  [128, "M4 40V4H22a8 8 0 0 1 0 16H11M22 20a8 8 0 0 1 0 16H4"], // B
+  [270, "M0 4H31M0 20H27M0 36H31"], // E
+];
+
+export function makerWord({ colored = false } = {}) {
+  const [tail, wing] = colored ? [' fill="#4b8dff"', ' fill="#f0532d"'] : ["", ""];
+  return `<svg class="maker-word" viewBox="-10 -20 386 62" fill="currentColor" role="img" aria-label="${MAKER_NAME}" focusable="false"><g transform="skewX(-12)"><g fill="none" stroke="currentColor" stroke-width="8" stroke-linejoin="miter">${LETTERS.map(([x, d]) => `<path transform="translate(${x})" d="${d}"/>`).join("")}</g><path d="M167 40L183.5 0H191.5L208 40H199.4L187.5 11 175.6 40zM217 40V0H223.5L238 17.5 252.5 0H259V40H251V14L238 29.5 225 14V40z"/><path${tail} d="M187.5 21L195 40 187.5 34 180 40z"/><g transform="translate(6)"><path d="M301 0H312L320.5 12.5 314.5 19.5zM325 21.5L338 40H327L319 28.5z"/><path${wing} d="M299 40C318 27 334 8 351-19 347 7 333 27 311 40z"/></g></g></svg>`;
+}
+
+export const pictureUrl = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+
+// The colours of the aurora behind the name in osver (aurora.js), those of the
+// system itself, whatever the wallpaper and the accent are
+export const SYSTEM_LIGHT = ["#3f8cff", "#3fd6d0", "#7a5cff"];

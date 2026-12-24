@@ -1,16 +1,28 @@
 // Draws the stages of session.js over the desktop: firmware, start, sign-in,
 // lock screen and the way out. The wallpaper behind them is the desktop's own.
 import { avatarUrl } from "./avatars.js";
-import { MAKER_NAME, makerMark, osName, shorthornMark } from "./brand.js";
+import { osName, shorthornMark } from "./brand.js";
+import { classicMark, washMark } from "./classic-logo.js";
+import { waitRing } from "./components.js";
 import { getLanguage, t } from "./i18n.js";
+import { bootMenuMarkup, openBootMenu } from "./boot-menu.js";
+import { firmwareMarkup, makerLogo, openSetup } from "./firmware-view.js";
+import { firmwareSettings, keepsLogo } from "./firmware.js";
 import { svgIcon } from "./icons.js";
-import { OS_BUILD, OS_NAME, STAGES, USERS, acceptsPassword, act, advance, restoreSession, userById } from "./session.js";
-import { slabExit, slabFlight, slabLean, slabTurn, slabTurns } from "./slab.js";
+import { beginsAnew, endTimes, OS_BUILD, OS_NAME, STAGES, acceptsPassword, act, advance, isRenewal, restoreSession, shelfUsers, userById, timed } from "./session.js";
+import { hasLog, logAt } from "./boot-log.js";
+import { milliseconds } from "./pace.js";
+import { pictureCard } from "./picture-card.js";
+import { bands, bandsMarkup, pageFoot, pageMarkup, pageStrip } from "./paper-screens.js";
+import { areaOf, formOf, hasPanel, screenStyle, screenValues } from "./screen-sets.js";
+import { endMarkup, startMarkup, waitMarkup, waitBar } from "./start-panel.js";
+import { slabExit, slabFlight, slabLean, slabReturn, slabTurn } from "./slab.js";
 
 const STORAGE_KEY = "new-desktop-mockup/session-v1";
-const FADE_MS = 600;
-const FLIGHT_MS = 1050;
-const EXIT_MS = 1250;
+const RENEW_KEY = "new-desktop-mockup/renewing"; // read in index.html
+const COVER_MS = 500; // as in styles.css
+// A time of the set in use for the screen that is up, in ms
+const timeOf = (name, area = areaOf(session.stage)) => milliseconds(screenValues(area)[`screen-${name}`]);
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 let layer = null;
 let options = null;
@@ -19,7 +31,7 @@ let timer = 0;
 let revealed = false; // the lock screen asks for the password
 let picked = null; // the user whose slab has left the tiles of the sign-in screen
 let pointer = null; // where the mouse is on the screen
-let leaning = 0; // the running frame of lean()
+let ownKeys = null; // takes the keys while the setup of the firmware or the boot menu is open
 
 function load() {
   try {
@@ -29,30 +41,62 @@ function load() {
   }
 }
 
-function save() {
+function save(kept = session) {
   try {
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(kept));
   } catch {
     // Only decides where a reload goes on.
   }
 }
 
+export const runningFor = () => Date.now() - (session?.since ?? Date.now());
 export const currentUser = () => userById(session?.userId);
 export const isDesktopShown = () => session?.stage === "desktop";
+export const isBeforeSignIn = () => Boolean(session) && beginsAnew(session);
 export const isLocked = () => session?.stage === "lock";
+// Started without glass, light and animations (boot-menu.js)
+export const isSafeStart = () => Boolean(session?.safe);
+// Signing in and the lock screen on a sheet of paper or in plates (paper-screens.js)
+const pageForm = (stage) => ["page", "plates"].find((form) => form === formOf(areaOf(stage)));
+const isPage = (stage = session.stage) => Boolean(pageForm(stage));
+const pageLogo = (area) => (formOf(area) === "plates" ? { mark: classicMark() } : {});
 
 export function sessionAction(action) {
+  if (action === "startConsole") consoleOn = true;
   go(act(session, action));
 }
 
 function go(next) {
   if (next === session) return;
   const previous = session.stage;
-  session = next;
+  session = timed(next, Date.now());
   revealed = false;
   save();
   options.onStage(session.stage, previous, Boolean(session.returning));
   draw();
+}
+
+// Loads the page again under a black cover, and goes on with the next stage there.
+// If the page cannot be reached any more, the stage follows without that.
+async function renew() {
+  const next = advance(session);
+  const root = document.documentElement;
+  const reached = await fetch(window.location.href, { method: "HEAD", cache: "no-store" }).then(({ ok }) => ok, () => false);
+  if (!reached) return go(next);
+  root.classList.add("is-covered");
+  await new Promise((done) => window.setTimeout(done, options.reduced() ? 0 : COVER_MS));
+  try {
+    save(next);
+    window.sessionStorage.setItem(RENEW_KEY, "1");
+  } catch {
+    // The reload then begins as a new tab does.
+  }
+  window.location.reload();
+}
+
+// The cover goes once the first stage is there.
+function uncover() {
+  window.requestAnimationFrame(() => window.requestAnimationFrame(() => document.documentElement.classList.remove("is-covered")));
 }
 
 // ---------- Markup ----------
@@ -78,36 +122,77 @@ const powerMarkup = () => `<div class="session-power">
 // The lock screen asks who locked it; everyone else is a button away.
 const switchMarkup = () => `<div class="session-power session-switch"><button class="session-round" type="button" data-session-action="switchUser"><i>${svgIcon("users")}</i><span>${t("Switch user")}</span></button></div>`;
 
-const brandMarkup = () => `<p class="session-brand">${shorthornMark()}<span>${osName()}<small>${t("Evaluation copy")} ${OS_BUILD}</small></span></p>`;
-const busyMarkup = (text) => `<div class="session-busy" role="status"><i class="session-spinner" aria-hidden="true"></i><p>${text}</p></div>`;
+// The logo and the name go with the time a Login Set is from.
+const LOGIN_MANNERS = { plates: "classic", page: "wash" };
+const loginLogo = () => ({ classic: classicMark, wash: washMark })[LOGIN_MANNERS[formOf("login")]]?.() ?? shorthornMark();
+const brandMarkup = () => `<p class="session-brand">${loginLogo()}<span>${osName({ manner: LOGIN_MANNERS[formOf("login")] })}<small>${t("Evaluation copy")} ${OS_BUILD}</small></span></p>`;
+const busyMarkup = ({ label }) => `<div class="session-busy" role="status">${waitRing({ size: "large" })}<p>${label}</p></div>`;
 
 const CLOCK = '<div class="session-clock" data-session-clock></div>';
 
 // The picture as a card, as on the shelf, and beside it the name and the
 // field, halfway up the picture.
-const passMarkup = (user) => `<div class="session-pass">
-  <div class="session-slab" aria-hidden="true"><div class="slab-turn"><div class="slab-sway" style="--picture:${avatarUrl(user.id)}">
-    <i class="slab-back"></i><i class="slab-face"></i></div></div></div>
-  <div class="session-who"><div class="session-name"><strong>${t(user.name)}</strong><p></p></div>${passwordMarkup(user)}</div></div>`;
+// Said beside the name of whoever is signed in while someone chooses a user; the greeting takes its place.
+const isInside = (user) => session.stage === "login" && (session.signedIn ?? []).includes(user.id);
+const passMarkup = (user) => `<div class="session-pass${isInside(user) ? " is-inside" : ""}">
+  ${pictureCard(avatarUrl(user.id), { className: "session-slab" })}
+  <div class="session-who"><div class="session-name"><strong>${t(user.name)}</strong><p>${isInside(user) ? t("Signed in") : ""}</p></div>${passwordMarkup(user)}</div></div>`;
 
-// The users wait on a shelf at the bottom, all facing the front. The one who is asked for the password is not on it.
-const tileMarkup = (user) => `<button class="session-user" type="button" tabindex="${user === currentUser() ? 0 : -1}" data-session-user="${user.id}"><span class="shelf-face">${avatarMarkup(user)}</span><span class="session-user-name">${t(user.name)}</span></button>`;
-const shelfMarkup = () => `<div class="session-shelf" role="group" tabindex="-1" aria-label="${t("Choose a user")}">${USERS.map(tileMarkup).join("")}</div>`;
+// The users wait on a shelf at the bottom, all facing the front: first those who are signed in, then a line and the others.
+// A list on paper says so beside the name too; on the shelf it is said once the card is taken.
+// The one who is asked for the password is not on it.
+const tileMarkup = (user, isIn) => `<button class="session-user" type="button"${isIn ? ` aria-label="${t("{name}, signed in", { name: t(user.name) })}"` : ""} tabindex="${user === currentUser() ? 0 : -1}" data-session-user="${user.id}"><span class="shelf-face">${avatarMarkup(user)}</span><span class="session-user-name">${t(user.name)}${isIn && isPage() ? `<small>${t("Signed in")}</small>` : ""}</span></button>`;
+const shelfMarkup = () => {
+  const [inside, others] = shelfUsers(session);
+  const line = inside.length && others.length ? '<i class="session-divider" role="separator" aria-orientation="vertical"></i>' : "";
+  return `<div class="session-shelf" role="group" tabindex="-1" aria-label="${t("Choose a user")}">${inside.map((user) => tileMarkup(user, true)).join("")}${line}${others.map((user) => tileMarkup(user, false)).join("")}</div>`;
+};
+
+// On paper the users are a list, and the one who is asked opens in it. The heading says what to do.
+const loginPage = (inside) => `${pageMarkup({ heading: t("Welcome"), note: t("To sign in, click your name."), ...pageLogo("login") })}${CLOCK}${inside}${powerMarkup()}${pageFoot()}`;
+const lockPage = () => `${pageMarkup({ heading: t("Locked"), note: t("Click or press any key to unlock"), then: t("Type your password to go on."), ...pageLogo("lock") })}${CLOCK}
+  <div class="session-unlock" inert><div class="session-shelf">${passMarkup(currentUser())}</div>${switchMarkup()}${powerMarkup()}</div>`;
+const passPage = (user) => loginPage(`<div class="session-shelf">${passMarkup(user)}</div>`);
 
 const VIEWS = {
   off: () => `<button class="session-switch-on" type="button" data-session-action="power">${svgIcon("power")}<span>${t("Press to turn on")}</span></button>
     <div class="session-options">${options.choices().map(({ id, icon, label, value }) => `<button type="button" data-session-choice="${id}" aria-label="${value ? `${label}: ${value}` : label}" title="${label}">${svgIcon(icon)}<span>${value ?? label}</span></button>`).join("")}</div>`,
-  firmware: () => `<div class="session-firmware" data-session-skip>${makerMark()}<strong>${MAKER_NAME}</strong><small>UEFI BIOS</small><p><kbd>F2</kbd> ${t("Setup")}<kbd>F12</kbd> ${t("Boot menu")}</p></div>`,
-  boot: () => `<div class="session-boot" data-session-skip role="status" aria-label="${t("Starting {name}", { name: OS_NAME })}">${shorthornMark()}<p>${osName()}</p><i class="session-spinner" aria-hidden="true"></i></div>`,
-  login: () => `${CLOCK}${brandMarkup()}${shelfMarkup()}${powerMarkup()}`,
+  // Always English: the firmware does not know the language of the system
+  firmware: () => firmwareMarkup(),
+  setup: () => "", // drawn by openSetup
+  menu: bootMenuMarkup,
+  // The logo of the maker stays where the firmware put it, as UEFI hands it over
+  boot: () => {
+    const label = t("Starting {name}", { name: OS_NAME });
+    if (hasPanel("boot") && !keepsLogo(firmwareSettings())) return startMarkup({ label, takes: STAGES.boot.after });
+    if (formOf("boot") && !keepsLogo(firmwareSettings())) return bandsMarkup({ label, takes: STAGES.boot.after });
+    const status = `role="status" aria-label="${label}"`;
+    return keepsLogo(firmwareSettings())
+      ? `<div class="session-firmware is-starting" ${status}>${makerLogo(firmwareSettings())}${waitRing({ size: "large" })}<footer class="session-boot-os">${shorthornMark()}<span>${osName()}</span></footer></div>`
+      : `<div class="session-boot" ${status}>${shorthornMark()}<p>${osName()}</p>${waitRing({ size: "large" })}</div>`;
+  },
+  login: () => isPage() ? loginPage(shelfMarkup()) : `${CLOCK}${brandMarkup()}${shelfMarkup()}${powerMarkup()}`,
   // Only drawn if there is no sign-in screen to stay on
-  welcome: () => `${CLOCK}${brandMarkup()}${passMarkup(currentUser())}`,
-  lock: () => `${CLOCK}<p class="session-hint" data-session-reveal>${svgIcon("lock")} ${t("Click or press any key to unlock")}</p>
+  welcome: () => isPage() ? passPage(currentUser()) : `${CLOCK}${brandMarkup()}${passMarkup(currentUser())}`,
+  lock: () => isPage() ? lockPage() : `${CLOCK}<p class="session-hint" data-session-reveal>${svgIcon("lock")} ${t("Click or press any key to unlock")}</p>
     <div class="session-unlock" inert>${passMarkup(currentUser())}${switchMarkup()}${powerMarkup()}</div>`,
-  logout: () => busyMarkup(t("Logging out…")),
-  shutdown: () => busyMarkup(t("Shutting down…")),
-  restart: () => busyMarkup(t("Restarting…")),
+  logout: () => {
+    if (isPage() && !hasPanel("login")) return pageMarkup({ heading: t("Logging out…") });
+    return `${isPage() ? pageStrip() : ""}${(hasPanel("login") ? waitMarkup : busyMarkup)({ label: t("Logging out…"), takes: STAGES.logout.after })}`;
+  },
+  shutdown: () => endView({ label: t("Shutting down…"), takes: lastsOf("shutdown"), last: t("You can now switch off the computer.") }),
+  restart: () => endView({ label: t("Restarting…"), takes: lastsOf("restart") }),
 };
+
+// The screen of the end stays until its sound is over.
+const endOf = (stage) => endTimes(stage, { sound: options.soundLasts?.(stage) ?? 0, hasLast: !formOf("boot") && hasPanel("boot") });
+const lastsOf = (stage) => (isRenewal(stage) ? endOf(stage).after : STAGES[stage].after);
+
+// The end follows the start.
+function endView(said) {
+  if (formOf("boot")) return bandsMarkup({ ...said, ending: true });
+  return (hasPanel("boot") ? endMarkup : busyMarkup)(said);
+}
 
 // ---------- Drawing ----------
 
@@ -123,6 +208,18 @@ function tickClock() {
   }
 }
 
+// The screen puts the focus on a button by itself, so that Enter works at once.
+// The browser would draw its ring there as if someone had come with Tab; that
+// starts with the first key.
+function focusQuietly(element) {
+  if (!element) return;
+  element.classList.add("is-quietly-focused");
+  const show = () => element.classList.remove("is-quietly-focused");
+  element.addEventListener("keydown", show, { once: true });
+  element.addEventListener("blur", show, { once: true });
+  element.focus({ preventScroll: true });
+}
+
 const shownStage = () => layer.querySelector(".session-stage:not(.is-leaving)");
 
 function focusField() {
@@ -135,22 +232,57 @@ function focusWallpaper() {
   layer.classList.toggle("is-asking", asking);
 }
 
+// ---------- Console ----------
+// Escape shows what the system does while it starts or ends, and the picture again.
+// Pressed while the firmware has the screen, it holds for the start that follows.
+let begun = 0; // when the stage came up
+let consoleOn = false;
+let consoleTimer = null;
+
+function setConsole(on) {
+  consoleOn = on;
+  window.clearInterval(consoleTimer);
+  const view = shownStage();
+  if (!hasLog(session.stage) || !view) return;
+  view.classList.toggle("is-console", on);
+  view.querySelector(".session-console")?.remove();
+  if (!on) return;
+  const log = document.createElement("pre");
+  log.className = "session-console";
+  log.lang = "en";
+  view.append(log);
+  const write = () => {
+    const pace = STAGES[session.stage].after / lastsOf(session.stage); // the log goes on for as long as the stage
+    for (const [mark, text] of logAt(session.stage, (performance.now() - begun) * pace).slice(log.childElementCount)) {
+      const line = document.createElement("span");
+      if (mark) line.innerHTML = `[  <b>${mark}</b>  ] `;
+      line.append(text);
+      log.append(line);
+    }
+  };
+  write();
+  consoleTimer = window.setInterval(write, 60);
+}
+
 function draw() {
   const { stage } = session;
+  begun = performance.now();
   window.clearTimeout(timer);
+  window.clearInterval(consoleTimer);
   const calm = options.reduced();
   // What was open on the lock screen stays so while it fades.
   if (layer.classList.contains("is-revealed")) shownStage()?.classList.add("was-revealed");
   layer.classList.remove("is-revealed");
   // Welcome is said on the sign-in screen itself.
   const staying = stage === "welcome" ? shownStage()?.querySelector(".session-pass") : null;
-  let leaving = FADE_MS;
+  let leaving = 0;
   for (const old of staying ? [] : layer.querySelectorAll(".session-stage")) {
     if (old.classList.contains("is-leaving")) continue;
-    const flying = stage === "desktop" && !calm && old.querySelector(".session-pass");
+    leaving = Math.max(leaving, timeOf("leave", old.dataset.area));
+    const flying = stage === "desktop" && !calm && !old.matches(".is-page") && old.querySelector(".session-pass");
     if (flying) {
       flyAway(old);
-      leaving = EXIT_MS;
+      leaving = timeOf("exit", old.dataset.area);
     }
     old.classList.add("is-leaving");
     old.inert = true;
@@ -163,6 +295,8 @@ function draw() {
   const away = stage !== "desktop";
   layer.hidden = false;
   focusWallpaper();
+  // The veil behind the screens is that of the one that comes up.
+  if (away) layer.style.cssText = screenStyle(areaOf(stage));
   // What lies under the layer cannot be reached while it is up.
   for (const part of options.root.children) {
     if (part !== layer && !part.matches(options.keep)) part.inert = away;
@@ -170,58 +304,50 @@ function draw() {
   if (staying) welcome(staying, calm);
   else if (away) {
     const view = document.createElement("section");
-    view.className = `session-stage session-stage-${stage}${first ? " is-first" : ""}`;
+    view.className = `session-stage session-stage-${stage}${first ? " is-first" : ""}${isPage() ? ` is-page is-${pageForm(stage)}` : ""}`;
+    view.dataset.area = areaOf(stage);
+    view.style.cssText = screenStyle(areaOf(stage)); // kept while it leaves
+    if (isRenewal(stage)) view.style.setProperty("--shown", `${endOf(stage).shown}ms`);
     view.innerHTML = VIEWS[stage]();
     layer.append(view);
     if (stage === "welcome") lean();
     tickClock();
+    ownKeys = stage === "setup" ? openSetup(view, { leave: () => sessionAction("leaveSetup") }) : stage === "menu" ? openBootMenu(view, { leave: () => sessionAction("leaveMenu") }) : null;
     if (stage === "login") view.querySelector(".session-shelf").focus({ preventScroll: true });
-    else view.querySelector(".session-switch-on")?.focus({ preventScroll: true });
+    else focusQuietly(view.querySelector(".session-switch-on"));
   } else {
     window.setTimeout(() => {
       if (isDesktopShown()) layer.hidden = true;
     }, calm ? 0 : leaving);
   }
-  if (STAGES[stage].next) timer = window.setTimeout(() => go(advance(session)), STAGES[stage].after);
+  if (hasLog(stage)) setConsole(consoleOn);
+  else if (stage !== "firmware") consoleOn = false;
+  if (STAGES[stage].next) timer = window.setTimeout(() => {
+    // Loading the page anew would cut off the sound of the end, which may have begun late.
+    if (isRenewal(stage)) timer = window.setTimeout(renew, options.soundRests?.() ?? 0);
+    else go(advance(session));
+  }, lastsOf(stage));
 }
 
 // ---------- The slab ----------
 
+// In low windows the pictures on the shelf are zoomed; offsets do not say so.
+const zoomOf = (element) => element.currentCSSZoom ?? 1;
+
 // Where an element lies at rest, not raised by the pointer
 function flatRect(element) {
-  const rect = { left: 0, top: 0, width: element.offsetWidth, height: element.offsetHeight };
+  const rect = { left: 0, top: 0, width: element.offsetWidth * zoomOf(element), height: element.offsetHeight * zoomOf(element) };
   for (let part = element; part && part !== layer; part = part.offsetParent) {
-    rect.left += part.offsetLeft;
-    rect.top += part.offsetTop;
+    rect.left += part.offsetLeft * zoomOf(part);
+    rect.top += part.offsetTop * zoomOf(part);
   }
   return rect;
 }
 
-// The card beside the password sways by itself and follows the pointer.
-function lean(after = FLIGHT_MS * 0.8) {
-  window.cancelAnimationFrame(leaning);
-  const slab = shownStage()?.querySelector(".session-pass:not(.is-returning) .session-slab");
-  if (!slab || options.reduced()) return;
-  const sway = slab.querySelector(".slab-sway");
-  const start = performance.now() + after;
-  const now = { turn: 0, nod: 0 };
-  let last = performance.now();
-  const step = (time) => {
-    if (!slab.isConnected || layer.hidden) return;
-    leaning = window.requestAnimationFrame(step);
-    const box = slab.getBoundingClientRect();
-    const x = pointer ? ((pointer.x - box.left) / box.width) * 2 - 1 : 2;
-    const y = pointer ? ((pointer.y - box.top) / box.height) * 2 - 1 : 2;
-    const over = time > start && Math.abs(x) <= 1 && Math.abs(y) <= 1;
-    const goal = slabLean(Math.max(0, time - start) / 1000, over ? { x, y } : null);
-    // Gently into the new position, whatever the frame rate
-    const part = 1 - Math.exp(-Math.max(0, time - last) / (over ? 130 : 420));
-    last = time;
-    for (const axis of ["turn", "nod"]) now[axis] += (goal[axis] - now[axis]) * part;
-    sway.style.transform = `rotateX(${now.nod.toFixed(2)}deg) rotateY(${now.turn.toFixed(2)}deg)`;
-    sway.style.setProperty("--light", `${(50 + now.turn * 2 - now.nod).toFixed(1)}%`);
-  };
-  leaning = window.requestAnimationFrame(step);
+// The card beside the password sways by itself and follows the pointer
+// (picture-card.js).
+function lean(after = timeOf("flight") * 0.8) {
+  shownStage()?.querySelector(".session-pass:not(.is-returning) .session-slab")?.sway(after);
 }
 
 // A picture on the shelf gives way where the pointer is, like the card above.
@@ -241,16 +367,16 @@ function flyIn(pass, tile) {
   lean();
   const slab = pass.querySelector(".session-slab");
   if (options.reduced()) return;
-  const timing = { duration: FLIGHT_MS, fill: "backwards" };
+  const timing = { duration: timeOf("flight"), fill: "backwards" };
   slab.animate(slabFlight(tile, slab.getBoundingClientRect()), timing);
-  slab.querySelector(".slab-turn").animate(slabTurn(), timing);
+  if (!slab.classList.contains("is-still")) slab.querySelector(".slab-turn").animate(slabTurn(), timing);
   pass.querySelector(".session-who").animate(
     [
       { opacity: 0, transform: "translateX(-170px)", filter: "blur(12px)" },
       { opacity: 1, transform: "translateX(10px)", filter: "blur(0px)", offset: 0.62, easing: "ease-in-out" },
       { opacity: 1, transform: "none", filter: "blur(0px)" },
     ],
-    { duration: 640, delay: 640, fill: "backwards", easing: EASE },
+    { duration: timeOf("flight") * 0.61, delay: timeOf("flight") * 0.61, fill: "backwards", easing: EASE },
   );
 }
 
@@ -258,83 +384,83 @@ function flyIn(pass, tile) {
 function comeUp(pass) {
   lean(0);
   if (options.reduced()) return;
-  const timing = { duration: 620, fill: "backwards", easing: EASE };
+  const timing = { duration: timeOf("rise"), fill: "backwards", easing: EASE };
   pass.querySelector(".session-slab").animate([{ opacity: 0, transform: "translateY(46px) scale(0.86)" }, { opacity: 1, transform: "none" }], timing);
   pass.querySelector(".session-who").animate([{ opacity: 0, transform: "translateY(34px)", filter: "blur(8px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], { ...timing, delay: 90 });
 }
 
-// The card can be turned by dragging it, about the axis across the drag. Let go
-// in a hurry it goes on that way for a few turns before it faces the user again.
-const DRAG_SLACK = 4;
-let drag = null;
-
-function turnCard(card, axis, from, to, timing) {
-  const pose = (angle) => ({ transform: axis === "x" ? `rotateY(${angle}deg)` : `rotateX(${-angle}deg)` });
-  return card.animate([pose(from), pose(to)], { fill: "forwards", ...timing });
-}
-
-function grabCard(event) {
-  const slab = event.target.closest(".session-slab");
-  if (!slab || event.button !== 0 || drag || options.reduced()) return;
-  drag = { slab, card: slab.querySelector(".slab-turn"), id: event.pointerId, x: event.clientX, y: event.clientY, axis: "", way: 0, speed: 0, at: event.timeStamp, hold: null };
-  slab.setPointerCapture(event.pointerId);
-}
-
-function dragCard(event) {
-  if (drag?.id !== event.pointerId) return;
-  const moved = { x: event.clientX - drag.x, y: event.clientY - drag.y };
-  if (!drag.axis) {
-    if (Math.hypot(moved.x, moved.y) < DRAG_SLACK) return;
-    drag.axis = Math.abs(moved.x) >= Math.abs(moved.y) ? "x" : "y";
-    drag.slab.classList.add("is-dragged");
-  }
-  const way = moved[drag.axis];
-  const passed = Math.max(1, event.timeStamp - drag.at);
-  drag.speed = drag.speed * 0.4 + ((way - drag.way) / passed) * 0.6;
-  Object.assign(drag, { way, at: event.timeStamp });
-  drag.hold?.cancel();
-  // Half a turn for a drag as long as the card is wide
-  drag.angle = (way / drag.slab.offsetWidth) * 180;
-  drag.hold = turnCard(drag.card, drag.axis, drag.angle, drag.angle, { duration: 1 });
-}
-
-function letCardGo(event) {
-  if (drag?.id !== event.pointerId) return;
-  const { slab, card, axis, angle, speed, at, hold } = drag;
-  drag = null;
-  slab.classList.remove("is-dragged");
-  if (!axis) return;
-  // Held still before letting go, it is not flung.
-  const turns = event.type === "pointercancel" || event.timeStamp - at > 80 ? 0 : slabTurns(speed);
-  // Back to the front it can see, or on through whole turns
-  const rest = turns ? turns * 360 : Math.round(angle / 360) * 360;
-  const back = turnCard(card, axis, angle, rest, { fill: "none", duration: 700 + Math.abs(turns) * 260, easing: turns ? "cubic-bezier(0.12, 0.6, 0.2, 1)" : "cubic-bezier(0.3, 1.3, 0.5, 1)" });
-  hold.cancel();
-  return back;
-}
-
 // The tiles that stay close the gap or make room.
-function shiftTiles(change) {
-  const tiles = [...shownStage().querySelectorAll(".session-user")];
-  const before = tiles.map((tile) => tile.offsetLeft);
+function shiftTiles(change, duration = 420) {
+  const view = shownStage();
+  const parts = [...view.querySelectorAll(".session-user, .session-divider")];
+  // On the screen: the shelf is centred and moves with what stands on it.
+  const placeOf = (part) => part.offsetWidth ? flatRect(part).left : null;
+  const before = parts.map(placeOf);
   change();
   if (options.reduced()) return;
-  tiles.forEach((tile, index) => {
-    const x = before[index] - tile.offsetLeft;
-    if (x && tile.offsetWidth) tile.animate([{ translate: `${x}px 0` }, { translate: "0 0" }], { duration: 420, easing: EASE });
+  const timing = { duration, easing: EASE };
+  parts.forEach((part, index) => {
+    const now = placeOf(part);
+    if (now === null) return;
+    // It has just come: there is no way it could have moved.
+    if (before[index] === null) {
+      (part.querySelector(".session-user-name") || part).animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: "ease-in-out" });
+      return;
+    }
+    const x = before[index] - now;
+    if (!x) return;
+    part.animate([{ translate: `${x}px 0` }, { translate: "0 0" }], { ...timing, composite: "add" });
+    // A card on its way to this tile goes along.
+    const card = view.querySelector(`[data-returning="${part.dataset.sessionUser}"] .session-slab`);
+    card?.animate([{ translate: "0 0" }, { translate: `${-x}px 0` }], { ...timing, fill: "forwards", composite: "add" });
   });
+}
+
+// On paper nobody flies: the row of a user opens where it is, and closes again.
+function openRow(id) {
+  if (picked) closeRow();
+  const tile = shownStage().querySelector(`[data-session-user="${id}"]`);
+  picked = id;
+  session = { ...session, userId: userById(id).id };
+  save();
+  tile.classList.add("is-away");
+  tile.insertAdjacentHTML("beforebegin", passMarkup(currentUser()));
+  focusWallpaper();
+  focusField();
+}
+
+function closeRow(focus = false) {
+  if (!picked) return;
+  const view = shownStage();
+  view.querySelector(".session-pass").remove();
+  for (const tile of view.querySelectorAll(".session-user")) {
+    tile.classList.remove("is-away");
+    tile.tabIndex = tile.dataset.sessionUser === picked ? 0 : -1;
+  }
+  picked = null;
+  focusWallpaper();
+  if (focus) view.querySelector(".session-shelf").focus({ preventScroll: true });
 }
 
 function pickUser(id) {
   if (id === picked) return focusField();
-  putBack();
+  if (isPage()) return openRow(id);
+  const view = shownStage();
+  const tile = view.querySelector(`[data-session-user="${id}"]`);
+  // Called back on its way to the shelf, it turns round where it is.
+  const returning = view.querySelector(`[data-returning="${id}"]`);
+  const from = returning ? returning.querySelector(".session-slab").getBoundingClientRect() : flatRect(tile.querySelector(".user-avatar"));
+  if (returning) {
+    returning.remove();
+    arrive(tile);
+  }
+  // Who was asked before goes back as this one leaves, so that the shelf moves
+  // once and the card knows where it will lie.
+  if (picked) putBack(false, tile);
+  else shiftTiles(() => tile.classList.add("is-away"));
   picked = id;
   session = { ...session, userId: userById(id).id };
   save();
-  const view = shownStage();
-  const tile = view.querySelector(`[data-session-user="${id}"]`);
-  const from = flatRect(tile.querySelector(".user-avatar"));
-  shiftTiles(() => tile.classList.add("is-away"));
   view.insertAdjacentHTML("beforeend", passMarkup(currentUser()));
   flyIn(view.lastElementChild, from);
   focusWallpaper();
@@ -342,15 +468,26 @@ function pickUser(id) {
   return undefined;
 }
 
-// The slab returns to its tile.
-function putBack(focus = false) {
+// The picture lies on the shelf again.
+function arrive(tile) {
+  tile.classList.remove("is-arriving");
+  tile.querySelector(".user-avatar").style.visibility = "";
+}
+
+// The slab returns to its tile, while `leaving` may go from the shelf.
+function putBack(focus = false, leaving = null) {
+  if (isPage()) return closeRow(focus);
   if (!picked) return;
   const view = shownStage();
   const tile = view.querySelector(`[data-session-user="${picked}"]`);
   const pass = view.querySelector(".session-pass:not(.is-returning)");
+  pass.dataset.returning = picked;
   picked = null;
   focusWallpaper();
-  shiftTiles(() => tile.classList.remove("is-away"));
+  shiftTiles(() => {
+    tile.classList.remove("is-away");
+    leaving?.classList.add("is-away");
+  }, 760);
   for (const other of view.querySelectorAll(".session-user")) other.tabIndex = other === tile ? 0 : -1;
   // The shelf, so that no user looks chosen; the arrow keys go on from here.
   if (focus) view.querySelector(".session-shelf").focus({ preventScroll: true });
@@ -361,24 +498,43 @@ function putBack(focus = false) {
   const slab = pass.querySelector(".session-slab");
   // Measured at rest: the slab may still be on its way in.
   for (const animation of pass.getAnimations({ subtree: true })) if (!(animation instanceof CSSAnimation)) animation.cancel();
-  const timing = { duration: 560, direction: "reverse", fill: "both", easing: "ease-in-out" };
-  const free = slabFlight(flatRect(picture), slab.getBoundingClientRect());
+  const timing = { duration: timeOf("return"), fill: "both" };
+  const { flight, turn } = slabReturn(flatRect(picture), slab.getBoundingClientRect());
   picture.style.visibility = "hidden";
-  pass.querySelector(".session-who").animate([{ opacity: 1 }, { opacity: 0, transform: "translateX(-60px)", filter: "blur(8px)" }], { duration: 180, fill: "forwards", easing: "ease-in" });
-  slab.querySelector(".slab-turn").animate(slabTurn(), timing);
-  const done = () => {
-    pass.remove();
+  // The tile lies flat until the card is there, also under the pointer.
+  tile.classList.add("is-arriving");
+  pass.querySelector(".session-who").animate([{ opacity: 1 }, { opacity: 0, transform: "translateX(-60px)", filter: "blur(8px)" }], { duration: 300, fill: "forwards", easing: "ease-in" });
+  if (!slab.classList.contains("is-still")) slab.querySelector(".slab-turn").animate(turn, timing);
+  // However it swayed, it faces the front before it arrives.
+  const sway = slab.querySelector(".slab-sway");
+  sway.animate([{ transform: getComputedStyle(sway).transform }, { transform: "none" }], { duration: timeOf("return") * 0.7, fill: "forwards", easing: "ease-in-out" });
+  // The card takes on the look of the tile, so that nothing changes at the end.
+  const small = picture.offsetWidth / slab.offsetWidth; // a zoomed length is as much smaller as the picture
+  const look = getComputedStyle(picture);
+  const settle = { duration: timeOf("return") * 0.6, delay: timeOf("return") * 0.3, fill: "forwards", easing: "ease-in-out" };
+  const face = slab.querySelector(".slab-face");
+  for (const side of [face, slab.querySelector(".slab-back")]) side.animate([{ borderRadius: `${parseFloat(look.borderTopLeftRadius) / small}px` }], settle);
+  face.animate([{ boxShadow: look.boxShadow.replace(/(-?[\d.]+)px/g, (_, length) => `${(length / small).toFixed(2)}px`) }], settle);
+  face.animate([{ opacity: 0 }], { ...settle, pseudoElement: "::after" });
+  slab.animate(flight, timing).finished.then(async () => {
+    // Picked again meanwhile
+    if (!pass.isConnected) return;
     picture.style.visibility = "";
-  };
-  slab.animate(free, timing).finished.then(done, done);
+    await slab.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" }).finished;
+    if (!pass.isConnected) return;
+    pass.remove();
+    arrive(tile);
+  }, () => {});
   return undefined;
 }
 
 // The question makes way for the greeting; the picture stays where it is.
 function welcome(pass, calm) {
   const form = pass.querySelector("form");
-  pass.querySelector(".session-name p").textContent = t("Welcome");
+  pass.querySelector(".session-name p").textContent = t(isPage() ? "Signing in…" : "Welcome"); // the page has welcomed everyone
   pass.classList.add("is-welcome");
+  // In a page it says so where the field was, with what the start of the set waits with.
+  if (isPage()) pass.querySelector(".session-name").insertAdjacentHTML("beforeend", pageForm("login") === "plates" ? waitBar(STAGES.welcome.after) : bands);
   pass.inert = true;
   if (!calm) form.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards", easing: "ease-out" });
 }
@@ -399,9 +555,9 @@ function flyAway(view) {
     y: button.top + button.height / 2 - (from.top + from.height / 2),
     size: 26 / from.width,
   });
-  const timing = { duration: EXIT_MS - 60, fill: "forwards" };
+  const timing = { duration: timeOf("exit", view.dataset.area) - 60, fill: "forwards" };
   slab.animate(flight, timing);
-  slab.querySelector(".slab-turn").animate(turn, timing);
+  if (!slab.classList.contains("is-still")) slab.querySelector(".slab-turn").animate(turn, timing);
 }
 
 // After a choice on the power screen, or a change of the language
@@ -409,8 +565,11 @@ export function redrawPowerScreen() {
   const view = layer?.querySelector(".session-stage-off:not(.is-leaving)");
   if (!view) return;
   const chosen = document.activeElement?.dataset.sessionChoice;
+  const byKey = document.activeElement?.matches(":focus-visible:not(.is-quietly-focused)");
   view.innerHTML = VIEWS.off();
-  view.querySelector(chosen ? `[data-session-choice="${chosen}"]` : ".session-switch-on").focus({ preventScroll: true });
+  const next = view.querySelector(chosen ? `[data-session-choice="${chosen}"]` : ".session-switch-on");
+  if (chosen && byKey) next.focus({ preventScroll: true });
+  else focusQuietly(next);
 }
 
 export function setLockRevealed(on) {
@@ -421,7 +580,7 @@ export function setLockRevealed(on) {
   focusWallpaper();
   view.querySelector(".session-unlock").inert = !on;
   if (on) {
-    comeUp(view.querySelector(".session-pass"));
+    if (!isPage()) comeUp(view.querySelector(".session-pass"));
     focusWallpaper();
     focusField();
   } else view.querySelector("form").reset();
@@ -454,9 +613,17 @@ function onKey(event) {
   if (event.type !== "keydown") return;
   const { stage } = session;
   const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
-  if ((stage === "firmware" || stage === "boot") && ["Enter", " ", "Escape"].includes(event.key)) {
+  if (stage === "setup" || stage === "menu") ownKeys(event);
+  else if (stage === "firmware" && ["F2", "F8", "Delete"].includes(event.key)) {
+    event.preventDefault();
+    sessionAction(event.key === "F8" ? "bootMenu" : "setup");
+  } else if (stage === "firmware" && event.target.closest?.("[data-session-action]") && ["Enter", " "].includes(event.key)) return;
+  else if ((stage === "firmware" || stage === "boot") && ["Enter", " "].includes(event.key)) {
     event.preventDefault();
     sessionAction("skip");
+  } else if (event.key === "Escape" && (stage === "firmware" || hasLog(stage))) {
+    event.preventDefault();
+    if (!event.repeat) setConsole(!consoleOn);
   } else if (stage === "lock") {
     if (event.key === "Escape") setLockRevealed(false);
     // The key itself is typed into the field that just got the focus.
@@ -485,7 +652,8 @@ function onKey(event) {
 export function installSession(settings) {
   options = settings;
   layer = settings.layer;
-  session = load();
+  session = timed(load(), Date.now());
+  save();
   window.addEventListener("keydown", onKey, true);
   window.addEventListener("keyup", onKey, true);
   layer.addEventListener("click", (event) => {
@@ -497,7 +665,6 @@ export function installSession(settings) {
     else if (action) sessionAction(action);
     else if (user) pickUser(user);
     else if (session.stage === "login" && !event.target.closest(".session-pass, .session-shelf, .session-power")) putBack(true);
-    else if (event.target.closest(".session-stage-firmware, .session-stage-boot")) sessionAction("skip");
     else if (isLocked() && !revealed) setLockRevealed(true);
     else if (isLocked() && !event.target.closest(".session-pass, .session-shelf, .session-power")) setLockRevealed(false);
   });
@@ -506,13 +673,10 @@ export function installSession(settings) {
     const tile = pointer && event.target.closest("[data-session-user]");
     if (tile) tiltTile(tile);
   });
-  layer.addEventListener("pointerdown", grabCard);
   // The password keeps the focus.
   layer.addEventListener("mousedown", (event) => {
     if (event.target.closest(".session-slab")) event.preventDefault();
   });
-  layer.addEventListener("pointermove", dragCard);
-  for (const type of ["pointerup", "pointercancel"]) layer.addEventListener(type, letCardGo);
   document.addEventListener("pointerleave", () => {
     pointer = null;
   });
@@ -523,4 +687,5 @@ export function installSession(settings) {
   window.setInterval(tickClock, 1000);
   options.onStage(session.stage, null);
   draw();
+  uncover();
 }

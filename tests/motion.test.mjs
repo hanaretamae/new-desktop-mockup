@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { allStyles } from "./stylesheet.mjs";
 
 import {
   DEFAULT_SPRING,
@@ -80,7 +82,7 @@ test("a carried thumbnail turns gradually to face the middle of the screen", () 
 test("CSS easing tokens are the generated spring curves", async () => {
   const { readFile } = await import("node:fs/promises");
   const { CSS_SPRINGS, springEasing } = await import("../src/motion.js");
-  const css = await readFile(new URL("../src/styles.css", import.meta.url), "utf8");
+  const css = allStyles();
   for (const [name, spring] of Object.entries(CSS_SPRINGS)) {
     const easing = springEasing(spring);
     assert.match(easing, /^linear\(0, .*, 1\)$/);
@@ -89,4 +91,48 @@ test("CSS easing tokens are the generated spring curves", async () => {
   const values = springEasing(CSS_SPRINGS["ease-apple"]).slice(7, -1).split(", ").map(Number);
   assert.ok(values.every((value, index) => index === 0 || value >= values[index - 1]), "critically damped curve never goes back");
   assert.ok(Math.max(...springEasing(CSS_SPRINGS["ease-spring"]).slice(7, -1).split(", ").map(Number)) > 1, "ease-spring overshoots");
+});
+
+test("scripts move at the pace of the styles", async () => {
+  const { curve, forgetPace, milliseconds, pace } = await import("../src/pace.js");
+  const { CSS_SPRINGS, springEasing } = await import("../src/motion.js");
+  const { TIMES } = await import("../src/scale.js");
+  assert.deepEqual([milliseconds("0.34s"), milliseconds("120ms")], [340, 120]);
+  // Without a page the values are those of the first set.
+  assert.equal(pace("move"), TIMES.move);
+  assert.equal(curve("apple"), springEasing(CSS_SPRINGS["ease-apple"]));
+  const values = { "--time-move": "0.6s", "--ease-apple": "ease-in" };
+  globalThis.document = { documentElement: {} };
+  globalThis.getComputedStyle = () => ({ getPropertyValue: (name) => values[name] ?? "" });
+  try {
+    assert.deepEqual([pace("move"), curve("apple"), pace("long")], [600, "ease-in", TIMES.long]);
+    values["--time-move"] = "0.1s";
+    assert.equal(pace("move"), 600, "kept until the set changes");
+    forgetPace();
+    assert.equal(pace("move"), 100);
+  } finally {
+    delete globalThis.document;
+    delete globalThis.getComputedStyle;
+    forgetPace();
+  }
+});
+
+test("the desktop does not fade in as a group, which would leave its glass without a backdrop", async () => {
+  const styles = await allStyles();
+  assert.match(styles, /#app\.is-uncovering\[data-session="desktop"\] > :is\(\.desktop-canvas, \.statusbar, \.launcher-zone\) \{\s*transition: none;/);
+  const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.match(main, /if \(entering && previous !== null\) wallpaperMotion\.uncover\(\);/);
+});
+
+test("without transparency neither the power menu nor a swiped notification is see-through", async () => {
+  const styles = await allStyles();
+  assert.match(styles, /#app\.no-transparency \.popover-control \.power-menu \{\s*background: rgb\(var\(--menu-tint\)\);/);
+  for (const [set, plate] of [["bevel", "rgb(var(--lg-tint))"], ["aquarelle", "var(--app-card-bg)"]]) {
+    const own = await readFile(new URL(`../src/visual-sets/${set}.css`, import.meta.url), "utf8");
+    assert.ok(own.includes(`.popover-control .power-menu {\n  background: ${plate} !important;`), set);
+  }
+  // In every design what is swiped stays within the notification center.
+  assert.match(styles, /#app \.popover-control \.control-notifications \{\s*overflow: clip;\s*overflow-clip-margin: 10px;/);
+  const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.equal(main.match(/solid: \(\) => els\.app\.classList\.contains\("no-transparency"\)/g).length, 2);
 });

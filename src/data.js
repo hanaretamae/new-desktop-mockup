@@ -6,7 +6,7 @@ export const APPS = {
     id: "files",
     name: "Files",
     glyph: "folder",
-    color: "#f4b95f",
+    color: "var(--lively-accent, #2174ea)", // as its icon
     supportsMenu: true,
     widget: true,
     lim: ["File", "Edit", "View"],
@@ -17,9 +17,9 @@ export const APPS = {
     // Client-side decorations: the app draws its own header next to the
     // window controls instead of getting a title bar.
     csd: true,
-    name: "Aurora",
+    name: "Porthole",
     glyph: "globe",
-    color: "#58a6ff",
+    color: "#8148e0",
     supportsMenu: true,
     widget: false,
     lim: ["File", "Edit", "View", "History"],
@@ -29,7 +29,7 @@ export const APPS = {
     id: "code",
     name: "Orbit Code",
     glyph: "code",
-    color: "#8b8cff",
+    color: "#4a66d8",
     supportsMenu: true,
     widget: false,
     lim: ["File", "Edit", "Selection", "Run"],
@@ -39,7 +39,7 @@ export const APPS = {
     id: "notes",
     name: "Notes",
     glyph: "note",
-    color: "#ffd166",
+    color: "#f0a01c",
     supportsMenu: true,
     widget: true,
     lim: ["File", "Edit", "Format"],
@@ -49,15 +49,16 @@ export const APPS = {
     id: "music",
     name: "Pulse",
     glyph: "music",
-    color: "#ff78a8",
+    color: "#d62f68",
     supportsMenu: false,
     widget: true,
   },
   terminal: {
     id: "terminal",
-    name: "Terminal",
+    name: "Hornsole",
+    kind: "Terminal", // what else it is looked for by
     glyph: "terminal",
-    color: "#6ee7b7",
+    color: "#0f8c94",
     supportsMenu: false,
     widget: false,
   },
@@ -65,17 +66,26 @@ export const APPS = {
     id: "mail",
     name: "Mail",
     glyph: "mail",
-    color: "#7cc4ff",
+    color: "#2174ea",
     supportsMenu: true,
     widget: false,
     lim: ["File", "Edit", "Mailbox"],
     menu: ["New Message", "Fetch Mail", "Rules…"],
   },
+  // Talks with people (messages.js)
+  messages: {
+    id: "messages",
+    name: "Messages",
+    glyph: "chat",
+    color: "#0a78a8",
+    supportsMenu: false,
+    widget: false,
+  },
   calendar: {
     id: "calendar",
     name: "Calendar",
     glyph: "calendar",
-    color: "#ff9270",
+    color: "#d62f68",
     supportsMenu: true,
     widget: true,
     lim: ["File", "Edit", "View"],
@@ -85,7 +95,7 @@ export const APPS = {
     id: "photos",
     name: "Photos",
     glyph: "photos",
-    color: "#b18cff",
+    color: "#f0a01c",
     supportsMenu: false,
     widget: true,
   },
@@ -93,7 +103,7 @@ export const APPS = {
     id: "settings",
     name: "Settings",
     glyph: "sliders",
-    color: "#9aa4b2",
+    color: "#69799a",
     supportsMenu: false,
     widget: false,
   },
@@ -101,7 +111,7 @@ export const APPS = {
     id: "help",
     name: "Help",
     glyph: "help",
-    color: "#5fb4ff",
+    color: "#1a9264",
     supportsMenu: false,
     widget: false,
   },
@@ -109,7 +119,7 @@ export const APPS = {
     id: "timer",
     name: "Timer",
     glyph: "timer",
-    color: "#ffb86b",
+    color: "#ee5a2a",
     supportsMenu: false,
     widget: true,
   },
@@ -122,6 +132,7 @@ export const APPS = {
     glyph: "blokk",
     color: "#ffe500",
     csd: true,
+    buttons: "| maximize minimize close",
     thirdParty: true,
     supportsMenu: false,
     widget: false,
@@ -147,6 +158,7 @@ export const APPS = {
     glyph: "tally",
     color: "#a4462f",
     csd: true,
+    buttons: "| maximize minimize close",
     thirdParty: true,
     supportsMenu: false,
     widget: false,
@@ -161,21 +173,40 @@ export const APPS = {
     supportsMenu: false,
     widget: false,
   },
+  // The same game, as the guest of another country
+  "burger-laos": {
+    id: "burger-laos",
+    name: "Sloppy Burger Laos",
+    glyph: "burgerLaos",
+    color: "#1f8f86",
+    thirdParty: true,
+    supportsMenu: false,
+    widget: false,
+  },
   // Version of the system, in the manner of winver
   winver: {
     id: "winver",
     name: "osver",
     glyph: "shorthorn",
-    color: "#5b6675",
+    color: "#0f8c94",
     supportsMenu: false,
     widget: false,
   },
-  // Sends notifications, to see how banners and the list look.
-  notifier: {
-    id: "notifier",
-    name: "Notification Test",
-    glyph: "bell",
-    color: "#f0654f",
+  // Which apps run, what they use and what they may use (monitor.js).
+  monitor: {
+    id: "monitor",
+    name: "System Monitor",
+    glyph: "sliders",
+    color: "#1a9264",
+    supportsMenu: false,
+    widget: false,
+  },
+  // Shows the design language and the shared parts (components.js).
+  gallery: {
+    id: "gallery",
+    name: "Design Gallery",
+    glyph: "sliders",
+    color: "#d62f68",
     supportsMenu: false,
     widget: false,
   },
@@ -185,7 +216,7 @@ export const APPS = {
 // user wrote.
 export const TALLY_CATEGORIES = [
   { id: "food", label: "Food", color: "#a4462f" },
-  { id: "home", label: "Home", color: "#4f6b4a" },
+  { id: "home", label: "Housing", color: "#4f6b4a" },
   { id: "fun", label: "Fun", color: "#b98a2e" },
 ];
 
@@ -305,8 +336,13 @@ export const BROWSER_PAGES = {
 // are CSS backgrounds in styles.css (`data-wallpaper`), made for checking how
 // glass, text and shadows hold up. `colors` is what the accent is picked from;
 // `dark` ones stay dark in every theme.
+// `moves`: it has an animation of its own.
 export const WALLPAPERS = [
-  { id: "bloom", label: "Aurora", colors: null },
+  { id: "bloom", label: "Aurora", colors: null, moves: true },
+  { id: "horn", label: "Shorthorn", colors: null, accents: ["#0f8c94"], moves: true },
+  { id: "meadow", label: "Meadow", colors: null, accents: ["#1a9264"], moves: true },
+  { id: "weave", label: "Weave", colors: null, accents: ["#0f6f8c"] },
+  { id: "wash", label: "Wash", colors: null, accents: ["#2f6fd0"] },
   { id: "vivid", label: "Vivid", colors: ["#ff0a54", "#ff7b00", "#ffe600", "#00d26a", "#00b3ff", "#6a00ff", "#ff00d4"] },
   { id: "vivid-dark", label: "Vivid dark", dark: true, colors: ["#ff0a78", "#ff5a00", "#c6ff00", "#00e5a0", "#00a2ff", "#7a1cff"] },
   { id: "test", label: "Test chart", colors: ["#ffff00", "#00ffff", "#00ff00", "#ff00ff", "#ff0000", "#0000ff"] },
@@ -315,11 +351,23 @@ export const WALLPAPERS = [
 // Contents behind the sidebars of the Files, Notes and Mail apps. The first
 // entry of each list is what a new window shows. In Files, `views` and `tags`
 // name the sidebar entries an item is listed under.
+// Places with a `path` are folders of the disk (file-tree.js), the others collections, except for `drives`.
 export const FILE_VIEWS = [
-  { id: "recents", label: "Recents", icon: "folder" },
-  { id: "projects", label: "Projects", icon: "window" },
-  { id: "shelves", label: "Shelves", icon: "clipboard" },
-  { id: "reference", label: "Reference", icon: "image" },
+  { id: "recents", group: "Favorites", label: "Recents", icon: "timer" },
+  { id: "home", group: "Favorites", label: "Home folder", icon: "home", path: "~" },
+  { id: "desktop", group: "Favorites", label: "Desktop", icon: "desktop", path: "~/Desktop" },
+  { id: "documents", group: "Favorites", label: "Documents", icon: "file", path: "~/Documents" },
+  { id: "downloads", group: "Favorites", label: "Downloads", icon: "archive", path: "~/Downloads" },
+  { id: "music", group: "Favorites", label: "Music", icon: "music", path: "~/Music" },
+  { id: "pictures", group: "Favorites", label: "Pictures", icon: "photos", path: "~/Pictures" },
+  { id: "videos", group: "Favorites", label: "Videos", icon: "play", path: "~/Videos" },
+  { id: "apps", group: "System", label: "Applications", icon: "grid", path: "/usr/share/applications" },
+  { id: "computer", group: "System", label: "Computer", icon: "monitor", path: "/" },
+  { id: "drives", group: "System", label: "Drives", icon: "drive" },
+  { id: "trash", group: "System", label: "Trash", icon: "trash", path: "~/.local/share/Trash/files" },
+  { id: "projects", group: "Collections", label: "Projects", icon: "window" },
+  { id: "shelves", group: "Collections", label: "Shelves", icon: "clipboard" },
+  { id: "reference", group: "Collections", label: "Reference", icon: "image" },
 ];
 
 export const FILE_TAGS = [
@@ -452,7 +500,7 @@ export const WINDOWS_DEFS = {
   "win-browser": {
     id: "win-browser",
     appId: "browser",
-    title: "Aurora — Future desktop notes",
+    title: "Porthole — Future desktop notes",
     content: "browser",
     x: 500,
     y: 190,
@@ -492,7 +540,7 @@ export const WINDOWS_DEFS = {
   "win-terminal": {
     id: "win-terminal",
     appId: "terminal",
-    title: "Terminal — zsh",
+    title: "Hornsole — shotsh",
     content: "terminal",
     x: 520,
     y: 200,
@@ -508,6 +556,16 @@ export const WINDOWS_DEFS = {
     y: 150,
     width: 650,
     height: 460,
+  },
+  "win-messages": {
+    id: "win-messages",
+    appId: "messages",
+    title: "Messages",
+    content: "messages",
+    x: 420,
+    y: 120,
+    width: 680,
+    height: 500,
   },
   "win-calendar": {
     id: "win-calendar",
@@ -589,6 +647,16 @@ export const WINDOWS_DEFS = {
     width: 860,
     height: 540,
   },
+  "win-burger-laos": {
+    id: "win-burger-laos",
+    appId: "burger-laos",
+    title: "Sloppy Burger Laos",
+    content: "burger",
+    x: 380,
+    y: 130,
+    width: 860,
+    height: 540,
+  },
   "win-winver": {
     id: "win-winver",
     appId: "winver",
@@ -596,23 +664,33 @@ export const WINDOWS_DEFS = {
     content: "winver",
     x: 520,
     y: 150,
-    width: 470,
-    height: 480,
+    width: 600,
+    height: 600,
   },
-  "win-notifier": {
-    id: "win-notifier",
-    appId: "notifier",
-    title: "Notification Test",
-    content: "notifier",
-    x: 460,
-    y: 130,
-    width: 560,
-    height: 520,
+  "win-monitor": {
+    id: "win-monitor",
+    appId: "monitor",
+    title: "System Monitor",
+    content: "monitor",
+    x: 320,
+    y: 110,
+    width: 820,
+    height: 600,
+  },
+  "win-gallery": {
+    id: "win-gallery",
+    appId: "gallery",
+    title: "Design Gallery",
+    content: "gallery",
+    x: 360,
+    y: 100,
+    width: 860,
+    height: 600,
   },
   "win-timer": {
     id: "win-timer",
     appId: "timer",
-    title: "Timer — 12s",
+    title: "Timer",
     content: "timer",
     x: 500,
     y: 180,
@@ -632,7 +710,7 @@ export const WINDOWS_DEFS = {
   "win-ws6-browser": {
     id: "win-ws6-browser",
     appId: "browser",
-    title: "Aurora — Release checklist",
+    title: "Porthole — Release checklist",
     content: "browser",
     x: 384,
     y: 128,
@@ -662,7 +740,7 @@ export const WINDOWS_DEFS = {
   "win-ws6-terminal": {
     id: "win-ws6-terminal",
     appId: "terminal",
-    title: "Terminal — build log",
+    title: "Hornsole — build log",
     content: "terminal",
     x: 456,
     y: 182,
@@ -736,7 +814,7 @@ export const CLIPBOARD_DEFS = {
     kind: "link",
     preview: "youtube.com — Are we stuck with the same Desktop UX?",
     detail: "https://www.youtube.com/watch?v=1fZTOjd_bOQ",
-    source: "Aurora",
+    source: "Porthole",
     color: "#58a6ff",
   },
   "clip-image": {
@@ -809,7 +887,7 @@ export const CLIPBOARD_DEFS = {
     kind: "link",
     preview: "github.com/YaLTeR/niri",
     detail: "https://github.com/YaLTeR/niri",
-    source: "Aurora",
+    source: "Porthole",
     color: "#7cc4ff",
   },
   "clip-ws6-stage": {
@@ -818,7 +896,7 @@ export const CLIPBOARD_DEFS = {
     kind: "link",
     preview: "support.apple.com — Use Stage Manager on Mac",
     detail: "https://support.apple.com/guide/mac-help/use-stage-manager-mchl534ba392/mac",
-    source: "Aurora",
+    source: "Porthole",
     color: "#58a6ff",
   },
   "clip-ws6-sketch": {
@@ -864,7 +942,7 @@ export const CLIPBOARD_DEFS = {
     kind: "code",
     preview: "npm start",
     detail: "npm start  # http://127.0.0.1:4173",
-    source: "Terminal",
+    source: "Hornsole",
     color: "#8b8cff",
   },
   "clip-ws6-meeting": {
@@ -972,7 +1050,7 @@ export const CLIPBOARD_DEFS = {
     kind: "code",
     preview: "npm test",
     detail: "npm test  # node --test tests/*.test.mjs",
-    source: "Terminal",
+    source: "Hornsole",
     color: "#8b8cff",
   },
   "clip-ws6-zoom": {
@@ -999,7 +1077,7 @@ export const CLIPBOARD_DEFS = {
     kind: "link",
     preview: "board.example.com/desktop",
     detail: "https://board.example.com/desktop",
-    source: "Aurora",
+    source: "Porthole",
     color: "#58a6ff",
   },
   "clip-ws6-demo": {
@@ -1008,7 +1086,7 @@ export const CLIPBOARD_DEFS = {
     kind: "link",
     preview: "videos.example.com/shelf-demo",
     detail: "https://videos.example.com/shelf-demo",
-    source: "Aurora",
+    source: "Porthole",
     color: "#7cc4ff",
   },
 };
@@ -1250,7 +1328,7 @@ function bulkClipboard(prefix, index) {
   if (variant === 2) {
     return { id, title: `docs/${prefix}-${number}.md`, kind: "link", preview: `./docs/${prefix}-${number}.md`, detail: `./docs/${prefix}-${number}.md`, source: "Files", color };
   }
-  return { id, title: `$ npm run ${prefix}:${number}`, kind: "code", preview: `npm run ${prefix}:${number}`, detail: `npm run ${prefix}:${number}`, source: "Terminal", color };
+  return { id, title: `$ npm run ${prefix}:${number}`, kind: "code", preview: `npm run ${prefix}:${number}`, detail: `npm run ${prefix}:${number}`, source: "Hornsole", color };
 }
 
 for (const [groupId, prefix, count] of [
@@ -1284,9 +1362,47 @@ export const AI_REPLIES = [
   },
 ];
 
+// One sentence about each app, for its details in the window menu
+export const APP_ABOUT = {
+  files: "Browse files and folders, as icons or as a list.",
+  browser: "A web browser with its tabs at the top or at the side.",
+  code: "An editor for source code.",
+  notes: "Write things down and find them again.",
+  music: "Plays the music of this desktop.",
+  terminal: "Type commands to the system.",
+  mail: "Read, sort and write mail.",
+  messages: "Write with friends and answer them from anywhere.",
+  calendar: "Months, days and what is planned for them.",
+  photos: "Look at pictures.",
+  settings: "Look, sound and behaviour of the system.",
+  help: "Explains the features and the keyboard shortcuts.",
+  timer: "Counts down and tells you when time is up.",
+  blokk: "Tasks as loud, heavy blocks.",
+  relay: "Chat with a team in channels.",
+  tally: "Keeps track of what you spend.",
+  burger: "Fling burgers from a fork at grumpy vegetables.",
+  "burger-laos": "Burgers of Laos on the Mekong and over the night market of Luang Prabang.",
+  winver: "Shows the version of the system.",
+  gallery: "Shows the design language and every shared part.",
+  monitor: "Shows which apps run, what they use and what they may use.",
+};
+
+// Version, first year and maker of an app, for its details window. Those
+// without a maker come with the system.
+export const APP_RELEASES = {
+  files: ["6.0", 2003], browser: ["6.0", 2003], code: ["2.4", 2004], notes: ["3.1", 2003], music: ["11.0", 2003],
+  terminal: ["5.2", 2003], mail: ["6.0", 2003], messages: ["1.0", 2026], calendar: ["6.0", 2003], photos: ["2.0", 2004], settings: ["6.0", 2003],
+  help: ["6.0", 2003], timer: ["1.3", 2024], winver: ["6.0", 2003], gallery: ["1.2", 2026], monitor: ["1.0", 2026],
+  blokk: ["4.0", 2021, "Studio BLOKK"], relay: ["8.12", 2016, "Relay Works"], tally: ["1.9", 2019, "Tally & Daughters"], burger: ["1.5", 2024, "Sloppy Games"], "burger-laos": ["1.0", 2026, "Sloppy Games"],
+};
+export const SYSTEM_MAKER = "Michealsoft";
+
+// The pages the details of an app lead to: id, text of the link
+export const APP_LINKS = [["site", "Website"], ["notes", "Release notes"], ["license", "License"]];
+
 // What apps may use, and which ones do
 export const PERMISSIONS_ITEMS = [
   { icon: "clipboard", title: "Clipboard history", description: "Mocked on the shelves and clipboard view.", apps: ["notes", "code", "mail"] },
   { icon: "folder", title: "Files and folders", description: "Demo file entries only; no filesystem access.", apps: ["files", "photos", "code", "terminal"] },
-  { icon: "bell", title: "Notifications", description: "Simulated ambient notifications.", apps: ["mail", "calendar", "relay", "notifier"] },
+  { icon: "bell", title: "Notifications", description: "Simulated ambient notifications.", apps: ["mail", "messages", "calendar", "browser", "relay"] },
 ];

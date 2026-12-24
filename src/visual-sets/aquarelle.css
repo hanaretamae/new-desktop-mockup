@@ -1,0 +1,1152 @@
+/* Aquarelle, the look between the nineties and today (docs/design/aquarelle/LOOK.md): thin
+   lines and ivory bars, as plates had them, and white paper, one colour in three depths and
+   words that show what matters, as came after. The colour is laid on like a wash: deep where
+   it begins, and thinner towards the right, where it breaks up into small squares.
+
+   The values come first; the rules below them lay the washes. */
+
+:root {
+  --glass-edge-blur: 0px;
+  --glass-lens: none;
+  --glass-lens-small: none;
+  --round-line: 1px;
+  --round-small: 2px;
+  --round-chip: 3px;
+  --round-card: 4px;
+  --round-panel: 8px;
+  --round-sheet: 8px;
+  --round-full: 999px;
+  --radius-dock: 8px;
+  --font-sans: Tahoma, "DejaVu Sans Condensed", Verdana, "Noto Sans", "Noto Sans CJK JP", sans-serif;
+  --font-mono: "Lucida Console", "DejaVu Sans Mono", "Liberation Mono", monospace;
+  --font-display: "Franklin Gothic Medium", "Trebuchet MS", "Noto Sans", "Noto Sans CJK JP", var(--font-sans);
+}
+
+/* ---------- The night: the same paper in the dark ---------- */
+#app {
+  --lg-tint: 38 42 51;
+  --lg-alpha: 1;
+  --lg-rim: #4d5464;
+  --lg-rim-strong: #6b7488;
+  --radius-window: 0px;
+  --radius-menu: 0px;
+  --radius-surface: 4px;
+  --ink-rgb: 232 236 244;
+  --ink-strong-rgb: 255 255 255;
+  --fill-rgb: 255 255 255;
+  --ink: #f1f3f8;
+  --ink-muted: #bcc4d3;
+  --ink-faint: #a3adbf;
+  --opaque-border: #4d5464;
+  --window-content-bg: #22262e;
+  --opaque-bg: #262a33;
+  --app-tool-bg: #262a33;
+  --app-card-bg: #2d323d;
+  --app-card-bg-hover: #343a47;
+  --app-card-border: #4d5464;
+  --app-card-radius: 4px;
+  --app-card-shadow: none;
+  --field-bg: #191c23;
+  --edge-window: inset 0 0 0 1px #5a6478;
+  --edge-bar: inset 0 -1px 0 #11141a, inset 0 -2px 0 #4d5464;
+  --edge-panel: inset 0 0 0 1px #5a6478;
+  --edge-frame: inset 0 0 0 1px #5a6478;
+  --edge-solid: inset 0 0 0 1px #5a6478;
+  --edge-small: inset 0 0 0 1px #5a6478;
+  --edge-picture: inset 0 0 0 1px #5a6478;
+  --glass-rim: inset 0 0 0 1px #6b7488;
+  --button-plain: linear-gradient(180deg, #414858, #343a47);
+  --button-plain-shadow: inset 0 0 0 1px #6b7488;
+  --knob-glass: linear-gradient(180deg, #e9edf5, #b7c0d1);
+  --knob-shadow: inset 0 0 0 1px #6b7488;
+  --button-main: linear-gradient(180deg, #414858, #343a47);
+  --button-main-shadow: inset 0 0 0 1px #aebbd4, inset 0 0 0 3px color-mix(in srgb, var(--system-accent) 78%, #ffffff);
+  --button-main-ink: #ffffff;
+  --pick-bg: color-mix(in srgb, var(--system-accent) 42%, #0b2a66);
+  --pick-edge: transparent;
+  --pick-ink: #ffffff;
+  --pick-shadow: none;
+  --chip-bg: var(--pick-bg);
+  --chip-line: transparent;
+  --chip-ink: #ffffff;
+  --chip-shadow: none;
+  --danger-ink: #ffaaa0;
+  --warn-ink: #ffd98a;
+  --event-warm-bg: #6b3a1c;
+  --event-warm-ink: #ffe4d2;
+  --event-cool-bg: #254675;
+  --event-cool-ink: #e0ecff;
+  --event-green-bg: #245240;
+  --event-green-ink: #d9f5e6;
+}
+
+/* ---------- The day: ivory bars and white paper ---------- */
+#app[data-theme="light"],
+#app[data-theme="system-dark"] :is(.window, .shelf-live-thumb, .shelf-thumb, .shelf-card-widget, .shelf-live-content) {
+  --lg-tint: 244 244 238;
+  --lg-rim: #b9bdb4;
+  --lg-rim-strong: #ffffff;
+  --ink-rgb: 22 26 36;
+  --ink-strong-rgb: 0 0 0;
+  --fill-rgb: 20 36 72;
+  --ink: #101318;
+  --ink-muted: #4a5262;
+  --ink-faint: #5f6878;
+  --opaque-border: #c3c7be;
+  --window-content-bg: #f4f4ee;
+  --opaque-bg: #f4f4ee;
+  --app-tool-bg: #f4f4ee;
+  --app-card-bg: #ffffff;
+  --app-card-bg-hover: #ffffff;
+  --app-card-border: #d2d4c9;
+  --field-bg: #ffffff;
+  --edge-window: inset 0 0 0 1px #8c97ab;
+  --edge-bar: inset 0 -1px 0 #7f847c, inset 0 -2px 0 #c0c5bb;
+  --edge-panel: inset 0 0 0 1px #8c97ab;
+  --edge-frame: inset 0 0 0 1px #8c97ab;
+  --edge-solid: inset 0 0 0 1px #8c97ab;
+  --edge-small: inset 0 0 0 1px #aab2c0;
+  --edge-picture: inset 0 0 0 1px #aab2c0;
+  --glass-rim: inset 0 0 0 1px #7d8aa2;
+  --button-plain: linear-gradient(180deg, #ffffff, #ecece4);
+  --button-plain-shadow: inset 0 0 0 1px #7d8aa2;
+  --knob-glass: linear-gradient(180deg, #ffffff, #e6e7df);
+  --knob-shadow: inset 0 0 0 1px #7d8aa2;
+  --pick-bg: color-mix(in srgb, var(--system-accent) 62%, #0b2a66);
+  --button-main: linear-gradient(180deg, #ffffff, #ecece4);
+  --button-main-shadow: inset 0 0 0 1px color-mix(in srgb, var(--system-accent) 62%, #0b2a66), inset 0 0 0 3px color-mix(in srgb, var(--system-accent) 45%, #ffffff);
+  --button-main-ink: #101318;
+  --danger-ink: #a8261a;
+  --warn-ink: #6e4a00;
+  --event-warm-bg: #ffe3cc;
+  --event-warm-ink: #713000;
+  --event-cool-bg: #d3e2f8;
+  --event-cool-ink: #123a77;
+  --event-green-bg: #d5eddc;
+  --event-green-ink: #0f4a2a;
+}
+
+/* ---------- Height: the hard edge has become soft, and still falls to the lower right ---------- */
+#app {
+  --cast-press: none;
+  --cast-lie: none;
+  --cast-lift: 1px 1px 3px rgb(10 20 45 / 0.24);
+  --cast-float: 3px 3px 5px rgb(10 20 45 / 0.32);
+  --cast-top: 4px 4px 9px rgb(10 20 45 / 0.38);
+  --cast-shape: drop-shadow(1px 1px 1px rgb(10 20 45 / 0.28));
+  --cast-shape-float: drop-shadow(3px 3px 4px rgb(10 20 45 / 0.34));
+  --lift-edge: inset 0 0 0 1px var(--app-card-border);
+  --lift-1: var(--lift-edge);
+  --lift-2: var(--lift-edge), var(--cast-lift);
+  --light-core: transparent;
+  --light-rim: transparent;
+  --card-moves: 0;
+  --card-lean: 0;
+  --shelf-lean: 0;
+  --card-round: 2px;
+  --card-edge: 0 0 0 1px rgb(10 20 45 / 0.4);
+  --card-cast: var(--cast-lift);
+  --card-gloss: none;
+  --switch-on-edge: inset 0 0 0 1px rgb(10 20 45 / 0.45);
+  --tooltip-light: none;
+  --desktop-edge: linear-gradient(270deg, color-mix(in srgb, var(--system-accent) 62%, #0b2a66) 0 3px, color-mix(in srgb, var(--system-accent) 45%, #ffffff) 3px 4px, transparent 4px) 0 0 / 100% 42px no-repeat;
+  --event-cool: var(--system-accent);
+}
+
+/* ---------- What the ground makes no difference to ---------- */
+:root {
+  --blur-chip: none;
+  --blur-knob: none;
+  --blur-panel: none;
+  --switch-light: none;
+  --switch-top: 0.16;
+  --switch-bottom: 0.16;
+  --switch-off-edge: inset 0 0 0 1px rgb(90 100 120 / 0.7);
+  --window-button-size: 21px;
+  --window-button-sign: 12px;
+  --window-button-gap: 3px;
+  --window-button-near: 1; /* how much they grow while the pointer is among them */
+  --window-button-under: 1; /* and the one under it */
+  --window-button-round: 2px;
+  --window-button-fill: 0;
+  --window-button-line: 0.4;
+  --window-button-edge: none;
+  --window-button-lit-line: rgb(255 255 255 / 0.9);
+  --window-button-lit-edge: none;
+  --window-button-lit-ink: #ffffff;
+  --danger: #c8321f;
+  --danger-on-dark: #ffaaa0;
+  --danger-on-light: #a8261a;
+  --warn: #f5b400;
+  --event-warm: #d9701f;
+  --event-green: #2e8a57;
+  --light-size: 0px;
+  --light-near: 0px;
+  --light-in: 0s linear;
+  --light-out: 0s linear;
+  --light-spread: 0s linear;
+  --light-back: 0s linear;
+  --glow: 0;
+  --sign-light: none;
+  --dock-zoom: 0;
+  --aurora-light: 0;
+  --aurora-top: 0.42;
+  --aurora-fold: 1;
+  --aurora-pace: 0;
+  --grip: #ffffff;
+  --grip-lit: #ffffff;
+  --grip-glow: 0 0 0 1px rgb(10 20 45 / 0.5);
+  --grip-on-bright: #2c60b2;
+  --grip-on-bright-lit: #1f4d97;
+  --grip-on-bright-glow: 0 0 0 1px rgb(255 255 255 / 0.8);
+  --island-bg: #1f3766;
+  --island-ink: #ffffff;
+  --island-line: none;
+  --island-line-lit: none;
+  --island-edge: inset 0 0 0 1px #12264d;
+  --island-panel: #1f3766;
+  --island-panel-line: #12264d;
+  --tooltip-top: 1;
+  --tooltip-bottom: 1;
+  --wait-thin: 3px;
+  --wait-thick: 5px;
+  --wait-top: 20%;
+  --wait-bottom: 20%;
+  --wait-time: 1.8s;
+}
+
+/* ---------- Movement: menus fade in, windows are there at once ---------- */
+/* No longer than a fifth of a second; nothing grows, swings or overshoots (MOTION.md). */
+:root {
+  --time-change: 0.7s;
+  --ease-change: cubic-bezier(0.4, 0, 0.3, 1);
+  --time-press: 0.05s;
+  --time-short: 0.14s;
+  --time-move: 0.2s;
+  --time-long: 0.3s;
+  --time-light: 0.4s;
+  --ease-press: linear;
+  --ease-apple: cubic-bezier(0.2, 0.6, 0.35, 1);
+  --ease-spring: cubic-bezier(0.2, 0.6, 0.35, 1);
+  --enter-window: none;
+  --enter-workspace: none;
+  --enter-popup: none;
+  --enter-menu: none;
+  --enter-panel: none;
+  --leave-window: none;
+}
+/* ============================================================
+   The washes, and what the styles of the system draw as glass or light
+   ------------------------------------------------------------
+   The rules carry !important, as they come before the styles of the system in the page.
+   The apps of other makers keep what is theirs.
+   ============================================================ */
+#app[data-visual-set="aquarelle"] :is(pointer-light, aurora-light) {
+  display: none !important;
+}
+
+#app#app[data-visual-set="aquarelle"] *:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+
+/* ---------- Windows ---------- */
+#app[data-visual-set="aquarelle"] .window-glass {
+  background: rgb(var(--lg-tint)) !important;
+}
+
+/* The bar and the frame are one piece. In use: light blue at the left, and where it changes
+   into the fuller blue of the frame it breaks up into squares. Not in use: one flat, dark blue.
+   How high the bar is and how many buttons stand at the right is in styles.css (`--bar-size`,
+   `--end-controls`). */
+#app#app[data-visual-set="aquarelle"]:is([data-theme="light"], [data-theme="system-dark"]) .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass,
+#app#app[data-visual-set="aquarelle"]:is([data-theme="light"], [data-theme="system-dark"]) .window.window .button-board.titlebar {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--system-accent) 65%, #6fb0ff) calc(100% - var(--wash-at) - 36px), color-mix(in srgb, var(--system-accent) 88%, #0b2a66) calc(100% - var(--wash-at) - 10px)) 0 0 / 100% calc(var(--bar-size) + var(--bar-border)) no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 65%, #6fb0ff) var(--bar-size), color-mix(in srgb, var(--system-accent) 88%, #0b2a66) 60%) 0 0 / 6px 100% no-repeat,
+    color-mix(in srgb, var(--system-accent) 88%, #0b2a66) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--system-accent) 65%, #6fb0ff) 62%, #ffffff), var(--cast-float) !important;
+}
+
+#app#app[data-visual-set="aquarelle"]:is([data-theme="light"], [data-theme="system-dark"]) .window:not(.is-focused):not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass {
+  background: color-mix(in srgb, var(--lively-accent) 62%, #0b2a66) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--lively-accent) 62%, #0b2a66) 70%, #ffffff), var(--cast-lift) !important;
+}
+
+#app#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass,
+#app#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) .window.window .button-board.titlebar {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--system-accent) 62%, #1f52b0) calc(100% - var(--wash-at) - 36px), color-mix(in srgb, var(--system-accent) 44%, #0f3585) calc(100% - var(--wash-at) - 10px)) 0 0 / 100% calc(var(--bar-size) + var(--bar-border)) no-repeat,
+    linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 62%, #1f52b0) var(--bar-size), color-mix(in srgb, var(--system-accent) 44%, #0f3585) 60%) 0 0 / 6px 100% no-repeat,
+    color-mix(in srgb, var(--system-accent) 44%, #0f3585) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--system-accent) 62%, #1f52b0) 62%, #ffffff), var(--cast-float) !important;
+}
+
+#app#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not(.is-focused):not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass {
+  background: color-mix(in srgb, var(--lively-accent) 30%, #0b2a66) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--lively-accent) 30%, #0b2a66) 70%, #ffffff), var(--cast-lift) !important;
+}
+
+/* The squares, as on the bar this look comes from: eleven of them in five columns and four rows, in
+   four tones and with a soft shadow at the lower right. The rows share the height of the bar,
+   whatever it is, so the picture is the same in every one. */
+#app#app[data-visual-set="aquarelle"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass::before,
+#app#app[data-visual-set="aquarelle"] .window.is-csd.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .csd-drag-space::before,
+#app#app[data-visual-set="aquarelle"] .window.window .button-board.titlebar::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--bar-size) / 2);
+  right: var(--wash-at);
+  left: auto;
+  bottom: auto;
+  width: calc(5 * round(down, (var(--bar-size) - 4px) / 4, 1px));
+  height: auto;
+  aspect-ratio: 5 / 4;
+  translate: 0 round(-50%, 1px);
+  background:
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 62%, #ffffff) 0 0) 0% 0% / 16% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 23.81% 0% / 16% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 70%, #8fa6cc) 0 0) 71.43% 0% / 16% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 62%, #ffffff) 0 0) 23.81% 31.25% / 16% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 47.62% 31.25% / 16% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 92%, #ffffff) 0 0) 95.24% 31.25% / 16% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 23.81% 62.5% / 16% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 71.43% 62.5% / 16% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 62%, #ffffff) 0 0) 23.81% 93.75% / 16% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 47.62% 93.75% / 16% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 95.24% 93.75% / 16% 20% no-repeat;
+  filter: drop-shadow(1px 1px 1px rgb(8 34 96 / 0.34));
+  pointer-events: none;
+}
+
+/* A header of an app has tabs and buttons of its own there. The squares are as large and stand
+   where they do on any bar, and have a place of their own in it, before the buttons at its end: the tabs give way, so nothing
+   ever lies on them. --to-wash is the way from the end of this room to them. In a very narrow window the tabs need the room, and there are none. */
+#app#app#app[data-visual-set="aquarelle"] .window.is-csd.is-focused .window-glass::before {
+  display: none;
+}
+
+#app#app[data-visual-set="aquarelle"] .window.is-csd:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .csd-drag-space {
+  position: relative;
+  flex: 1 0 calc(5 * round(down, (var(--bar-size) - 4px) / 4, 1px) + 2px + var(--to-wash));
+}
+
+#app#app#app[data-visual-set="aquarelle"] .window.is-csd.is-focused .csd-drag-space::before {
+  top: 50%;
+  right: var(--to-wash);
+}
+
+@container window (max-width: 390px) {
+  #app#app#app[data-visual-set="aquarelle"] .window.is-csd:not(.is-maximized) .csd-drag-space {
+    flex-basis: 8px;
+  }
+
+  #app#app#app[data-visual-set="aquarelle"] .window.is-csd.is-focused .csd-drag-space::before {
+    display: none;
+  }
+}
+
+/* A long title ends before the squares. The buttons at the end stand in that room already. */
+#app#app[data-visual-set="aquarelle"]:not([data-title-place="end"], [data-title-place="center"]) .window:not(.is-csd, .is-maximized) > .titlebar > .window-app-button {
+  margin-inline-end: calc(var(--wash-at) + 5 * round(down, (var(--bar-size) - 4px) / 4, 1px) - var(--end-controls) * 24px - 14px);
+}
+
+/* A title at the right would lie on the squares: there the one blue runs into the other. */
+#app#app#app[data-visual-set="aquarelle"][data-title-place="end"] .window:not(.is-csd) .window-glass::before,
+#app#app#app[data-visual-set="aquarelle"] .window.window .button-board.titlebar[data-title-at="end"]::before {
+  display: none;
+}
+
+#app#app[data-visual-set="aquarelle"] .window:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar {
+  background: none !important;
+  box-shadow: none !important;
+  color: #ffffff;
+}
+
+#app#app[data-visual-set="aquarelle"] .window:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]):not(.is-csd) > .titlebar {
+  flex-basis: calc(var(--titlebar-size) - 8px);
+  padding: 0 6px 0 4px;
+}
+
+/* Without buttons at the left the picture and the title begin the bar. */
+#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar > .window-app-button {
+  height: 24px;
+  padding: 0 8px 0 4px;
+}
+
+#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar > .window-controls:empty ~ .window-app-button {
+  order: -1;
+}
+
+#app#app[data-visual-set="aquarelle"] .window:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .window-title, .lim-menu-button, .tool-button, .sidebar-toggle, .window-menu-arrow .icon) {
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+
+#app#app[data-visual-set="aquarelle"] .window:not(.is-focused):not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .window-title, .lim-menu-button, .tool-button, .sidebar-toggle, .window-menu-arrow .icon) {
+  color: color-mix(in srgb, var(--lively-accent) 32%, #ffffff) !important;
+}
+
+#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .window-title {
+  font-weight: 700;
+}
+
+/* That the title opens a menu shows when the pointer is there. */
+#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .window-app-button:not(:hover, :focus-visible, .is-menu-open) .window-menu-arrow {
+  opacity: 0;
+}
+
+/* The buttons are outlines with signs of few dots; the one that closes is the brightest. */
+#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control {
+  position: relative;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.42) !important;
+  color: rgb(255 255 255 / 0.76) !important;
+  opacity: 1 !important;
+}
+
+#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control.win-close {
+  color: #ffffff !important;
+}
+
+#app#app[data-visual-set="aquarelle"] .window:not(.is-focused):not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control.win-control {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28) !important;
+  color: rgb(255 255 255 / 0.5) !important;
+}
+
+#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control svg.icon {
+  color: inherit !important;
+  opacity: 1 !important;
+  stroke-width: 3.4;
+}
+
+#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.win-minimize, .win-maximize) svg.icon {
+  display: none;
+}
+
+#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-minimize::before {
+  position: absolute;
+  bottom: 5px;
+  left: 5px;
+  width: 7px;
+  height: 2px;
+  background: currentColor;
+  content: "";
+}
+
+#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-maximize::before {
+  position: absolute;
+  inset: 5px;
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  border-top-width: 3px;
+  content: "";
+}
+
+#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control.win-control:hover {
+  background: rgb(255 255 255 / 0.28) !important;
+  box-shadow: inset 0 0 0 1px #ffffff !important;
+  color: #ffffff !important;
+}
+
+/* The title is a button: a line around it says so, and with its menu open it is paper. */
+#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button):is(:hover, :focus-visible) {
+  border-radius: 3px !important;
+  background: color-mix(in srgb, currentColor 14%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 55%, transparent) !important;
+}
+
+#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button).is-menu-open,
+#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button).is-menu-open .icon {
+  border-radius: 3px !important;
+  background: rgb(var(--lg-tint)) !important;
+  color: var(--ink) !important;
+}
+
+/* Tabs: the one in use is the sheet that lies in front. */
+#app#app#app[data-visual-set="aquarelle"] .csd-header .browser-tab.browser-tab {
+  border-radius: 3px 3px 0 0 !important;
+  background: color-mix(in srgb, var(--system-accent) 38%, #e9eefa) !important;
+  box-shadow: none !important;
+  color: #0b1f4c !important;
+}
+
+#app#app#app#app[data-visual-set="aquarelle"] .csd-header .browser-tab.browser-tab.is-active {
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: inset 0 2px 0 #f0a030 !important;
+  color: var(--ink) !important;
+}
+
+#app#app#app#app[data-visual-set="aquarelle"] .csd-header .browser-tab.browser-tab .tool-button {
+  color: inherit !important;
+}
+
+#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .browser-toolbar {
+  background: rgb(var(--lg-tint)) !important;
+}
+
+/* On its way to a shelf only its bar is seen (flyBar). */
+#app#app[data-visual-set="aquarelle"] .window.is-minimizing {
+  visibility: hidden;
+  transition: none !important;
+}
+
+/* ---------- Bars ---------- */
+#app[data-visual-set="aquarelle"] .statusbar {
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-bar) !important;
+}
+
+/* What lies on the bar has its colours, not those for lying on the wallpaper. */
+#app#app#app[data-visual-set="aquarelle"] .statusbar :is([data-status-zone], .statusbar-show-desktop-edge)[data-ink] {
+  --lg-tint: inherit;
+  --ink: inherit;
+  --ink-rgb: inherit;
+  --ink-strong-rgb: inherit;
+  --fill-rgb: inherit;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .statusbar :is(.workspace-slot, .status-icon-btn, .tray-item, .tray-battery, .window-app-button) {
+  border-color: transparent !important;
+  border-radius: 2px !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+}
+
+/* The one that is on is held down, in the pale colour of the wash. */
+#app#app#app[data-visual-set="aquarelle"] .statusbar :is(.workspace-slot, .status-icon-btn, .tray-item):is(.is-active, .is-pressed, [aria-pressed="true"]) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 46%, var(--opaque-bg)), color-mix(in srgb, var(--system-accent) 30%, var(--opaque-bg))) !important;
+  box-shadow: inset 0 0 0 1px var(--pick-bg) !important;
+}
+
+/* ---------- Shelves: cards are paper, in full light wherever they lie ---------- */
+#app#app#app[data-visual-set="aquarelle"] .shelf-card {
+  box-shadow: 0 0 0 1px var(--opaque-border), var(--cast-lift) !important;
+  filter: none !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .shelf-card.shelf-card-clip:not(.has-image) {
+  background: var(--app-card-bg) !important;
+}
+
+/* ---------- Beside the page: the same paper ----------
+   In the builds of 2000 the tasks at the side lie on the page itself. Blue headings with
+   a line that fades away order them, and one band goes across both, with the name of
+   the place. No ground and no line parts them. */
+#app#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside {
+  border-right: 0 !important;
+  background: var(--opaque-bg) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside .sidebar-label {
+  margin: 16px 8px 6px !important;
+  padding-bottom: 4px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pick-bg) 50%, var(--opaque-bg)), transparent 96%) 0 100% / 100% 1px no-repeat;
+  color: var(--pick-bg) !important;
+  font-size: var(--text-body) !important;
+  font-weight: 700;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside .sidebar-label {
+  color: color-mix(in srgb, var(--system-accent) 80%, #ffffff) !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside .sidebar-label:first-child {
+  margin-top: 4px !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside .sidebar-row {
+  margin-bottom: 0 !important;
+  padding-block: 5px !important;
+}
+
+/* Where one is: bold, on a breath of blue */
+#app#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside :is(.sidebar-row, .note-item).is-active {
+  background: color-mix(in srgb, var(--system-accent) 18%, var(--opaque-bg)) !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside :is(.sidebar-row, .note-item).is-active :not(.app-icon *) {
+  color: var(--ink) !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .window .window-body :is(.content-files, .content-mail) > aside {
+  padding-top: 9px !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .window .window-body :is(.content-files .content-toolbar, .content-mail .mail-list-head) {
+  box-sizing: border-box;
+  height: 48px;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .window .window-body .content-files .content-toolbar button:not(.is-active, .files-trail button) {
+  background-color: rgb(255 255 255 / 0.2);
+  color: #ffffff !important;
+}
+
+/* The band, over the search and over the head of the page */
+#app#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body :is(.content-files, .content-mail) > aside {
+  background: linear-gradient(color-mix(in srgb, var(--system-accent) 58%, #6f7480), color-mix(in srgb, var(--system-accent) 58%, #6f7480)) 0 0 / 100% 48px no-repeat, var(--opaque-bg) !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body :is(.content-files .content-toolbar, .content-mail .mail-list-head) {
+  background: color-mix(in srgb, var(--system-accent) 58%, #6f7480) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body :is(.content-files .content-toolbar .toolbar-title, .content-files .toolbar-title :is(strong, button), .content-mail .mail-list-head > *) {
+  color: #ffffff !important;
+}
+
+/* ---------- Headings have a line that fades away ---------- */
+#app#app[data-visual-set="aquarelle"] :is(.sheet-heading, .gallery-heading, .help-pane h3, .music-home h3) {
+  padding-bottom: 5px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--pick-bg) 62%, var(--system-accent)), transparent 78%) 0 100% / 100% 1px no-repeat;
+  color: var(--pick-bg);
+  font-weight: 700;
+}
+
+#app#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) :is(.sheet-heading, .gallery-heading, .help-pane h3, .music-home h3) {
+  color: color-mix(in srgb, var(--system-accent) 80%, #ffffff);
+}
+
+/* ---------- A field is paper with a line ---------- */
+#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) :is(.search-field, .browser-address, .message-form input, .message-form textarea):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 34%, transparent) !important;
+}
+
+#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) :is(.search-field, .browser-address, .message-form input, .message-form textarea):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):is(:focus, :focus-within) {
+  box-shadow: inset 0 0 0 1px var(--pick-bg), inset 0 0 0 2px #f0a030 !important;
+}
+
+/* ---------- Warm is where the pointer or the keyboard is ---------- */
+#app#app[data-visual-set="aquarelle"] :is(.push-button, .select-button):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):not(:disabled):hover {
+  box-shadow: inset 0 0 0 1px var(--pick-bg), inset 0 0 0 3px #f5b75a !important;
+}
+
+#app#app[data-visual-set="aquarelle"] :is(.push-button, .tool-button, .select-button):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):not(:disabled):active {
+  background: color-mix(in srgb, var(--system-accent) 16%, var(--opaque-bg)) !important;
+  box-shadow: inset 0 0 0 1px var(--pick-bg) !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] :is(.statusbar :is(.workspace-slot, .status-icon-btn, .tray-item, .window-app-button), .palette-view-btn, .player-btn):not(.is-active, .is-pressed, [aria-pressed="true"]):hover {
+  background: color-mix(in srgb, #f5b75a 22%, var(--opaque-bg)) !important;
+  box-shadow: inset 0 0 0 1px #d98a1c !important;
+}
+
+#app#app[data-visual-set="aquarelle"] :is(.sidebar-row, .note-item, .result-row, .file-item, .music-card, .music-track, .monitor-row, .mail-row, .cal-cell):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):not(.is-active, [aria-pressed="true"], [aria-selected="true"]):hover {
+  background: color-mix(in srgb, #f5b75a 20%, transparent) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #e0922a 60%, transparent) !important;
+  transform: none !important;
+}
+
+#app#app[data-visual-set="aquarelle"] button:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):focus-visible {
+  outline: 2px solid #f0a030 !important;
+  outline-offset: 0 !important;
+}
+
+/* ---------- What is chosen ---------- */
+#app#app[data-visual-set="aquarelle"] :is(.window, .popover, .palette-panel, .clipboard-panel) button.is-active:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  box-shadow: none !important;
+}
+
+#app#app[data-visual-set="aquarelle"] :is(.mail-row, .result-row, .monitor-row, .note-item, .sidebar-row, .menu-item, .switcher-card).is-active :not(.app-icon *) {
+  color: var(--pick-ink) !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .menu-item:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):not(:disabled):is(:hover, :focus-visible) {
+  border-radius: 0 !important;
+  background: var(--pick-bg) !important;
+  box-shadow: none !important;
+  color: var(--pick-ink) !important;
+  outline: 0 !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .menu-item:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):not(:disabled):is(:hover, :focus-visible) :not(.app-icon *) {
+  color: inherit !important;
+}
+
+/* A chosen file takes the colour in: its name on the deep one, its picture tinted. */
+#app#app#app#app[data-visual-set="aquarelle"] .files-icons .file-item.file-item.file-item.is-active:is(*, #app *) {
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+}
+
+#app#app[data-visual-set="aquarelle"] .files-icons glide-chip {
+  display: none !important;
+}
+
+#app#app[data-visual-set="aquarelle"] .files-icons .file-item.is-active .file-name {
+  border-radius: 2px;
+  background: var(--pick-bg);
+  color: var(--pick-ink) !important;
+}
+
+/* ---------- The launcher: a coloured head, white paper, a coloured foot ---------- */
+#app#app#app[data-visual-set="aquarelle"] .palette-panel {
+  border-color: transparent !important;
+  background: linear-gradient(90deg, var(--pick-bg), color-mix(in srgb, var(--pick-bg) 62%, var(--system-accent))) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--system-accent) 40%, #0b1f4c), var(--cast-top) !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .palette-results {
+  margin: 0 5px;
+  border-radius: 6px;
+  background: var(--app-card-bg) !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .palette-footer {
+  border-top: 0;
+  background: none !important;
+  color: #ffffff;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .palette-footer kbd {
+  border-color: rgb(255 255 255 / 0.6);
+  background: rgb(255 255 255 / 0.16) !important;
+  color: #ffffff;
+}
+
+/* Its search is a white field, and the tools beside it stand on the colour. */
+#app#app#app[data-visual-set="aquarelle"] .palette-search .search-field.search-field:is(*, :focus-within, #app *) {
+  margin-right: 4px;
+  padding: 4px 10px;
+  border-radius: 3px;
+  background: var(--field-bg) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--system-accent) 40%, #0b1f4c) !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] :is(.palette-search, .palette-footer) :is(.palette-ai-button.palette-ai-button, .palette-grouping, .palette-view-toggle) {
+  border-color: rgb(255 255 255 / 0.55) !important;
+  background: var(--pick-bg) !important;
+  color: #ffffff !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .palette-footer .palette-view-btn {
+  color: #ffffff !important;
+}
+
+#app#app#app#app[data-visual-set="aquarelle"] .palette-footer .palette-view-btn.palette-view-btn:is(.is-active, [aria-pressed="true"]) {
+  background: #ffffff !important;
+  color: #0b1f4c !important;
+}
+
+/* ---------- Control Center: white paper, and the deep colour for what is on ---------- */
+#app#app#app[data-visual-set="aquarelle"] .popover-control :is(.control-toggle, .notification-row, .session-row, .level-slider, .permission-group, .control-gallery) {
+  background: var(--app-card-bg) !important;
+  box-shadow: inset 0 0 0 1px var(--opaque-border) !important;
+}
+
+/* The plate clips what is swiped aside, and its heading has square corners. */
+#app#app#app[data-visual-set="aquarelle"] .popover-control .control-notifications {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .popover-control .power-menu {
+  background: var(--app-card-bg) !important;
+  box-shadow: var(--edge-window), 0 6px 14px rgb(20 30 60 / 0.28) !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .popover-control .power-item:is(:hover, :focus-visible) {
+  background: var(--pick-bg) !important;
+  color: var(--pick-ink) !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .popover-control .control-toggle.is-on {
+  background: linear-gradient(120deg, var(--pick-bg), color-mix(in srgb, var(--pick-bg) 62%, var(--system-accent))) !important;
+  box-shadow: none !important;
+  color: #ffffff !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .popover-control .control-toggle.is-on * {
+  color: inherit !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .popover-control .control-toggle:hover {
+  box-shadow: inset 0 0 0 2px #f0a030 !important;
+}
+
+#app#app[data-visual-set="aquarelle"] .level-fill {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--system-accent) 62%, #ffffff), color-mix(in srgb, var(--system-accent) 34%, #ffffff)) !important;
+  box-shadow: none !important;
+}
+
+#app[data-visual-set="aquarelle"] .level-light {
+  display: none !important;
+}
+
+/* ---------- The ground where others have an aurora: a dark wash of the accent ---------- */
+#app#app[data-visual-set="aquarelle"] .window .on-aurora {
+  background: linear-gradient(90deg, #14264f, var(--pick-bg) 60%, color-mix(in srgb, var(--pick-bg) 62%, var(--system-accent))) !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .on-aurora .music-info :is(h2, p),
+#app#app#app[data-visual-set="aquarelle"] .on-aurora .player-time {
+  color: #ffffff !important;
+}
+
+#app#app[data-visual-set="aquarelle"] .on-aurora .player-range-wrap::before {
+  background: rgb(255 255 255 / 0.3) !important;
+}
+
+#app#app[data-visual-set="aquarelle"] .on-aurora .player-range-wrap::after {
+  background: #ffffff !important;
+}
+
+/* ---------- Code and the terminal: dark letters on paper, light ones at night ---------- */
+#app#app#app[data-visual-set="aquarelle"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines > span,
+#app#app#app[data-visual-set="aquarelle"][data-theme="light"] .code-lines > span {
+  color: #1b2436 !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines .kw,
+#app#app#app[data-visual-set="aquarelle"][data-theme="light"] .code-lines .kw {
+  color: #1f4fa3 !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines .fn,
+#app#app#app[data-visual-set="aquarelle"][data-theme="light"] .code-lines .fn {
+  color: #8a3d00 !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines .str,
+#app#app#app[data-visual-set="aquarelle"][data-theme="light"] .code-lines .str {
+  color: #1d6b2c !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines .num,
+#app#app#app[data-visual-set="aquarelle"][data-theme="light"] .code-lines .num {
+  color: #7a2d8f !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .code-gutter,
+#app#app#app[data-visual-set="aquarelle"] .code-tabs .code-tab.code-tab:not(.is-active) {
+  color: var(--ink-muted) !important;
+}
+
+#app#app#app#app[data-visual-set="aquarelle"]:is([data-theme="light"], [data-theme="system-dark"]) .window :is(.code-gutter, .code-tabs .code-tab.code-tab:not(.is-active)),
+#app#app#app#app[data-visual-set="aquarelle"][data-theme="light"] .code-gutter {
+  color: #59647a !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .content-code .code-editor {
+  background: var(--app-card-bg) !important;
+}
+
+/* A terminal is a dark screen in every theme. */
+#app#app#app[data-visual-set="aquarelle"] :is(.content-terminal, .mini-terminal) {
+  background: #111a30 !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .terminal-input::placeholder {
+  color: #9aa7c2 !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .message.is-own p {
+  background: var(--pick-bg) !important;
+  color: #ffffff !important;
+}
+
+/* ---------- Tooltips are small notes ---------- */
+#app#app[data-visual-set="aquarelle"] .tooltip.tooltip {
+  border-color: #8f7a3c !important;
+  background: #fffbe0 !important;
+  box-shadow: var(--cast-lift) !important;
+  color: #241c04 !important;
+}
+
+/* ---------- Waiting: a stroke that runs through a groove ---------- */
+#app#app#app#app[data-visual-set="aquarelle"] .wait-ring {
+  width: calc(var(--wait-size) * 2);
+  height: max(6px, calc(var(--wait-size) * 0.24));
+  overflow: hidden;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent);
+  animation: none !important;
+}
+
+#app#app[data-visual-set="aquarelle"] .wait-ring::before {
+  content: none;
+}
+
+#app#app[data-visual-set="aquarelle"] .wait-ring::after {
+  inset: 2px;
+  -webkit-mask: none;
+  mask: none;
+  background: linear-gradient(90deg, transparent, currentColor 80%, transparent 82%) 0 0 / 50% 100% no-repeat;
+  animation: aquarelle-wait var(--wait-time) linear infinite;
+}
+
+@keyframes aquarelle-wait {
+  from { background-position-x: -100%; }
+  to { background-position-x: 200%; }
+}
+
+/* Settings › Windows: on paper the outlines of the buttons are dark. */
+#app#app[data-visual-set="aquarelle"] .button-pool .win-control {
+  border: 1px solid var(--ink-muted) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+}
+
+/* A switch that is on has the colour, as a knob on paper would look the same as one that is off. */
+#app#app#app[data-visual-set="aquarelle"] .mock-toggle.is-on {
+  background: linear-gradient(var(--pick-bg), color-mix(in srgb, var(--pick-bg) 62%, var(--system-accent))) !important;
+}
+
+#app#app[data-visual-set="aquarelle"] .overview-corner.overview-corner {
+  background: linear-gradient(135deg, var(--system-accent), transparent 70%);
+}
+
+/* ---------- What comes out of the bar: a blue head and paper under it ----------
+   The boxes of the time have the name of what they are on a band of colour and all else on
+   white below it. The Dynamic Island and the permissions in use open as such a box. */
+#app#app#app#app#app[data-visual-set="aquarelle"] .popover.is-expanded-island {
+  --ink: #e6ebf5;
+  --ink-muted: #b7c2d8;
+  --ink-faint: #a3b0ca;
+  --ink-rgb: 230 235 245;
+  --fill-rgb: 255 255 255;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"][data-theme="light"] .popover.is-expanded-island {
+  --ink: #14181f;
+  --ink-muted: #47505f;
+  --ink-faint: #5a6373;
+  --ink-rgb: 20 24 31;
+  --ink-strong-rgb: 0 0 0;
+  --fill-rgb: 20 40 80;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] :is(.island-shell, .permission-shell) {
+  border: 1px solid #12264d !important;
+  border-radius: 4px !important;
+  background: linear-gradient(90deg, #2355ab, #3f7fe0) 0 0 / 100% 82px no-repeat, var(--opaque-bg) !important;
+  box-shadow: var(--cast-float) !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .permission-shell {
+  background-size: 100% 42px, auto !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .popover.is-expanded-island :is(.island-clock-now, .island-clock-now *, .island-region-head, .island-region-head *) {
+  color: #ffffff !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .popover.is-expanded-island .island-region-head {
+  min-height: 60px;
+  align-items: center;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .popover.is-expanded-island :is(.island-now-playing, .island-timer-panel, .island-cal-day) {
+  background: var(--app-card-bg) !important;
+  box-shadow: inset 0 0 0 1px var(--opaque-border) !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .popover.is-expanded-island :is(.island-clock-panel, .island-dynamic-region) :is(button, strong, span, time):not(.island-clock-now, .island-clock-now *, .island-region-head *, .is-outside, .is-outside *, .is-today, .is-selected, .is-active, .is-active *) {
+  color: var(--ink);
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .popover.is-expanded-island .player-play {
+  color: var(--ink) !important;
+}
+
+/* In use: the pill is a note of the time, blue as the bar of a window. */
+#app#app#app#app#app[data-visual-set="aquarelle"] .permission-popup {
+  color: var(--ink) !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .status-permissions .permission-summary {
+  height: 26px;
+  border: 1px solid color-mix(in srgb, var(--system-accent) 60%, #12264d) !important;
+  border-radius: 3px;
+  background: linear-gradient(#ffffff, #dce7fa) !important;
+  box-shadow: none !important;
+  color: #1d3f80 !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .status-permissions .permission-head {
+  color: #ffffff !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .permission-popup {
+  padding-bottom: 10px;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .permission-popup .permission-item + .permission-item {
+  background: linear-gradient(90deg, var(--opaque-border), transparent) 0 0 / 100% 1px no-repeat;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .permission-popup .permission-item:first-of-type {
+  margin-top: 6px;
+}
+
+/* ---------- Scroll bars: flat paper with a white knob, always there ----------
+   They take room beside the contents, and there is no bar where all can be seen. */
+#app[data-visual-set="aquarelle"] scroll-bar:not(:is([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) *) {
+  display: none !important;
+}
+
+#app#app[data-visual-set="aquarelle"] *:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *, .shelf-scroll, .workspace-drop-bar) {
+  scrollbar-width: auto !important;
+}
+
+#app#app[data-visual-set="aquarelle"] *:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *, .shelf-scroll, .workspace-drop-bar)::-webkit-scrollbar {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+#app[data-visual-set="aquarelle"] ::-webkit-scrollbar-track,
+#app[data-visual-set="aquarelle"] ::-webkit-scrollbar-corner {
+  background: color-mix(in srgb, var(--ink) 7%, var(--opaque-bg));
+}
+
+#app[data-visual-set="aquarelle"] ::-webkit-scrollbar-thumb,
+#app[data-visual-set="aquarelle"] ::-webkit-scrollbar-button:single-button {
+  background-color: #ffffff;
+  box-shadow: inset 0 0 0 1px #8298c4;
+}
+
+#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) ::-webkit-scrollbar-thumb,
+#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) ::-webkit-scrollbar-button:single-button {
+  background-color: #4a5a78;
+  box-shadow: inset 0 0 0 1px #7f93bb;
+}
+
+#app[data-visual-set="aquarelle"] ::-webkit-scrollbar-thumb {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+#app[data-visual-set="aquarelle"] ::-webkit-scrollbar-button:single-button {
+  display: block;
+  width: 15px;
+  height: 15px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+#app[data-visual-set="aquarelle"] ::-webkit-scrollbar-thumb:hover,
+#app[data-visual-set="aquarelle"] ::-webkit-scrollbar-button:single-button:hover {
+  box-shadow: inset 0 0 0 1px #2458ae, inset 0 0 0 2px #f5b75a;
+}
+
+#app[data-visual-set="aquarelle"] ::-webkit-scrollbar-thumb:active,
+#app[data-visual-set="aquarelle"] ::-webkit-scrollbar-button:single-button:active {
+  background-color: #b9cdf0;
+  box-shadow: inset 0 0 0 1px #2458ae;
+}
+
+#app[data-visual-set="aquarelle"] ::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath fill='%232458ae' d='M2 6.5 5 3l3 3.5z'/%3E%3C/svg%3E");
+}
+
+#app[data-visual-set="aquarelle"] ::-webkit-scrollbar-button:single-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath fill='%232458ae' d='M2 3.5 5 7l3-3.5z'/%3E%3C/svg%3E");
+}
+
+#app[data-visual-set="aquarelle"] ::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath fill='%232458ae' d='M6.5 2 3 5l3.5 3z'/%3E%3C/svg%3E");
+}
+
+#app[data-visual-set="aquarelle"] ::-webkit-scrollbar-button:single-button:horizontal:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath fill='%232458ae' d='M3.5 2 7 5l-3.5 3z'/%3E%3C/svg%3E");
+}
+
+/* The pills of the island in the bar have the corners of its other notes. */
+#app#app#app#app#app[data-visual-set="aquarelle"] .statusbar :is(.dynamic-island.dynamic-island, .island-clock-button) {
+  border-radius: 3px !important;
+  background: linear-gradient(#3a72cf, #2355ab) !important;
+}
+
+/* A window is there at once, and so is what is in it. */
+#app#app#app[data-visual-set="aquarelle"] .window.is-window-entering,
+#app#app#app[data-visual-set="aquarelle"] .window.is-window-entering > :is(.titlebar, .window-body),
+#app#app#app[data-visual-set="aquarelle"] .window-layer.is-workspace-entering .window > :is(.titlebar, .window-body) {
+  animation: none !important;
+}
+
+/* ---------- The switcher over a shelf: a slip of paper with two buttons ---------- */
+#app#app#app#app#app[data-visual-set="aquarelle"] .shelf-workspace-switch:not([hidden]) {
+  height: 32px;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--system-accent) 55%, var(--opaque-border)) !important;
+  border-radius: 3px;
+  background: var(--opaque-bg) !important;
+  box-shadow: var(--cast-lift) !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .shelf-workspace-switch .shelf-ws-current {
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  text-shadow: none;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .shelf-workspace-switch .shelf-ws-arrow {
+  width: 28px;
+  height: 24px;
+  border-radius: 2px !important;
+  background: color-mix(in srgb, var(--system-accent) 26%, var(--opaque-bg)) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--system-accent) 70%, var(--opaque-bg)) !important;
+  color: var(--ink) !important;
+  text-shadow: none;
+  transform: none;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .shelf-workspace-switch .shelf-ws-arrow:hover {
+  background: color-mix(in srgb, #f5b75a 26%, var(--opaque-bg)) !important;
+  box-shadow: inset 0 0 0 1px #d98a1c !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .shelf-workspace-switch .shelf-ws-arrow:active {
+  background: var(--pick-bg) !important;
+  box-shadow: inset 0 0 0 1px #12264d !important;
+  color: #ffffff !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"]:not([data-theme="light"]) .status-permissions .permission-summary {
+  background: linear-gradient(#3b5588, #2a3d66) !important;
+  color: #ffffff !important;
+}
+
+/* The same head on the launcher and on both halves of the Control Center, getting lighter to the right */
+#app#app#app#app#app[data-visual-set="aquarelle"] .palette-panel {
+  background: linear-gradient(90deg, #2355ab, #3f7fe0) !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .popover-control :is(.control-notifications, .control-main) > .popover-head {
+  margin: -10px -10px 10px;
+  padding: 9px 14px;
+  background: linear-gradient(90deg, #2355ab, #3f7fe0);
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .popover-control :is(.control-notifications, .control-main) > .popover-head :is(strong, .notices-clear) {
+  color: #ffffff !important;
+}
+
+/* ---------- How long a banner stays: a stroke of the brush on a ruled line, that gets shorter ---------- */
+#app[data-visual-set="aquarelle"] .banner-time i {
+  height: 7px;
+  background: linear-gradient(var(--opaque-border), var(--opaque-border)) 0 100% / 100% 1px no-repeat;
+}
+
+#app[data-visual-set="aquarelle"] .banner-time b {
+  width: calc(var(--time-left) * 100%);
+  border-radius: 3px 7px 4px 2px / 3px 5px 2px 2px;
+  background:
+    linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--pick-bg) 45%, transparent)),
+    linear-gradient(90deg, var(--pick-bg), color-mix(in srgb, var(--system-accent) 70%, var(--app-card-bg)) 70%, color-mix(in srgb, var(--system-accent) 38%, var(--app-card-bg)));
+}

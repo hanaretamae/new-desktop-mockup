@@ -3,6 +3,10 @@ import {
   BROWSER_PAGES,
   BROWSER_START_TABS,
   CLIPBOARD_DEFS,
+  APP_ABOUT,
+  APP_LINKS,
+  APP_RELEASES,
+  SYSTEM_MAKER,
   PERMISSIONS_ITEMS,
   STORAGE_KEY,
   BLOKK_IDEAS,
@@ -18,31 +22,55 @@ import {
   TALLY_CATEGORIES,
   TALLY_ENTRIES,
 } from "./data.js";
-import { playPiece, playScore, setAudioVolume } from "./audio.js";
-import { levelTune, playBurgerSound, prepareBurgerSounds, setBurgerTune } from "./burger-sound.js";
-import { SYSTEM_SOUNDS, soundForStage } from "./sounds.js";
+import { appsByCategory, appsByName, categoryName } from "./app-categories.js";
+import { playPiece, playSystemSound as playSound, prepareSystemSounds, setAudioVolume, stageSoundRests, useSoundSet } from "./audio.js";
+import { levelTune, menuTune, titleTune, playBurgerSound, prepareBurgerSounds, setBurgerTune } from "./burger-sound.js";
+import { SOUND_GROUPS, SOUND_USES, SYSTEM_SOUNDS, normalizeHeardSounds, soundForNotice, soundForStage, soundIn, soundKit, soundSet } from "./sounds.js";
 import { PLAYLISTS, TRACKS, stepTrack } from "./tracks.js";
-import { changeWithSweep, changeWithWave } from "./transitions.js";
-import { LEVELS as BURGER_LEVELS } from "./burger.js";
+import { changeWithWave } from "./transitions.js";
+import { EPISODES as BURGER_EPISODES, LEVELS as BURGER_LEVELS } from "./burger.js";
 import { burgerHudMarkup, countUp } from "./burger-hud.js";
-import { burgerSession, forgetBurgerBest, installBurger, keepBurgerSessions, pokeBurgerLogo, showBurgerScreen, startBurgerLevel } from "./burger-view.js";
-import { MAKER_NAME, SHORTHORN_TEXT, osName, shorthornMark } from "./brand.js";
+import { burgerSession, forgetBurgerBest, installBurger, keepBurgerSessions, playBurger, pokeBurgerLogo, showBurgerEpisode, showBurgerScreen, startBurgerLevel } from "./burger-view.js";
+import { SYSTEM_LIGHT, osName, shorthornMark } from "./brand.js";
+import { installAurora } from "./aurora.js";
+import { firmwareDefaults, loadFirmware, saveFirmware } from "./firmware.js";
+import { formOf, SCREEN_AREAS, screenSet, useScreenSet } from "./screen-sets.js";
+import { SET_KINDS, THEME_SETS, themeSetOf } from "./theme-sets.js";
+import { iconSetChoice, installSetPreviews, screenSetChoice, soundSetChoice, themeSetChoice, visualSetChoice } from "./set-previews.js";
+import { installLongNames } from "./long-names.js";
+import { installPictureCards, pictureCard } from "./picture-card.js";
 import { coverUrl } from "./covers.js";
+import { appIcon, backButton, bannerCountdown, choice, closeButton, colorField, controlTile, ICON_TILES, iconTileChoice, infoCard, keyCaps, levelSlider, lightAndDark, menuHead, menuItem, menuItems, menuSeparator, pageHead, pictureChoice, optionList, popupCard, popupRow, popupTitle, pushButton, seekBar, segment, selectButton, settingRow, sidebarButton, sidebarRow, slider, stepButton, switchButton, textField, toolButton, trayItem } from "./components.js";
 import { CODE_FILES, highlightCode } from "./code-files.js";
-import { filePreviewMarkup, previewPlace, stepFile } from "./file-preview.js";
+import { appForFile, linesOf, withOpened } from "./file-apps.js";
+import { cleanPath, driveItems, driveOf, filePath, filesAt, folderAt, freeSpace, fullPath, hasLocalName, isFolder, isFolderItem, isPath, joinPath, pathsIcon, pathIcon, setHomeUser } from "./folders.js";
+import { fileAt, complete, runCommand } from "./shell.js";
+import { GALLERY_OPTIONS, GALLERY_SECTIONS, galleryDefaults, galleryMarkup, galleryMenuItems, galleryZoomMarkup, nextGalleryIcon, noticePlaceholder, notifierDefaults, seekTime } from "./gallery.js";
+import { driveSpace, driveUsage, filePreviewMarkup, noteMarkup, previewPlace, stepFile } from "./file-preview.js";
 import { installGlide } from "./glide.js";
+import { installScrollbars } from "./scrollbar.js";
+import { installSelects, syncSelect } from "./select.js";
+import { COMPONENTS, EXPORT_NAME, appSettings, configText, configTexts, defaultSettings, exportedKdl, loadDefaults, loadSettings, saveSettings } from "./config.js";
+import { THREADS, addMessage, clockTime, messageRows, messagesMarkup, nextAnswer, readThread, threadOf, unreadMark } from "./messages.js";
+import { noticeList, noticeMore, noticeOlder, noticeTools, noticeWords } from "./notice-view.js";
+import { installTooltips } from "./tooltip.js";
+import { fileIcon } from "./file-art.js";
+import { installDrawnPictures } from "./drawn-wallpaper.js";
+import { MONITOR_SECTIONS, addSample, latest, loadText, monitorMarkup, plotMarkup, plotTable, sampleOf } from "./monitor.js";
+import { filterSidebar, grouped, markFound, sidebar } from "./sidebar-search.js";
+import { POINTER_LOOKS, POINTER_SIZES, defaultPointer, installPointer, normalizePointer, pointerMarkup } from "./pointer.js";
+import { installHoldPick } from "./hold-pick.js";
+import { FRAMES_TAKE, echoChoice, flyBar, jumpFrames } from "./window-frames.js";
 import { installSwipe } from "./swipe.js";
-import { NOTICE_SAMPLES, addNotice, initialNotices, noticeAge, removeNotice, surplusBanners } from "./notices.js";
-import { OS_BUILD, OS_NAME } from "./session.js";
-import { avatarMarkup, currentUser, installSession, isDesktopShown, isLocked, redrawPowerScreen, sessionAction, setLockRevealed } from "./session-view.js";
-import { appIconArtwork, fileArtwork, svgIcon } from "./icons.js";
+import { BANNER_PLACES, CODE_MS, RANDOM_SENDER, addNotice, answerNotice, bannerGrowth, bannerPlace, currentNotices, dismissNotices, groupKey, groupNotices, initialNotices, normalizeNoticeGroups, noticeAge, noticesToSend, pastNotices, removeNotice, restoreNotices, sampleCode, surplusBanners } from "./notices.js";
+import { OS_BUILD, OS_NAME, wallpaperPlace } from "./session.js";
+import { avatarMarkup, currentUser, installSession, isBeforeSignIn, isDesktopShown, isLocked, isSafeStart, redrawPowerScreen, sessionAction, runningFor, setLockRevealed } from "./session-view.js";
+import { appIconArtwork, iconSet, svgIcon, tileValues, useIconSet } from "./icons.js";
+import { curve, forgetPace, pace } from "./pace.js";
 import { installWallpaperPicture } from "./wallpaper.js";
+import { installBackdropInk } from "./backdrop-ink.js";
 import { installWallpaperMotion } from "./wallpaper-motion.js";
-import { CSS_SPRINGS, createMotion, ghostOrientation, springEasing } from "./motion.js";
-
-// Web Animations share the CSS spring curves (see CSS_SPRINGS).
-const EASE_SPRING = springEasing(CSS_SPRINGS["ease-spring"]);
-const EASE_OUT = springEasing(CSS_SPRINGS["ease-apple"]);
+import { createMotion, ghostOrientation } from "./motion.js";
 import {
   OVERVIEW_ZOOM,
   insertHintRect,
@@ -51,6 +79,15 @@ import {
   overviewTransform,
   screenCornerAt,
 } from "./overview.js";
+import { buttonBoard, installButtonBoard, placeButtons } from "./button-board.js";
+import { BORDER_STYLES, BORDER_WIDTH, BUTTON_LAYOUTS, buttonGroups, defaultFrame, frameProperties, frameSettingWorks, normalizeFrame, TITLE_PLACES, titleAt, TITLEBAR_SIZE } from "./window-frame.js";
+import { BAR_SIZES, barProperties, defaultBars, normalizeBars, SHELF_CHOICES } from "./bars.js";
+import { createSceneryFilm, installScenery, windowMaterial, WINDOW_MATERIALS } from "./scenery.js";
+import { installOwnTheme } from "./own-theme.js";
+import { loadVisualSet, hasCountdown, hasDesktopButton, setAddress, hasFrames, hasPixelText, logoManner, setHas, setMoves, visualSet, VISUAL_SETS, useVisualSet } from "./visual-sets.js";
+import { pixelText } from "./pixel-font.js";
+import { classicMark, washMark } from "./classic-logo.js";
+import { installSwitcher } from "./switcher.js";
 import { ACCENT_PRESETS, accentForTheme, normalizeAccent, pickWallpaperAccent } from "./color.js";
 import {
   SUPPORTED_LANGUAGES,
@@ -59,7 +96,9 @@ import {
   t,
   translateDom,
 } from "./i18n.js";
+import { hornfetchMarkup } from "./hornfetch.js";
 import { addDays, addMonths, dayKey, monthDays } from "./calendar.js";
+import { dotFilters, installDotText } from "./dot-text.js";
 import { installPointerLight } from "./light.js";
 import { installPress } from "./press.js";
 import * as State from "./state.js";
@@ -75,13 +114,68 @@ function workspaceName(name) {
   return match ? `${t("Workspace")} ${match[1]}` : t(name);
 }
 
-function windowTitle(title) {
-  if (typeof title !== "string") return "";
-  const translated = t(title);
-  if (translated !== title) return translated;
-  const match = title.match(/^(.*) — New Window$/);
-  if (match) return `${t(match[1])} — ${t("New Window")}`;
-  return title;
+const windowTitle = State.localizedWindowTitle;
+
+// What a window shows at the moment, in English as in its title: the folder, the page,
+// the note, the track. Undefined for apps that always show the same.
+const SHOWN_IN = {
+  files: (win) => { const folder = ui.fileFolder.get(win.id); return folder ? folder.split("/").at(-1) : filesEntry(win).label; },
+  browser: (win) => browserActivePage(win.id).title,
+  code: (win) => openCodeFile(win).name,
+  notes: (win) => sidebarEntry(win, notesOf(win)).title,
+  photos: (win) => ui.photo.get(win.id)?.name,
+  music: (win) => (ui.player.playing ? TRACKS[ui.player.index].title : sidebarEntry(win, MUSIC_LISTS).label),
+  terminal: (win) => consoleOf(win.id).path,
+  mail: (win) => sidebarEntry(win, MAILBOXES).label,
+  messages: (win) => sidebarEntry(win, ui.messages).name,
+  calendar: () => { const { year, month } = ui.calendarMonth || todayDay(); return `${MONTHS[month]}${year === todayDay().year ? "" : ` ${year}`}`; },
+  settings: (win) => sidebarEntry(win, SETTINGS_SECTIONS).label,
+  help: (win) => sidebarEntry(win, HELP_TOPICS).title,
+  gallery: (win) => sidebarEntry(win, GALLERY_SECTIONS).label,
+  monitor: (win) => sidebarEntry(win, MONITOR_SECTIONS).label,
+  timer: () => (ui.timer.running ? `${ui.timer.seconds}s` : ""),
+  relay: () => `#${ui.relay.channels.find(({ id }) => id === ui.relay.channelId).name}`,
+  tally: () => TALLY_CATEGORIES.find(({ id }) => id === ui.tally.category)?.label ?? "December",
+};
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+// Gives the windows on the screen the titles of what they show now. Runs after what may
+// have changed it, and touches only what is different.
+function syncTitles() {
+  let changed = false;
+  for (const [id, element] of windowEls) {
+    const win = state.windows[id];
+    const shows = win && SHOWN_IN[win.content];
+    if (!shows) continue;
+    const app = APPS[win.appId].name;
+    const what = shows(win);
+    const title = what ? `${app} — ${what}` : app;
+    if (title === win.title) continue;
+    state = State.renameWindow(state, id, title);
+    changed = true;
+    const text = windowTitle(title);
+    element.setAttribute("aria-label", text);
+    const shown = element.querySelector(".window-title");
+    if (shown) shown.textContent = text;
+    if (id === state.focusedWindowId) renderFocusedApp();
+  }
+  if (changed) persistState();
+}
+
+let titlesAsked = false;
+function askForTitles() {
+  if (titlesAsked) return;
+  titlesAsked = true;
+  window.setTimeout(() => {
+    titlesAsked = false;
+    syncTitles();
+  }, 0);
+}
+
+// A notification on a shelf shows the app it came from, or a bell.
+function clipKindIcon(clip) {
+  if (clip.kind === "notice" && clip.appId) return `<span class="clip-kind-icon clip-app-icon">${appIcon(clip.appId)}</span>`;
+  return `<span class="clip-kind-icon">${svgIcon(clipboardIcon(clip))}</span>`;
 }
 
 function clipText(clip) {
@@ -105,12 +199,8 @@ function escapeHtml(value) {
     .replaceAll("'", "&#39;");
 }
 
-function appIcon(appId, extraClass = "") {
-  const app = APPS[appId] || { color: "#9aa4b2", glyph: "window" };
-  return `<span class="app-icon ${extraClass}" style="--app-color:${app.color}">${appIconArtwork(appId, app.glyph)}</span>`;
-}
-
-function clipboardKindIcon(kind) {
+function clipboardIcon({ kind, title }) {
+  if (isPath(kind)) return pathIcon(title, kind);
   return (
     {
       text: "text",
@@ -118,18 +208,13 @@ function clipboardKindIcon(kind) {
       link: "link",
       image: "image",
       files: "folder",
-      file: "file",
-      folder: "folder",
-      directory: "folder",
+      notice: "bell",
     }[kind] || "clipboard"
   );
 }
 
 const DISPLAY_STORAGE_KEY = "new-desktop-mockup/display-v1";
-const CUSTOMIZATION_STORAGE_KEY = "new-desktop-mockup/customization-v1";
-const LAYOUT_STORAGE_KEY = "new-desktop-mockup/layout-v1";
-const LANGUAGE_STORAGE_KEY = "new-desktop-mockup/language-v1";
-const APPEARANCE_STORAGE_KEY = "new-desktop-mockup/appearance-v1";
+const NOTICES_STORAGE_KEY = "new-desktop-mockup/notices-v1";
 // light: everything light · dark: everything dark ·
 // system-dark: system UI (shelves, menus, launcher, dock, overlays) dark while
 // application windows stay light. Until one is chosen the browser's is used.
@@ -143,32 +228,48 @@ function normalizeTheme(value) {
   return THEME_MODES.includes(value) ? value : browserTheme();
 }
 
+// The sign-in and the lock screen have a wallpaper of their own, or null for that
+// of the desktop.
+const normalizeScreenWallpapers = (value) => Object.fromEntries(["login", "lock"].map((place) => [place, WALLPAPERS.some(({ id }) => id === value?.[place]) ? value[place] : null]));
+
+const wallpaperOf = (place) => ui.screenWallpapers[place] || ui.wallpaper;
+
 function normalizeWallpaper(value) {
   return WALLPAPERS.some((wallpaper) => wallpaper.id === value) ? value : WALLPAPERS[0].id;
 }
 
-function loadAppearance() {
-  try {
-    const raw = window.localStorage.getItem(APPEARANCE_STORAGE_KEY);
-    const stored = raw ? JSON.parse(raw) : null;
-    ui.theme = normalizeTheme(stored?.theme);
-    ui.themeChosen = ui.theme === stored?.theme;
-    ui.accent = normalizeAccent(stored?.accent);
-    ui.wallpaper = normalizeWallpaper(stored?.wallpaper);
-    ui.display = normalizeDisplayOptions(stored?.display);
-  } catch {
-    ui.theme = browserTheme();
-    ui.accent = normalizeAccent(null);
-    ui.wallpaper = normalizeWallpaper(null);
+function loadAppearance(stored) {
+  ui.theme = normalizeTheme(stored?.theme);
+  ui.themeChosen = ui.theme === stored?.theme;
+  ui.accent = normalizeAccent(stored?.accent);
+  ui.wallpaper = normalizeWallpaper(stored?.wallpaper);
+  ui.screenWallpapers = normalizeScreenWallpapers(stored?.screenWallpapers);
+  ui.wallpaperMoves = stored?.wallpaperMoves === true;
+  ui.display = normalizeDisplayOptions(stored?.display);
+  ui.iconTile = stored?.iconTile ?? "light";
+  ui.bitmapText = stored?.bitmapText === true;
+  ui.visualSet = visualSet(stored?.visualSet);
+  ui.iconSet = iconSet(stored?.iconSet);
+  useIconSet(ui.iconSet);
+  ui.soundSet = soundSet(stored?.soundSet);
+  useSoundSet(ui.soundSet);
+  for (const area of SCREEN_AREAS) {
+    ui[`${area}Set`] = screenSet(area, stored?.[`${area}Set`]);
+    useScreenSet(area, ui[`${area}Set`]);
+  showWallpaperNote();
   }
+  ui.windowMaterial = windowMaterial(stored?.windowMaterial);
+  ui.pointer = normalizePointer(stored?.pointer);
 }
 
-function persistAppearance() {
-  try {
-    window.localStorage.setItem(APPEARANCE_STORAGE_KEY, JSON.stringify({ theme: ui.themeChosen ? ui.theme : null, accent: ui.accent, wallpaper: ui.wallpaper, display: ui.display }));
-  } catch {
-    // Appearance persistence is best-effort.
-  }
+function persistSettings() {
+  saveSettings(window.localStorage, {
+    language: getLanguage(),
+    appearance: { theme: ui.themeChosen ? ui.theme : null, accent: ui.accent, wallpaper: ui.wallpaper, screenWallpapers: ui.screenWallpapers, wallpaperMoves: ui.wallpaperMoves, display: ui.display, iconTile: ui.iconTile, bitmapText: ui.bitmapText, visualSet: ui.visualSet, iconSet: ui.iconSet, soundSet: ui.soundSet, bootSet: ui.bootSet, loginSet: ui.loginSet, lockSet: ui.lockSet, windowMaterial: ui.windowMaterial, pointer: ui.pointer },
+    layout: { launcherCategories: ui.launcherCategories, filesHidden: ui.filesHidden, tilingGap: ui.tilingGap, frame: ui.frame, bars: ui.bars, browserTabs: ui.browserTabs, focusFollowsPointer: ui.focusFollowsPointer, overviewBackdrop: ui.overviewBackdrop, bannerPlace: ui.bannerPlace, noticeGroups: ui.noticeGroups, shelfTilt: ui.shelfTilt, filesView: ui.filesView, filePane: ui.filePane, appNameDisplay: ui.appNameDisplay, desktopButton: ui.desktopButton, systemSounds: ui.systemSounds, heardSounds: ui.heardSounds, gameSound: ui.gameSound },
+    customization: { ...ui.customization, known: State.CUSTOMIZABLE_CONTROLS },
+    desktop: { appMenuMode: state.appMenuMode, shelves: state.shelves || "both" },
+  });
 }
 
 function applyTheme(mode = ui.theme) {
@@ -176,13 +277,13 @@ function applyTheme(mode = ui.theme) {
   // Everything changes in the same frame, without colour transitions.
   els.app.classList.add("is-theme-changing");
   els.app.dataset.theme = ui.theme;
-  els.app.dataset.wallpaper = ui.wallpaper;
+  els.app.dataset.wallpaper = wallpaperOf(ui.wallpaperPlace);
   els.app.dataset.desktopTone = desktopTone();
   document.documentElement.style.colorScheme = ui.theme === "dark" ? "dark" : "light";
   document.querySelectorAll("[data-theme-mode]").forEach((button) => {
     const active = button.dataset.themeMode === ui.theme;
-    button.classList.toggle("is-active", active);
-    button.setAttribute("aria-pressed", String(active));
+    markActive(button, active);
+    if (active && button.closest(".select")) syncSelect(button.closest(".select"));
   });
   applyAccent();
   if (ui.popover?.kind === "control") renderControlBlur();
@@ -192,7 +293,9 @@ function applyTheme(mode = ui.theme) {
 
 // Each of these can be switched off in Settings.
 // On #app, "no-<option>" stands for an option that is off.
-const DISPLAY_OPTIONS = ["transparency", "effects", "animations", "opaqueUnfocused", "notificationBadge"];
+// What a safe start leaves out, whatever is set (boot-menu.js)
+const SAFE_WITHOUT = ["transparency", "effects", "animations"];
+const DISPLAY_OPTIONS = ["transparency", "effects", "animations", "opaqueUnfocused", "notificationBadge", "watermark"];
 
 function normalizeDisplayOptions(value) {
   return Object.fromEntries(DISPLAY_OPTIONS.map((option) => [option, value?.[option] !== false]));
@@ -200,17 +303,45 @@ function normalizeDisplayOptions(value) {
 
 function applyDisplayOptions(options = ui.display) {
   ui.display = normalizeDisplayOptions(options);
+  els.app.classList.toggle("is-still-design", ui.display.animations && !setHas("animations"));
   for (const option of DISPLAY_OPTIONS) {
     const on = ui.display[option];
-    els.app.classList.toggle(`no-${option}`, !on);
+    els.app.classList.toggle(`no-${option}`, !on || !setHas(option) || (isSafeStart() && SAFE_WITHOUT.includes(option)));
     document.querySelectorAll(`[data-display-option="${option}"]`).forEach((toggle) => {
       toggle.classList.toggle("is-on", on);
       toggle.setAttribute("aria-checked", String(on));
     });
   }
   // The lens at the rim of the glass is an SVG filter.
-  document.querySelector("#liquid-glass feDisplacementMap")?.setAttribute("scale", ui.display.effects ? "34" : "0");
+  for (const lens of document.querySelectorAll('[id^="transition-glass"] feDisplacementMap')) lens.setAttribute("scale", ui.display.effects ? "34" : "0");
+  paintGalleryLook();
   if (ui.popover?.kind === "control") renderControlBlur();
+  wallpaperMotion?.refresh();
+}
+
+let dotText = null;
+
+function setBitmapText(on) {
+  ui.bitmapText = on;
+  if (on && !dotText) {
+    $(".svg-filters defs").insertAdjacentHTML("beforeend", dotFilters());
+    dotText = installDotText(els.app);
+  }
+  dotText?.set(on);
+  for (const toggle of document.querySelectorAll("[data-bitmap-text]")) {
+    toggle.classList.toggle("is-on", on);
+    toggle.setAttribute("aria-checked", String(on));
+  }
+}
+
+// The lines in the corner of the desktop, as on every test version
+function renderWatermark() {
+  $(".watermark").innerHTML = [OS_NAME, `For testing purposes only. ${OS_BUILD}`, ...(isSafeStart() ? ["Safe start"] : [])].map(hasPixelText() ? pixelText : escapeHtml).join("<br>");
+}
+
+// Moves the knob and the light of a slider to the value of its input.
+function showSeekLevel(range) {
+  range.closest(".player-range-wrap")?.style.setProperty("--seek-progress", (range.value - range.min) / (range.max - range.min));
 }
 
 function setShelfTilt(degrees) {
@@ -218,22 +349,176 @@ function setShelfTilt(degrees) {
   els.app.style.setProperty("--shelf-tilt", `${ui.shelfTilt}deg`);
   document.querySelectorAll("[data-shelf-tilt]").forEach((range) => {
     range.value = String(ui.shelfTilt);
-    range.parentElement.querySelector("output").textContent = `${ui.shelfTilt}°`;
+    showSeekLevel(range);
+    range.closest(".setting-slider").querySelector("output").textContent = `${ui.shelfTilt}°`;
   });
 }
 
-// A black layer over the screen; even the lowest level stays readable.
+// A black layer over the screen; even the lowest level stays readable. The value is
+// given to the layer itself: at #app every element would be computed again.
 function applyBrightness() {
-  els.app.style.setProperty("--screen-dim", String(((100 - ui.control.brightness) / 100) * 0.85));
+  document.querySelector(".screen-dim").style.setProperty("--screen-dim", String(((100 - ui.control.brightness) / 100) * 0.85));
 }
 
+
 function soundOptionRow(option, title, note) {
-  return `<div class="setting-row"><span><strong>${escapeHtml(t(title))}</strong><small>${escapeHtml(t(note))}</small></span><button class="mock-toggle ${ui[option] ? "is-on" : ""}" type="button" role="switch" data-sound-option="${option}" aria-checked="${ui[option]}" aria-label="${escapeHtml(t(title))}"></button></div>`;
+  return settingRow({ title: t(title), note: t(note), control: switchButton({ label: t(title), on: ui[option], attrs: { "data-sound-option": option } }) });
+}
+
+// One sound of the system, to be heard and to be switched off. While all are off it
+// cannot be chosen, but still be heard.
+function heardSoundRow(name) {
+  const title = t(SYSTEM_SOUNDS[name].label);
+  return settingRow({ title, note: t(SOUND_USES[name]), control: `<span class="sound-control">${toolButton({ icon: "play", label: t("Listen to {name}", { name: title }), attrs: { "data-sound-sample": `${ui.soundSet}:${name}` } })}${switchButton({ label: title, on: ui.heardSounds[name], attrs: { "data-heard-sound": name, disabled: !ui.systemSounds } })}</span>` });
+}
+
+function setHeardSounds(change) {
+  ui.heardSounds = normalizeHeardSounds({ ...ui.heardSounds, ...change });
+  persistSettings();
+  for (const toggle of document.querySelectorAll("[data-heard-sound]")) {
+    const on = ui.heardSounds[toggle.dataset.heardSound];
+    toggle.disabled = !ui.systemSounds;
+    toggle.classList.toggle("is-on", on);
+    toggle.setAttribute("aria-checked", String(on));
+  }
+}
+
+function noticeGroupRow(place, title, note) {
+  return settingRow({ title: t(title), note: t(note), control: switchButton({ label: t(title), on: ui.noticeGroups[place], attrs: { "data-notice-groups": place } }) });
+}
+
+function setNoticeGroups(groups) {
+  ui.noticeGroups = normalizeNoticeGroups(groups);
+  ui.noticeGroupsOpen.clear();
+  persistSettings();
+  for (const toggle of document.querySelectorAll("[data-notice-groups]")) {
+    const on = ui.noticeGroups[toggle.dataset.noticeGroups];
+    toggle.classList.toggle("is-on", on);
+    toggle.setAttribute("aria-checked", String(on));
+  }
+  if (ui.popover?.kind === "control" && !ui.customizing) renderPopover();
 }
 
 function displayOptionRow(option, title, note) {
-  const on = ui.display[option];
-  return `<div class="setting-row"><span><strong>${escapeHtml(t(title))}</strong><small>${escapeHtml(t(note))}</small></span><button class="mock-toggle ${on ? "is-on" : ""}" type="button" role="switch" data-display-option="${option}" aria-checked="${on}" aria-label="${escapeHtml(t(title))}"></button></div>`;
+  return settingRow({ title: t(title), note: t(note), control: switchButton({ label: t(title), on: ui.display[option], attrs: { "data-display-option": option } }) });
+}
+
+// A row in which one of a few options is picked. `options` are [value, text].
+function choiceRow({ title, note, label = title, options, chosen, attribute, className, otherwise, disabled = false }) {
+  const control = choice({ label, className, otherwise, options: options.map(([value, text]) => ({ text, active: value === chosen, disabled, attrs: { [attribute]: value } })) });
+  return settingRow({ title, note, control, unavailable: disabled });
+}
+
+// Sizes of the status bar, the dock and the shelves
+function setBars(change) {
+  ui.bars = normalizeBars({ ...ui.bars, ...change });
+  for (const [name, value] of Object.entries(barProperties(ui.bars))) els.app.style.setProperty(name, value);
+  for (const range of document.querySelectorAll("[data-bar]")) {
+    range.value = String(ui.bars[range.dataset.bar]);
+    showSeekLevel(range);
+    range.closest(".setting-slider").querySelector("output").textContent = `${ui.bars[range.dataset.bar]}px`;
+  }
+}
+
+function barRow(name, title, note) {
+  return settingRow({ title: t(title), note: note && t(note), control: slider({ label: t(title), value: ui.bars[name], ...BAR_SIZES[name], unit: "px", attrs: { "data-bar": name } }) });
+}
+
+// The window buttons in the order and at the ends they belong to. An app that draws its own
+// header can have a place for them of its own, until the user chooses another than the first.
+const buttonLayout = (app) => (app?.buttons && ui.frame.buttons === defaultFrame().buttons ? app.buttons : ui.frame.buttons);
+
+function placeAllButtons() {
+  els.app.dataset.titlePlace = titleAt(ui.frame, buttonLayout());
+  for (const [id, element] of windowEls) {
+    const win = state.windows[id];
+    if (win) placeButtons(element.querySelector(":scope > .titlebar"), buttonLayout(chromeOf(win)));
+  }
+  for (const board of document.querySelectorAll(".button-editor")) {
+    board.querySelector(".button-board").dataset.titleAt = titleAt(ui.frame, buttonLayout());
+    placeButtons(board, buttonLayout());
+    nameBoard(board);
+  }
+  if (state.maximizedWindowId) renderFocusedApp();
+}
+
+const BUTTON_NAMES = { close: "Close window", minimize: "Minimize window", maximize: "Maximize window" };
+const SHORT_BUTTON_NAMES = { close: "Close", minimize: "Minimize", maximize: "Maximize" };
+
+// What each part of the sample title bar is and what can be done with it, to be read out and as a tooltip
+function nameBoard(board) {
+  for (const button of board.querySelectorAll("[data-board-button]")) {
+    const name = button.dataset.boardButton;
+    const { end } = button.parentElement.dataset;
+    button.setAttribute("aria-label", `${t(BUTTON_NAMES[name])}, ${t({ left: "Left", right: "Right", off: "Removed" }[end])}`);
+    button.title = t(end === "off" ? "{name}: click it or drag it into the title bar to put it back" : "{name}: drag it to another place, or below the bar to remove it", { name: t(BUTTON_NAMES[name]) });
+  }
+  const title = board.querySelector("[data-board-title]");
+  title.setAttribute("aria-label", `${t("Window title")}, ${t(TITLE_PLACES.find(([id]) => id === titleAt(ui.frame, buttonLayout()))[1])}`);
+  title.title = t("Window title: drag it to the left, the center or the right");
+}
+
+// Title bar and border of all windows. The controls in open settings follow.
+function setFrame(change) {
+  ui.frame = normalizeFrame({ ...ui.frame, ...change });
+  for (const [name, value] of Object.entries(frameProperties(ui.frame))) els.app.style.setProperty(name, value);
+  const moved = els.app.dataset.titlebar && els.app.dataset.titlebar !== (ui.frame.titlebar ? "on" : "off");
+  els.app.dataset.titlebar = ui.frame.titlebar ? "on" : "off";
+  if (moved) renderFocusedApp(); // the button for the sidebar goes with it
+  placeAllButtons();
+  els.app.dataset.windowBorder = ui.frame.border ? ui.frame.borderStyle : "off";
+  for (const control of document.querySelectorAll("[data-frame]")) {
+    const [name, option] = control.dataset.frame.split(":");
+    const value = ui.frame[name];
+    if (option) markActive(control, option === value);
+    else if (control.matches("input")) {
+      control.value = String(value);
+      const output = control.closest("label").querySelector("output");
+      output.textContent = control.type === "range" ? `${value}px` : value;
+      if (control.type === "range") showSeekLevel(control);
+    } else {
+      control.classList.toggle("is-on", value);
+      control.setAttribute("aria-checked", String(value));
+    }
+    const works = frameSettingWorks(ui.frame, name);
+    const select = option && control.closest(".select");
+    if (select && (option === value || select.querySelector("[data-select-otherwise]"))) syncSelect(select);
+    (select ? select.querySelector(".select-button") : control).disabled = !works;
+    control.closest(".setting-row").classList.toggle("is-unavailable", !works);
+  }
+}
+
+function setFrameFromUser(change) {
+  setFrame(change);
+  persistSettings();
+}
+
+function frameSheets() {
+  const { frame } = ui;
+  const row = (name, title, note, control) => settingRow({ title: t(title), note: note && t(note), unavailable: !frameSettingWorks(frame, name), control: control({ label: t(title), attrs: { "data-frame": name } }) });
+  const toggle = (name, title, note) => row(name, title, note, (props) => switchButton({ ...props, on: frame[name] }));
+  const range = (name, title, note, limits) => row(name, title, note, ({ label, attrs }) => slider({ label, ...limits, value: frame[name], unit: "px", attrs: { ...attrs, disabled: !frameSettingWorks(frame, name) } }));
+  const own = (name, title, note) => row(name, title, note, (props) => colorField({ ...props, value: frame[name], disabled: !frameSettingWorks(frame, name) }));
+  return [
+    ["Window buttons", settingRow({ title: t("Arrangement"), note: t("Drag the buttons and the title to where you want them. With the keyboard, the arrow keys move them and Delete removes a button."), className: "setting-row-wide", control: buttonBoard({
+      layout: buttonLayout(),
+      label: t("Arrangement"),
+      title: t("Window title"),
+      hint: t("Drag a button here to remove it, or from here into the title bar."),
+      picture: appIcon("files"),
+      at: titleAt(frame, buttonLayout()),
+      buttons: [["close", t(SHORT_BUTTON_NAMES.close), svgIcon("x")], ["minimize", t(SHORT_BUTTON_NAMES.minimize), svgIcon("minus")], ["maximize", t(SHORT_BUTTON_NAMES.maximize), svgIcon("maximize")]],
+    }) })
+      + choiceRow({ title: t("Position"), note: t("The same in every design. BLOKK and Tally have a place of their own until you choose another one."), attribute: "data-frame", chosen: `buttons:${frame.buttons}`, otherwise: t("Custom"), options: BUTTON_LAYOUTS.map(([id, label]) => [`buttons:${id}`, t(label)]) })
+      + choiceRow({ title: t("Title"), note: t("Automatic centers it when there are buttons at both ends."), attribute: "data-frame", chosen: `titlePlace:${frame.titlePlace}`, disabled: !frame.titlebar, options: TITLE_PLACES.map(([id, label]) => [`titlePlace:${id}`, t(label)]) })],
+    ["Title bar", toggle("titlebar", "Show title bars", "Without them, drag a window with Alt or Super held. The app name in the status bar still opens the menu. Headers of the apps' own stay.")
+      + range("titlebarSize", "Title bar height", "Headers of the apps' own are at least 44px.", TITLEBAR_SIZE)],
+    ["Border", toggle("border", "Show borders", "The edge around each window.")
+      + range("borderWidth", "Border width", null, BORDER_WIDTH)
+      + choiceRow({ title: t("Border color"), note: t("Glass, or a color that shows which window has the focus."), attribute: "data-frame", chosen: `borderStyle:${frame.borderStyle}`, disabled: !frame.border, options: BORDER_STYLES.map(([id, label]) => [`borderStyle:${id}`, t(label)]) })
+      + own("focusedColor", "Focused window", "The border of the window you are using.")
+      + own("otherColor", "Other windows", "The border of all the others.")],
+  ];
 }
 
 function setOverviewBackdrop(mode) {
@@ -246,24 +531,264 @@ function setOverviewBackdrop(mode) {
   });
 }
 
-function setWallpaperFromUser(id) {
-  ui.wallpaper = normalizeWallpaper(id);
+// Banners that are up move along; the newest is always next to the edge.
+function setBannerPlace(value) {
+  const place = bannerPlace(value);
+  if (isBannerBelow(place) !== isBannerBelow(els.app.dataset.bannerPlace)) els.banners.append(...[...els.banners.children].reverse());
+  ui.bannerPlace = place;
+  els.app.dataset.bannerPlace = place;
+  document.querySelectorAll("[data-banner-place-choice]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.bannerPlaceChoice === place)));
+}
+
+const isBannerBelow = (place = "") => place.startsWith("bottom");
+
+function setIconTile(value) {
+  ui.iconTile = ICON_TILES.some(([id]) => id === value) ? value : "light";
+  els.app.dataset.iconTile = ui.iconTile;
+  for (const button of document.querySelectorAll("[data-icon-tile-choice]")) markActive(button, button.dataset.iconTileChoice === ui.iconTile);
+}
+
+// The look, the size and the growing of the pointer
+let drawPointer = null;
+
+function setPointer(change) {
+  ui.pointer = normalizePointer({ ...ui.pointer, ...change });
+  drawPointer?.(ui.pointer);
+  for (const button of document.querySelectorAll("[data-pointer-look]")) markActive(button, button.dataset.pointerLook === ui.pointer.look);
+  for (const button of document.querySelectorAll("[data-pointer-size]")) {
+    markActive(button, button.dataset.pointerSize === ui.pointer.size);
+    if (button.closest(".select")) syncSelect(button.closest(".select"));
+  }
+  for (const toggle of document.querySelectorAll("[data-pointer-shake]")) markActive(toggle, ui.pointer.shake);
+}
+
+// The look of the system as a whole (visual-sets.js)
+const ownStyles = { system: null, set: null }; // what own-theme.js made of the stylesheets
+const setsInUse = () => Object.fromEntries(SET_KINDS.map((kind) => [kind, ui[`${kind}Set`]]));
+
+// The gallery can have a Visual Set and an Icon Set of its own; null follows the system.
+const gallerySets = () => ({ visual: ui.gallery.visualSet ?? ui.visualSet, icon: ui.gallery.iconSet ?? ui.iconSet });
+
+// What `draw` asks about the sets is answered with those of the gallery.
+function withGallerySets(draw) {
+  const { visual, icon } = gallerySets();
+  useVisualSet(visual);
+  useIconSet(icon);
+  try {
+    return draw();
+  } finally {
+    useVisualSet(ui.visualSet);
+    useIconSet(ui.iconSet);
+  }
+}
+
+const ownSets = new Map(); // the stylesheets of Visual Sets that were loaded for the gallery alone
+function loadOwnSet(id) {
+  if (!ownSets.has(id)) {
+    ownSets.set(id, new Promise((resolve) => {
+      const system = document.querySelector("#visual-set");
+      const link = Object.assign(document.createElement("link"), { rel: "stylesheet", media: "not all", href: setAddress(VISUAL_SETS.find((set) => set.id === id)) });
+      link.addEventListener("load", () => {
+        prepareOwnTheme();
+        installOwnTheme(link.sheet, ownStyles.system, { set: id, only: true });
+        link.media = "all"; // only now its rules are for the gallery alone
+        resolve(true);
+      }, { once: true });
+      link.addEventListener("error", () => {
+        link.remove();
+        ownSets.delete(id);
+        resolve(false);
+      }, { once: true });
+      system.after(link);
+    }));
+  }
+  return ownSets.get(id);
+}
+
+// `kind` is "theme", "visual" or "icon". A set the system has anyway is followed from then on.
+async function chooseGallerySet(kind, id) {
+  const chosen = kind === "theme" ? THEME_SETS.find((set) => set.id === id).sets : { ...gallerySets(), [kind]: id };
+  if (chosen.visual !== ui.visualSet && !(await loadOwnSet(chosen.visual))) return;
+  ui.gallery.visualSet = chosen.visual === ui.visualSet ? null : chosen.visual;
+  ui.gallery.iconSet = chosen.icon === ui.iconSet ? null : chosen.icon;
+  redrawGallery();
+}
+
+function redrawGallery() {
+  paintGalleryLook();
+  for (const [id, element] of windowEls) {
+    if (state.windows[id]?.content !== "gallery") continue;
+    const body = element.querySelector(".window-body");
+    const places = [...body.querySelectorAll("*")].flatMap((part) => (part.scrollTop ? [[part.className, part.scrollTop]] : []));
+    const focused = body.contains(document.activeElement) && Object.entries(document.activeElement.dataset).find(([name]) => name.endsWith("SetChoice"));
+    body.innerHTML = renderWindowContent(state.windows[id]);
+    for (const [name, top] of places) for (const part of body.querySelectorAll("*")) if (part.className === name) part.scrollTop = top;
+    if (focused) [...body.querySelectorAll("button")].find(({ dataset }) => dataset[focused[0]] === focused[1])?.focus({ preventScroll: true });
+  }
+}
+
+const NOT_IN_GALLERY = ':not([data-app-id="gallery"] *)';
+function showThemeSet() {
+  for (const button of document.querySelectorAll(`[data-theme-set-choice]${NOT_IN_GALLERY}`)) markActive(button, button.dataset.themeSetChoice === themeSetOf(setsInUse()));
+}
+
+// All sets of a design and its wallpaper at once (theme-sets.js)
+function setThemeSet(value) {
+  const { sets, wallpaper } = THEME_SETS.find(({ id }) => id === value);
+  for (const area of SCREEN_AREAS) setScreenSet(area, sets[area]);
+  setSoundSet(sets.sound);
+  setIconSet(sets.icon);
+  ui.wallpaper = wallpaper;
+  showWallpaperChoice();
+  applyTheme();
+  return setVisualSet(sets.visual);
+}
+
+async function setVisualSet(value) {
+  ui.visualSet = visualSet(value);
+  if (ui.gallery.visualSet === ui.visualSet) ui.gallery.visualSet = null;
+  els.app.dataset.visualSet = ui.visualSet;
+  const changed = useVisualSet(ui.visualSet);
+  applyDisplayOptions();
+  setDesktopButton(ui.desktopButton);
+  for (const button of document.querySelectorAll(`[data-visual-set-choice]${NOT_IN_GALLERY}`)) {
+    markActive(button, button.dataset.visualSetChoice === ui.visualSet);
+    if (button.closest(".select")) syncSelect(button.closest(".select"));
+  }
+  const before = document.querySelector("#visual-set");
+  const link = await loadVisualSet(before, VISUAL_SETS.find(({ id }) => id === ui.visualSet));
+  forgetPace();
+  if (changed) applyLanguage(getLanguage()); // the gallery says something else now
+  if (link === before || !ownStyles.set) return;
+  ownStyles.set.remove();
+  ownStyles.set = installOwnTheme(link.sheet, ownStyles.system, { set: ui.visualSet });
+}
+
+// The tiles behind app icons are values of the Icon Set too.
+function showTiles() {
+  for (const [name, value] of Object.entries(tileValues())) els.app.style.setProperty(name, value);
+}
+
+// Symbols, app icons, files and folders. All are drawn again, as for another language.
+function setIconSet(value) {
+  ui.iconSet = iconSet(value);
+  if (ui.gallery.iconSet === ui.iconSet) ui.gallery.iconSet = null;
+  if (useIconSet(ui.iconSet)) redrawIcons();
+}
+
+// All that has icons in it, in the Icon Set that is in use now
+function redrawIcons() {
+  showTiles();
+  hydrateStaticIcons();
+  drawPointer?.(ui.pointer);
+  applyLanguage(getLanguage());
+}
+
+// The looks of the boot screen, the login manager and the lock screen. They show when those come up.
+function setScreenSet(area, value) {
+  ui[`${area}Set`] = screenSet(area, value);
+  useScreenSet(area, ui[`${area}Set`]);
+  for (const button of document.querySelectorAll(`[data-${area}-set-choice]`)) markActive(button, button.dataset[`${area}SetChoice`] === ui[`${area}Set`]);
+}
+
+// The sounds of the system. The new ones are made ahead, as at the start.
+function setSoundSet(value) {
+  ui.soundSet = soundSet(value);
+  useSoundSet(ui.soundSet);
+  for (const button of document.querySelectorAll(".sound-control [data-sound-sample]")) button.dataset.soundSample = `${ui.soundSet}:${button.dataset.soundSample.split(":")[1]}`;
+  if (ui.systemSounds) prepareSystemSounds(Object.keys(SYSTEM_SOUNDS));
+  for (const button of document.querySelectorAll("[data-sound-set-choice]")) {
+    markActive(button, button.dataset.soundSetChoice === ui.soundSet);
+    if (button.closest(".select")) syncSelect(button.closest(".select"));
+  }
+}
+
+// What windows are made of. Menus and popups stay glass.
+function setWindowMaterial(value) {
+  ui.windowMaterial = windowMaterial(value);
+  els.app.dataset.windowMaterial = ui.windowMaterial;
+  paintGalleryLook();
+  for (const button of document.querySelectorAll("[data-window-material-choice]")) {
+    markActive(button, button.dataset.windowMaterialChoice === ui.windowMaterial);
+    if (button.closest(".select")) syncSelect(button.closest(".select"));
+  }
+}
+
+let wallpaperMotion = null; // the wallpaper moves behind the sign-in
+
+// For the place chosen in Settings. Only that of the desktop is on the screen then.
+function setWallpaperFromUser(id, anchor) {
+  const place = ui.wallpaperTarget;
+  if (place !== "desktop") {
+    ui.screenWallpapers = normalizeScreenWallpapers({ ...ui.screenWallpapers, [place]: id });
+    persistSettings();
+    showWallpaperChoice();
+    return;
+  }
+  if (normalizeWallpaper(id) === ui.wallpaper) return;
+  changeWithWave(els.app, () => {
+    ui.wallpaper = normalizeWallpaper(id);
+    showWallpaperChoice();
+    applyTheme();
+    persistSettings();
+    refreshAccentSettings();
+    wallpaperMotion?.refresh();
+  }, { anchor, calm: prefersReducedMotion() });
+}
+
+function showWallpaperChoice() {
+  const chosen = ui.wallpaperTarget === "desktop" ? ui.wallpaper : ui.screenWallpapers[ui.wallpaperTarget] || "";
   document.querySelectorAll("[data-wallpaper-choice]").forEach((button) => {
-    const active = button.dataset.wallpaperChoice === ui.wallpaper;
+    const active = button.dataset.wallpaperChoice === chosen;
     button.classList.toggle("is-active", active);
     button.setAttribute("aria-pressed", String(active));
   });
-  applyTheme();
-  persistAppearance();
-  refreshAccentSettings();
+  // The row is there only for a wallpaper that can move.
+  for (const row of document.querySelectorAll(".window .setting-row.is-wallpaper")) {
+    if (row.nextElementSibling?.matches(".is-wallpaper-moves")) row.nextElementSibling.remove();
+    row.insertAdjacentHTML("afterend", wallpaperMovesRow());
+  }
+}
+
+const wallpaperMovesRow = () => (wallpaperCanMove() ? settingRow({ title: t("Moving wallpaper on the desktop"), note: t("It moves on the desktop as it does behind the sign-in."), className: "is-wallpaper-moves", control: switchButton({ label: t("Moving wallpaper on the desktop"), on: ui.wallpaperMoves, attrs: { "data-wallpaper-moves": "" } }) }) : "");
+
+const wallpaperCanMove = () => Boolean(WALLPAPERS.find(({ id }) => id === ui.wallpaper)?.moves);
+
+// The pages of some sets for signing in and locking cover the wallpaper.
+const wallpaperNote = () => t(formOf(ui.wallpaperTarget) ? "The set chosen for this screen has a ground of its own. The wallpaper shows with a set that leaves it free, as Aurora does." : "The vivid ones and the test chart show how glass and text hold up on a loud background.");
+function showWallpaperNote() {
+  for (const note of document.querySelectorAll(".setting-row.is-wallpaper > span:first-child > small")) note.textContent = wallpaperNote();
+}
+
+// The settings of another place in the same window, without losing one's place
+function setWallpaperTarget(place) {
+  ui.wallpaperTarget = place;
+  showWallpaperNote();
+  document.querySelectorAll("[data-wallpaper-target]").forEach((button) => {
+    markActive(button, button.dataset.wallpaperTarget === place);
+    if (button.closest(".select")) syncSelect(button.closest(".select"));
+  });
+  document.querySelectorAll(".wallpaper-pictures").forEach((list) => {
+    list.innerHTML = wallpaperChoiceMarkup();
+  });
+}
+
+function setWallpaperMoves(on) {
+  ui.wallpaperMoves = on;
+  persistSettings();
+  document.querySelectorAll("[data-wallpaper-moves]").forEach((toggle) => {
+    toggle.classList.toggle("is-on", on);
+    toggle.setAttribute("aria-checked", String(on));
+  });
+  wallpaperMotion?.refresh();
 }
 
 // Colours the wallpaper is drawn with: listed for the plain ones, read from
 // the scene's gradient stops (they follow the theme through CSS variables)
 // for the drawn one.
 function wallpaperColors() {
-  const { colors } = WALLPAPERS.find((wallpaper) => wallpaper.id === ui.wallpaper);
-  if (colors) return colors;
+  const { colors, accents = colors } = WALLPAPERS.find((wallpaper) => wallpaper.id === ui.wallpaper);
+  if (accents) return accents;
   const style = getComputedStyle(els.app);
   return ["bloom-body", "bloom-bright", "bloom-ice", "wp-sky-1"].map((name) => style.getPropertyValue(`--${name}`).trim());
 }
@@ -280,8 +805,70 @@ function applyAccent() {
   const base = resolvedAccentBase();
   const color = accentForTheme(base, ui.theme) || base;
   els.app.style.setProperty("--accent", color);
-  els.app.style.setProperty("--system-accent", color);
+  for (const name of ["--system-accent", "--lively-accent"]) els.app.style.setProperty(name, color);
   els.app.dataset.accentMode = ui.accent.mode;
+  paintGalleryLook();
+}
+
+// The gallery can have another theme and other display options than the
+// desktop. The rules for that are made when they are first needed.
+let hasOwnTheme = false;
+
+// How the gallery is shown: as the desktop unless it was changed there
+const galleryLook = () => ui.gallery.display || { material: ui.windowMaterial, ...ui.display };
+
+function prepareOwnTheme() {
+  if (hasOwnTheme) return;
+  ownStyles.system = installOwnTheme([...document.styleSheets].find(({ href }) => href?.endsWith("/src/styles.css")));
+  ownStyles.set = installOwnTheme(document.querySelector("#visual-set").sheet, ownStyles.system, { set: ui.visualSet });
+  hasOwnTheme = true;
+}
+
+function paintGalleryLook() {
+  const own = ui.gallery.theme !== "auto" || Boolean(ui.gallery.display) || Boolean(ui.gallery.visualSet);
+  const theme = ui.gallery.theme === "auto" ? ui.theme : ui.gallery.theme;
+  const look = galleryLook();
+  if (own) {
+    prepareOwnTheme();
+    els.app.dataset.ownVisualSet = gallerySets().visual;
+    els.app.dataset.windowTheme = theme;
+    els.app.dataset.ownMaterial = look.material;
+    for (const option of GALLERY_OPTIONS) els.app.classList.toggle(`own-no-${option}`, !look[option] || !withGallerySets(() => setHas(option)));
+  } else delete els.app.dataset.ownMaterial;
+  const tiles = ui.gallery.iconSet ? withGallerySets(() => tileValues()) : null;
+  const color = own && (accentForTheme(resolvedAccentBase(), theme) || resolvedAccentBase());
+  for (const element of document.querySelectorAll('.window[data-app-id="gallery"]')) {
+    element.toggleAttribute("data-own-theme", own);
+    element.style.colorScheme = own ? (theme === "dark" ? "dark" : "light") : "";
+    for (const name of ["--accent", "--system-accent", "--lively-accent"]) {
+      if (own) element.style.setProperty(name, color);
+      else element.style.removeProperty(name);
+    }
+    for (const name of Object.keys(tileValues())) {
+      if (tiles) element.style.setProperty(name, tiles[name]);
+      else element.style.removeProperty(name);
+    }
+  }
+  for (const toggle of document.querySelectorAll("[data-gallery-look]")) {
+    const [name, value] = toggle.dataset.galleryLook.split(":");
+    if (value) {
+      markActive(toggle, look[name] === value);
+      if (look[name] === value) syncSelect(toggle.closest(".select"));
+      continue;
+    }
+    const on = name === "follow" ? !ui.gallery.display : look[name];
+    toggle.classList.toggle("is-on", on);
+    toggle.setAttribute("aria-checked", String(on));
+  }
+}
+
+// "follow", an option to switch, or "material:<which>"
+function changeGalleryLook(change) {
+  const [name, value] = change.split(":");
+  const look = galleryLook();
+  if (name === "follow") ui.gallery.display = ui.gallery.display ? null : { ...look };
+  else ui.gallery.display = { ...look, [name]: value ?? !look[name] };
+  paintGalleryLook();
 }
 
 document.addEventListener("input", (event) => {
@@ -300,7 +887,7 @@ document.addEventListener("change", (event) => {
 function setAccentFromUser(mode, value) {
   ui.accent = normalizeAccent({ mode, value: value ?? ui.accent.value });
   applyAccent();
-  persistAppearance();
+  persistSettings();
   refreshAccentSettings();
 }
 
@@ -314,7 +901,7 @@ function accentSettingMarkup() {
   const base = resolvedAccentBase();
   const swatches = ACCENT_PRESETS.map((preset) => {
     const active = ui.accent.mode === "preset" && ui.accent.value === preset.color;
-    return `<button type="button" class="accent-swatch ${active ? "is-active" : ""}" data-accent-preset="${preset.color}" style="--swatch:${preset.color}" aria-pressed="${active}" title="${escapeHtml(t(preset.label))}" aria-label="${escapeHtml(t(preset.label))}"></button>`;
+    return `<button type="button" class="accent-swatch ${active ? "is-active" : ""}" data-accent-preset="${preset.color}" style="--swatch:${preset.color}" aria-pressed="${active}" title="${escapeHtml(t(preset.label))}" aria-label="${escapeHtml(t(preset.label))}"><i></i></button>`;
   }).join("");
   const wallpaperActive = ui.accent.mode === "wallpaper";
   const customActive = ui.accent.mode === "custom";
@@ -329,86 +916,43 @@ function themeLabel(mode) {
   return mode === "dark" ? t("Dark") : mode === "system-dark" ? t("System dark") : t("Light");
 }
 
-function loadLanguage() {
-  try {
-    const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    if (stored) return setLanguage(stored);
-  } catch {
-    // Storage can be unavailable; fall back to English.
-  }
-  return setLanguage("en");
-}
-
-function persistLanguage() {
-  try {
-    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, getLanguage());
-  } catch {
-    // Language persistence is best-effort.
-  }
-}
-
 function applyLanguage(language) {
   const next = setLanguage(language);
-  persistLanguage();
+  persistSettings();
   document.documentElement.lang = next === "ja" ? "ja" : "en";
   translateDom(document);
+  renderWatermark();
   for (const element of windowEls.values()) element.remove();
   windowEls.clear();
   ui.windowLayouts.clear();
   ui.tilingLayout = null;
+  state = withFittedAbout(state);
   render();
   translateDom(document);
+  renderWatermark();
 }
 
-function loadLayoutPreferences() {
-  try {
-    const raw = window.localStorage.getItem(LAYOUT_STORAGE_KEY);
-    if (!raw) return;
-    const parsed = JSON.parse(raw);
-    if (Number.isFinite(parsed?.tilingGap)) {
-      ui.tilingGap = Math.max(0, Math.min(32, Math.round(parsed.tilingGap)));
-    }
-    if (parsed?.filesView === "list") ui.filesView = "list";
-    if (parsed?.filePane === true) ui.filePane = true;
-    if (parsed?.systemSounds === false) ui.systemSounds = false;
-    if (parsed?.gameSound === false) ui.gameSound = false;
-    if (APP_NAME_DISPLAYS.includes(parsed?.appNameDisplay)) ui.appNameDisplay = parsed.appNameDisplay;
-    if (parsed?.browserTabs === "side") ui.browserTabs = "side";
-    if (parsed?.focusFollowsPointer === false) ui.focusFollowsPointer = false;
-    if (Number.isFinite(parsed?.shelfTilt)) ui.shelfTilt = clamp(Math.round(parsed.shelfTilt), 0, MAX_SHELF_TILT);
-    if (parsed?.overviewBackdrop === "plain") ui.overviewBackdrop = "plain";
-  } catch {
-    // Ignore malformed layout preferences.
+function loadLayoutPreferences(parsed) {
+  if (Number.isFinite(parsed?.tilingGap)) {
+    ui.tilingGap = Math.max(0, Math.min(32, Math.round(parsed.tilingGap)));
   }
-}
-
-function persistLayoutPreferences() {
-  try {
-    window.localStorage.setItem(
-      LAYOUT_STORAGE_KEY,
-      JSON.stringify({ tilingGap: ui.tilingGap, browserTabs: ui.browserTabs, focusFollowsPointer: ui.focusFollowsPointer, overviewBackdrop: ui.overviewBackdrop, shelfTilt: ui.shelfTilt, filesView: ui.filesView, filePane: ui.filePane, appNameDisplay: ui.appNameDisplay, systemSounds: ui.systemSounds, gameSound: ui.gameSound }),
-    );
-  } catch {
-    // Layout preference persistence is best-effort.
-  }
-}
-
-function loadCustomization() {
-  try {
-    const raw = window.localStorage.getItem(CUSTOMIZATION_STORAGE_KEY);
-    if (!raw) return State.normalizeCustomization(null);
-    return State.restoreCustomization(JSON.parse(raw));
-  } catch {
-    return State.normalizeCustomization(null);
-  }
-}
-
-function persistCustomization() {
-  try {
-    window.localStorage.setItem(CUSTOMIZATION_STORAGE_KEY, JSON.stringify({ ...ui.customization, known: State.CUSTOMIZABLE_CONTROLS }));
-  } catch {
-    // Customization persistence is best-effort (storage can be unavailable).
-  }
+  if (parsed?.filesView === "list") ui.filesView = "list";
+  if (parsed?.filePane === true) ui.filePane = true;
+  if (parsed?.filesHidden === true) ui.filesHidden = true;
+  if (parsed?.launcherCategories === false) ui.launcherCategories = false;
+  if (parsed?.systemSounds === false) ui.systemSounds = false;
+  ui.heardSounds = normalizeHeardSounds(parsed?.heardSounds);
+  if (parsed?.gameSound === false) ui.gameSound = false;
+  if (APP_NAME_DISPLAYS.includes(parsed?.appNameDisplay)) ui.appNameDisplay = parsed.appNameDisplay;
+  if (DESKTOP_BUTTONS.some(([id]) => id === parsed?.desktopButton)) ui.desktopButton = parsed.desktopButton;
+  if (BROWSER_TABS.some(([id]) => id === parsed?.browserTabs)) ui.browserTabs = parsed.browserTabs;
+  if (parsed?.focusFollowsPointer === false) ui.focusFollowsPointer = false;
+  if (Number.isFinite(parsed?.shelfTilt)) ui.shelfTilt = clamp(Math.round(parsed.shelfTilt), 0, MAX_SHELF_TILT);
+  if (parsed?.overviewBackdrop === "plain") ui.overviewBackdrop = "plain";
+  ui.bannerPlace = bannerPlace(parsed?.bannerPlace);
+  ui.noticeGroups = normalizeNoticeGroups(parsed?.noticeGroups);
+  ui.frame = normalizeFrame(parsed?.frame);
+  ui.bars = normalizeBars(parsed?.bars);
 }
 
 function loadState() {
@@ -466,9 +1010,8 @@ const ui = {
   // Otherwise it follows the browser.
   themeChosen: false,
   accent: normalizeAccent(null),
-  player: { index: 0, position: 102, playing: true },
-  timer: { running: true, seconds: 12 },
-  terminalHistory: [],
+  player: { index: 0, position: 102, playing: true, heard: [0] }, // `heard`: the tracks played last
+  timer: { running: false, seconds: 12 },
   launcherOpen: false,
   launcherQuery: "",
   launcherActiveIndex: 0,
@@ -485,8 +1028,10 @@ const ui = {
   tally: { category: null, entries: TALLY_ENTRIES },
   // How the Files app shows its items: "icons" or "list".
   filesView: "icons",
+  filesHidden: false, // names that begin with a dot are shown
   // Name of the item selected in a Files window, by window id.
   fileSelection: new Map(),
+  fileFolder: new Map(), // the folder that was opened from a place or tag
   aiOpen: false,
   workspaceOverviewOpen: false,
   popover: null,
@@ -499,8 +1044,8 @@ const ui = {
     focus: false,
     nightShift: false,
     brightness: 100,
-    volume: 54,
-    lastVolume: 54,
+    volume: 100,
+    lastVolume: 100,
   },
   selection: new Set(),
   groupLongPress: null,
@@ -508,6 +1053,7 @@ const ui = {
   minimizing: new Set(),
   launcherPanel: null,
   launcherView: "list",
+  launcherCategories: true, // or all apps in one list by name
   // Window list / Clipboard list view: "all", "workspace" or "group".
   launcherGrouping: "all",
   suppressClickUntil: 0,
@@ -523,27 +1069,47 @@ const ui = {
   permissionsOpen: false,
   // Control being dragged: { id, from, base, preview, target, ghost }.
   customDrag: null,
-  display: { transparency: true, effects: true, animations: true, opaqueUnfocused: true, notificationBadge: true },
+  display: { transparency: true, effects: true, animations: true, opaqueUnfocused: true, notificationBadge: true, watermark: true },
   // How far shelf thumbnails turn towards the centre, in degrees.
   shelfTilt: DEFAULT_SHELF_TILT,
+  bars: defaultBars(),
+  visualSet: "aurora",
+  iconSet: "aurora",
+  soundSet: "aurora",
+  bootSet: "aurora",
+  loginSet: "aurora",
+  lockSet: "aurora",
+  windowMaterial: "glass",
   // How the status bar shows the focused app: "full", "name" or "icon".
   appNameDisplay: "full",
+  desktopButton: "auto",
   systemSounds: true,
+  heardSounds: normalizeHeardSounds(null), // each sound by itself
   gameSound: true,
-  notices: initialNotices(Date.now()),
+  notices: loadNotices(),
   // On screen as banners: { id, alert }.
   banners: [],
   noticeCount: 0,
   // Choices in the notification test app.
-  notifier: { sender: 0, style: "banner", delay: 0 },
+  notifier: notifierDefaults(), // what the gallery sends
+  gallery: galleryDefaults(),
   // Files windows that show a small preview of the selected file, and where
   filePreview: new Map(),
   // The open file in each window of the code editor
   codeTab: new Map(),
+  // Files that were opened from the Files app, by window: in tabs of the code editor, in
+  // the list of the notes, and the picture that Photos shows
+  openFiles: new Map(),
+  photo: new Map(),
   // Files shows the selected file beside the list as well.
   filePane: false,
   // Behind the workspaces in the overview: "blur" (wallpaper) or "plain".
   overviewBackdrop: "blur",
+  bannerPlace: "top-right",
+  noticeGroups: normalizeNoticeGroups(null),
+  noticeGroupsOpen: new Set(), // in the Notification Center, by sender
+  replies: new Map(), // what is being typed into a notification, by its id
+  messages: THREADS,
   shortcutOverlayOpen: false,
   paletteOpenedAt: 0,
   revealOccluded: false,
@@ -551,12 +1117,17 @@ const ui = {
   occludedWindowIds: new Set(),
   tilingLayout: null,
   tilingGap: 8,
+  frame: defaultFrame(),
   focusFollowsPointer: true,
   islandSides: {},
   wallpaper: WALLPAPERS[0].id,
+  screenWallpapers: { login: null, lock: null },
+  wallpaperPlace: "login", // where the screen is now: "desktop", "login" or "lock"
+  wallpaperTarget: "desktop", // whose wallpaper Settings shows
+  wallpaperMoves: false, // on the desktop too
   islandGhost: null,
   browser: new Map(),
-  browserTabs: "top",
+  browserTabs: "top", // one of BROWSER_TABS
   tileResizePreview: null,
   tilingKey: "",
   tilingWorkspace: null,
@@ -617,6 +1188,8 @@ function cacheElements() {
     "island-media",
     "island-timer",
     "control-center-button",
+    "notices-button",
+    "status-island",
     "task-tray",
     "status-permissions",
     "launcher-zone",
@@ -631,6 +1204,7 @@ function cacheElements() {
     "launcher-ai",
     "launcher-back-slot",
     "launcher-tools",
+    "launcher-order",
     "popover",
     "context-menu",
     "drag-layer",
@@ -652,6 +1226,7 @@ function cacheElements() {
 }
 
 function persistState() {
+  persistSettings(); // two of them are part of the state
   try {
     window.localStorage.setItem(STORAGE_KEY, State.serializeState(state));
   } catch {
@@ -669,11 +1244,19 @@ function showToast(message) {
   }, 2400);
 }
 
-function playSystemSound(name) {
-  if (name && ui.systemSounds) playScore(SYSTEM_SOUNDS[name].score);
+// How long the sound of a stage lasts, in ms; 0 if it is not heard
+function soundLasts(stage) {
+  const name = soundForStage(stage);
+  return name && ui.systemSounds && ui.heardSounds[name] && ui.control.volume > 0 ? soundIn(soundKit(ui.soundSet), name).length * 1000 : 0;
+}
+
+function playSystemSound(name, how) {
+  if (name && ui.systemSounds && ui.heardSounds[name]) playSound(name, undefined, how);
 }
 
 const isBurgerShown = (win) => win?.content === "burger" && win.open && win.workspaceId === state.activeWorkspaceId;
+
+const burgerGameOf = (windowId) => (state.windows[windowId]?.appId === "burger-laos" ? "laos" : "sloppy");
 
 // The game is heard while it can be seen; closing it ends it.
 function syncBurgerSound() {
@@ -681,31 +1264,56 @@ function syncBurgerSound() {
   const heard = ui.gameSound && !playerSound && isDesktopShown() && !document.hidden && !state.showDesktop;
   const shown = heard ? [state.windows[state.focusedWindowId], ...Object.values(state.windows)].find(isBurgerShown) : null;
   if (!shown) return setBurgerTune(null);
-  const { game, screen, clock } = burgerSession(shown.id);
-  prepareBurgerSounds();
+  const { game, screen, clock, episode } = burgerSession(shown.id);
+  prepareBurgerSounds(burgerGameOf(shown.id));
   // The result has a tune of its own.
-  if (screen === "story") return setBurgerTune("story", clock);
-  setBurgerTune(screen !== "play" ? "menu" : game.phase === "won" || game.phase === "lost" ? null : levelTune(BURGER_LEVELS[game.levelIndex]));
+  if (screen === "story") return setBurgerTune(`story${episode + 1}`, clock);
+  setBurgerTune(screen === "levels" ? menuTune(episode) : screen !== "play" ? titleTune(burgerGameOf(shown.id)) : game.phase === "won" || game.phase === "lost" ? null : levelTune(BURGER_LEVELS[game.levelIndex]));
 }
 
 function handleBurgerSound(windowId, name) {
-  if (ui.gameSound && isBurgerShown(state.windows[windowId])) playBurgerSound(name);
+  if (ui.gameSound && isBurgerShown(state.windows[windowId])) playBurgerSound(name, burgerGameOf(windowId));
 }
 
 function setSoundOption(option, on) {
   ui[option] = on;
-  persistLayoutPreferences();
+  persistSettings();
   syncBurgerSound();
   for (const toggle of document.querySelectorAll(`[data-sound-option="${option}"]`)) {
     toggle.classList.toggle("is-on", on);
     toggle.setAttribute("aria-checked", String(on));
   }
+  if (option === "systemSounds") setHeardSounds();
+}
+
+// How large the details of an app must be to show everything: it depends on the app,
+// the language and the fonts, so it is measured. Never larger than the screen.
+function aboutSize({ appId }) {
+  const { width, height } = State.ABOUT_SIZE;
+  const element = createWindowElement({ id: "measured", appId, content: "about", title: "" });
+  element.style.cssText = `visibility: hidden; animation: none; transition: none; width: ${width}px; height: ${height}px`;
+  els.windowLayer.append(element);
+  const content = element.querySelector(".content-about");
+  const more = Math.max(0, content.scrollHeight - content.clientHeight);
+  element.remove();
+  return { width, height: Math.max(height, Math.min(height + more, window.innerHeight - (els.statusbar?.offsetHeight || 42) - 24)) };
+}
+
+function withFittedAbout(next) {
+  const fitted = State.fitAbout(next, aboutSize, ({ x, y, width, height }) => ({
+    x: Math.max(12, Math.min(x, window.innerWidth - width - 12)),
+    y: Math.max((els.statusbar?.offsetHeight || 42) + 12, Math.min(y, window.innerHeight - height - 12)),
+  }));
+  if (fitted !== next) for (const win of Object.values(fitted.windows)) if (win !== next.windows[win.id]) ui.windowLayouts.delete(win.id);
+  return fitted;
 }
 
 function commit(next, options = {}) {
   if (!next || next === state) return false;
   const previous = state;
-  state = next;
+  state = State.placeSystemAbout(previous, next, centeredPlace);
+  if (state !== next) for (const win of Object.values(state.windows)) if (State.isSystemAbout(win)) ui.windowLayouts.delete(win.id);
+  state = withFittedAbout(state);
   ui.mediaSession = State.nextMediaSession(previous, state, ui.mediaSession);
   syncPlayerSound();
   persistState();
@@ -728,8 +1336,9 @@ function commit(next, options = {}) {
 
 function render(options = {}) {
   renderStatusBar();
+  const cards = cardsOfOpening();
   renderShelves();
-  renderWindows();
+  renderWindows(cards);
   renderClipboardStage();
   renderLauncherDock();
   renderWorkspaceOverlay();
@@ -834,6 +1443,7 @@ function renderStatusBar() {
   }
   els.statusbarShowDesktopEdge.classList.toggle("is-active", state.showDesktop);
   els.statusbarShowDesktopEdge.setAttribute("aria-pressed", String(state.showDesktop));
+  els.statusbarShowDesktopEdge.firstElementChild.classList.toggle("is-active", state.showDesktop);
   els.app.classList.toggle("is-show-desktop", state.showDesktop);
   renderWorkspaceStrip();
   if (!ui.permissionsOpen || !els.statusPermissions.querySelector(".permission-popup")?.getAnimations({ subtree: true }).length) renderPermissions();
@@ -853,14 +1463,14 @@ const SYSTEM_CONTROLS = {
   },
   focus: {
     label: "Focus",
-    icon: "sparkle",
+    icon: "moon",
     isOn: () => ui.control.focus,
     status: (on) => (on ? t("Do Not Disturb on") : t("Off")),
     note: "Calms notifications and keeps the desktop quiet.",
   },
   nightShift: {
     label: "Warm glass",
-    icon: "monitor",
+    icon: "sunset",
     isOn: () => ui.control.nightShift,
     status: (on) => (on ? t("Warm tint on") : t("Off")),
     note: "Shifts the whole screen to warmer colors for the evening.",
@@ -879,26 +1489,22 @@ function customControlMeta(id) {
 }
 
 function trayButtonMarkup(id) {
+  const item = (props, opens = "data-control-detail") => trayItem({ ...props, attrs: { "data-tray-action": id, [opens]: id } });
   if (id === "volume") {
     const muted = ui.control.volume <= 0;
-    return `<button class="tray-item ${muted ? "is-muted" : ""}" type="button" data-tray-action="volume" data-control-detail="volume" title="${escapeHtml(t("Volume: {value}%", { value: ui.control.volume }))}" aria-label="${escapeHtml(t("Volume details"))}">${svgIcon(muted ? "volumeX" : "volume")}</button>`;
+    return item({ icon: muted ? "volumeX" : "volume", title: t("Volume: {value}%", { value: ui.control.volume }), label: t("Volume details"), on: !muted });
   }
-  if (id === "battery") {
-    return `<button class="tray-item tray-battery" type="button" data-tray-action="battery" data-control-detail="battery" title="${escapeHtml(t("Battery {value}% · Details", { value: 86 }))}" aria-label="${escapeHtml(t("Battery details"))}">${svgIcon("battery")}</button>`;
-  }
-  if (id === "tiling") {
-    return `<button class="tray-item" type="button" data-tray-action="tiling" data-control-detail="tiling" title="${escapeHtml(t("Tiling"))}" aria-label="${escapeHtml(t("Tiling adjustments"))}">${svgIcon("columns")}</button>`;
-  }
+  if (id === "battery") return item({ icon: "battery", title: t("Battery {value}% · Details", { value: 86 }), label: t("Battery details") });
+  if (id === "tiling") return item({ icon: "columns", title: t("Tiling"), label: t("Tiling adjustments") });
   if (CYCLE_CONTROLS[id]) {
     const { label, icon, value } = CYCLE_CONTROLS[id];
-    const text = escapeHtml(`${t(label)}: ${value()}`);
-    return `<button class="tray-item" type="button" data-tray-action="${id}" data-control-cycle="${id}" title="${text}" aria-label="${text}">${svgIcon(icon)}</button>`;
+    return item({ icon, label: `${t(label)}: ${value()}` }, "data-control-cycle");
   }
   const meta = SYSTEM_CONTROLS[id];
   if (!meta) return "";
   const on = Boolean(meta.isOn());
   const label = t(meta.label);
-  return `<button class="tray-item ${on ? "is-active" : ""}" type="button" data-tray-action="${id}" data-control-detail="${id}" aria-pressed="${on}" title="${escapeHtml(`${label}: ${on ? t("On") : t("Off")}`)}" aria-label="${escapeHtml(t("{name} details", { name: label }))}">${svgIcon(meta.icon)}</button>`;
+  return item({ icon: meta.icon, title: `${label}: ${on ? t("On") : t("Off")}`, label: t("{name} details", { name: label }), on });
 }
 
 function renderTaskTray() {
@@ -931,35 +1537,27 @@ function controlGridMarkup() {
 }
 
 function centerButtonMarkup(id) {
+  const tile = (tileProps) => controlTile({ ...tileProps, attrs: { "data-control-detail": id, "aria-label": tileProps.name } });
   if (id === "volume") {
     const muted = ui.control.volume <= 0;
-    return `<button class="control-toggle" type="button" data-control-detail="volume" aria-label="${escapeHtml(t("Volume details"))}">${svgIcon(muted ? "volumeX" : "volume")}<span>${escapeHtml(t("Volume"))}</span><small>${muted ? escapeHtml(t("Muted")) : `${ui.control.volume}%`}</small></button>`;
+    return tile({ label: t("Volume"), detail: muted ? t("Muted") : `${ui.control.volume}%`, icon: muted ? "volumeX" : "volume", name: t("Volume details") });
   }
-  if (id === "battery") {
-    return `<button class="control-toggle" type="button" data-control-detail="battery" aria-label="${escapeHtml(t("Battery details"))}">${svgIcon("battery")}<span>${escapeHtml(t("Battery"))}</span><small>86%</small></button>`;
-  }
-  if (id === "tiling") {
-    return `<button class="control-toggle" type="button" data-control-detail="tiling" aria-label="${escapeHtml(t("Tiling adjustments"))}">${svgIcon("columns")}<span>${escapeHtml(t("Tiling"))}</span><small>${ui.tilingGap}px</small></button>`;
-  }
+  if (id === "battery") return tile({ label: t("Battery"), detail: "86%", icon: "battery", name: t("Battery details") });
+  if (id === "tiling") return tile({ label: t("Tiling"), detail: `${ui.tilingGap}px`, icon: "columns", name: t("Tiling adjustments") });
   if (CYCLE_CONTROLS[id]) {
     const { label, icon, value } = CYCLE_CONTROLS[id];
-    return `<button class="control-toggle" type="button" data-control-detail="${id}">${svgIcon(icon)}<span>${escapeHtml(t(label))}</span><small>${escapeHtml(value())}</small></button>`;
+    return tile({ label: t(label), detail: value(), icon });
   }
   const meta = SYSTEM_CONTROLS[id];
   if (!meta) return "";
   const on = Boolean(meta.isOn());
   const label = t(meta.label);
-  const detail = id === "wifi" ? (on ? t("Connected") : t("Off")) : on ? t("On") : t("Off");
-  return `<button class="control-toggle ${on ? "is-on" : ""}" type="button" data-control-detail="${id}" aria-pressed="${on}" aria-label="${escapeHtml(t("{name} details", { name: label }))}">${svgIcon(meta.icon)}<span>${escapeHtml(label)}</span><small>${escapeHtml(detail)}</small></button>`;
+  return tile({ label, detail: !on ? t("Off") : id === "wifi" ? t("Connected") : t("On"), icon: meta.icon, on, name: t("{name} details", { name: label }) });
 }
 
 function languageSwitcherMarkup() {
-  return `<div class="language-switch" role="group" aria-label="${escapeHtml(t("Language"))}">
-    ${SUPPORTED_LANGUAGES.map((language) => {
-      const active = getLanguage() === language.code;
-      return `<button type="button" class="language-option ${active ? "is-active" : ""}" data-language="${language.code}" aria-pressed="${active}">${escapeHtml(language.label)}</button>`;
-    }).join("")}
-  </div>`;
+  const options = SUPPORTED_LANGUAGES.map(({ code, label }) => ({ text: label, active: code === getLanguage(), attrs: { "data-language": code } }));
+  return segment({ label: t("Language"), options });
 }
 
 // Controls that go on to their next value with each click.
@@ -983,12 +1581,8 @@ function cycleControl(id, anchor) {
   CYCLE_CONTROLS[id].next(anchor);
 }
 
-// A thick bar that fills up to its level, with its sign inside.
 function levelSliderMarkup(kind) {
-  const value = ui.control[kind];
-  const label = escapeHtml(t(kind === "volume" ? "Volume" : "Brightness"));
-  const min = kind === "brightness" ? 20 : 0;
-  return `<label class="level-slider" style="--level:${(value - min) / (100 - min)}" title="${label}"><i class="level-fill" aria-hidden="true"></i><i class="level-light" aria-hidden="true"></i><span class="level-icon">${svgIcon(levelIcon(kind))}</span><input type="range" min="${min}" max="100" value="${value}" data-control-range="${kind}" aria-label="${label}" /><output class="level-value">${value}%</output></label>`;
+  return levelSlider({ label: t(kind === "volume" ? "Volume" : "Brightness"), icon: levelIcon(kind), value: ui.control[kind], min: kind === "brightness" ? 20 : 0, attrs: { "data-control-range": kind } });
 }
 
 function levelIcon(kind) {
@@ -996,18 +1590,24 @@ function levelIcon(kind) {
   return ui.control.volume <= 0 ? "volumeX" : "volume";
 }
 
-function notificationIcon(notice) {
-  return notice.appId
-    ? `<span class="notification-icon notification-app-icon">${appIcon(notice.appId)}</span>`
-    : `<span class="notification-icon" style="--n:${notice.color}">${svgIcon(notice.icon)}</span>`;
+// Saves the settings as a real file, by a download of the browser.
+function exportSettings(id) {
+  const all = id === "all";
+  const link = document.createElement("a");
+  link.download = all ? EXPORT_NAME : `${id}.kdl`;
+  link.href = URL.createObjectURL(new Blob([all ? exportedKdl(configTexts()) : configText(id)], { type: "application/vnd.kdl" }));
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  showToast(t("Exported {name}", { name: link.download }));
+  playSystemSound("done");
 }
 
 function setThemeFromUser(mode, anchor) {
   ui.themeChosen = true;
-  if (normalizeTheme(mode) === ui.theme) return persistAppearance();
+  if (normalizeTheme(mode) === ui.theme) return persistSettings();
   changeWithWave(els.app, () => {
     applyTheme(mode);
-    persistAppearance();
+    persistSettings();
     renderTaskTray();
     renderChoiceAgain("data-theme-choice", mode);
     refreshAccentSettings();
@@ -1024,17 +1624,30 @@ function renderChoiceAgain(attribute, value) {
 
 function chooseLanguage(language) {
   if (language === getLanguage()) return;
-  changeWithSweep(els.app, () => {
-    applyLanguage(language);
-    renderChoiceAgain("data-language-choice", language);
-    redrawPowerScreen();
-  }, { calm: prefersReducedMotion() });
+  applyLanguage(language);
+  renderChoiceAgain("data-language-choice", language);
+  redrawPowerScreen();
+}
+
+// The gallery shows how a new look spreads: the other theme comes and goes again.
+// It is not stored, and a theme chosen meanwhile stays.
+let showingChange = false;
+async function showLookChange(anchor) {
+  if (showingChange) return;
+  showingChange = true;
+  const before = ui.theme;
+  const other = before === "dark" ? "light" : "dark";
+  const calm = prefersReducedMotion();
+  await changeWithWave(els.app, () => applyTheme(other), { anchor, calm });
+  await new Promise((resolve) => window.setTimeout(resolve, 500));
+  if (ui.theme === other) await changeWithWave(els.app, () => applyTheme(before), { anchor, calm });
+  showingChange = false;
 }
 
 // Takes the place of the notifications while the controls are edited.
 function renderControlGallery() {
   return `<section class="control-notifications">
-    <div class="popover-head"><strong>${escapeHtml(t("Controls"))}</strong></div>
+    ${popupTitle({ title: t("Controls") })}
     <div class="control-gallery">
       <div class="control-gallery-grid" role="group" aria-label="${escapeHtml(t("Controls"))}">
         ${State.CUSTOMIZABLE_CONTROLS.map((id) => {
@@ -1043,6 +1656,7 @@ function renderControlGallery() {
         }).join("")}
       </div>
       <p>${escapeHtml(t("Drag controls to the status bar or the Control Center, and drag them there to rearrange. Drag one out, or press −, to remove it."))} ${escapeHtml(t("The parts of the status bar can be dragged to another place too."))}</p>
+      <div class="gallery-links" role="group" aria-label="${escapeHtml(t("Status bar"))}">${Object.entries(STATUS_LINK_META).map(([id, { label }]) => `<div><span>${escapeHtml(t(label))}</span>${statusLinkToggle(id)}</div>`).join("")}</div>
     </div>
   </section>`;
 }
@@ -1057,7 +1671,7 @@ function setCustomizing(on) {
   els.popover.querySelectorAll(".control-gallery, .notification-row").forEach((tile, index) => {
     tile.animate(
       [{ opacity: 0, transform: "translateY(10px) scale(0.97)" }, { opacity: 1, transform: "none" }],
-      { duration: 380, delay: index * 40, easing: EASE_OUT, fill: "backwards" },
+      { duration: pace("move"), delay: index * 40, easing: curve("apple"), fill: "backwards" },
     );
   });
 }
@@ -1092,14 +1706,14 @@ function renderEditedControls() {
           : { transform: "scale(0.6)", opacity: 0 },
         { transform: "none" },
       ],
-      { duration: 320, easing: EASE_OUT },
+      { duration: pace("move"), easing: curve("apple") },
     );
   }
 }
 
 function setCustomization(next) {
   ui.customization = next;
-  persistCustomization();
+  persistSettings();
   renderEditedControls();
 }
 
@@ -1116,7 +1730,7 @@ function handleEditClick(event) {
     const area = event.shiftKey ? "tray" : "center";
     if (!ui.customization[area].includes(id)) setCustomization(State.placeCustomizationControl(ui.customization, area, id));
     else if (!prefersReducedMotion()) {
-      editedControls().get(`${area}:${id}`)?.animate([{ transform: "none" }, { transform: "scale(1.14)" }, { transform: "none" }], { duration: 420, easing: EASE_OUT });
+      editedControls().get(`${area}:${id}`)?.animate([{ transform: "none" }, { transform: "scale(1.14)" }, { transform: "none" }], { duration: pace("move"), easing: curve("apple") });
     }
   }
   return true;
@@ -1204,7 +1818,7 @@ function startControlDrag(event) {
             ? { transform: `translate(-50%, -50%) translate(${to.left + to.width / 2 - rect.left - rect.width / 2}px, ${to.top + to.height / 2 - rect.top - rect.height / 2}px)`, opacity: 0.4 }
             : { transform: "translate(-50%, -50%) scale(0.4)", opacity: 0 },
         ],
-        { duration: 220, easing: EASE_OUT, fill: "forwards" },
+        { duration: pace("short"), easing: curve("apple"), fill: "forwards" },
       )
       .finished.finally(() => ghost.remove());
   };
@@ -1253,11 +1867,11 @@ function activeTiledLayout() {
 function renderTilingDetail() {
   const stacking = State.getWorkspaceLayout(state, state.activeWorkspaceId) === "stacking";
   const layout = stacking ? null : activeTiledLayout();
-  const presets = TILING_WIDTH_PRESETS.map((preset) => {
+  const widths = TILING_WIDTH_PRESETS.map((preset) => {
     const width = layout ? tilingPresetWidth(preset.value, layout) : 0;
     const active = Boolean(layout) && layout.widths.every((current) => Math.abs(width - current) < 2);
-    return `<button type="button" class="control-detail-toggle tiling-preset${active ? " is-on" : ""}" data-tiling-width="${preset.value}" aria-pressed="${active}" ${layout ? "" : "disabled"}>${escapeHtml(t(preset.label))}</button>`;
-  }).join("");
+    return { text: t(preset.label), active, disabled: !layout, attrs: { "data-tiling-width": preset.value } };
+  });
   const workspace = State.getWorkspaceById(state, state.activeWorkspaceId);
   const name = workspace ? workspaceName(workspace.name) : "";
   const summary = stacking
@@ -1265,19 +1879,15 @@ function renderTilingDetail() {
     : layout
       ? t("{name} · {count} columns", { name, count: layout.columns.length })
       : t("No tiled windows");
-  return `<div class="control-detail-card tiling-detail">
-    <div class="control-detail-head">
-      <span class="control-detail-icon is-on">${svgIcon("columns")}</span>
-      <div><strong>${escapeHtml(t("Tiling"))}</strong><small>${escapeHtml(summary)}</small></div>
-    </div>
-    <span class="tiling-detail-label">${escapeHtml(t("Width of all columns"))}</span>
-    <div class="tiling-presets">${presets}</div>
-    <label class="control-slider control-detail-slider"><span>${svgIcon("columns")} ${escapeHtml(t("Window gap"))}</span><input type="range" min="0" max="24" step="1" value="${ui.tilingGap}" data-tiling-gap aria-label="${escapeHtml(t("Window gap"))}" /><output>${ui.tilingGap}px</output></label>
-    <div class="control-detail-actions">
-      <button type="button" class="control-detail-toggle${stacking ? " is-on" : ""}" data-tiling-stacking aria-pressed="${stacking}">${svgIcon("window")} ${escapeHtml(t("Stacking layout"))}</button>
-      <button type="button" class="control-detail-toggle" data-tiling-reset ${stacking ? "disabled" : ""}>${escapeHtml(t("Reset sizes"))}</button>
-    </div>
-  </div>`;
+  return popupCard({
+    icon: "columns",
+    title: t("Tiling"),
+    note: summary,
+    body: popupRow({ label: t("Width of all columns"), wide: true, control: segment({ label: t("Width of all columns"), options: widths }) })
+      + popupRow({ label: t("Window gap"), control: slider({ label: t("Window gap"), value: ui.tilingGap, max: 24, unit: "px", attrs: { "data-tiling-gap": true } }) })
+      + popupRow({ label: t("Stacking layout"), control: switchButton({ label: t("Stacking layout"), on: stacking, attrs: { "data-tiling-stacking": true } }) }),
+    actions: pushButton({ label: t("Reset sizes"), attrs: { "data-tiling-reset": true, disabled: stacking } }),
+  });
 }
 
 // Switches the active workspace between the tiling and the stacking
@@ -1327,51 +1937,34 @@ function renderControlDetailPopover(controlId) {
   if (controlId === "tiling") return renderTilingDetail();
   if (CYCLE_CONTROLS[controlId]) return renderChoiceDetail(CYCLE_CONTROLS[controlId]);
   if (controlId === "volume" || controlId === "brightness") {
-    const meta = controlId === "volume"
-      ? { label: t("Volume"), icon: "volume" }
-      : { label: t("Brightness"), icon: "sun" };
-    const muted = controlId === "volume" && ui.control.volume <= 0;
-    return `<div class="control-detail-card">
-      <div class="control-detail-head">
-        <span class="control-detail-icon ${muted ? "is-muted" : "is-on"}">${svgIcon(meta.icon)}</span>
-        <div><strong>${escapeHtml(meta.label)}</strong><small>${muted ? escapeHtml(t("Muted")) : escapeHtml(t("System level"))}</small></div>
-      </div>
-      ${levelSliderMarkup(controlId)}
-    </div>`;
+    const isVolume = controlId === "volume";
+    const on = !isVolume || ui.control.volume > 0;
+    return popupCard({
+      icon: levelIcon(controlId),
+      on,
+      title: t(isVolume ? "Volume" : "Brightness"),
+      note: on ? t("System level") : t("Muted"),
+      control: isVolume ? switchButton({ label: t("Volume"), on, attrs: { "data-detail-toggle": controlId } }) : "",
+      body: levelSliderMarkup(controlId),
+    });
   }
   if (controlId === "battery") {
-    return `<div class="control-detail-card">
-      <div class="control-detail-head">
-        <span class="control-detail-icon is-on">${svgIcon("battery")}</span>
-        <div><strong>${escapeHtml(t("Battery"))}</strong><small>${escapeHtml(t("86% · Discharging (mock)"))}</small></div>
-      </div>
-      <div class="control-battery-meter" aria-hidden="true"><i style="width:86%"></i></div>
-      <div class="control-detail-actions">
-        <button type="button" class="control-detail-toggle is-on" data-detail-open-control>${escapeHtml(t("Open Control Center"))}</button>
-      </div>
-    </div>`;
+    return popupCard({
+      icon: "battery",
+      title: t("Battery"),
+      note: t("86% · Discharging (mock)"),
+      body: '<div class="control-battery-meter" aria-hidden="true"><i style="width:86%"></i></div>',
+      actions: ui.popover?.data?.inside ? "" : pushButton({ label: t("Open Control Center"), attrs: { "data-detail-open-control": true } }),
+    });
   }
   const meta = SYSTEM_CONTROLS[controlId];
   if (!meta) return "";
   const on = Boolean(meta.isOn());
-  return `<div class="control-detail-card">
-    <div class="control-detail-head">
-      <span class="control-detail-icon ${on ? "is-on" : ""}">${svgIcon(meta.icon)}</span>
-      <div><strong>${escapeHtml(t(meta.label))}</strong><small>${escapeHtml(meta.status(on))}</small></div>
-    </div>
-    <button class="control-detail-toggle ${on ? "is-on" : ""}" type="button" data-detail-toggle="${controlId}" aria-pressed="${on}">${escapeHtml(on ? t("Turn off") : t("Turn on"))}</button>
-    <p class="control-detail-note">${escapeHtml(t(meta.note))}</p>
-  </div>`;
+  return popupCard({ icon: meta.icon, on, title: t(meta.label), note: meta.status(on), control: switchButton({ label: t(meta.label), on, attrs: { "data-detail-toggle": controlId } }), hint: t(meta.note) });
 }
 
 function renderChoiceDetail({ label, icon, value, choices, pick }) {
-  return `<div class="control-detail-card">
-    <div class="control-detail-head">
-      <span class="control-detail-icon is-on">${svgIcon(icon)}</span>
-      <div><strong>${escapeHtml(t(label))}</strong><small>${escapeHtml(value())}</small></div>
-    </div>
-    <div class="detail-choices" role="group" aria-label="${escapeHtml(t(label))}">${choices().map(([id, text, active]) => `<button class="detail-choice ${active ? "is-active" : ""}" type="button" ${pick}="${id}" aria-pressed="${active}"><span>${escapeHtml(text)}</span>${active ? svgIcon("check") : ""}</button>`).join("")}</div>
-  </div>`;
+  return popupCard({ icon, title: t(label), note: value(), body: optionList({ label: t(label), options: choices().map(([id, text, active]) => ({ text, active, attrs: { [pick]: id } })) }) });
 }
 
 // A detail opened in the Control Center lies in its place and leads back.
@@ -1383,7 +1976,7 @@ function returnToControlCenter() {
   tile?.focus({ preventScroll: true });
   if (prefersReducedMotion()) return;
   for (const part of els.popover.querySelectorAll(CONTROL_TILES)) {
-    part.animate([{ opacity: 0, transform: "scale(0.96)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: EASE_OUT });
+    part.animate([{ opacity: 0, transform: "scale(0.96)" }, { opacity: 1, transform: "none" }], { duration: pace("move"), easing: curve("apple") });
   }
 }
 
@@ -1415,11 +2008,11 @@ function openControlDetail(controlId, anchor) {
   els.popover.querySelector("[data-detail-back]").focus({ preventScroll: true });
   if (prefersReducedMotion()) return;
   // The card grows out of the tile that was pressed.
-  const card = els.popover.querySelector(".control-detail-card");
+  const card = els.popover.querySelector(".popup-card");
   const to = card.getBoundingClientRect();
   card.animate(
     [{ opacity: 0, transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width}, ${from.height / to.height})` }, { opacity: 1, transform: "none" }],
-    { duration: 420, easing: EASE_OUT },
+    { duration: pace("move"), easing: curve("apple") },
   );
 }
 
@@ -1429,7 +2022,7 @@ function toggleControlState(controlId) {
       ui.control.lastVolume = ui.control.volume;
       ui.control.volume = 0;
     } else {
-      ui.control.volume = ui.control.lastVolume || 54;
+      ui.control.volume = ui.control.lastVolume || 100;
     }
     setAudioVolume(ui.control.volume);
     playSystemSound("volume");
@@ -1453,8 +2046,13 @@ function islandVisible() {
   return mediaSessionActive() || ui.timer.running;
 }
 
-const ISLAND_PILL_IN_MS = 420;
-const ISLAND_PILL_OUT_MS = 240;
+// Which parts an open popup of the clock or the island shows: "all" while they
+// are joined, otherwise the one that was pressed.
+function islandScope() {
+  if (ui.customization.links.island) return "all";
+  return ui.popover?.anchor === els.statusIsland ? "island" : "clock";
+}
+
 
 // A Dynamic Island pill buds out of the clock when it appears and shrinks
 // back into it when it goes away. `towardClock` is +1 for a pill left of the
@@ -1473,8 +2071,8 @@ function setIslandPillVisible(pill, visible, towardClock) {
     pill.hidden = false;
     if (animate) {
       pill._islandAnimation = pill.animate([collapsed, open], {
-        duration: ISLAND_PILL_IN_MS,
-        easing: EASE_SPRING,
+        duration: pace("move"),
+        easing: curve("spring"),
       });
     }
     return;
@@ -1490,7 +2088,7 @@ function setIslandPillVisible(pill, visible, towardClock) {
   }
   pill.classList.add("is-leaving");
   const animation = pill.animate([open, collapsed], {
-    duration: ISLAND_PILL_OUT_MS,
+    duration: pace("short"),
     easing: "cubic-bezier(0.4, 0, 0.7, 0.2)",
     fill: "forwards",
   });
@@ -1505,7 +2103,7 @@ function updateIslandVisibility() {
   const activeMedia = mediaSessionActive();
   const activeTimer = ui.timer.running;
   els.islandMediaPill?.classList.toggle("is-paused", activeMedia && !ui.player.playing);
-  const visible = islandVisible();
+  const visible = islandVisible() && ui.customization.links.island;
   // The first pill sits left of the clock, the next one right, and so on.
   const active = [activeMedia && "media", activeTimer && "timer"].filter(Boolean);
   ui.islandSides = State.assignIslandSides(ui.islandSides, active);
@@ -1565,6 +2163,7 @@ function tickTimer() {
     return;
   }
   updateTimerUI();
+  askForTitles();
   if (ui.popover?.kind === "island") {
     const display = els.popover.querySelector("[data-timer-display]");
     if (display) display.textContent = `${ui.timer.seconds}s`;
@@ -1572,6 +2171,7 @@ function tickTimer() {
 }
 
 function syncSystemUI() {
+  askForTitles();
   updateIslandVisibility();
   renderStatusBar();
   updatePlayerUI();
@@ -1604,17 +2204,22 @@ function minimizeWindowAnimated(windowId, options = {}) {
     candidate.items.some((item) => item.type === "window" && item.id === windowId),
   );
   const placement = group?.placed ? null : minimizePlacement(windowId);
-  const side = placement?.side || group?.side || "right";
-  const shelfRect = document.querySelector(`.shelf-${side}`)?.getBoundingClientRect();
+  const wanted = placement?.side || group?.side || "right";
+  const side = State.hasShelf(state, wanted) || state.shelves === "none" ? wanted : state.shelves;
+  // With no shelf to go to it goes to the launcher.
+  const hidden = state.shelves === "none";
+  const shelfRect = (hidden ? els.launcherPill : document.querySelector(`.shelf-${side}`))?.getBoundingClientRect();
   const targetX = shelfRect ? shelfRect.left + shelfRect.width / 2 : side === "left" ? 80 : window.innerWidth - 80;
   const placedElement = group ? document.querySelector(`.shelf-group[data-group-id="${group.id}"]`) : null;
   const followingGroup = () => shelfVisibleGroups(state.activeWorkspaceId, side).find((other) => other.order > group.order)?.id;
-  const targetY = placedElement
+  const targetY = hidden ? shelfRect.top : placedElement
     ? placedElement.getBoundingClientRect().top + shelfGroupMetrics(placedElement).anchor
     : shelfLandingY(side, placement ? placement.before : group && followingGroup());
   const dx = targetX - (rect.left + rect.width / 2);
   const dy = targetY - (rect.top + rect.height / 2);
-  const duration = prefersReducedMotion() ? 0 : 320;
+  const duration = prefersReducedMotion() ? 0 : pace("move");
+  if (showsFrames()) jumpFrames(els.app, rect, { left: targetX - 40, top: targetY - 25, width: 80, height: 50 });
+  if (setMoves("bar") && duration) flyBar(els.app, element, rect, { left: targetX - 60, top: targetY - 15, width: 120 }, { duration, easing: curve("apple") });
   element.classList.add("is-minimizing");
   element.style.pointerEvents = "none";
   element.style.transformOrigin = "center center";
@@ -1629,9 +2234,8 @@ function minimizeWindowAnimated(windowId, options = {}) {
   }, duration);
 }
 
-// Closing plays a quick fade/shrink in place (~150ms) before the state
+// Closing plays a quick fade/shrink in place before the state
 // transition commits, so the window does not just vanish.
-const WINDOW_CLOSE_MS = 150;
 // Roughly how long the spring takes to settle after leaving maximize.
 const WINDOW_RESTORE_MS = 700;
 
@@ -1651,13 +2255,13 @@ function closeWindowAnimated(windowId) {
   element.style.pointerEvents = "none";
   element.style.transformOrigin = "center center";
   void element.offsetWidth;
-  element.style.transform = "scale(0.9)";
+  element.style.transform = "var(--leave-window)";
   element.style.opacity = "0";
   window.setTimeout(() => {
     ui.minimizing.delete(windowId);
     if (!state.windows[windowId]?.open) return;
     commit(State.closeWindow(state, windowId));
-  }, WINDOW_CLOSE_MS);
+  }, pace("short"));
 }
 
 function handleWindowAction(action, windowId) {
@@ -1791,22 +2395,19 @@ function renderFocusedApp() {
     return;
   }
   if (focused && focused.open && focused.workspaceId === state.activeWorkspaceId) {
-    const app = APPS[focused.appId];
+    const app = chromeOf(focused);
     const maximized = state.maximizedWindowId === focused.id;
-    const title = focused.content === "browser"
-      ? `${appName(focused.appId)} — ${t(browserActivePage(focused.id).title)}`
-      : windowTitle(focused.title);
+    const title = windowTitle(focused.title);
     // The name always opens the app's menu; the other menu styles add to it.
     const limLabels = app?.supportsMenu && app?.lim?.length ? app.lim : ["Window"];
     const showsMenus = state.appMenuMode === "statusbar" || (maximized && state.appMenuMode === "lim");
-    const controls = maximized
+    const controls = maximized && buttonGroups(buttonLayout(app)).flat().length
       ? `<div class="window-controls statusbar-window-controls">
-          <button class="win-control win-close" type="button" data-status-win-action="close" aria-label="${escapeHtml(t("Close window"))}">${svgIcon("x")}</button>
-          <button class="win-control win-minimize" type="button" data-status-win-action="minimize" aria-label="${escapeHtml(t("Minimize window"))}">${svgIcon("minus")}</button>
-          <button class="win-control win-maximize" type="button" data-status-win-action="maximize" aria-label="${escapeHtml(t("Restore window"))}">${svgIcon("restore")}</button>
+          ${buttonGroups(buttonLayout(app)).flat().map((name) => `<button class="win-control win-${name}" type="button" data-status-win-action="${name}" aria-label="${escapeHtml(t(name === "maximize" ? "Restore window" : BUTTON_NAMES[name]))}">${svgIcon({ close: "x", minimize: "minus", maximize: "restore" }[name])}</button>`).join("")}
         </div>`
       : "";
     els.focusedApp.innerHTML = `
+        ${(maximized || !ui.frame.titlebar) && !app?.csd && windowEls.get(focused.id)?.querySelector(".window-body > .content > aside") ? sidebarToggle(windowEls.get(focused.id).classList.contains("is-sidebar-open")) : ""}
         ${controls}
         <button class="focused-app-button" type="button" data-status-app-menu="${focused.id}" title="${escapeHtml(title)}" aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(focused.appId) }))}">
           ${focusedAppLabel(appIcon(focused.appId, "focused-app-icon"), title, appName(focused.appId))}
@@ -1817,27 +2418,101 @@ function renderFocusedApp() {
               .map((label) => `<button class="lim-menu-button" type="button" role="menuitem" data-status-app-menu="${focused.id}" data-lim-label="${escapeHtml(label)}">${escapeHtml(t(label))}</button>`)
               .join("")}</div>`
           : ""}`;
+    watchDrawer(windowEls.get(focused.id));
     return;
   }
   els.focusedApp.innerHTML = focusedAppLabel(`<span class="focused-app-icon desktop-icon">${svgIcon("grid")}</span>`, t("Desktop"));
 }
 
-// Icon and title, only the name, or only the icon (Settings › Status bar).
+// Without a title bar the button for the sidebar is in the status bar, as long as the window
+// in use is too narrow to show its sidebar beside the page.
+let watchedDrawer = null;
+const drawerWatch = new ResizeObserver(showDrawerButton);
+function showDrawerButton() {
+  const aside = watchedDrawer?.querySelector(".window-body > .content > aside");
+  els.focusedApp.querySelector(".sidebar-toggle")?.classList.toggle("is-needed", isDrawer(aside));
+}
+
+function watchDrawer(element) {
+  if (element !== watchedDrawer) {
+    drawerWatch.disconnect();
+    watchedDrawer = element;
+    if (element) drawerWatch.observe(element);
+  }
+  showDrawerButton();
+}
+
+// The icon with the title or the name, or only one of the three (Settings ›
+// Status bar).
 // The first part is where the window controls of a maximized window appear.
-const APP_NAME_DISPLAYS = ["full", "name", "icon"];
+const APP_NAME_DISPLAYS = ["full", "app", "title", "name", "icon"];
 function focusedAppLabel(icon, title, name = title) {
-  if (ui.appNameDisplay === "icon") return `<span class="focused-app-zone">${icon}</span>`;
-  if (ui.appNameDisplay === "name") return `<span class="focused-app-zone"><span class="focused-app-title">${escapeHtml(name)}</span></span>`;
-  return `<span class="focused-app-zone">${icon}</span><span class="focused-app-title">${escapeHtml(title)}</span>`;
+  const display = ui.appNameDisplay;
+  const text = `<span class="focused-app-title">${escapeHtml(["app", "name"].includes(display) ? name : title)}</span>`;
+  if (display === "icon") return `<span class="focused-app-zone">${icon}</span>`;
+  if (["title", "name"].includes(display)) return `<span class="focused-app-zone is-text">${text}</span>`;
+  return `<span class="focused-app-zone">${icon}</span>${text}`;
 }
 
 // ---------- Places in the status bar ----------
 const STATUS_PART_META = {
-  workspaces: { label: "Workspaces", icon: "grid" },
+  workspaces: { label: "Workspaces", icon: "spaces" },
   app: { label: "App name", icon: "window" },
-  clock: { label: "Clock", icon: "timer" },
-  tray: { label: "Task tray", icon: "slidersVertical" },
+  clock: { label: "Clock", icon: "clock" },
+  island: { label: "Dynamic Island", icon: "music" },
+  tray: { label: "Task tray", icon: "wifi" },
+  notices: { label: "Notification Center", icon: "bell" },
+  control: { label: "Control Center", icon: "slidersVertical" },
 };
+
+const STATUS_LINK_META = {
+  island: { label: "Join clock and Dynamic Island", note: "Music and the timer sit on both sides of the clock and open together with it." },
+  center: { label: "Join Notification Center and Control Center", note: "One button opens both, side by side." },
+};
+
+// A joined part has no place of its own.
+const isJoined = (part) => Object.entries(State.STATUS_LINKS).some(([id, link]) => link.part === part && ui.customization.links[id]);
+
+const statusLinkToggle = (id) => switchButton({ label: t(STATUS_LINK_META[id].label), on: ui.customization.links[id], attrs: { "data-status-link": id } });
+
+// Shows the parts one by one or joined.
+function applyStatusLinks() {
+  const { island, center } = ui.customization.links;
+  if (island === !els.statusIsland.hidden) {
+    els.statusIsland.hidden = island;
+    if (island) {
+      els.islandClockButton.before(els.islandMediaPill);
+      els.islandClockButton.after(els.islandTimerPill);
+    } else els.statusIsland.append(els.islandMediaPill, els.islandTimerPill);
+    relabel(els.islandClockButton, island ? "Open clock and media details" : "Calendar and clock");
+  }
+  els.noticesButton.hidden = center;
+  relabel(els.controlCenterButton, center ? "Control center and notifications" : "Control Center");
+  els.app.classList.toggle("is-island-split", !island);
+  els.app.classList.toggle("is-center-split", !center);
+  updateIslandVisibility();
+  for (const toggle of document.querySelectorAll("[data-status-link]")) {
+    const on = ui.customization.links[toggle.dataset.statusLink];
+    toggle.classList.toggle("is-on", on);
+    toggle.setAttribute("aria-checked", String(on));
+  }
+  for (const button of document.querySelectorAll("[data-status-place]")) {
+    button.disabled = isJoined(button.dataset.statusPlace.split(":")[0]);
+    button.closest(".setting-row").classList.toggle("is-unavailable", button.disabled);
+  }
+}
+
+function relabel(element, key) {
+  element.dataset.i18nAriaLabel = key;
+  element.dataset.i18nTitle = key;
+  element.setAttribute("aria-label", t(key));
+  element.title = t(key);
+}
+
+function setStatusLink(id, on) {
+  ui.customization = State.normalizeCustomization({ ...ui.customization, links: { ...ui.customization.links, [id]: on } });
+  setStatusLayout(ui.customization.status);
+}
 
 const statusPart = (part) => els.statusbar.querySelector(`[data-status-part="${part}"]`);
 
@@ -1845,6 +2520,7 @@ const statusPart = (part) => els.statusbar.querySelector(`[data-status-part="${p
 function applyStatusLayout(layout = ui.customization.status) {
   const parts = State.STATUS_PARTS.map((part) => statusPart(part));
   const before = parts.map((element) => element.getBoundingClientRect());
+  applyStatusLinks();
   let moved = false;
   for (const zone of State.STATUS_ZONES) {
     const area = els.statusbar.querySelector(`[data-status-zone="${zone}"]`);
@@ -1856,13 +2532,13 @@ function applyStatusLayout(layout = ui.customization.status) {
   if (!moved || prefersReducedMotion()) return;
   parts.forEach((element, index) => {
     const by = before[index].left - element.getBoundingClientRect().left;
-    if (before[index].width && Math.abs(by) > 1) element.animate([{ translate: `${by}px 0` }, { translate: "0 0" }], { duration: 420, easing: EASE_OUT });
+    if (before[index].width && Math.abs(by) > 1) element.animate([{ translate: `${by}px 0` }, { translate: "0 0" }], { duration: pace("move"), easing: curve("apple") });
   });
 }
 
 function setStatusLayout(status) {
   ui.customization = { ...ui.customization, status };
-  persistCustomization();
+  persistSettings();
   applyStatusLayout();
   for (const button of document.querySelectorAll("[data-status-place]")) {
     const [part, zone] = button.dataset.statusPlace.split(":");
@@ -1872,13 +2548,22 @@ function setStatusLayout(status) {
 
 function markActive(button, active) {
   button.classList.toggle("is-active", active);
-  button.setAttribute("aria-pressed", String(active));
+  button.setAttribute(button.hasAttribute("aria-checked") ? "aria-checked" : "aria-pressed", String(active));
 }
 
 function setAppNameDisplay(display) {
   ui.appNameDisplay = APP_NAME_DISPLAYS.includes(display) ? display : "full";
   renderFocusedApp();
   for (const button of document.querySelectorAll("[data-app-name-display]")) markActive(button, button.dataset.appNameDisplay === ui.appNameDisplay);
+}
+
+// The button at the right end of the status bar that shows the desktop: with a picture, or only a light
+// under the pointer. "auto" leaves it to the Visual Set.
+const DESKTOP_BUTTONS = [["auto", "Automatic"], ["always", "Always"], ["never", "Never"]];
+function setDesktopButton(value) {
+  ui.desktopButton = DESKTOP_BUTTONS.some(([id]) => id === value) ? value : "auto";
+  els.app.classList.toggle("has-desktop-button", ui.desktopButton === "always" || (ui.desktopButton === "auto" && hasDesktopButton()));
+  for (const button of document.querySelectorAll("[data-desktop-button]")) markActive(button, button.dataset.desktopButton === ui.desktopButton);
 }
 
 // While the controls are edited, the parts of the bar can be dragged too.
@@ -1911,12 +2596,12 @@ function startStatusPartDrag(event) {
       const third = x / window.innerWidth;
       const zone = third < 0.36 ? "left" : third > 0.64 ? "right" : "center";
       const others = layout[zone].filter((other) => other !== part);
-      const index = others.filter((other) => {
+      const behind = others.findIndex((other) => {
         // offsets do not see the parts that are still gliding
         const { offsetWidth, offsetLeft } = statusPart(other);
-        return offsetLeft + offsetWidth / 2 < x;
-      }).length;
-      const next = State.placeStatusPart(layout, part, zone, index);
+        return offsetWidth && offsetLeft + offsetWidth / 2 >= x;
+      });
+      const next = State.joinStatusParts(State.placeStatusPart(layout, part, zone, behind < 0 ? Infinity : behind), ui.customization.links);
       if (JSON.stringify(next) === JSON.stringify(layout)) return;
       layout = next;
       applyStatusLayout(layout);
@@ -1955,11 +2640,12 @@ function slideShelfGroups(container, previousTops) {
     const from = previousTops.get(element.dataset.groupId);
     const shift = from === undefined ? 0 : from - element.offsetTop;
     if (Math.abs(shift) < 1) continue;
-    element.animate([{ top: `${shift}px` }, { top: "0px" }], { duration: 320, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    element.animate([{ top: `${shift}px` }, { top: "0px" }], { duration: pace("move"), easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
   }
 }
 
 function renderShelves() {
+  els.app.dataset.shelves = state.shelves || "both";
   const leftWorkspaceId = shelfWorkspaceId("left");
   const rightWorkspaceId = shelfWorkspaceId("right");
   if (
@@ -2020,9 +2706,9 @@ function renderShelves() {
       ui.shelfClipboard.side === side
     ) {
       const group = state.groups[ui.shelfClipboard.groupId];
-      container.innerHTML = group
-        ? renderShelfClipboardView(group, ui.shelfClipboard.focusId)
-        : "";
+      const { focusId, folder } = ui.shelfClipboard;
+      if (!group) container.innerHTML = "";
+      else container.innerHTML = folder ? renderShelfFolderView(group, state.clipboards[focusId], folder.trail) : renderShelfClipboardView(group, focusId);
     } else {
       const groups = shelfVisibleGroups(workspaceId, side);
       container.innerHTML = groups.length
@@ -2053,15 +2739,16 @@ function renderShelfClipboardView(group, focusClipboardId) {
     .map((item) => state.clipboards[item.id])
     .filter(Boolean);
   return `<div class="shelf-clipboard-view" data-clipboard-group="${group.id}">
-    <button class="shelf-clipboard-back" type="button" data-close-shelf-clipboard aria-label="${escapeHtml(t("Back to shelf"))}" title="${escapeHtml(t("Back to shelf"))}">${svgIcon("chevronRight", "flip-x")}</button>
+    ${backButton({ label: t("Back to shelf"), shape: "bare", className: "shelf-clipboard-back", attrs: { "data-close-shelf-clipboard": true } })}
     <div class="shelf-clipboard-items">
       ${clipboards
         .map((clip) => {
           const text = clipText(clip);
           const image = clipboardImageUrl(clip);
           return `<button class="shelf-clipboard-item ${clip.id === focusClipboardId ? "is-focused" : ""}${image ? " has-image" : ""}" type="button" data-shelf-clipboard-item="${clip.id}" style="--clip-color:${clip.color}">
-            ${image ? `<img class="shelf-clipboard-thumb" src="${escapeHtml(image)}" alt="" draggable="false" />` : `<span class="clip-kind-icon">${svgIcon(clipboardKindIcon(clip.kind))}</span>`}
+            ${image ? `<img class="shelf-clipboard-thumb" src="${escapeHtml(image)}" alt="" draggable="false" />` : clipKindIcon(clip)}
             <span class="shelf-clipboard-item-body"><strong>${escapeHtml(text.title)}</strong><small>${escapeHtml(text.preview)}</small></span>
+            ${isFolder(clip.kind) ? svgIcon("chevronRight", "shelf-folder-go") : ""}
           </button>`;
         })
         .join("")}
@@ -2069,7 +2756,60 @@ function renderShelfClipboardView(group, focusClipboardId) {
   </div>`;
 }
 
-function openShelfClipboard(groupId, focusClipboardId = null) {
+// The contents of a folder on a shelf, in the look of the clipboard list.
+// `trail` are the names of the folders gone into from it.
+function renderShelfFolderView(group, clip, trail) {
+  const names = [clipText(clip).title, ...trail.map((name) => t(name))];
+  const entries = folderAt(joinPath(clip.detail, ...trail));
+  const crumbs = names.map((name, level) =>
+    level === names.length - 1
+      ? `<strong aria-current="location">${escapeHtml(name)}</strong>`
+      : `<button type="button" data-shelf-folder-level="${level}" title="${escapeHtml(name)}">${escapeHtml(name)}</button>${svgIcon("chevronRight")}`,
+  );
+  const items = (entries || []).map(({ name, kind, icon, count, size }) => {
+    const folder = kind === "folder";
+    return `<button class="shelf-clipboard-item" type="button" data-shelf-folder-item="${escapeHtml(name)}" data-kind="${kind}" style="--clip-color:${folder ? "#ffd166" : "#8fc7ff"}">
+      <span class="clip-kind-icon">${svgIcon(icon)}</span>
+      <span class="shelf-clipboard-item-body"><strong><middle-name>${escapeHtml(folder && hasLocalName(joinPath(clip.detail, ...trail, name)) ? t(name) : name)}</middle-name></strong><small>${escapeHtml(folder ? t("{count} items", { count }) : size)}</small></span>
+      ${folder ? svgIcon("chevronRight", "shelf-folder-go") : ""}
+    </button>`;
+  });
+  return `<div class="shelf-clipboard-view is-folder" data-clipboard-group="${group.id}">
+    <div class="shelf-folder-head">
+      ${backButton({ label: t("Back"), shape: "bare", className: "shelf-clipboard-back", attrs: { "data-close-shelf-clipboard": true } })}
+      <nav class="shelf-folder-path" aria-label="${escapeHtml(t("Folder"))}">${crumbs.join("")}</nav>
+    </div>
+    <div class="shelf-clipboard-items">${items.join("") || `<p class="shelf-folder-note">${escapeHtml(t(entries ? "This folder is empty" : "The contents of this folder cannot be read here"))}</p>`}</div>
+  </div>`;
+}
+
+// Goes to another level of the folder on the shelf; without a trail back to
+// the list of clipboards.
+function browseShelfFolder(trail, fromList = ui.shelfClipboard.folder?.fromList) {
+  const view = ui.shelfClipboard;
+  const scroll = shelfScrollFor(view.side);
+  const forward = trail && trail.length >= (view.folder?.trail.length ?? 0);
+  const hadFocus = scroll.contains(document.activeElement);
+  view.folder = trail ? { trail, fromList } : null;
+  renderShelves();
+  scroll.scrollTop = 0;
+  updateShelfFade(scroll);
+  if (hadFocus) scroll.querySelector("[data-close-shelf-clipboard]")?.focus({ preventScroll: true });
+  if (prefersReducedMotion()) return;
+  scroll.querySelector(".shelf-clipboard-items")?.animate(
+    [{ opacity: 0, transform: `translateX(${forward ? 22 : -22}px)` }, { opacity: 1, transform: "none" }],
+    { duration: pace("short"), easing: curve("apple") },
+  );
+}
+
+function leaveShelfFolder() {
+  const { trail, fromList } = ui.shelfClipboard.folder;
+  if (trail.length) browseShelfFolder(trail.slice(0, -1));
+  else if (fromList) browseShelfFolder(null);
+  else closeShelfClipboard();
+}
+
+function openShelfClipboard(groupId, focusClipboardId = null, folder = null) {
   const group = state.groups[groupId];
   if (!group) return;
   const firstClip = group.items.find((item) => item.type === "clipboard");
@@ -2080,6 +2820,7 @@ function openShelfClipboard(groupId, focusClipboardId = null) {
     side,
     groupId,
     focusId: focusClipboardId || firstClip.id,
+    folder,
   };
   if (focusClipboardId) ui.clipboardFocusId = focusClipboardId;
   if (ui.selection.size) ui.selection.clear();
@@ -2154,6 +2895,8 @@ function renderShelfGroup(group, side, selectedGroupId) {
 
   const apps = [];
   let clipboardCount = 0;
+  let noticeCount = 0;
+  const paths = [];
   for (const item of group.items) {
     if (item.type === "window") {
       const win = state.windows[item.id];
@@ -2161,7 +2904,10 @@ function renderShelfGroup(group, side, selectedGroupId) {
         apps.push(win.appId);
       }
     } else if (item.type === "clipboard") {
-      clipboardCount += 1;
+      const clip = state.clipboards[item.id];
+      if (clip?.kind === "notice") noticeCount += 1;
+      else if (isPath(clip?.kind)) paths.push(clip);
+      else clipboardCount += 1;
     }
   }
 
@@ -2179,6 +2925,14 @@ function renderShelfGroup(group, side, selectedGroupId) {
       : "",
     clipboardCount
       ? `<button class="group-clipboard-icon" type="button" data-group-clipboard-open="${group.id}" title="${escapeHtml(clipboardCount > 1 ? t("{count} clipboards · open clipboard shelf", { count: clipboardCount }) : t("1 clipboard"))}">${svgIcon("clipboard")}${clipboardCount > 1 ? `<b>${clipboardCount}</b>` : ""}</button>`
+      : "",
+    // Files and folders have a badge that shows what they are,
+    paths.length
+      ? `<button class="group-clipboard-icon is-paths" type="button" data-group-clipboard-open="${group.id}" title="${escapeHtml(paths.length > 1 ? t("Files and folders") : clipText(paths[0]).title)}">${svgIcon(pathsIcon(paths))}${paths.length > 1 ? `<b>${paths.length}</b>` : ""}</button>`
+      : "",
+    // and notifications have one of their own.
+    noticeCount
+      ? `<button class="group-clipboard-icon is-notices" type="button" data-group-clipboard-open="${group.id}" title="${escapeHtml(t("Notifications"))}">${svgIcon("bell")}${noticeCount > 1 ? `<b>${noticeCount}</b>` : ""}</button>`
       : "",
   ].join("");
 
@@ -2259,14 +3013,17 @@ function renderShelfCard(item, index, group, options = {}) {
   }
 
   const clip = state.clipboards[item.id];
-  if (!clip) return "";
+  return clip ? renderClipCard(clip, index, group.id, selectedClass + enteringClass) : "";
+}
+
+function renderClipCard(clip, index, groupId, classes = "") {
   const text = clipText(clip);
   const image = clipboardImageUrl(clip);
-  return `<article class="shelf-card shelf-card-clip${image ? " has-image" : ""}${selectedClass}${enteringClass}" style="--stack-index:${index};--clip-index:${index};--clip-color:${clip.color}" data-item-kind="clipboard" data-item-id="${clip.id}" data-group-id="${group.id}" tabindex="0" role="button" aria-label="${escapeHtml(t("Open clipboard {name}", { name: text.title }))}">
+  return `<article class="shelf-card shelf-card-clip${image ? " has-image" : ""}${classes}" style="--stack-index:${index};--clip-index:${index};--clip-color:${clip.color}" data-item-kind="clipboard" data-item-id="${clip.id}" data-group-id="${groupId}" tabindex="0" role="button" aria-label="${escapeHtml(t(clip.kind === "notice" ? "Open {name}" : "Open clipboard {name}", { name: text.title }))}">
     ${image ? `<img class="clip-card-image" src="${escapeHtml(image)}" alt="" draggable="false" />` : ""}
     <div class="clip-card">
       <div class="clip-card-top">
-        <span class="clip-kind-icon">${svgIcon(clipboardKindIcon(clip.kind))}</span>
+        ${clipKindIcon(clip)}
         <span class="clip-source">${escapeHtml(text.source)}</span>
       </div>
       <strong class="clip-title">${escapeHtml(text.title)}</strong>
@@ -2289,7 +3046,7 @@ function renderWidgetBody(win) {
       <span class="widget-kicker">${escapeHtml(t("NOW PLAYING"))}</span>
       <div class="widget-music-row">
         <button class="widget-disc" type="button" data-track-thumb style="--cover:${coverUrl(track.cover)}" data-player-action="toggle" aria-label="${escapeHtml(t("Play or pause"))}"><span data-player-play-icon>${svgIcon(ui.player.playing ? "pause" : "play")}</span></button>
-        <span><strong data-player-title>${escapeHtml(t(track.title))}</strong><small data-player-subtitle>${escapeHtml(t(track.subtitle))}</small></span>
+        <span><strong data-player-title>${escapeHtml(t(track.title))}</strong><small data-player-subtitle>${escapeHtml(trackSubtitle(track))}</small></span>
       </div>
       <div class="widget-player-row">${renderPlayerControls("mini widget-player-controls")}${renderPlayerSeek("mini widget-player-seek")}</div>
     </div>`;
@@ -2358,6 +3115,35 @@ function renderShelfThumb(win, app) {
   </div>`;
 }
 
+let windowSwitcher = null;
+
+// A window in the switcher: how it looks, its app and its title
+function switcherCard(win) {
+  const app = APPS[win.appId];
+  const title = windowTitle(win.title);
+  const size = ui.windowDisplaySizes.get(win.id) || win;
+  const { width, height } = fitThumbnailDimensions(size.width, size.height);
+  return `<div class="switcher-card" role="option" aria-selected="false" aria-label="${escapeHtml(`${appName(win.appId)}: ${title}`)}">
+    <span class="switcher-thumb" aria-hidden="true"><span style="width:${width}px;height:${height}px">${renderShelfThumb(win, app)}</span></span>
+    <span class="switcher-name">${appIcon(win.appId)}<span>${escapeHtml(title)}</span></span>
+  </div>`;
+}
+
+function switcherGroupTitle({ id, side, place }) {
+  if (!id) return t("Open windows");
+  return state.shelves === "none" ? t("Group") : t(side === "left" ? "Left group {place}" : "Right group {place}", { place });
+}
+
+// The windows by group, the open ones first
+function switcherMarkup() {
+  const groups = State.getSwitcherGroups(state);
+  if (!groups.length) return `<p class="switcher-none">${escapeHtml(t("No windows in this workspace"))}</p>`;
+  return groups.map((group) => {
+    const title = escapeHtml(switcherGroupTitle(group));
+    return `<div class="switcher-group" role="group" aria-label="${title}"><span class="switcher-title" aria-hidden="true">${title}</span><div>${group.windows.map(switcherCard).join("")}</div></div>`;
+  }).join("");
+}
+
 function renderThumbBody(content) {
   const bodies = {
     files: `<div class="mini-grid"><i></i><i></i><i></i><i></i><i></i><i></i></div>`,
@@ -2367,6 +3153,7 @@ function renderThumbBody(content) {
     music: `<div class="mini-music-player"><div class="mini-music"><b></b><span></span></div>${renderPlayerControls("mini")}${renderPlayerSeek("mini")}</div>`,
     terminal: `<div class="mini-terminal"><i></i><i></i><i></i></div>`,
     mail: `<div class="mini-mail"><i></i><i></i><i></i></div>`,
+    messages: `<div class="mini-messages"><i></i><i></i><i></i></div>`,
     calendar: `<div class="mini-calendar"><i></i><i></i><i></i><i></i></div>`,
     photos: `<div class="mini-photos"><i></i><i></i><i></i></div>`,
     settings: `<div class="mini-settings"><i></i><i></i><i></i></div>`,
@@ -2533,18 +3320,18 @@ const TILE_MIN_WIDTH = 220;
 const TILE_MIN_HEIGHT = 180;
 const TILE_STACK_MIN_HEIGHT = 120;
 const TILE_STACK_ZONE_INSET = 0.22;
-// Shelf thumbnails' resting extent plus SHELF_EDGE_INSET (the shelves sit
-// that far in from the screen edges; keep in step with --shelf-edge-inset).
+// The shelves sit that far in from the screen edges; keep in step with
+// --shelf-edge-inset.
 const SHELF_EDGE_INSET = 16;
-const SHELF_RESERVED_EXTENT = 246 + SHELF_EDGE_INSET;
 const SHELF_KEEP_OUT = 6;
 
 function clamp(value, minimum, maximum) {
   return Math.max(minimum, Math.min(maximum, value));
 }
 
-function shelfOccupiedExtent() {
-  return SHELF_RESERVED_EXTENT;
+// What a shelf takes from the windows; a hidden one only leaves an edge.
+function shelfOccupiedExtent(side) {
+  return State.hasShelf(state, side) ? ui.bars.shelf + SHELF_EDGE_INSET : 2;
 }
 
 function tiledWorkBounds() {
@@ -2823,14 +3610,21 @@ function startTilingEdgeScroll(direction) {
   ui.tilingEdgeTimer = window.setInterval(step, 160);
 }
 
+// Scenery Glass in the window lies still on the screen, so it needs to know the place.
+function placeElement(element, x, y) {
+  element.style.left = `${x}px`;
+  element.style.top = `${y}px`;
+  element.style.setProperty("--at-x", `${x}px`);
+  element.style.setProperty("--at-y", `${y}px`);
+}
+
 // Window geometry is animated by the spring engine (src/motion.js) rather
 // than CSS transitions, so interrupted moves keep their velocity.
 const windowMotion = createMotion({
   apply(id, values) {
     const element = windowEls.get(id);
     if (!element) return;
-    element.style.left = `${values.x}px`;
-    element.style.top = `${values.y}px`;
+    placeElement(element, values.x, values.y);
     element.style.width = `${values.width}px`;
     element.style.height = `${values.height}px`;
     scheduleShelfOcclusion();
@@ -2847,7 +3641,16 @@ const windowMotion = createMotion({
   },
 });
 
-function prefersReducedMotion() {
+// `place` is where it moves: the gallery can have a setting of its own.
+function prefersReducedMotion(place) {
+  const own = Boolean(place?.closest?.("[data-own-theme]"));
+  const { animations } = own ? galleryLook() : ui.display;
+  return !animations || !(own ? withGallerySets(() => setHas("animations")) : setHas("animations")) || isSafeStart() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+// The apps of other makers do not follow the design of the system: only the
+// settings of the user calm them, not a Visual Set without animations.
+function makersReducedMotion() {
   return !ui.display.animations || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
@@ -2869,7 +3672,56 @@ function placeWindow(id, geometry, { immediate = false } = {}) {
   }
 }
 
-function renderWindows() {
+// Whether windows come and go as a frame: the Visual Set has to do it, and nobody may
+// have asked for less movement.
+const showsFrames = () => hasFrames() && isDesktopShown() && ui.display.animations && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// `from` is the place of its card if it comes out of a shelf.
+function playWindowEntry(element, from) {
+  if (showsFrames()) {
+    jumpFrames(els.app, from ?? els.launcherPill.getBoundingClientRect(), element.getBoundingClientRect());
+    element.animate([{ opacity: 0 }, { opacity: 0 }], { duration: FRAMES_TAKE });
+    return;
+  }
+  if (from && !prefersReducedMotion()) {
+    const to = element.getBoundingClientRect();
+    if (setMoves("bar")) {
+      flyBar(els.app, element, from, to, { duration: pace("move"), easing: curve("apple") });
+      element.animate([{ opacity: 0 }, { opacity: 0 }], { duration: pace("move") });
+      return;
+    }
+    const middle = (rect) => [rect.left + rect.width / 2, rect.top + rect.height / 2];
+    const [[fromX, fromY], [toX, toY]] = [middle(from), middle(to)];
+    // On its way it still lies over the card it comes from; only where it goes counts for
+    // the shelf (updateShelfOcclusion).
+    element.classList.add("is-from-shelf");
+    const flight = element.animate(
+      [{ transform: `translate(${fromX - toX}px, ${fromY - toY}px) scale(${from.width / to.width}, ${from.height / to.height})` }, { transform: "none" }],
+      { duration: pace("move"), easing: curve("apple") },
+    );
+    flight.onfinish = flight.oncancel = () => {
+      element.classList.remove("is-from-shelf");
+      scheduleShelfOcclusion();
+    };
+    return;
+  }
+  element.classList.remove("is-window-entering");
+  void element.offsetWidth;
+  element.classList.add("is-window-entering");
+  window.setTimeout(() => element.classList.remove("is-window-entering"), pace("long") + 40);
+}
+
+// Where the windows that are about to open lie on a shelf now: Map of id → rectangle.
+// Only those seen on the screen, as others come from nowhere.
+function cardsOfOpening() {
+  const opening = Object.values(state.windows).filter((win) => win.open && win.workspaceId === state.activeWorkspaceId && !windowEls.has(win.id));
+  return new Map(opening.flatMap(({ id }) => {
+    const rect = document.querySelector(`.shelf .shelf-card-window[data-item-id="${CSS.escape(id)}"]`)?.getBoundingClientRect();
+    return rect?.width && rect.right > 0 && rect.left < window.innerWidth ? [[id, rect]] : [];
+  }));
+}
+
+function renderWindows(cards = new Map()) {
   const layout = syncTiledLayout();
   const open = Object.values(state.windows)
     .filter((win) => win.open && win.workspaceId === state.activeWorkspaceId)
@@ -2891,15 +3743,16 @@ function renderWindows() {
     if (!element) {
       element = createWindowElement(win);
       windowEls.set(win.id, element);
+      // Only now is it known whether it has a sidebar, for the button in the status bar.
+      if (win.id === state.focusedWindowId) queueMicrotask(renderFocusedApp);
+      askForTitles();
       els.windowLayer.append(element);
       created = true;
+      if (win.content === "gallery") paintGalleryLook();
     }
     updateWindowElement(element, win, layout);
     if (created && win.open) {
-      element.classList.remove("is-window-entering");
-      void element.offsetWidth;
-      element.classList.add("is-window-entering");
-      window.setTimeout(() => element.classList.remove("is-window-entering"), 380);
+      playWindowEntry(element, cards.get(win.id));
       if (win.content === "terminal" && state.focusedWindowId === win.id) {
         window.requestAnimationFrame(() => {
           $(".terminal-input", element)?.focus();
@@ -2907,6 +3760,8 @@ function renderWindows() {
       }
     }
   }
+  endConsoles();
+  refreshMonitors();
   updateWindowOcclusion();
 }
 
@@ -3068,8 +3923,10 @@ function updateShelfOcclusion() {
       } else {
         const element = windowEls.get(win.id);
         if (!element || element.classList.contains("is-desktop-hidden") || element.classList.contains("is-dragging-window")) continue;
-        const rect = element.getBoundingClientRect();
-        rects.push({ x: rect.left, y: rect.top, width: rect.width, height: rect.height });
+        if (!element.classList.contains("is-from-shelf")) {
+          const rect = element.getBoundingClientRect();
+          rects.push({ x: rect.left, y: rect.top, width: rect.width, height: rect.height });
+        }
         rects.push(ui.windowLayouts.get(win.id));
       }
       if (rects.some((rect) => rectOverlapWidth(shelfRect, rect) >= SHELF_OCCLUSION_MIN_OVERLAP)) {
@@ -3143,8 +4000,61 @@ function setRevealOccluded(value, autoResetMs = 0) {
   }
 }
 
+// The details of an app have none of its menus and no header of its own.
+const chromeOf = (win) => (State.isAbout(win) ? { ...APPS[win.appId], csd: false, supportsMenu: false } : APPS[win.appId]);
+
+// In a window too narrow for its sidebar (styles.css) this button is in the title
+// bar, or in the status bar if there is none: where the title bar of a maximized window goes, and
+// where all title bars are hidden. The page slides aside and shows the sidebar; choosing something in it, a
+// press on the page or Escape brings the page back.
+const sidebarToggle = (open = false) => toolButton({ icon: "menu", label: t("Sidebar"), shape: "bare", className: "sidebar-toggle", attrs: { "aria-expanded": String(open) } });
+
+const sidebarToggleOf = (element) => [element.querySelector(".sidebar-toggle"), els.focusedApp.querySelector(".sidebar-toggle")].find((button) => button?.checkVisibility());
+
+const isDrawer = (aside) => Boolean(aside) && getComputedStyle(aside).position === "absolute" && !aside.parentElement.matches(".is-rail");
+
+let scrollbars = null;
+
+function setSidebarOpen(element, open) {
+  const aside = element.querySelector(".window-body > .content > aside");
+  element.classList.toggle("is-sidebar-open", open);
+  sidebarToggleOf(element)?.setAttribute("aria-expanded", String(open));
+  if (!isDrawer(aside)) return;
+  if (!open) scrollbars.leave(aside);
+  if (open) (aside.querySelector('[aria-current="true"], [aria-selected="true"]') || aside.querySelector("button"))?.focus({ preventScroll: true });
+  else if (aside.contains(document.activeElement)) sidebarToggleOf(element)?.focus({ preventScroll: true });
+}
+
+// Before the listeners of what is pressed
+function handleSidebarPress(event) {
+  const element = event.target.closest(".window");
+  if (!element) return;
+  if (event.target.closest(".sidebar-toggle")) {
+    setSidebarOpen(element, !element.classList.contains("is-sidebar-open"));
+    return;
+  }
+  if (!element.classList.contains("is-sidebar-open")) return;
+  const aside = element.querySelector(".window-body > .content > aside");
+  if (aside?.contains(event.target)) {
+    if (event.target.closest('[data-sidebar-entry], [data-sidebar-hit], [data-browser-action="select"], [data-browser-action="new"]')) setSidebarOpen(element, false);
+  } else if (event.target.closest(".window-body")) {
+    if (isDrawer(aside)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    setSidebarOpen(element, false);
+  }
+}
+
+function handleSidebarEscape(event) {
+  const element = event.key === "Escape" && event.target.closest(".window.is-sidebar-open");
+  if (!element || event.target.closest(".sidebar-search")?.querySelector("input")?.value) return;
+  event.stopPropagation();
+  setSidebarOpen(element, false);
+}
+
 function createWindowElement(win) {
-  const app = APPS[win.appId];
+  const app = chromeOf(win);
   const limLabels = app?.supportsMenu && app?.lim?.length ? app.lim : ["Window"];
   const element = document.createElement("section");
   element.className = "window";
@@ -3154,7 +4064,7 @@ function createWindowElement(win) {
   element.setAttribute("aria-label", windowTitle(win.title));
   element.dataset.renderedLanguage = getLanguage();
   element.innerHTML = `
-    <div class="window-glass" aria-hidden="true"></div>
+    <div class="window-glass" aria-hidden="true"><span class="window-scenery"><i></i><i></i><i></i></span></div>
     <div class="window-resize-handles" aria-hidden="true">
       <span class="window-resize" data-resize-dir="n"></span>
       <span class="window-resize" data-resize-dir="s"></span>
@@ -3166,11 +4076,12 @@ function createWindowElement(win) {
       <span class="window-resize" data-resize-dir="sw"></span>
     </div>
     <header class="titlebar" data-window-drag="${win.id}">
-      <div class="window-controls">
+      <div class="window-controls" data-end="left">
         <button class="win-control win-close" type="button" data-win-action="close" aria-label="${escapeHtml(t("Close window"))}">${svgIcon("x")}</button>
         <button class="win-control win-minimize" type="button" data-win-action="minimize" aria-label="${escapeHtml(t("Minimize window"))}">${svgIcon("minus")}</button>
         <button class="win-control win-maximize" type="button" data-win-action="maximize" aria-label="${escapeHtml(t("Maximize window"))}">${svgIcon("maximize")}</button>
       </div>
+      ${app?.csd ? "" : sidebarToggle()}
       ${app?.csd ? `<div class="csd-header">${renderCsdHeader(win)}</div>` : `<button class="window-app-button" type="button" data-app-menu="${win.id}" aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(win.appId) }))}">
         ${appIcon(win.appId)}
         <span class="window-title">${escapeHtml(windowTitle(win.title))}</span>
@@ -3184,6 +4095,8 @@ function createWindowElement(win) {
           )
           .join("")}
       </div>`}
+      <div class="window-controls" data-end="right"></div>
+      <div class="window-controls" data-end="off"></div>
     </header>
     ${
       app?.supportsMenu && app?.lim?.length
@@ -3198,10 +4111,10 @@ function createWindowElement(win) {
     <div class="window-body">${renderWindowContent(win)}</div>`;
   if (app?.supportsMenu && app?.lim?.length) element.classList.add("has-menubar");
   if (app?.csd) element.classList.add("is-csd");
+  placeButtons(element.querySelector(":scope > .titlebar"), buttonLayout(app));
   return element;
 }
 
-const WINDOW_MAXIMIZE_MS = 560;
 
 // Maximizing grows the window from its place. Call before `is-maximized` is
 // set, and the returned function after it: the window and its parts are
@@ -3238,7 +4151,7 @@ function prepareMaximize(element) {
     });
     element._maximizeAnimation?.cancel();
     element.classList.add("is-maximizing");
-    const animation = element.animate([{ "--max-p": 0 }, { "--max-p": 1 }], { duration: WINDOW_MAXIMIZE_MS, easing: EASE_OUT });
+    const animation = element.animate([{ "--max-p": 0 }, { "--max-p": 1 }], { duration: pace("long"), easing: curve("apple") });
     element._maximizeAnimation = animation;
     animation.onfinish = animation.oncancel = () => {
       if (element._maximizeAnimation !== animation) return;
@@ -3249,20 +4162,26 @@ function prepareMaximize(element) {
   };
 }
 
+// The gallery can show itself as a window that is not in use.
+const looksUnused = (win) => win.content === "gallery" && ui.gallery.unfocused;
+
+function showFocus(element, win) {
+  const focused = state.focusedWindowId === win.id && !looksUnused(win);
+  element.dataset.material = looksUnused(win) ? "opaque" : State.getWindowMaterial(state, win.id);
+  element.dataset.focused = String(focused);
+  element.classList.toggle("is-focused", focused);
+}
+
 function updateWindowElement(element, win, layout) {
   element.classList.toggle("is-desktop-hidden", state.showDesktop);
   // Show Desktop: the window keeps its place, size and look while it fades.
   if (state.showDesktop && element.style.left !== "") return;
-  const material = State.getWindowMaterial(state, win.id);
   const maximized = state.maximizedWindowId === win.id;
-  const focused = state.focusedWindowId === win.id;
   const pinned = Boolean(win.pinned);
   const tiledPosition = layout?.positions.get(win.id) || null;
   const tiled = !pinned && Boolean(tiledPosition);
-  element.dataset.material = material;
-  element.dataset.focused = String(focused);
+  showFocus(element, win);
   element.dataset.pinned = String(pinned);
-  element.classList.toggle("is-focused", focused);
   // Leaving maximize: start the spring from the full-screen rect so the
   // window glides back to its place instead of jumping there.
   const wasMaximized = element.classList.contains("is-maximized");
@@ -3326,14 +4245,8 @@ function updateWindowElement(element, win, layout) {
 
   if (maximized) {
     element.style.zIndex = "";
-  } else if (pinned) {
-    element.style.zIndex = String(pinnedZIndex(win));
-  } else if (!tiled) {
-    // Stacking layout: overlapping windows are raised by focus (win.z),
-    // staying below pinned windows.
-    element.style.zIndex = String(11 + stackingRank(win));
   } else {
-    element.style.zIndex = "11";
+    element.style.zIndex = String(State.getWindowZIndex(state, win, tiled));
   }
 
   const maxButton = $(".win-maximize", element);
@@ -3349,20 +4262,6 @@ function updateWindowElement(element, win, layout) {
   }
 }
 
-// Position of a floating (stacking) window in its workspace's focus order,
-// from 0 (bottom) to at most 19 (top).
-// Pinned windows use 32–39, between the tiled strip and a maximized window.
-function pinnedZIndex(win) {
-  return 39 - Math.min(7, State.getPinnedDepth(state, win));
-}
-
-function stackingRank(win) {
-  const floating = Object.values(state.windows)
-    .filter((other) => other.open && !other.pinned && other.workspaceId === win.workspaceId)
-    .sort((a, b) => (Number(a.z) || 0) - (Number(b.z) || 0));
-  return Math.min(19, Math.max(0, floating.findIndex((other) => other.id === win.id)));
-}
-
 function minimaxIcon(maximized) {
   return maximized ? svgIcon("restore") : svgIcon("maximize");
 }
@@ -3376,6 +4275,7 @@ function renderWindowContent(win) {
     music: renderMusicContent,
     terminal: renderTerminalContent,
     mail: renderMailContent,
+    messages: renderMessagesContent,
     calendar: renderCalendarContent,
     photos: renderPhotosContent,
     settings: renderSettingsContent,
@@ -3385,19 +4285,42 @@ function renderWindowContent(win) {
     relay: renderRelayContent,
     tally: renderTallyContent,
     burger: renderBurgerContent,
-    notifier: renderNotifierContent,
+    gallery: renderGalleryContent,
     winver: renderWinverContent,
+    about: renderAboutContent,
+    monitor: renderMonitorContent,
   };
   return (renderers[win.content] || renderNotesContent)(win);
 }
 
 // The entry of `entries` that is chosen in the sidebar of a window.
 function sidebarEntry(win, entries) {
-  return entries.find((entry) => entry.id === ui.sidebar.get(win.id)) || entries[0];
+  // A window that nobody has used yet shows what its title says.
+  const [, ...said] = win.title.split(" — ");
+  const named = said.join(" — ");
+  return entries.find((entry) => entry.id === ui.sidebar.get(win.id)) || (!ui.sidebar.has(win.id) && named && entries.find(({ label, title, name }) => (label ?? name ?? title) === named)) || entries[0];
 }
 
-function sidebarButton(className, id, active, content) {
-  return `<button class="${className} ${active ? "is-active" : ""}" type="button" data-sidebar-entry="${id}" ${active ? 'aria-current="true"' : ""}>${content}</button>`;
+// Puts what now belongs beside the sidebar there and returns the parts that are
+// new. A part with `data-stays` is the same on every page, like the player of
+// Pulse: it stays as it is, and only what is around it is replaced.
+function replaceBesideSidebar(win, content) {
+  const template = document.createElement("template");
+  template.innerHTML = renderWindowContent(win);
+  const [, ...parts] = template.content.querySelector(".content").children;
+  const old = content.children[1]?.querySelector(":scope > [data-stays]");
+  const same = old && parts.length === 1 && parts[0].querySelector(`:scope > [data-stays="${old.dataset.stays}"]`);
+  if (same) {
+    const others = [...parts[0].children].filter((part) => part !== same);
+    const after = others.filter((part) => same.compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING);
+    for (const part of [...old.parentElement.children]) if (part !== old) part.remove();
+    old.before(...others.filter((part) => !after.includes(part)));
+    old.after(...after);
+    return others;
+  }
+  while (content.children.length > 1) content.lastElementChild.remove();
+  content.append(...parts);
+  return parts;
 }
 
 // Shows what belongs to a sidebar entry. The sidebar itself stays, only the
@@ -3405,32 +4328,188 @@ function sidebarButton(className, id, active, content) {
 function selectSidebarEntry(windowId, entryId) {
   const win = state.windows[windowId];
   const content = windowEls.get(windowId)?.querySelector(".window-body > .content");
-  if (!win || !content || content.querySelector(".is-active[data-sidebar-entry]")?.dataset.sidebarEntry === entryId) return;
+  if (!win || !content || (content.querySelector(".is-active[data-sidebar-entry]")?.dataset.sidebarEntry === entryId && !ui.fileFolder.has(windowId))) return;
   ui.sidebar.set(windowId, entryId);
+  ui.fileFolder.delete(windowId);
+  if (win.content === "gallery") setGalleryZoom(null);
+  if (win.content === "messages") setThreads(readThread(ui.messages, entryId));
   for (const row of content.querySelectorAll("[data-sidebar-entry]")) {
     const active = row.dataset.sidebarEntry === entryId;
     row.classList.toggle("is-active", active);
     if (active) row.setAttribute("aria-current", "true");
     else row.removeAttribute("aria-current");
   }
-  const template = document.createElement("template");
-  template.innerHTML = renderWindowContent(win);
-  const [, ...parts] = template.content.querySelector(".content").children;
-  while (content.children.length > 1) content.lastElementChild.remove();
-  content.append(...parts);
-  const [pane] = parts;
+  const parts = replaceBesideSidebar(win, content);
+  if (win.content === "messages") showLastMessage(content);
   if (!prefersReducedMotion()) {
-    pane.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 280, easing: EASE_OUT });
+    for (const part of parts) part.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: pace("move"), easing: curve("apple") });
   }
+}
+
+// The page of a sidebar entry, for the search above it. The pages
+// are drawn once for each search.
+let sidebarPages = new Map();
+
+function sidebarPage(win, entryId) {
+  const key = `${win.id}/${entryId}`;
+  if (!sidebarPages.has(key)) {
+    const [entry, folder] = [ui.sidebar.get(win.id), ui.fileFolder.get(win.id)];
+    ui.sidebar.set(win.id, entryId);
+    ui.fileFolder.delete(win.id);
+    const template = document.createElement("template");
+    template.innerHTML = renderWindowContent(win);
+    if (entry === undefined) ui.sidebar.delete(win.id);
+    else ui.sidebar.set(win.id, entry);
+    if (folder !== undefined) ui.fileFolder.set(win.id, folder);
+    sidebarPages.set(key, template.content);
+  }
+  return sidebarPages.get(key);
+}
+
+function searchSidebar(input) {
+  const win = state.windows[input.closest(".window")?.dataset.windowId];
+  const aside = input.closest("aside");
+  if (!win || !aside) return;
+  filterSidebar(aside, input.value, (id) => sidebarPage(win, id));
+  markFound(aside.parentElement, input.value);
+}
+
+// What an item is called: folders of the user by their translated names, starters
+// by the name of the app. The real name is in the tooltip and in the terminal.
+function fileLabel({ name, path, app, kind, count }) {
+  if (kind === "Application" && app) return t(APPS[app].name);
+  return count !== undefined && hasLocalName(path) ? t(name) : name;
+}
+
+const fileSize = (file) => file.drive ? driveSpace(file.drive) : (isFolderItem(file) ? t("{count} items", { count: file.count }) : file.meta);
+
+// A drive: how full it is belongs to its name, so it is a wide card.
+function driveItem({ name, kind, drive, ...file }, selected) {
+  const facts = ui.filesView === "list"
+    ? `<middle-name class="file-name">${escapeHtml(name)}</middle-name><span>${escapeHtml(`${freeSpace(drive)} GB`)}</span><span>${escapeHtml(`${drive.size} GB`)}</span><span>${escapeHtml(t(kind))}</span>`
+    : `<span class="drive-space"><strong>${escapeHtml(name)}</strong>${driveUsage(drive)}</span>`;
+  return `<button class="file-item is-drive ${selected ? "is-active" : ""}" type="button" data-file="${escapeHtml(name)}" aria-pressed="${selected}" title="${escapeHtml(`${t(kind)} · ${drive.device}`)}">${fileIcon({ name, drive, ...file })}${facts}</button>`;
 }
 
 // One item of the Files app: a large icon over its name, or a row of details.
 function fileItem(file, selected) {
-  const { name, count, icon, meta, kind, modified } = file;
-  const label = count ? t(name) : name;
-  const size = count ? t("{count} items", { count }) : meta;
-  const details = ui.filesView === "list" ? `<span>${escapeHtml(t(modified))}</span><span>${escapeHtml(size)}</span><span>${escapeHtml(t(kind))}</span>` : "";
-  return `<button class="file-item ${selected ? "is-active" : ""}" type="button" data-file="${escapeHtml(name)}" aria-pressed="${selected}" title="${escapeHtml(label)}">${fileArtwork(count ? "folder" : icon)}<span class="file-name">${escapeHtml(label)}</span>${details}</button>`;
+  const { name, icon, kind, modified, app, art, to } = file;
+  const label = fileLabel(file);
+  if (file.drive) return driveItem(file, selected);
+  const details = ui.filesView === "list" ? `<span>${escapeHtml(t(modified))}</span><span>${escapeHtml(fileSize(file))}</span><span>${escapeHtml(t(kind))}</span>` : "";
+  const picture = app || art ? `<span class="file-art">${appIcon(app || art)}</span>` : fileIcon(file, { hidden: ui.filesHidden });
+  return `<button class="file-item ${selected ? "is-active" : ""} ${to ? "is-link" : ""}" type="button" data-file="${escapeHtml(name)}" aria-pressed="${selected}" title="${escapeHtml(to ? `${name} → ${fullPath(to)}` : name)}">${picture}<middle-name class="file-name">${escapeHtml(label)}</middle-name>${details}</button>`;
+}
+
+const filesEntry = (win) => sidebarEntry(win, [...FILE_VIEWS, ...FILE_TAGS]);
+
+// Where a Files window is in the folders; null in a collection such as Recents.
+const filesFolder = (win) => ui.fileFolder.get(win.id) || filesEntry(win).path || null;
+
+// The items a Files window shows, each with its path.
+function windowFiles(win) {
+  const folder = filesFolder(win);
+  if (folder) return filesAt(folder, { hidden: ui.filesHidden }) || [];
+  const { id } = filesEntry(win);
+  if (id === "drives") return driveItems({ hidden: ui.filesHidden });
+  return FILES.filter(({ views, tags }) => views.includes(id) || tags.includes(id)).map((file) => ({ ...file, path: filePath(file.name) }));
+}
+
+const windowFile = (windowId, name) => windowFiles(state.windows[windowId]).find((file) => file.name === name);
+
+// Goes into a folder, or back out to the collection with null.
+function openFileFolder(windowId, path) {
+  const content = windowEls.get(windowId)?.querySelector(".content-files");
+  if (!content) return;
+  const before = filesFolder(state.windows[windowId]);
+  if (path) ui.fileFolder.set(windowId, path);
+  else ui.fileFolder.delete(windowId);
+  ui.fileSelection.delete(windowId);
+  ui.filePreview.delete(windowId);
+  const hadFocus = content.contains(document.activeElement);
+  const [main] = replaceBesideSidebar(state.windows[windowId], content);
+  if (hadFocus) (main.querySelector("[data-file]") || main.querySelector("[data-files-back]"))?.focus({ preventScroll: true });
+  if (prefersReducedMotion()) return;
+  const deeper = path && path.length > (before?.length ?? 0);
+  main.querySelector(".files-icons, .files-list").animate([{ opacity: 0, transform: `translateX(${deeper ? 22 : -22}px)` }, { opacity: 1, transform: "none" }], { duration: pace("move"), easing: curve("apple") });
+}
+
+// One level up: to the folder around, or to the collection it was opened from.
+function leaveFileFolder(windowId) {
+  const win = state.windows[windowId];
+  const folder = ui.fileFolder.get(windowId);
+  if (!folder) return;
+  const parent = folder.slice(0, folder.lastIndexOf("/")) || "/";
+  const { id, path: start } = filesEntry(win);
+  if (id === "drives") return openFileFolder(windowId, driveOf(folder).path === fullPath(folder) ? null : parent);
+  openFileFolder(windowId, start ? (parent === start ? null : parent) : parent === filePath("").slice(0, -1) ? null : parent);
+}
+
+// What a double click does: folders open here, any other file in its app. What no app can
+// show is previewed.
+function openFile(windowId, file, point) {
+  if (isFolderItem(file)) openFileFolder(windowId, file.path);
+  else if (!openInApp(file)) showFilePreview(windowId, true, { point });
+}
+
+// Opens a file that is no folder in the app for it (file-apps.js); false if there is none.
+function openInApp(file) {
+  const appId = appForFile(file);
+  if (!appId) return false;
+  if (file.app) startApp(file.app);
+  else if (file.sound) playSound(file.sound);
+  else if (appId === "browser") openBrowserPage(`file:${file.path}`);
+  else OPENERS[appId](file);
+  return true;
+}
+
+// The window of an app, in front, with what `show` puts into it
+function showInApp(appId, show) {
+  const next = State.launchApp(state, appId);
+  const id = next.focusedWindowId;
+  if (next.windows[id]?.appId !== appId) return;
+  show(id);
+  commit(next);
+  const body = windowEls.get(id)?.querySelector(".window-body");
+  if (body) body.innerHTML = renderWindowContent(state.windows[id]);
+  const tab = body?.querySelector(".code-tab.is-active");
+  if (tab) tab.parentElement.scrollLeft = tab.offsetLeft;
+  renderFocusedApp();
+}
+const keepOpened = (id, file) => ui.openFiles.set(id, withOpened(ui.openFiles.get(id), file));
+const OPENERS = {
+  code: (file) => showInApp("code", (id) => {
+    keepOpened(id, file);
+    ui.codeTab.set(id, file.path);
+  }),
+  notes: (file) => showInApp("notes", (id) => {
+    keepOpened(id, file);
+    ui.sidebar.set(id, file.path);
+  }),
+  photos: (file) => showInApp("photos", (id) => ui.photo.set(id, file)),
+  // A track begins; a playlist is shown and begins with its first.
+  music: (file) => {
+    const list = file.track === undefined ? PLAYLISTS.findIndex(({ name }) => name === file.path.split("/").at(-2)) : TRACKS[file.track].playlist;
+    if (list >= 0) showInApp("music", (id) => ui.sidebar.set(id, `list-${list}`));
+    const track = file.track ?? TRACKS.findIndex(({ playlist }) => playlist === list);
+    if (track >= 0 && !(track === ui.player.index && ui.player.playing)) playTrack(track);
+  },
+};
+
+const startApp = (appId) => commit(Object.values(state.windows).some((win) => win.appId === appId && win.open) ? State.openNewWindow(state, appId) : State.launchApp(state, appId));
+
+function setFilesHidden(on) {
+  ui.filesHidden = on;
+  persistSettings();
+  setFilesView(ui.filesView);
+}
+
+function buildFilesContextMenu(windowId, name) {
+  const file = name && windowFile(windowId, name);
+  return [
+    ...(file ? [{ label: t("Open it"), icon: "open", action: () => openFile(windowId, file) }, { label: t("Preview"), icon: "eye", action: () => showFilePreview(windowId, true) }, { label: t("Copy path"), icon: "copy", action: () => navigator.clipboard?.writeText(fullPath(file.path)).catch(() => {}) }, null] : []),
+    { label: t(ui.filesHidden ? "Hide hidden files" : "Show hidden files"), icon: "file", action: () => setFilesHidden(!ui.filesHidden) },
+  ];
 }
 
 function selectFile(windowId, name) {
@@ -3447,26 +4526,28 @@ function selectFile(windowId, name) {
 }
 
 function filePreviewCard(file, files, place) {
-  const facts = [t(file.kind), file.count ? t("{count} items", { count: file.count }) : file.meta, t(file.modified)].join(" · ");
+  const facts = [t(file.kind), fileSize(file), file.modified ? t(file.modified) : ""].filter(Boolean).join(" · ");
   const index = files.indexOf(file);
-  const button = (action, icon, label, disabled) => `<button type="button" data-file-preview="${action}" ${disabled ? "disabled" : ""} aria-label="${escapeHtml(t(label))}" title="${escapeHtml(t(label))}">${svgIcon(icon)}</button>`;
+  const button = (action, icon, label, disabled) => toolButton({ icon, label: t(label), shape: "round", attrs: { "data-file-preview": action, disabled } });
   return `<section class="file-preview" ${place ? `style="left:${place.left}px;top:${place.top}px"` : ""} role="dialog" aria-label="${escapeHtml(t("Preview"))}">
-    <header><span><strong>${escapeHtml(file.count ? t(file.name) : file.name)}</strong><small>${escapeHtml(facts)}</small></span>${button("previous", "chevronLeft", "Previous", index === 0)}${button("next", "chevronRight", "Next", index === files.length - 1)}${button("close", "x", "Close", false)}</header>
+    <header><span><strong><middle-name>${escapeHtml(fileLabel(file))}</middle-name></strong><small>${escapeHtml(facts)}</small></span>${button("previous", "chevronLeft", "Previous", index === 0)}${button("next", "chevronRight", "Next", index === files.length - 1)}${button("close", "x", "Close", false)}</header>
     <div class="file-preview-body">${filePreviewMarkup(file)}</div>
   </section>`;
 }
 
 function previewedFile(windowId) {
-  return FILES.find((file) => file.name === ui.fileSelection.get(windowId));
+  return windowFile(windowId, ui.fileSelection.get(windowId));
 }
 
 // The preview pane at the right shows whatever is selected.
 function filePaneMarkup(file) {
   if (!file) return `<aside class="file-pane is-empty"><p>${escapeHtml(t("Select a file to preview."))}</p></aside>`;
-  const facts = [["Kind", t(file.kind)], ["Size", file.count ? t("{count} items", { count: file.count }) : file.meta], ["Modified", t(file.modified)]];
+  const facts = file.drive
+    ? [["Kind", t(file.kind)], ["Device", file.drive.device], ["File system", file.drive.system], ["Folder", file.path]]
+    : [["Kind", t(file.kind)], ["Size", fileSize(file)], ["Modified", t(file.modified)]];
   return `<aside class="file-pane" aria-label="${escapeHtml(t("Preview pane"))}">
     <div class="file-pane-body">${filePreviewMarkup(file)}</div>
-    <strong>${escapeHtml(file.count ? t(file.name) : file.name)}</strong>
+    <strong><middle-name>${escapeHtml(fileLabel(file))}</middle-name></strong>
     <dl>${facts.map(([label, value]) => `<div><dt>${escapeHtml(t(label))}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>
   </aside>`;
 }
@@ -3478,12 +4559,12 @@ function updateFilePane(windowId) {
 
 function setFilePane(on) {
   ui.filePane = on;
-  persistLayoutPreferences();
+  persistSettings();
   for (const [id, element] of windowEls) {
     if (state.windows[id]?.content !== "files") continue;
     $(".window-body", element).innerHTML = renderWindowContent(state.windows[id]);
     const pane = element.querySelector(".file-pane");
-    if (pane && !prefersReducedMotion()) pane.animate([{ opacity: 0, transform: "translateX(24px)" }, { opacity: 1, transform: "none" }], { duration: 340, easing: EASE_OUT });
+    if (pane && !prefersReducedMotion()) pane.animate([{ opacity: 0, transform: "translateX(24px)" }, { opacity: 1, transform: "none" }], { duration: pace("move"), easing: curve("apple") });
   }
 }
 
@@ -3501,13 +4582,13 @@ function showFilePreview(windowId, on, { turned = false, point } = {}) {
     old.inert = true;
     if (item && main.contains(document.activeElement)) item.focus({ preventScroll: true });
     if (calm) old.remove();
-    else old.animate([{ transform: "none", opacity: 1 }, { transform: "scale(0.7)", opacity: 0 }], { duration: 180, easing: "cubic-bezier(0.4, 0, 0.6, 1)", fill: "forwards" }).finished.then(() => old.remove(), () => old.remove());
+    else old.animate([{ transform: "none", opacity: 1 }, { transform: "scale(0.7)", opacity: 0 }], { duration: pace("short"), easing: "cubic-bezier(0.4, 0, 0.6, 1)", fill: "forwards" }).finished.then(() => old.remove(), () => old.remove());
     return;
   }
   const area = main.getBoundingClientRect();
   const icon = (item.querySelector(".file-art") || item).getBoundingClientRect();
   const at = { x: (point?.x ?? icon.left + icon.width / 2) - area.left, y: (point?.y ?? icon.bottom - 14) - area.top };
-  const files = [...main.querySelectorAll("[data-file]")].map((entry) => FILES.find((file) => file.name === entry.dataset.file));
+  const files = windowFiles(state.windows[windowId]);
   old?.remove();
   main.insertAdjacentHTML("beforeend", filePreviewCard(files.find((file) => file.name === item.dataset.file), files));
   const card = main.querySelector(".file-preview");
@@ -3516,8 +4597,8 @@ function showFilePreview(windowId, on, { turned = false, point } = {}) {
   placeFilePreview(card, place);
   if (calm) return;
   card.style.transformOrigin = `${at.x - place.left}px ${at.y - place.top}px`;
-  if (turned) card.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 200 });
-  else card.animate([{ transform: "scale(0.3)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 340, easing: EASE_SPRING });
+  if (turned) card.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: pace("short") });
+  else card.animate([{ transform: "scale(0.3)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: pace("move"), easing: curve("spring") });
 }
 
 function placeFilePreview(card, { left, top }) {
@@ -3541,15 +4622,26 @@ function turnFile(windowId, key) {
 
 function handleFilesKey(event) {
   const main = event.target.closest(".window .files-main");
+  if (event.target.closest(".window .content-files") && event.ctrlKey && event.key.toLowerCase() === "h") {
+    event.preventDefault();
+    event.stopPropagation();
+    setFilesHidden(!ui.filesHidden);
+    return;
+  }
   if (!main || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
   const { windowId } = main.closest(".window").dataset;
   const shown = ui.filePreview.has(windowId);
   const onItem = event.target.closest("[data-file]");
-  if (!onItem && !shown) return;
+  if (!onItem && !shown && event.key !== "Backspace") return;
   if (event.key === " " && (onItem || shown)) {
     if (onItem) selectFile(windowId, onItem.dataset.file);
     showFilePreview(windowId, !shown);
-  } else if (event.key === "Escape" && shown) showFilePreview(windowId, false);
+  } else if (event.key === "Enter" && onItem) {
+    selectFile(windowId, onItem.dataset.file);
+    openFile(windowId, windowFile(windowId, onItem.dataset.file));
+  }
+  else if (event.key === "Backspace" && ui.fileFolder.has(windowId)) leaveFileFolder(windowId);
+  else if (event.key === "Escape" && shown) showFilePreview(windowId, false);
   else if (event.key.startsWith("Arrow")) turnFile(windowId, event.key);
   else return;
   event.preventDefault();
@@ -3564,34 +4656,65 @@ function setFilesView(view) {
   }
 }
 
+// The way to the opened folder, from the place or tag it was opened from.
+function filesTrail(win, entry, folder) {
+  if (entry.id === "drives") {
+    const drive = driveOf(folder);
+    const names = fullPath(folder).slice(drive.path.length).split("/").filter(Boolean);
+    return trailMarkup([{ label: t(entry.label), path: "" }, { label: drive.name, path: drive.path }, ...names.map((name, index) => ({ label: name, path: joinPath(drive.path, ...names.slice(0, index + 1)) }))]);
+  }
+  const start = entry.path || filePath("").slice(0, -1);
+  // What a link or the terminal led to may lie elsewhere: then all of the way.
+  const within = `${folder}/`.startsWith(start === "/" ? start : `${start}/`);
+  const root = within ? start : folder.startsWith("~") ? "~" : "/";
+  const names = folder.slice(root === "/" ? 1 : root.length + 1).split("/");
+  const steps = [{ label: t(within ? entry.label : root === "~" ? "Home folder" : "Computer"), path: within ? "" : root }, ...names.map((name, index) => {
+    const path = `${root === "/" ? "" : root}/${names.slice(0, index + 1).join("/")}`;
+    return { label: hasLocalName(path) ? t(name) : name, path };
+  })];
+  return trailMarkup(steps);
+}
+
+function trailMarkup(steps) {
+  return `<nav class="toolbar-title files-trail" aria-label="${escapeHtml(t("Folder"))}">${steps.map(({ label, path }, index) =>
+    index === steps.length - 1 ? `<strong aria-current="location"><middle-name>${escapeHtml(label)}</middle-name></strong>` : `<button type="button" data-files-folder="${escapeHtml(path)}" title="${escapeHtml(label)}"><middle-name>${escapeHtml(label)}</middle-name></button>${svgIcon("chevronRight")}`).join("")}</nav>`;
+}
+
 function renderFilesContent(win) {
-  const entry = sidebarEntry(win, [...FILE_VIEWS, ...FILE_TAGS]);
-  const files = FILES.filter(({ views, tags }) => views.includes(entry.id) || tags.includes(entry.id));
+  const entry = filesEntry(win);
+  const files = windowFiles(win);
+  const opened = ui.fileFolder.get(win.id);
   const chosen = files.find((file) => file.name === ui.fileSelection.get(win.id));
-  const folders = files.filter((file) => file.count).length;
-  const status = [t("{count} items", { count: files.length }), folders === 1 ? t("1 folder") : folders ? t("{count} folders", { count: folders }) : ""];
+  const folders = files.filter(isFolderItem).length;
+  const place = filesFolder(win);
+  const hidden = place && !ui.filesHidden ? filesAt(place, { hidden: true }).length - files.length : 0;
+  const drives = files.some(({ drive }) => drive);
+  const status = drives ? [t("{count} drives", { count: files.length })] : [t("{count} items", { count: files.length }), folders === 1 ? t("1 folder") : folders ? t("{count} folders", { count: folders }) : "", hidden ? t("{count} hidden", { count: hidden }) : ""];
   return `<div class="content content-files">
-    <aside class="files-sidebar">
-      <div class="sidebar-label">${escapeHtml(t("Favorites"))}</div>
-      ${FILE_VIEWS.map(({ id, label, icon }) => sidebarButton("sidebar-row", id, id === entry.id, `${svgIcon(icon)}<span>${escapeHtml(t(label))}</span>`)).join("")}
-      <div class="sidebar-label">${escapeHtml(t("Tags"))}</div>
-      ${FILE_TAGS.map(({ id, label, color }) => sidebarButton("sidebar-row", id, id === entry.id, `<i class="tag-dot" style="--tag:${color}"></i><span>${escapeHtml(t(label))}</span>`)).join("")}
-    </aside>
+    ${sidebar({ label: t("Files"), className: "files-sidebar", groups: [
+      ...grouped(FILE_VIEWS, ({ id, label, icon }) => sidebarButton("sidebar-row", id, id === entry.id, `${svgIcon(icon)}<span>${escapeHtml(t(label))}</span>`)),
+      [t("Tags"), FILE_TAGS.map(({ id, label, color }) => sidebarButton("sidebar-row", id, id === entry.id, `<i class="tag-dot" style="--tag:${color}"></i><span>${escapeHtml(t(label))}</span>`))],
+    ] })}
     <div class="files-main">
       <div class="content-toolbar">
-        <span class="toolbar-title">${escapeHtml(t(entry.label))}</span>
-        <span class="menu-mode-segment files-view" role="group" aria-label="${escapeHtml(t("View"))}">${[["icons", "grid", "Icons"], ["list", "list", "List"]].map(([view, icon, label]) => `<button class="menu-mode-option ${ui.filesView === view ? "is-active" : ""}" type="button" data-files-view="${view}" aria-pressed="${ui.filesView === view}" aria-label="${escapeHtml(t(label))}" title="${escapeHtml(t(label))}">${svgIcon(icon)}</button>`).join("")}</span>
-        <button class="files-preview-button" type="button" data-file-preview="open" ${chosen ? "" : "disabled"} aria-label="${escapeHtml(t("Preview"))}" title="${escapeHtml(t("Preview"))} (Space)">${svgIcon("eye")}</button>
-        <button class="files-preview-button ${ui.filePane ? "is-active" : ""}" type="button" data-file-pane aria-pressed="${ui.filePane}" aria-label="${escapeHtml(t("Preview pane"))}" title="${escapeHtml(t("Preview pane"))}">${svgIcon("paneRight")}</button>
+        ${opened ? `${backButton({ label: t("Back"), shape: "", attrs: { "data-files-back": true } })}${filesTrail(win, entry, opened)}` : `<span class="toolbar-title">${escapeHtml(t(entry.label))}</span>`}
+        ${segment({ label: t("View"), className: "files-view", options: [["icons", "grid", "Icons"], ["list", "list", "List"]].map(([view, icon, label]) => ({ text: t(label), icon, active: ui.filesView === view, attrs: { "data-files-view": view } })) })}
+        ${toolButton({ icon: "eye", label: t("Preview"), hint: " (Space)", attrs: { "data-file-preview": "open", disabled: !chosen } })}
+        ${toolButton({ icon: "paneRight", label: t("Preview pane"), active: ui.filePane, attrs: { "data-file-pane": true } })}
       </div>
-      ${ui.filesView === "list" ? `<div class="file-columns" aria-hidden="true"><span>${escapeHtml(t("Name"))}</span><span>${escapeHtml(t("Modified"))}</span><span>${escapeHtml(t("Size"))}</span><span>${escapeHtml(t("Kind"))}</span></div>` : ""}
-      <div class="files-${ui.filesView}">${files.map((file) => fileItem(file, ui.fileSelection.get(win.id) === file.name)).join("")}</div>
+      ${ui.filesView === "list" ? `<div class="file-columns" aria-hidden="true"><span>${escapeHtml(t("Name"))}</span><span>${escapeHtml(t(drives ? "Free" : "Modified"))}</span><span>${escapeHtml(t("Size"))}</span><span>${escapeHtml(t("Kind"))}</span></div>` : ""}
+      <div class="files-${ui.filesView} ${drives ? "is-drives" : ""}">${files.map((file) => fileItem(file, ui.fileSelection.get(win.id) === file.name)).join("")}</div>
       <div class="content-status">${escapeHtml(status.filter(Boolean).join(" · "))}</div>
       ${chosen && ui.filePreview.has(win.id) ? filePreviewCard(chosen, files, ui.filePreview.get(win.id)) : ""}
     </div>
     ${ui.filePane ? filePaneMarkup(chosen) : ""}
   </div>`;
 }
+
+// Where the tabs of the browser are: "icons" is a narrow strip, "hover" one that
+// grows over the page under the pointer.
+const BROWSER_TABS = [["top", "At the top", "tabsTop"], ["side", "On the left", "tabsSide"], ["icons", "Icons only", "grid"], ["hover", "Icons only, wider under the pointer", "pointer"]];
+const tabsBeside = () => ui.browserTabs !== "top";
 
 // Browser: tabs belong to a window and are not persisted; where the tabs
 // sit (ui.browserTabs) applies to every browser window and is.
@@ -3606,40 +4729,39 @@ function browserSession(windowId) {
 
 function browserActivePage(windowId) {
   const session = browserSession(windowId);
-  return BROWSER_PAGES[session.tabs.find((tab) => tab.id === session.activeId).page];
+  return browserPage(session.tabs.find((tab) => tab.id === session.activeId).page);
 }
 
-function browserButton(action, icon, label, attributes = "") {
-  return `<button class="browser-button" type="button" data-browser-action="${action}" aria-label="${escapeHtml(label)}" title="${escapeHtml(label)}" ${attributes}>${svgIcon(icon)}</button>`;
+function browserButton(action, icon, label, attrs = {}) {
+  return toolButton({ icon, label, className: "browser-button", attrs: { "data-browser-action": action, ...attrs } });
 }
 
 function renderBrowserTabs(win) {
   const session = browserSession(win.id);
   const tabs = session.tabs
     .map((tab) => {
-      const page = BROWSER_PAGES[tab.page];
+      const page = browserPage(tab.page);
       const title = t(page.title);
       const active = tab.id === session.activeId;
       return `<div class="browser-tab ${active ? "is-active" : ""}">
         <button class="browser-tab-main" type="button" role="tab" aria-selected="${active}" data-browser-action="select" data-browser-tab="${tab.id}" title="${escapeHtml(title)}"><i style="--tab-color:${page.color}"></i><span>${escapeHtml(title)}</span></button>
-        <button class="browser-tab-close" type="button" data-browser-action="close" data-browser-tab="${tab.id}" aria-label="${escapeHtml(t("Close tab {name}", { name: title }))}">${svgIcon("x")}</button>
+        ${closeButton({ label: t("Close tab {name}", { name: title }), shape: "small", className: "browser-tab-close", attrs: { "data-browser-action": "close", "data-browser-tab": tab.id } })}
       </div>`;
     })
     .join("");
-  return `<div class="browser-tabs" role="tablist" aria-label="${escapeHtml(t("Tabs"))}" aria-orientation="${ui.browserTabs === "side" ? "vertical" : "horizontal"}">${tabs}</div>`;
+  return `<div class="browser-tabs" role="tablist" aria-label="${escapeHtml(t("Tabs"))}" aria-orientation="${tabsBeside() ? "vertical" : "horizontal"}">${tabs}</div>`;
 }
 
 function renderBrowserBar(win) {
   const page = browserActivePage(win.id);
   // The pages have no links, so there is nowhere to go back to yet.
-  return `<span class="browser-nav">${browserButton("back", "arrowRight", t("Back"), "disabled")}${browserButton("forward", "arrowRight", t("Forward"), "disabled")}${browserButton("reload", "restart", t("Reload"))}</span>
+  return `<span class="browser-nav">${browserButton("back", "arrowRight", t("Back"), { disabled: true })}${browserButton("forward", "arrowRight", t("Forward"), { disabled: true })}${browserButton("reload", "restart", t("Reload"))}</span>
     <span class="browser-address">${svgIcon(page.url ? "globe" : "search")}<span>${escapeHtml(page.url || t("Search or enter address"))}</span></span>`;
 }
 
 function renderBrowserTools(win) {
-  const side = ui.browserTabs === "side";
   return `<span class="browser-tools">
-    ${browserButton("layout", side ? "tabsTop" : "tabsSide", side ? t("Show tabs at the top") : t("Show tabs on the left"))}
+    ${browserButton("layout", tabsBeside() ? "tabsSide" : "tabsTop", t("Where the tabs are"), { "aria-haspopup": "menu" })}
   </span>`;
 }
 
@@ -3706,53 +4828,241 @@ function renderBurgerContent(win) {
   </div>`;
 }
 
+// Version, copyright and links of an app; what it does at the moment is shown
+// by the System Monitor.
+function appRelease(appId) {
+  const [version, since, maker = SYSTEM_MAKER] = APP_RELEASES[appId];
+  const now = new Date().getFullYear();
+  return { version, maker, years: since < now ? `${since}–${now}` : String(since), host: maker === SYSTEM_MAKER ? `shorthorn.desktop/${appId}` : `${appId}.desktop` };
+}
+
+function renderAboutContent({ appId }) {
+  const { version, maker, years } = appRelease(appId);
+  return `<div class="content content-about">
+    ${appIcon(appId)}
+    <h2>${escapeHtml(appName(appId))}</h2>
+    <p>${escapeHtml(t("Version {number}", { number: version }))}</p>
+    <nav aria-label="${escapeHtml(t("Links"))}">${APP_LINKS.map(([page, label]) => pushButton({ label: t(label), attrs: { "data-about-link": `app:${appId}:${page}` } })).join("")}</nav>
+    ${appSettings(appId) ? `<p class="about-settings"><code>${escapeHtml(appSettings(appId).path)}</code>${pushButton({ label: t("Export settings"), icon: "download", small: true, attrs: { "data-config-export": appSettings(appId).id } })}</p>` : ""}
+    <small>© ${years} ${escapeHtml(maker)}<br>${escapeHtml(t("All rights reserved."))}</small>
+  </div>`;
+}
+
+// A page of the browser by its name: one of the demo pages, or
+// `app:<id>:<link>` for what the details of an app link to
+function browserPage(name) {
+  if (name.startsWith("file:")) {
+    const path = name.slice(5);
+    const title = path.split("/").at(-1);
+    return { color: "#8a94a6", eyebrow: "Local file", heading: title, title, text: linesOf(fileAt(path) ?? { name: title })[0], action: "", cards: [], url: `file://${fullPath(path)}` };
+  }
+  const [, appId, link] = name.split(":");
+  if (!appId) return BROWSER_PAGES[name];
+  const { version, maker, years, host } = appRelease(appId);
+  const label = t(APP_LINKS.find(([id]) => id === link)[1]);
+  const page = { color: APPS[appId].color, eyebrow: maker, action: "", cards: [], title: `${appName(appId)} – ${label}`, url: link === "site" ? host : `${host}/${link}` };
+  if (link === "site") return { ...page, heading: appName(appId), text: APP_ABOUT[appId] };
+  if (link === "notes") return { ...page, heading: `${appName(appId)} ${version}`, text: "Small repairs, and a little faster than the last one." };
+  return { ...page, heading: label, text: t("© {years} {maker}. This app is part of a mockup and may be used with it as you like.", { years, maker }) };
+}
+
+// Opens a page in a new tab of the browser.
+function openBrowserPage(name) {
+  const next = State.launchApp(state, "browser");
+  const id = next.focusedWindowId;
+  if (next.windows[id]?.content !== "browser") return;
+  const session = browserSession(id);
+  session.activeId = session.nextId;
+  session.tabs.push({ id: session.nextId, page: name });
+  session.nextId += 1;
+  commit(next);
+  if (windowEls.has(id)) refreshBrowserWindow(id);
+}
+
+// System Monitor: samples are taken once a second while one is open.
+const monitor = { tick: 0, samples: [], frames: 0, view: "charts", chosen: null, shown: "" };
+
+const monitorWindows = () => [...windowEls].filter(([id]) => state.windows[id]?.content === "monitor");
+
+function runningApps() {
+  const docked = dockFavorites();
+  return Object.values(APPS).map((app) => {
+    const windows = Object.values(state.windows).filter((win) => win.appId === app.id && !State.isAbout(win));
+    return {
+      id: app.id,
+      name: appName(app.id),
+      open: windows.filter((win) => win.open).length,
+      stored: windows.filter((win) => !win.open && win.workspaceId).length,
+      csd: Boolean(app.csd),
+      docked: docked.includes(app.id),
+      permissions: PERMISSIONS_ITEMS.filter(({ apps }) => apps.includes(app.id)).map(({ title }) => t(title)),
+    };
+  }).filter(({ open, stored }) => open || stored);
+}
+
+function renderMonitorContent(win) {
+  const apps = runningApps();
+  return monitorMarkup(sidebarEntry(win, MONITOR_SECTIONS), {
+    apps, tick: monitor.tick, samples: monitor.samples, view: monitor.view, names: appName,
+    chosen: apps.find(({ id }) => id === monitor.chosen) || apps[0],
+    permissions: State.permissionsInUse(state, PERMISSIONS_ITEMS),
+  });
+}
+
+// Draws the pages again when apps came or went, or something was chosen.
+function refreshMonitors() {
+  const windows = monitorWindows();
+  if (!windows.length) return;
+  const shown = JSON.stringify([runningApps(), monitor.chosen, monitor.view]);
+  if (shown === monitor.shown) return;
+  monitor.shown = shown;
+  for (const [id, element] of windows) {
+    const content = $(".window-body > .content", element);
+    const { scrollTop } = content.lastElementChild;
+    replaceBesideSidebar(state.windows[id], content)[0].scrollTop = scrollTop;
+  }
+}
+
+function tickMonitor() {
+  const windows = monitorWindows();
+  if (!windows.length) {
+    Object.assign(monitor, { samples: [], frames: 0, counting: false });
+    return;
+  }
+  if (!monitor.counting) {
+    // The first second is not whole.
+    Object.assign(monitor, { counting: true, frames: 0, since: performance.now() });
+    const count = () => {
+      if (!monitor.counting) return;
+      monitor.frames += 1;
+      window.requestAnimationFrame(count);
+    };
+    window.requestAnimationFrame(count);
+    return;
+  }
+  const now = performance.now();
+  const frames = Math.round((monitor.frames * 1000) / (now - monitor.since));
+  Object.assign(monitor, { tick: monitor.tick + 1, frames: 0, since: now });
+  const apps = runningApps();
+  monitor.samples = addSample(monitor.samples, sampleOf(apps, monitor.tick, frames));
+  for (const [, element] of windows) {
+    for (const cell of element.querySelectorAll("[data-monitor-load]")) {
+      const [appId, name] = cell.dataset.monitorLoad.split(":");
+      const app = apps.find(({ id }) => id === appId);
+      if (app) cell.textContent = loadText(app, monitor.tick)[name];
+    }
+    for (const value of element.querySelectorAll("[data-monitor-latest]")) value.textContent = latest(value.dataset.monitorLatest, monitor.samples);
+    element.querySelectorAll("[data-monitor-plot]").forEach(drawPlot);
+    const table = $("[data-monitor-table]", element);
+    if (table) table.innerHTML = plotTable(monitor.samples);
+  }
+}
+
+function drawPlot(plot) {
+  plot.innerHTML = plotMarkup(plot.dataset.monitorPlot, monitor.samples, plot.share ?? null);
+}
+
+function followPlot(event) {
+  const plot = event.target.closest?.("[data-monitor-plot]");
+  for (const other of document.querySelectorAll("[data-monitor-plot]")) {
+    if (other === plot || other.share === undefined) continue;
+    delete other.share;
+    drawPlot(other);
+  }
+  if (!plot) return;
+  const { left, width } = plot.getBoundingClientRect();
+  plot.share = (event.clientX - left) / width;
+  drawPlot(plot);
+}
+
+// The logo as the Visual Set has it: in one ink, or in the manner of another time
+const ownLogo = () => ({ classic: classicMark, wash: washMark })[logoManner()]?.() ?? shorthornMark();
+
 function renderWinverContent() {
   return `<div class="content content-winver">
-    <header>${shorthornMark()}<p>${osName()}</p></header>
+    <header class="on-aurora"><aurora-light colors="${SYSTEM_LIGHT.join(" ")}" small moving></aurora-light>${ownLogo()}<p>${osName({ manner: logoManner() })}</p></header>
     <div class="winver-text">
       <p>${OS_NAME}<br>${escapeHtml(t("Version {number}", { number: "6.0" }))} (${OS_BUILD})</p>
       <p>${escapeHtml(t("Evaluation copy"))}<br>${escapeHtml(t("Nothing in this system is real, and any likeness to an unfinished one from 2003 is meant kindly."))}</p>
       <p class="winver-user">${avatarMarkup(currentUser())}<span><small>${escapeHtml(t("This copy is lent to"))}</small><strong>${escapeHtml(t(currentUser().name))}</strong></span></p>
     </div>
-    <footer><button class="winver-ok" type="button" data-winver-close>OK</button></footer>
+    <footer>${pushButton({ label: "OK", tone: "main", attrs: { "data-winver-close": true } })}</footer>
   </div>`;
 }
 
 // Notification test: sends banners and alerts through notify().
-const NOTIFIER_DELAYS = [0, 3, 10];
 
-function notifierSegment(name, label, choices) {
-  return `<div class="setting-row"><span><strong>${escapeHtml(t(label))}</strong></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t(label))}">${choices
-    .map(([value, text]) => `<button class="menu-mode-option ${ui.notifier[name] === value ? "is-active" : ""}" type="button" data-notifier="${name}:${value}" aria-pressed="${ui.notifier[name] === value}">${escapeHtml(text)}</button>`)
-    .join("")}</span></div>`;
+const renderGalleryContent = (win) => withGallerySets(() => {
+  const { visual, icon } = gallerySets();
+  const theme = THEME_SETS.find(({ sets }) => sets.visual === visual && sets.icon === icon)?.id ?? null;
+  return galleryMarkup(sidebarEntry(win, GALLERY_SECTIONS), { ...ui.gallery, iconTile: ui.iconTile, sets: { ...setsInUse(), visual, icon, theme }, look: galleryLook(), notifier: ui.notifier });
+});
+
+// The samples work: every open gallery shows the same state.
+function setGalleryValue(name, value) {
+  ui.gallery[name] = value;
+  for (const toggle of document.querySelectorAll(`[data-gallery-switch="${name}"]`)) {
+    toggle.classList.toggle("is-on", value);
+    toggle.setAttribute("aria-checked", String(value));
+  }
+  for (const tile of document.querySelectorAll(`[data-gallery-tile="${name}"]`)) {
+    tile.classList.toggle(tile.matches(".tray-item") ? "is-active" : "is-on", value);
+    tile.classList.toggle("is-off", tile.matches(".tray-item") && !value);
+    tile.setAttribute("aria-pressed", String(value));
+    const detail = tile.querySelector("small");
+    if (detail) detail.textContent = value ? t("On") : t("Off");
+  }
+  for (const option of document.querySelectorAll(`[data-gallery-choice^="${name}:"]`)) markActive(option, option.dataset.galleryChoice === `${name}:${value}`);
+  for (const range of document.querySelectorAll(`[data-gallery-range="${name}"]`)) {
+    // A level goes on in between whole figures while it is dragged.
+    if (Math.round(range.value) !== value) range.value = String(value);
+    const level = (range.value - range.min) / (range.max - range.min);
+    range.closest(".level-slider")?.style.setProperty("--level", level);
+    showSeekLevel(range);
+    const shown = range.closest(".player-seek")?.querySelector("[data-gallery-time]");
+    if (shown) shown.textContent = seekTime(value);
+    const output = range.closest("label")?.querySelector("output");
+    if (output) output.textContent = `${value}${output.textContent.replace(/[\d.]+/, "")}`;
+  }
+  if (name === "theme" || name === "display") paintGalleryLook();
+  if (name === "unfocused") {
+    for (const element of document.querySelectorAll('.window[data-window-id][data-app-id="gallery"]')) showFocus(element, state.windows[element.dataset.windowId]);
+  }
+  if (name === "zoomSize") for (const stage of document.querySelectorAll(".gallery-zoom-stage")) stage.style.setProperty("--zoom", `${value}px`);
 }
 
-function renderNotifierContent() {
-  const sample = NOTICE_SAMPLES[ui.notifier.sender];
-  const field = (name, label) => `<label class="setting-row notifier-field"><span><strong>${escapeHtml(t(label))}</strong></span><input type="text" name="${name}" maxlength="120" autocomplete="off" placeholder="${escapeHtml(t(sample[name]))}"></label>`;
-  return `<div class="content content-notifier">
-    <h2>${escapeHtml(t("Send a notification"))}</h2>
-    <p>${escapeHtml(t("A banner leaves by itself, an alert waits for you. Focus keeps both off the screen."))}</p>
-    <div class="app-sheet">
-      ${notifierSegment("sender", "From", NOTICE_SAMPLES.map(({ appId }, index) => [index, appName(appId)]))}
-      ${field("title", "Title")}${field("text", "Message")}
-      ${notifierSegment("style", "Style", [["banner", t("Banner")], ["alert", t("Alert")]])}
-      ${notifierSegment("delay", "When", NOTIFIER_DELAYS.map((delay) => [delay, delay ? t("In {count} s", { count: delay }) : t("At once")]))}
-    </div>
-    <div class="notifier-actions"><button type="button" data-notifier-send="3">${escapeHtml(t("Send 3 in a row"))}</button><button class="is-main" type="button" data-notifier-send="1">${escapeHtml(t("Send"))}</button></div>
-  </div>`;
+// Shows an icon of the gallery large, over the list of icons; null closes it.
+function setGalleryZoom(zoom) {
+  const opened = zoom && !ui.gallery.zoom;
+  const from = ui.gallery.zoom;
+  ui.gallery.zoom = zoom;
+  for (const content of document.querySelectorAll(".content-gallery")) {
+    const focused = content.querySelector(".gallery-zoom")?.contains(document.activeElement) && document.activeElement.dataset;
+    content.querySelector(".gallery-zoom")?.remove();
+    if (!zoom || !content.querySelector("[data-gallery-zoom]")) {
+      if (from && !zoom && focused) content.querySelector(`[data-gallery-zoom="${from}"]`)?.focus();
+      continue;
+    }
+    content.insertAdjacentHTML("beforeend", withGallerySets(() => galleryZoomMarkup(ui.gallery)));
+    const view = content.querySelector(".gallery-zoom");
+    if (focused && "galleryZoomStep" in focused) view.querySelector(`[data-gallery-zoom-step="${focused.galleryZoomStep}"]`)?.focus();
+    if (opened && !prefersReducedMotion()) {
+      view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: pace("short"), easing: curve("apple") });
+      view.querySelector(".gallery-zoom-stage > *").animate([{ scale: 0.4 }, { scale: 1 }], { duration: pace("move"), easing: curve("apple") });
+    }
+  }
 }
 
 function setNotifierChoice(name, value) {
-  ui.notifier[name] = name === "style" ? value : Number(value);
-  const sample = NOTICE_SAMPLES[ui.notifier.sender];
-  for (const content of document.querySelectorAll(".content-notifier")) {
+  ui.notifier[name] = name === "style" || value === RANDOM_SENDER ? value : Number(value);
+  for (const content of document.querySelectorAll(".gallery-notifier")) {
     for (const option of content.querySelectorAll(`[data-notifier^="${name}:"]`)) {
       const active = option.dataset.notifier === `${name}:${value}`;
       option.classList.toggle("is-active", active);
-      option.setAttribute("aria-pressed", String(active));
+      option.setAttribute(option.closest(".select") ? "aria-checked" : "aria-pressed", String(active));
+      if (active && option.closest(".select")) syncSelect(option.closest(".select"));
     }
-    for (const input of content.querySelectorAll("input")) input.placeholder = t(sample[input.name]);
+    for (const input of content.querySelectorAll("input")) input.placeholder = noticePlaceholder(ui.notifier.sender, input.name);
   }
 }
 
@@ -3760,11 +5070,57 @@ function sendTestNotices(content, count) {
   const { sender, style, delay } = ui.notifier;
   const typed = (name) => content.querySelector(`[name="${name}"]`).value.trim();
   const [title, text] = [typed("title"), typed("text")];
-  for (let index = 0; index < count; index += 1) {
-    // A row of them comes from one app after the other.
-    const sample = NOTICE_SAMPLES[(sender + index) % NOTICE_SAMPLES.length];
-    window.setTimeout(() => notify({ ...sample, title: title || sample.title, text: text || sample.text, alert: style === "alert" }), delay * 1000 + index * 700);
+  noticesToSend(sender, count).forEach((sample, index) => {
+    window.setTimeout(() => notify({ ...sample, title: title || sample.title, text: text || sample.text, alert: style === "alert" }), delay * 1000 + index * 900);
+  });
+}
+
+// ---------- Messages ----------
+const renderMessagesContent = (win) => messagesMarkup(ui.messages, sidebarEntry(win, ui.messages));
+const showLastMessage = (content) => {
+  const list = content?.querySelector(".message-list");
+  if (list) list.scrollTop = list.scrollHeight;
+};
+const messageWindows = () => [...windowEls].filter(([id]) => state.windows[id]?.content === "messages");
+const isThreadShown = (id) => isDesktopShown() && messageWindows().some(([windowId]) => state.focusedWindowId === windowId && state.windows[windowId].open && sidebarEntry(state.windows[windowId], ui.messages).id === id);
+
+// The lists change in place, so what is being typed stays.
+function setThreads(threads) {
+  ui.messages = threads;
+  for (const [id, element] of messageWindows()) {
+    for (const thread of threads) {
+      const row = element.querySelector(`.sidebar-row[data-sidebar-entry="${thread.id}"]`);
+      row?.querySelector("b")?.remove();
+      row?.insertAdjacentHTML("beforeend", unreadMark(thread));
+    }
+    const list = element.querySelector(".message-list");
+    const thread = threads.find((entry) => entry.id === list?.dataset.thread);
+    if (!thread) continue;
+    const before = list.children.length;
+    list.innerHTML = messageRows(thread);
+    if (list.children.length > before && !prefersReducedMotion()) list.lastElementChild.animate([{ opacity: 0, transform: "translateY(10px) scale(0.96)" }, { opacity: 1, transform: "none" }], { duration: pace("move"), easing: curve("apple") });
+    showLastMessage(element);
   }
+  renderShelves();
+}
+
+const setTyping = (id, typing) => setThreads(ui.messages.map((thread) => (thread.id === id ? { ...thread, typing } : thread)));
+
+function sendMessage(id, text) {
+  setThreads(readThread(addMessage(ui.messages, id, { own: true, text, time: clockTime(new Date()) }), id));
+  window.setTimeout(() => setTyping(id, true), 900);
+  window.setTimeout(() => {
+    const thread = threadOf(ui.messages, id);
+    const answer = nextAnswer(thread);
+    const shown = isThreadShown(id);
+    setThreads(addMessage(ui.messages.map((entry) => (entry.id === id ? { ...entry, typing: false } : entry)), id, { text: answer, time: clockTime(new Date()) }, { unread: !shown }));
+    if (!shown) notify({ appId: "messages", title: thread.name, text: answer, reply: { thread: id }, target: { thread: id } });
+  }, 2600);
+}
+
+function openThread(id) {
+  const win = state.windows[state.focusedWindowId];
+  if (win?.content === "messages") selectSidebarEntry(win.id, id);
 }
 
 // Relay, a third-party team chat with its own parts and colours.
@@ -3815,13 +5171,12 @@ function selectRelayChannel(channelId) {
   });
 }
 
-function sendRelayMessage(text) {
-  const now = new Date();
-  const message = { own: true, time: `${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`, text };
+function sendRelayMessage(text, channelId = ui.relay.channelId) {
+  const message = { own: true, time: clockTime(new Date()), text };
   updateRelay({
     ...ui.relay,
     channels: ui.relay.channels.map((channel) =>
-      channel.id === ui.relay.channelId ? { ...channel, messages: [...channel.messages, message] } : channel),
+      channel.id === channelId ? { ...channel, messages: [...channel.messages, message] } : channel),
   });
 }
 
@@ -3861,14 +5216,14 @@ function updateBlokk(tasks) {
 function renderBrowserHeader(win) {
   // The app icon opens the application menu, as in every title bar.
   const appButton = `<button class="window-app-button" type="button" data-app-menu="${win.id}" aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(win.appId) }))}">${appIcon(win.appId)}<span class="window-menu-arrow">${svgIcon("chevronDown")}</span></button>`;
-  return ui.browserTabs === "side"
-    ? `${appButton}${renderBrowserBar(win)}${renderBrowserTools(win)}`
+  return tabsBeside()
+    ? `${ui.browserTabs === "side" ? sidebarToggle() : ""}${appButton}${renderBrowserBar(win)}${renderBrowserTools(win)}`
     : `${appButton}${renderBrowserTabs(win)}${browserButton("new", "plus", t("New Tab"))}<span class="csd-drag-space"></span>${renderBrowserTools(win)}`;
 }
 
 function renderBrowserContent(win) {
   const page = browserActivePage(win.id);
-  const side = ui.browserTabs === "side";
+  const side = tabsBeside();
   const cards = page.cards
     .map(([title, text, color]) => `<article class="browser-card"><span class="browser-card-mark" style="--mark:${color}"></span><strong>${escapeHtml(t(title))}</strong><p>${escapeHtml(t(text))}</p></article>`)
     .join("");
@@ -3877,17 +5232,14 @@ function renderBrowserContent(win) {
         <span class="eyebrow">${escapeHtml(t(page.eyebrow))}</span>
         <h2>${escapeHtml(t(page.heading))}</h2>
         ${page.text ? `<p>${escapeHtml(t(page.text))}</p>` : ""}
-        ${page.action ? `<span class="mock-pill">${escapeHtml(t(page.action))}</span>` : ""}
+        ${page.action ? `${pushButton({ label: t(page.action), tone: "main" })}` : ""}
       </header>
       ${cards ? `<div class="browser-cards">${cards}</div>` : ""}
     </div>`;
   if (side) {
-    return `<div class="content content-browser is-side">
-      <aside class="files-sidebar browser-sidebar">
-        <div class="sidebar-label">${escapeHtml(t("Tabs"))}</div>
-        ${renderBrowserTabs(win)}
-        <button class="browser-new-tab" type="button" data-browser-action="new">${svgIcon("plus")}<span>${escapeHtml(t("New Tab"))}</span></button>
-      </aside>
+    return `<div class="content content-browser is-side ${{ icons: "is-rail", hover: "is-rail is-growing" }[ui.browserTabs] || ""}">
+      ${sidebar({ label: t("Tabs"), className: "files-sidebar browser-sidebar", search: false, groups: [["", [`${renderBrowserTabs(win)}
+        <button class="browser-new-tab" type="button" data-browser-action="new" title="${escapeHtml(t("New Tab"))}">${svgIcon("plus")}<span>${escapeHtml(t("New Tab"))}</span></button>`]]] })}
       ${pageMarkup}
     </div>`;
   }
@@ -3901,20 +5253,33 @@ function refreshBrowserWindow(windowId) {
   const element = windowEls.get(windowId);
   const win = state.windows[windowId];
   if (!element || !win) return;
+  // A strip that has grown under the pointer stays so in the new markup.
+  const grown = Boolean(element.querySelector(".is-growing > aside:is(:hover, :focus-within, .is-grown)"));
   $(".csd-header", element).innerHTML = renderBrowserHeader(win);
   $(".window-body", element).innerHTML = renderWindowContent(win);
+  const strip = grown && element.querySelector(".is-growing > aside");
+  if (strip) {
+    strip.classList.add("is-grown");
+    strip.addEventListener("pointerleave", () => strip.classList.remove("is-grown"), { once: true });
+  }
   if (state.focusedWindowId === windowId) renderFocusedApp();
+}
+
+function setBrowserTabs(place) {
+  ui.browserTabs = place;
+  persistSettings();
+  for (const id of windowEls.keys()) {
+    if (state.windows[id]?.content === "browser") refreshBrowserWindow(id);
+  }
+  renderShelves();
 }
 
 function handleBrowserAction(windowId, action, tabId) {
   const session = browserSession(windowId);
   if (action === "layout") {
-    ui.browserTabs = ui.browserTabs === "side" ? "top" : "side";
-    persistLayoutPreferences();
-    for (const id of windowEls.keys()) {
-      if (state.windows[id]?.content === "browser") refreshBrowserWindow(id);
-    }
-    renderShelves();
+    const { left, bottom } = windowEls.get(windowId).querySelector('[data-browser-action="layout"]').getBoundingClientRect();
+    ui.contextMenu = { x: left, y: bottom + 6, items: BROWSER_TABS.map(([id, label, icon]) => ({ label: t(label), icon, checked: ui.browserTabs === id, action: () => setBrowserTabs(id) })) };
+    renderContextMenu();
     return;
   }
   if (action === "reload") {
@@ -3922,8 +5287,8 @@ function handleBrowserAction(windowId, action, tabId) {
     const element = windowEls.get(windowId);
     element.querySelector('[data-browser-action="reload"]')?.focus({ preventScroll: true });
     if (prefersReducedMotion()) return;
-    element.querySelector('[data-browser-action="reload"] .icon')?.animate([{ rotate: "0turn" }, { rotate: "1turn" }], { duration: 620, easing: EASE_OUT });
-    element.querySelector(".browser-page")?.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 420, easing: "ease-out" });
+    element.querySelector('[data-browser-action="reload"] .icon')?.animate([{ rotate: "0turn" }, { rotate: "1turn" }], { duration: pace("long"), easing: curve("apple") });
+    element.querySelector(".browser-page")?.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: pace("move"), easing: "ease-out" });
     return;
   }
   if (action === "select") {
@@ -3946,11 +5311,18 @@ function handleBrowserAction(windowId, action, tabId) {
   refreshBrowserWindow(windowId);
 }
 
+// The tabs: `key` is the path of what was opened from Files
+const codeFiles = (win) => [...CODE_FILES.map((file) => ({ ...file, key: file.name })), ...(ui.openFiles.get(win.id) || []).map((file) => ({ name: file.name, key: file.path, code: linesOf(file).join("\n") }))];
+const openCodeFile = (win) => {
+  const files = codeFiles(win);
+  return files.find(({ key }) => key === (ui.codeTab.get(win.id) ?? win.title.split(" — ")[1])) || files[0];
+};
+
 function renderCodeContent(win) {
-  const open = CODE_FILES.find(({ name }) => name === ui.codeTab.get(win.id)) || CODE_FILES[0];
+  const open = openCodeFile(win);
   const lines = open.code.split("\n");
   return `<div class="content content-code">
-    <div class="code-tabs" role="tablist">${CODE_FILES.map(({ name }) => `<button class="code-tab ${name === open.name ? "is-active" : ""}" type="button" role="tab" aria-selected="${name === open.name}" data-code-tab="${name}">${name}</button>`).join("")}</div>
+    <div class="code-tabs" role="tablist">${codeFiles(win).map(({ name, key }) => `<button class="code-tab ${key === open.key ? "is-active" : ""}" type="button" role="tab" aria-selected="${key === open.key}" data-code-tab="${escapeHtml(key)}">${escapeHtml(name)}</button>`).join("")}</div>
     <div class="code-editor">
       <div class="code-gutter">${lines.map((_, index) => `<span>${index + 1}</span>`).join("")}</div>
       <pre class="code-lines">${lines.map((line) => `<span>${highlightCode(line)}</span>`).join("")}</pre>
@@ -3958,105 +5330,159 @@ function renderCodeContent(win) {
   </div>`;
 }
 
+// The notes, and after them what was opened from Files
+const notesOf = (win) => [...NOTES, ...(ui.openFiles.get(win.id) || []).map((file) => ({ id: file.path, title: file.name, time: file.modified, file }))];
+
 function renderNotesContent(win) {
-  const note = sidebarEntry(win, NOTES);
-  return `<div class="content content-notes">
-    <aside class="notes-list">
-      <div class="sidebar-label">${escapeHtml(t("Notes"))}</div>
-      ${NOTES.map(({ id, title, time }) => sidebarButton("note-item", id, id === note.id, `<strong>${escapeHtml(t(title))}</strong><span>${escapeHtml(t(time))}</span>`)).join("")}
-    </aside>
-    <div class="notes-editor">
-      <span class="eyebrow">${escapeHtml(t(note.date))}</span>
+  const notes = notesOf(win);
+  const note = sidebarEntry(win, notes);
+  const page = note.file
+    ? `<span class="eyebrow is-path">${escapeHtml(note.file.path)}</span>${noteMarkup(linesOf(note.file))}`
+    : `<span class="eyebrow">${escapeHtml(t(note.date))}</span>
       <h2>${escapeHtml(t(note.title))}</h2>
       <p>${escapeHtml(t(note.intro))}</p>
       <ul>${note.points.map((point) => `<li>${escapeHtml(t(point))}</li>`).join("")}</ul>
-      <div class="note-callout"><span class="note-callout-dot"></span>${escapeHtml(t(note.callout))}</div>
+      <div class="note-callout"><span class="note-callout-dot"></span>${escapeHtml(t(note.callout))}</div>`;
+  return `<div class="content content-notes">
+    ${sidebar({ label: t("Notes"), className: "notes-list", groups: [["", notes.map(({ id, title, time }) => sidebarButton("note-item", id, id === note.id, `<strong>${escapeHtml(t(title))}</strong><span>${escapeHtml(t(time))}</span>`))]] })}
+    <div class="notes-editor">
+      ${page}
     </div>
   </div>`;
 }
 
-const MUSIC_LISTS = PLAYLISTS.map(({ name }, index) => ({ id: `list-${index}`, label: name, index }));
+const MUSIC_LISTS = [{ id: "home", group: "Pulse", label: "Home" }, ...PLAYLISTS.map(({ name, group }, index) => ({ id: `list-${index}`, group, label: name, index }))];
+
+const musicCard = (attrs, cover, title, note, className = "") => `<button class="music-card ${className}" type="button" ${attrs}><i style="--cover:${coverUrl(cover)}" aria-hidden="true"></i><b>${escapeHtml(title)}</b><small>${escapeHtml(note)}</small></button>`;
+
+// What was played last, the latest first
+const heardMarkup = () => ui.player.heard.map((index) => {
+  const track = TRACKS[index];
+  const active = index === ui.player.index;
+  return musicCard(`data-player-track="${index}" aria-pressed="${active && ui.player.playing}"`, track.cover, t(track.title), trackSubtitle(track), active ? "is-active" : "");
+}).join("");
+
+function musicHome() {
+  const card = ({ label, index }) => {
+    const { tracks } = PLAYLISTS[index];
+    return musicCard(`data-music-list="list-${index}"`, tracks[0].cover, t(label), t("{count} tracks", { count: tracks.length }));
+  };
+  const groups = [...new Set(PLAYLISTS.map(({ group }) => group))];
+  return `<div class="music-home">
+        <h3>${escapeHtml(t("Recently played"))}</h3>
+        <div class="music-cards is-heard" data-music-heard="${ui.player.heard.join()}">${heardMarkup()}</div>
+        ${groups.map((group) => `<h3>${escapeHtml(t(group))}</h3>
+        <div class="music-cards">${MUSIC_LISTS.filter((list) => list.group === group).map(card).join("")}</div>`).join("")}
+      </div>`;
+}
+
+// Who wrote it, and where it is from
+const trackSubtitle = ({ composer, subtitle }) => (composer ? `${composer} · ${t(subtitle)}` : t(subtitle));
 
 function renderMusicContent(win) {
   const track = TRACKS[ui.player.index];
   const list = sidebarEntry(win, MUSIC_LISTS);
   const rows = TRACKS.map((entry, index) => ({ ...entry, index })).filter(({ playlist }) => playlist === list.index);
   return `<div class="content content-music">
-    <aside class="files-sidebar music-sidebar">
-      <div class="sidebar-label">${escapeHtml(t("Playlists"))}</div>
-      ${MUSIC_LISTS.map(({ id, label, index }) => sidebarButton("sidebar-row", id, id === list.id, `<i class="music-list-cover" style="--cover:${coverUrl(PLAYLISTS[index].tracks[0].cover)}" aria-hidden="true"></i><span>${escapeHtml(t(label))}</span>`)).join("")}
-    </aside>
+    ${sidebar({ label: t("Music"), className: "files-sidebar music-sidebar", groups: grouped(MUSIC_LISTS, ({ id, label, index }) => index === undefined ? sidebarRow({ id, icon: "home", label: t(label), active: id === list.id }) : sidebarButton("sidebar-row", id, id === list.id, `<i class="music-list-cover" style="--cover:${coverUrl(PLAYLISTS[index].tracks[0].cover)}" aria-hidden="true"></i><span>${escapeHtml(t(label))}</span>`)) })}
     <div class="music-main">
-      <div class="music-now">
-        <div class="music-art" data-track-thumb="${escapeHtml(track.cover)}" style="--cover:${coverUrl(track.cover)}" aria-hidden="true"></div>
+      <div class="music-now on-aurora" data-stays="player">
+        <aurora-light data-track-aurora picture="${coverUrl(track.cover)}" ${ui.player.playing ? "moving" : ""}></aurora-light>
+        ${pictureCard(coverUrl(track.cover), { className: "music-cover is-cover", swaying: ui.player.playing, attrs: "data-track-card" })}
         <div class="music-info">
           <h2 data-player-title>${escapeHtml(t(track.title))}</h2>
-          <p data-player-subtitle>${escapeHtml(t(track.subtitle))}</p>
+          <p data-player-subtitle>${escapeHtml(trackSubtitle(track))}</p>
           ${renderPlayerSeek()}
           ${renderPlayerControls("music-player-controls")}
         </div>
       </div>
-      <div class="music-tracks">${rows.map(({ title, duration, index }, place) => `<button class="music-track ${index === ui.player.index ? "is-active" : ""} ${index === ui.player.index && ui.player.playing ? "is-playing" : ""}" type="button" data-player-track="${index}" aria-pressed="${index === ui.player.index && ui.player.playing}"><i aria-hidden="true"><b>${place + 1}</b><span></span><span></span><span></span></i><strong>${escapeHtml(t(title))}</strong><time>${formatPlayerTime(duration)}</time></button>`).join("")}</div>
+      ${list.index === undefined ? musicHome() : `<div class="music-tracks">${rows.map(({ title, composer, duration, index }, place) => `<button class="music-track ${index === ui.player.index ? "is-active" : ""} ${index === ui.player.index && ui.player.playing ? "is-playing" : ""}" type="button" data-player-track="${index}" aria-pressed="${index === ui.player.index && ui.player.playing}"><i aria-hidden="true"><b>${place + 1}</b><span></span><span></span><span></span></i><strong>${escapeHtml(t(title))}</strong>${composer ? `<small aria-label="${escapeHtml(t("Composed by {name}", { name: composer }))}">${escapeHtml(composer)}</small>` : ""}<time>${formatPlayerTime(duration)}</time></button>`).join("")}</div>`}
     </div>
   </div>`;
 }
 
-function terminalInitialLines() {
-  return [
-    `<p><span class="term-prompt">~/desktop-mockup</span> <span class="term-cmd">npm test</span></p>`,
-    `<p class="term-dim">✔ ${escapeHtml(t("initial state has five fixed workspaces"))}</p>`,
-    `<p class="term-dim">✔ ${escapeHtml(t("window material follows focus and maximize"))}</p>`,
-    `<p class="term-dim">✔ ${escapeHtml(t("dynamic workspaces are cleaned up automatically"))}</p>`,
-    `<p><span class="term-ok">${escapeHtml(t("23 passing"))}</span> <span class="term-dim">(80ms)</span></p>`,
-    `<p><span class="term-prompt">~/desktop-mockup</span> <span class="term-cmd">npm start</span></p>`,
-    `<p class="term-accent">new-desktop-mockup: http://127.0.0.1:4173</p>`,
-  ];
+// What programs print is English in every language of the system.
+function renderHornfetch() {
+  const ratio = window.devicePixelRatio || 1;
+  return hornfetchMarkup(currentUser().name.toLowerCase(), {
+    up: runningFor(),
+    memory: sampleOf(runningApps(), monitor.tick, 0).memory,
+    width: Math.round(window.innerWidth * ratio),
+    height: Math.round(window.innerHeight * ratio),
+    theme: { light: "Light", dark: "Dark", "system-dark": "System dark" }[ui.theme],
+    locale: { ja: "ja_JP.UTF-8" }[getLanguage()] ?? "en_US.UTF-8",
+  });
 }
 
-function renderFastfetchOutput() {
-  const swatches = ["#ff5f6d", "#ffd166", "#6ee7b7", "#58a6ff", "#c4b5fd", "#ff78a8"]
-    .map((color) => `<i style="background:${color}"></i>`)
-    .join("");
-  return `<div class="fastfetch-output">
-    <pre class="fastfetch-logo" aria-hidden="true">${SHORTHORN_TEXT}</pre>
-    <div class="fastfetch-info">
-      <div><b>${escapeHtml(currentUser().name.toLowerCase())}</b>@<b>shorthorn</b></div>
-      <div class="ff-dim">----------------------------</div>
-      <div><b>${escapeHtml(t("OS"))}</b>: ${OS_NAME}</div>
-      <div><b>${escapeHtml(t("Version"))}</b>: 6.0 (${OS_BUILD})</div>
-      <div><b>${escapeHtml(t("Host"))}</b>: ${MAKER_NAME}</div>
-      <div><b>${escapeHtml(t("Shell"))}</b>: zsh 5.9 (mock)</div>
-      <div><b>${escapeHtml(t("WM"))}</b>: ${escapeHtml(t("niri-style tiling"))}</div>
-      <div><b>${escapeHtml(t("Theme"))}</b>: ${escapeHtml(themeLabel(ui.theme))}</div>
-      <div><b>${escapeHtml(t("Terminal"))}</b>: ${escapeHtml(t("Web Terminal"))}</div>
-      <div><b>${escapeHtml(t("Packages"))}</b>: 42 (mock)</div>
-      <div class="ff-swatch">${swatches}</div>
-    </div>
-  </div>`;
+// The shells, one in each Terminal window: { path, last (the folder before, for `cd -`), typed and
+// turned (for the arrow keys), greeting (what hornfetch said at the start), history }
+const consoles = new Map();
+
+function consoleOf(windowId) {
+  const user = currentUser().id;
+  if (consoles.get(windowId)?.user !== user) consoles.set(windowId, { user, path: "~/Projects/new-desktop-mockup", last: null, typed: [], turned: 0, greeting: null, history: [] });
+  return consoles.get(windowId);
 }
 
-function runTerminalCommand(rawCommand) {
-  const command = rawCommand.trim();
-  if (command === "fastfetch" || command.startsWith("fastfetch ")) {
-    return renderFastfetchOutput();
+// A shell ends with its window; one that rests on a shelf goes on.
+function endConsoles() {
+  for (const id of consoles.keys()) {
+    const win = state.windows[id];
+    if (!win || (!win.open && !win.workspaceId)) consoles.delete(id);
   }
-  const name = command.split(/\s+/)[0] || command;
-  return `<p class="term-error">zsh: command not found: ${escapeHtml(name)}</p>`;
 }
 
-function renderTerminalLines() {
-  const history = ui.terminalHistory
+function runTerminalCommand(shell, command) {
+  if (command === "hornfetch" || command.startsWith("hornfetch ")) return renderHornfetch();
+  const { lines, cwd, open, app, clear } = runCommand(command, { cwd: shell.path, last: shell.last, user: currentUser().id });
+  if (cwd) [shell.last, shell.path] = [shell.path, cwd];
+  if (clear) return null;
+  if (app) window.setTimeout(() => startApp(app));
+  if (open) window.setTimeout(() => openFromTerminal(open));
+  return lines.map((parts) => `<p class="term-line">${parts.map(({ text, tone }) => (tone ? `<span class="term-${tone}">${escapeHtml(text)}</span>` : escapeHtml(text))).join("") || " "}</p>`).join("");
+}
+
+// `xdg-open`: a folder, a file in its app, or else the folder of it with its preview
+function openFromTerminal(file) {
+  if (!file.folder && openInApp(file)) return undefined;
+  startApp("files");
+  const { focusedWindowId: windowId } = state;
+  openFileFolder(windowId, file.folder ? file.path : file.path.slice(0, file.path.lastIndexOf("/")) || "/");
+  if (file.folder) return undefined;
+  if (file.name.startsWith(".") && !ui.filesHidden) setFilesHidden(true);
+  selectFile(windowId, file.name);
+  return showFilePreview(windowId, true);
+}
+
+function renderTerminalLines(shell) {
+  shell.greeting ??= renderHornfetch();
+  const history = shell.history
     .map(
       (entry) =>
-        `<p><span class="term-prompt">~/desktop-mockup</span> <span class="term-cmd">${escapeHtml(entry.command)}</span></p>${entry.outputHtml}`,
+        `<p><span class="term-prompt">${escapeHtml(entry.path)}</span> <span class="term-cmd">${escapeHtml(entry.command)}</span></p>${entry.outputHtml}`,
     )
     .join("");
-  return `${terminalInitialLines().join("")}${history}
+  return `${shell.greeting}${history}
     <form class="terminal-form" data-terminal-form>
-      <span class="term-prompt">~/desktop-mockup</span>
+      <span class="term-prompt">${escapeHtml(shell.path)}</span>
       <span class="term-caret-static">❯</span>
-      <input class="terminal-input" name="command" type="text" autocomplete="off" spellcheck="false" aria-label="${escapeHtml(t("Terminal command input"))}" placeholder="${escapeHtml(t("try: fastfetch"))}" />
+      <input class="terminal-input" name="command" type="text" autocomplete="off" spellcheck="false" aria-label="${escapeHtml(t("Terminal command input"))}" placeholder="try: ls, cd, tree, help" />
     </form>`;
+}
+
+// Tab completes a name; the arrow keys bring back what was typed before.
+function handleTerminalKey(event) {
+  const input = event.target.closest(".terminal-input");
+  if (!input || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey || event.isComposing) return;
+  const shell = consoleOf(input.closest(".window")?.dataset.windowId);
+  if (event.key === "Tab" && input.value) input.value = complete(input.value, { cwd: shell.path });
+  else if (["ArrowUp", "ArrowDown"].includes(event.key)) {
+    const count = shell.typed.length;
+    shell.turned = Math.max(0, Math.min(count, shell.turned + (event.key === "ArrowUp" ? 1 : -1)));
+    input.value = shell.turned ? shell.typed[count - shell.turned] : "";
+  } else return;
+  event.preventDefault();
+  event.stopPropagation();
 }
 
 function refreshTerminalWindows() {
@@ -4064,13 +5490,13 @@ function refreshTerminalWindows() {
     const win = state.windows[id];
     if (!win || win.content !== "terminal") continue;
     const body = $(".window-body", element);
-    if (body) body.innerHTML = renderTerminalContent();
+    if (body) body.innerHTML = renderTerminalContent(win);
   }
 }
 
-function renderTerminalContent() {
+function renderTerminalContent(win) {
   return `<div class="content content-terminal">
-    <div class="terminal-lines" data-terminal-lines>${renderTerminalLines()}</div>
+    <div class="terminal-lines" data-terminal-lines lang="en">${renderTerminalLines(consoleOf(win.id))}</div>
   </div>`;
 }
 
@@ -4080,10 +5506,7 @@ function renderTimerContent() {
       <span class="eyebrow">${escapeHtml(t("TIMER"))}</span>
       <div class="timer-display" data-timer-display>${ui.timer.seconds}s</div>
       <div class="timer-actions">
-        <button class="timer-toggle" type="button" data-timer-action="toggle" aria-label="${escapeHtml(ui.timer.running ? t("Stop timer") : t("Start timer"))}">
-          <span data-timer-toggle-icon>${svgIcon(ui.timer.running ? "pause" : "play")}</span>
-          <span data-timer-toggle-label>${escapeHtml(ui.timer.running ? t("Stop") : t("Start"))}</span>
-        </button>
+        ${pushButton({ label: ui.timer.running ? t("Stop") : t("Start"), icon: ui.timer.running ? "pause" : "play", tone: "main", large: true, attrs: { "data-timer-action": "toggle", "aria-label": ui.timer.running ? t("Stop timer") : t("Start timer") }, iconAttrs: { "data-timer-toggle-icon": true }, labelAttrs: { "data-timer-toggle-label": true } })}
       </div>
     </div>
   </div>`;
@@ -4092,10 +5515,7 @@ function renderTimerContent() {
 function renderMailContent(win) {
   const mailbox = sidebarEntry(win, MAILBOXES);
   return `<div class="content content-mail">
-    <aside class="mail-sidebar">
-      <div class="sidebar-label">${escapeHtml(t("Mailboxes"))}</div>
-      ${MAILBOXES.map(({ id, label, icon, messages }) => sidebarButton("sidebar-row", id, id === mailbox.id, `${svgIcon(icon)}<span>${escapeHtml(t(label))}</span>${id === "inbox" ? `<b>${messages.length}</b>` : ""}`)).join("")}
-    </aside>
+    ${sidebar({ label: t("Mailboxes"), className: "mail-sidebar", groups: [["", MAILBOXES.map(({ id, label, icon, messages }) => sidebarButton("sidebar-row", id, id === mailbox.id, `${svgIcon(icon)}<span>${escapeHtml(t(label))}</span>${id === "inbox" ? `<b>${messages.length}</b>` : ""}`))]] })}
     <div class="mail-list">
       <div class="mail-list-head"><strong>${escapeHtml(t(mailbox.label))}</strong><span>${escapeHtml(t("{count} messages", { count: mailbox.messages.length }))}</span></div>
       <div class="app-sheet">${mailbox.messages
@@ -4126,7 +5546,7 @@ function renderCalendarContent() {
     return `<span class="cal-cell ${isToday ? "is-today" : ""} ${day.month === month ? "" : "is-muted"}" ${isToday ? 'aria-current="date"' : ""}><b>${day.day}</b>${event ? `<span class="cal-event ${event.tone}">${escapeHtml(t(event.title))}</span>` : ""}</span>`;
   });
   return `<div class="content content-calendar">
-    <div class="calendar-head"><div><span class="eyebrow">${escapeHtml(getLanguage() === "ja" ? `${year}年` : String(year))}</span><h2 aria-live="polite">${escapeHtml(first.toLocaleDateString(locale, { month: "long" }))}</h2></div><div class="calendar-nav"><button class="calendar-today" type="button" data-calendar-app="today">${escapeHtml(t("Today"))}</button><button type="button" data-calendar-app="-1" aria-label="${escapeHtml(t("Previous month"))}">${svgIcon("chevronRight", "flip-x")}</button><button type="button" data-calendar-app="1" aria-label="${escapeHtml(t("Next month"))}">${svgIcon("chevronRight")}</button></div></div>
+    <div class="calendar-head"><div><span class="eyebrow">${escapeHtml(getLanguage() === "ja" ? `${year}年` : String(year))}</span><h2 aria-live="polite">${escapeHtml(first.toLocaleDateString(locale, { month: "long" }))}</h2></div><div class="calendar-nav">${pushButton({ label: t("Today"), small: true, attrs: { "data-calendar-app": "today" } })}${stepButton({ step: -1, label: t("Previous month"), attrs: { "data-calendar-app": -1 } })}${stepButton({ step: 1, label: t("Next month"), attrs: { "data-calendar-app": 1 } })}</div></div>
     <div class="calendar-weekdays">${days.map((day) => `<span>${day}</span>`).join("")}</div>
     <div class="calendar-grid app-sheet">${cells.join("")}</div>
   </div>`;
@@ -4144,14 +5564,21 @@ function showCalendarMonth(month) {
     if (direction && !prefersReducedMotion()) {
       $(".calendar-grid", element).animate(
         [{ opacity: 0, transform: `translateX(${direction * 24}px)` }, { opacity: 1, transform: "none" }],
-        { duration: 360, easing: EASE_OUT },
+        { duration: pace("move"), easing: curve("apple") },
       );
     }
   }
   renderShelves();
 }
 
-function renderPhotosContent() {
+function renderPhotosContent(win) {
+  const file = ui.photo.get(win?.id);
+  if (file) {
+    return `<div class="content content-photos is-single">
+      <div class="photos-head"><div><span class="eyebrow is-path">${escapeHtml(file.path.slice(0, file.path.lastIndexOf("/")) || "/")}</span><h2>${escapeHtml(file.name)}</h2></div>${pushButton({ label: t("All pictures"), attrs: { "data-photos-all": "" } })}</div>
+      <div class="photo-stage">${filePreviewMarkup(file)}</div>
+    </div>`;
+  }
   return `<div class="content content-photos">
     <div class="photos-head"><div><span class="eyebrow">${escapeHtml(t("MOODBOARD"))}</span><h2>${escapeHtml(t("Glass & gradient"))}</h2></div><span class="photos-count">${escapeHtml(t("12 frames"))}</span></div>
     <div class="photo-grid">
@@ -4174,16 +5601,16 @@ const HELP_TOPICS = [
     title: "Getting started",
     lead: "Open apps, find anything and make the desktop your own.",
     items: [
-      ["search", "Launcher", "Click the pill at the bottom of the screen or press Mod+Space. Type to search apps, windows, clipboards and workspaces; use ↑/↓ to move the selection and Enter to open. Opening an app always starts a new window."],
+      ["search", "Launcher", "Click the pill at the bottom of the screen or press Mod+Space. Its apps stand under their categories, each with what it is for. Type to search apps, windows, clipboards and workspaces; use ↑/↓ to move the selection and Enter to open. Opening an app always starts a new window."],
       ["list", "Lists", "In the launcher, the Window, Clipboard, Workspace and Group lists can be searched. View the Window and Clipboard lists all together, per workspace or per group."],
-      ["grip", "Dock", "Hover the pill to show the dock with your favorite apps. Right-click an app in the dock, in the launcher or a window to add it to or remove it from the dock; with no favorites the dock stays hidden."],
-      ["monitor", "Status bar", "Workspaces are on the left, the clock and Dynamic Island in the center, and the task tray and Control Center on the right; Settings › Status bar moves them. Press the current workspace for the overview, or the app name for its menu."],
-      ["sliders", "Edit controls", "Choose Edit controls in the Control Center, then drag controls to the status bar or the Control Center, rearrange them, or drag them out to remove them. Status bar icons can also be dragged at any time with Mod held."],
-      ["eye", "Themes", "Choose Light, Dark or System dark in the Control Center or in Settings › Appearance."],
+      ["dock", "Dock", "Hover the pill to show the dock with your favorite apps. Right-click an app in the dock, in the launcher or a window to add it to or remove it from the dock; with no favorites the dock stays hidden."],
+      ["menubar", "Status bar", "Workspaces are on the left, the clock and Dynamic Island in the center, and the task tray and Control Center on the right; Settings › Status bar moves them. Press the current workspace for the overview, or the app name for its menu."],
+      ["sliders", "Customize", "Choose Customize in the Control Center, then drag controls to the status bar or the Control Center, rearrange them, or drag them out to remove them. Status bar icons can also be dragged at any time with Mod held."],
+      ["theme", "Themes", "Choose Light, Dark or System dark in the Control Center or in Settings › Appearance."],
       ["image", "Wallpaper", "Settings › Appearance offers the standard wallpaper and three loud ones for checking how glass and text look on them."],
-      ["sparkle", "Display options", "Settings › Appearance can switch off transparency, effects and animations, each on its own."],
+      ["sparkle", "Display options", "Settings › Display can switch off transparency, effects and animations, each on its own."],
       ["globe", "Language", "Switch between English and Japanese in the Control Center or Settings."],
-      ["photos", "Accent color", "Settings › Appearance takes the accent color from the wallpaper, or lets you pick a template or any color."],
+      ["brush", "Accent color", "Settings › Appearance takes the accent color from the wallpaper, or lets you pick a template or any color."],
     ],
   },
   {
@@ -4193,12 +5620,13 @@ const HELP_TOPICS = [
     lead: "Windows place themselves side by side. You only decide what stands where.",
     items: [
       ["columns", "Tiled columns", "Windows line up in a horizontal strip of columns. Scroll over the desktop or a title bar to move along the strip."],
-      ["eye", "Focus follows the pointer", "Moving the pointer over a window focuses it; no click is needed. Turn this off in Settings › Windows to focus by clicking."],
-      ["grid", "Move and stack", "Drag a title bar between columns to move a window, or onto the middle of a column to stack it there."],
-      ["maximize", "Resize", "Drag any border. Columns can grow up to the full screen width, and a lone window can extend over the launcher pill."],
-      ["window", "Maximize", "The window merges with the status bar. Its window controls appear when the pointer is over the app icon in the status bar."],
-      ["monitor", "Picture in picture", "Pin a window as PiP from its app menu to float it above the strip."],
-      ["menu", "App menus", "Choose in Settings › Windows where app menus appear: a dropdown, LIM labels in the title bar, or the status bar, shown always or on hover. With the menu off, apps show a menu bar under the title bar."],
+      ["pointer", "Focus follows the pointer", "Moving the pointer over a window focuses it; no click is needed. Turn this off in Settings › Windows to focus by clicking."],
+      ["stack", "Move and stack", "Drag a title bar between columns to move a window, or onto the middle of a column to stack it there. With Alt or Super held, a window can be dragged anywhere."],
+      ["brush", "Title bar and border", "Settings › Windows hides or resizes title bars and borders, and colors the borders of the focused window and the others."],
+      ["resize", "Resize", "Drag any border. Columns can grow up to the full screen width, and a lone window can extend over the launcher pill."],
+      ["maximize", "Maximize", "The window merges with the status bar. Its window controls appear when the pointer is over the app icon in the status bar."],
+      ["pip", "Picture in picture", "Pin a window as PiP from its app menu to float it above the strip."],
+      ["menu", "App menus", "Choose in Settings › Menus where app menus appear: a dropdown, the title bar, or the status bar, shown always or on hover. With the menu off, apps show a menu bar under the title bar."],
       ["slidersVertical", "Tiling adjustments", "The Tiling button in the task tray sets the width of all columns and the window gap, resets all sizes, and switches the workspace to a stacking layout where windows overlap and move freely."],
     ],
   },
@@ -4209,7 +5637,7 @@ const HELP_TOPICS = [
     lead: "What you put aside stays in sight on the left and right.",
     items: [
       ["archive", "Shelves", "Minimized windows and clipboards rest on the left and right shelves in tilted groups. Hover a group to bring it forward; hover a thumbnail to face it."],
-      ["grid", "Groups", "Drag cards between groups or shelves. Long-press a group to select all of its thumbnails, then drag them to move the whole group."],
+      ["stack", "Groups", "Drag cards between groups or shelves. Long-press a group to select all of its thumbnails, then drag them to move the whole group."],
       ["desktop", "Shelf workspaces", "Hover near a shelf to switch which workspace it shows."],
       ["clipboard", "Clipboard lists", "Click a clipboard card to list its group's clipboards. Drag an entry out, or rest it on the back arrow to return to the groups and drop it into another group."],
       ["eye", "Hidden shelves", "When a window covers a shelf, the shelf hides; move the pointer to the screen edge to reveal it."],
@@ -4217,12 +5645,12 @@ const HELP_TOPICS = [
   },
   {
     id: "workspaces",
-    icon: "grid",
+    icon: "spaces",
     title: "Workspaces",
     lead: "A room for each kind of work, stacked one above the other.",
     items: [
       ["desktop", "Switching", "Click a workspace number in the status bar or press Mod+1–9. The number of the workspace you are in opens the overview."],
-      ["grid", "Overview", "Press Mod+Tab, or drag a window or card to the top of the screen, to zoom out to all workspaces. Click a window to go to it, or drag it to another place, workspace or the gap between two. Move or drag to any screen corner to go back."],
+      ["spaces", "Overview", "Press Mod+Tab, or drag a window or card to the top of the screen, to zoom out to all workspaces. Click a window to go to it, or drag it to another place, workspace or the gap between two. Move or drag to any screen corner to go back."],
       ["plus", "Dynamic workspaces", "Drop something on a new workspace to create one; empty ones clean themselves up."],
     ],
   },
@@ -4254,18 +5682,15 @@ function renderHelpContent(win) {
   const next = HELP_TOPICS[HELP_TOPICS.indexOf(topic) + 1];
   const body = topic.items
     ? `<div class="help-cards">${topic.items
-        .map(([icon, title, text]) => `<article class="help-card"><span class="help-card-icon">${svgIcon(icon)}</span><h3>${escapeHtml(t(title))}</h3><p>${helpText(t(text))}</p></article>`)
+        .map(([icon, title, text]) => infoCard({ icon, title: t(title), text: helpText(t(text)) }))
         .join("")}</div>`
     : `<div class="help-keys">${niriShortcutGroups()
         .map((group) => `<section><h3>${escapeHtml(group.title)}</h3><dl class="app-sheet">${group.items
-          .map(({ keys, label }) => `<div><dt>${escapeHtml(label)}</dt><dd>${keys.map((key) => `<kbd>${escapeHtml(key)}</kbd>`).join("")}</dd></div>`)
+          .map(({ keys, label }) => `<div><dt>${escapeHtml(label)}</dt><dd>${keyCaps(keys)}</dd></div>`)
           .join("")}</dl></section>`)
         .join("")}</div>`;
   return `<div class="content content-help">
-    <aside class="settings-sidebar help-sidebar">
-      <div class="sidebar-label">${escapeHtml(t("Help"))}</div>
-      ${HELP_TOPICS.map(({ id, icon, title }) => sidebarButton("sidebar-row", id, id === topic.id, `${svgIcon(icon)}<span>${escapeHtml(t(title))}</span>`)).join("")}
-    </aside>
+    ${sidebar({ label: t("Help"), className: "settings-sidebar help-sidebar", groups: [["", HELP_TOPICS.map(({ id, icon, title }) => sidebarRow({ id, icon, label: t(title), active: id === topic.id }))]] })}
     <div class="settings-pane help-pane">
       <header class="help-hero"><div><h2>${escapeHtml(t(topic.title))}</h2><p>${escapeHtml(t(topic.lead))}</p></div><svg class="help-art" viewBox="0 0 240 134" aria-hidden="true">${HELP_ART[topic.id]}</svg></header>
       ${body}
@@ -4275,95 +5700,116 @@ function renderHelpContent(win) {
 }
 
 function menuModeLabel(mode) {
-  if (mode === "lim") return "LIM";
+  if (mode === "lim") return t("Title bar");
   if (mode === "dropdown") return t("Dropdown");
   if (mode === "statusbar") return t("Status bar");
   return t("Off");
 }
 
-// Sections of the Settings sidebar.
+// Pages of the Settings sidebar, those of one group beside each other. A page has one or more sheets of rows, each
+// with a heading if there are several.
 const SETTINGS_SECTIONS = [
-  { id: "appearance", label: "Appearance", icon: "sliders", title: "Materials", rows: () => `
-    <div class="setting-row"><span><strong>${escapeHtml(t("Theme"))}</strong><small>${escapeHtml(t("Light, dark, or a dark system UI with light app windows."))}</small></span><span class="menu-mode-segment theme-segment" role="group" aria-label="${escapeHtml(t("Theme"))}">${THEME_MODES
-        .map(
-          (mode) =>
-            `<button class="menu-mode-option ${ui.theme === mode ? "is-active" : ""}" type="button" data-theme-mode="${mode}" aria-pressed="${ui.theme === mode}">${escapeHtml(themeLabel(mode))}</button>`,
-        )
-        .join("")}</span></div>
-    <div class="setting-row"><span><strong>${escapeHtml(t("Wallpaper"))}</strong><small>${escapeHtml(t("The vivid ones and the test chart show how glass and text hold up on a loud background."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("Wallpaper"))}">${WALLPAPERS
-        .map(
-          ({ id, label }) =>
-            `<button class="menu-mode-option ${ui.wallpaper === id ? "is-active" : ""}" type="button" data-wallpaper-choice="${id}" aria-pressed="${ui.wallpaper === id}">${escapeHtml(t(label))}</button>`,
-        )
-        .join("")}</span></div>
-    <div class="setting-row setting-row-wide"><span><strong>${escapeHtml(t("Accent color"))}</strong><small>${escapeHtml(t("Take it from the wallpaper, pick a template or choose your own."))}</small></span>${accentSettingMarkup()}</div>
+  { id: "appearance", group: "Screen and pointer", label: "Appearance", icon: "brush", title: "Theme and colors", sheets: () => [[null, `
+    ${choiceRow({ title: t("Theme"), note: t("Light, dark, or a dark system UI with light app windows."), className: "theme-segment", attribute: "data-theme-mode", chosen: ui.theme, options: THEME_MODES.map((mode) => [mode, themeLabel(mode)]) })}
+    ${settingRow({ title: t("Theme Set"), note: t("A whole design at once: all its sets and its wallpaper. Each of them can be exchanged alone afterwards."), className: "setting-row-wide", control: themeSetChoice(themeSetOf(setsInUse())) })}
+    ${settingRow({ title: t("Visual Set"), note: t("The look of the system as a whole: pages, glass, buttons, shadows and corners. The layout of apps stays the same."), className: "setting-row-wide", control: visualSetChoice(ui.visualSet) })}
+    ${settingRow({ title: t("Icon Set"), note: t("Symbols, app icons, and files and folders. It can be chosen apart from the Visual Set."), className: "setting-row-wide", control: iconSetChoice(ui.iconSet) })}
+    ${settingRow({ title: t("Wallpaper"), note: wallpaperNote(), className: "setting-row-wide is-wallpaper", control: `<span class="wallpaper-setting">${choice({ label: t("Where"), options: WALLPAPER_PLACES.map(([place, label]) => ({ text: t(label), active: place === ui.wallpaperTarget, attrs: { "data-wallpaper-target": place } })) })}<span class="wallpaper-pictures">${wallpaperChoiceMarkup()}</span></span>` })}
+    ${wallpaperMovesRow()}
+    ${displayOptionRow("watermark", "Watermark", "Name and build of this test version in the lower right corner of the desktop, on every wallpaper.")}
+    ${settingRow({ title: t("Bitmap text"), note: t("Letters with hard edges, as on old screens, in the font of the design. Logos and fields to write in stay as they are."), control: switchButton({ label: t("Bitmap text"), on: ui.bitmapText, attrs: { "data-bitmap-text": "" } }) })}
+    ${settingRow({ title: t("Accent color"), note: t("Take it from the wallpaper, pick a template or choose your own."), className: "setting-row-wide", control: accentSettingMarkup() })}
+    ${settingRow({ title: t("Background of app icons"), note: t("Light or dark, or whichever goes with the theme."), className: "setting-row-wide", control: iconTileChoice(ui.iconTile) })}`]] },
+  { id: "screens", group: "Screen and pointer", label: "Start and sign-in", icon: "lock", title: "Screens outside the desktop", sheets: () => [[null, `
+    ${settingRow({ title: t("Boot Set"), note: t("The look of the start, of shutting down and of restarting."), className: "setting-row-wide", control: screenSetChoice("boot", ui.bootSet) })}
+    ${settingRow({ title: t("Login Set"), note: t("The look of the login manager: signing in and logging out."), className: "setting-row-wide", control: screenSetChoice("login", ui.loginSet, wallpaperOf("login")) })}
+    ${settingRow({ title: t("Lock Set"), note: t("The look of the lock screen, which belongs to the shell."), className: "setting-row-wide", control: screenSetChoice("lock", ui.lockSet, wallpaperOf("lock")) })}`, "The wallpaper behind the sign-in and the lock screen is chosen under Appearance."],
+    ["Computer", settingRow({ title: t("Setup of the firmware (UEFI)"), note: t("The logo at power-on, its color and whether it stays during the start are set there. F2 opens it as well, while the logo is shown."), control: pushButton({ label: t("Restart to setup"), icon: "restart", attrs: { "data-session-action": "restartToSetup" } }) })]] },
+  { id: "display", group: "Screen and pointer", label: "Display", icon: "sparkle", title: "Glass and movement", sheets: () => [[null, !setHas("transparency") ? `${settingRow({ title: t("Nothing to set for glass"), note: t("The Visual Set in use has no glass and no light.") })}
+    ${hasFrames() ? displayOptionRow("animations", "Animations", "Windows come and go as a frame that jumps from size to size.") : ""}` : `
+    ${choiceRow({ title: t("Material"), note: t("Light Glass is blurred evenly, Basic is see-through without any blur and the lightest to draw. Scenery Glass shows only the wallpaper, in windows alone."), attribute: "data-window-material-choice", chosen: ui.windowMaterial, options: WINDOW_MATERIALS.map(([id, label]) => [id, t(label)]) })}
     ${displayOptionRow("transparency", "Transparency", "Glass lets the desktop show through. When off, bars, menus and panels are solid.")}
-    ${displayOptionRow("effects", "Effects", "The light under the pointer, refraction at the rim of the glass, and glows.")}
-    ${displayOptionRow("animations", "Animations", "Movement when things open, close and change place.")}
-    <div class="setting-row"><span><strong>${escapeHtml(t("Language"))}</strong><small>${escapeHtml(t("Switch interface language between English and Japanese."))}</small></span>${languageSwitcherMarkup()}</div>` },
-  { id: "windows", label: "Windows", icon: "window", title: "Windows and menus", rows: () => `
     ${displayOptionRow("opaqueUnfocused", "Opaque unfocused", "Quiet windows turn solid when they lose focus. When off, they stay glass.")}
-    <div class="setting-row"><span><strong>${escapeHtml(t("App menu"))}</strong><small>${escapeHtml(t("Choose a dropdown chevron, Ubuntu-style LIM, a status bar menu, or turn it off (apps then show a menu bar)."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("App menu style"))}">${State.APP_MENU_MODES
-        .map(
-          (mode) =>
-            `<button class="menu-mode-option ${state.appMenuMode === mode ? "is-active" : ""}" type="button" data-menu-mode="${mode}" aria-pressed="${state.appMenuMode === mode}">${escapeHtml(menuModeLabel(mode))}</button>`,
-        )
-        .join("")}</span></div>
-    <div class="setting-row ${["lim", "statusbar"].includes(state.appMenuMode) ? "" : "is-unavailable"}"><span><strong>${escapeHtml(t("Show menus"))}</strong><small>${escapeHtml(t("For LIM and the status bar menu: always beside the title, or in its place while the pointer is over the bar."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("Show menus"))}">${State.APP_MENU_REVEALS
-        .map(
-          (reveal) =>
-            `<button class="menu-mode-option ${state.appMenuReveal === reveal ? "is-active" : ""}" type="button" data-menu-reveal="${reveal}" aria-pressed="${state.appMenuReveal === reveal}" ${["lim", "statusbar"].includes(state.appMenuMode) ? "" : "disabled"}>${escapeHtml(reveal === "hover" ? t("On hover") : t("Always"))}</button>`,
-        )
-        .join("")}</span></div>
-    <div class="setting-row"><span><strong>${escapeHtml(t("Focus under the pointer"))}</strong><small>${escapeHtml(t("Move the pointer over a window to focus it. When off, click a window to focus it."))}</small></span><button class="mock-toggle ${ui.focusFollowsPointer ? "is-on" : ""}" type="button" role="switch" data-focus-follows aria-checked="${ui.focusFollowsPointer}" aria-label="${escapeHtml(t("Focus under the pointer"))}"></button></div>
-    <div class="setting-row"><span><strong>${escapeHtml(t("Window gap"))}</strong><small>${escapeHtml(t("Space between tiled windows. Columns expand to fill the free area."))}</small></span><label class="setting-slider"><input type="range" min="0" max="24" step="1" value="${ui.tilingGap}" data-tiling-gap aria-label="${escapeHtml(t("Window gap"))}" /><output>${ui.tilingGap}px</output></label></div>` },
-  { id: "statusbar", label: "Status bar", icon: "monitor", title: "Contents and places", rows: () => `
-    <div class="setting-row"><span><strong>${escapeHtml(t("App name"))}</strong><small>${escapeHtml(t("How the focused app is shown. A click on it opens its menu."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("App name"))}">${[["full", "Icon and title"], ["name", "Name only"], ["icon", "Icon only"]]
-        .map(([display, label]) => `<button class="menu-mode-option ${ui.appNameDisplay === display ? "is-active" : ""}" type="button" data-app-name-display="${display}" aria-pressed="${ui.appNameDisplay === display}">${escapeHtml(t(label))}</button>`)
-        .join("")}</span></div>
-    ${State.STATUS_PARTS.map((part) => {
-      const name = t({ app: "Place of the app name" }[part] || STATUS_PART_META[part].label);
-      return `<div class="setting-row"><span><strong>${escapeHtml(name)}</strong></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(name)}">${[["left", "Left"], ["center", "Center"], ["right", "Right"]]
-        .map(([zone, label]) => {
-          const active = ui.customization.status[zone].includes(part);
-          return `<button class="menu-mode-option ${active ? "is-active" : ""}" type="button" data-status-place="${part}:${zone}" aria-pressed="${active}">${escapeHtml(t(label))}</button>`;
-        })
-        .join("")}</span></div>`;
-    }).join("")}
-    <p class="setting-note">${escapeHtml(t("Edit controls in the Control Center also lets you drag them into any order."))}</p>` },
-  { id: "desktop", label: "Desktop", icon: "desktop", title: "Shelves and overview", rows: () => `
-    <div class="setting-row"><span><strong>${escapeHtml(t("Overview background"))}</strong><small>${escapeHtml(t("What shows behind the workspaces in the overview."))}</small></span><span class="menu-mode-segment" role="group" aria-label="${escapeHtml(t("Overview background"))}">${[["blur", "Blurred wallpaper"], ["plain", "Solid color"]]
-        .map(
-          ([mode, label]) =>
-            `<button class="menu-mode-option ${ui.overviewBackdrop === mode ? "is-active" : ""}" type="button" data-overview-backdrop-choice="${mode}" aria-pressed="${ui.overviewBackdrop === mode}">${escapeHtml(t(label))}</button>`,
-        )
-        .join("")}</span></div>
-    <div class="setting-row"><span><strong>${escapeHtml(t("Shelf tilt"))}</strong><small>${escapeHtml(t("Left and right shelves lean toward the center."))}</small></span><label class="setting-slider"><input type="range" min="0" max="${MAX_SHELF_TILT}" step="1" value="${ui.shelfTilt}" data-shelf-tilt aria-label="${escapeHtml(t("Shelf tilt"))}" /><output>${ui.shelfTilt}°</output></label></div>` },
-  { id: "notifications", label: "Notifications", icon: "bell", title: "Alerts and badge", rows: () => `
-    <div class="setting-row"><span><strong>${escapeHtml(t("Do Not Disturb"))}</strong><small>${escapeHtml(t("The same as Focus in the Control Center: hides the badge while it is on."))}</small></span><button class="mock-toggle ${ui.control.focus ? "is-on" : ""}" type="button" role="switch" data-focus-mode aria-checked="${ui.control.focus}" aria-label="${escapeHtml(t("Do Not Disturb"))}"></button></div>
-    ${displayOptionRow("notificationBadge", "Badge in the status bar", "A red dot beside the Control Center icon marks new notifications.")}` },
-  { id: "sound", label: "Sound", icon: "volume", title: "Sounds of the system", rows: () => `
+    ${displayOptionRow("effects", "Effects", "The light under the pointer, refraction at the rim of the glass, and glows.")}
+    ${displayOptionRow("animations", "Animations", "Movement when things open, close and change place.")}`]] },
+  { id: "pointer", group: "Screen and pointer", label: "Pointer", icon: "pointer", title: "Look and size", sheets: () => [[null, `
+    ${settingRow({ title: t("Look"), note: t("High contrast is yellow with a black and a white edge and shows on any background."), className: "setting-row-wide", control: pointerLookMarkup() })}
+    ${choiceRow({ title: t("Size"), attribute: "data-pointer-size", chosen: ui.pointer.size, options: POINTER_SIZES.map(([id, label]) => [id, t(label)]) })}
+    ${settingRow({ title: t("Grow when shaken"), note: t("Move the mouse quickly to and fro to find the pointer."), control: switchButton({ label: t("Grow when shaken"), on: ui.pointer.shake, attrs: { "data-pointer-shake": true } }) })}`]] },
+  { id: "windows", group: "Windows and bars", label: "Windows", icon: "window", title: "Focus, title bar and border", sheets: () => [[null, `
+    ${settingRow({ title: t("Focus under the pointer"), note: t("Move the pointer over a window to focus it. When off, click a window to focus it."), control: switchButton({ label: t("Focus under the pointer"), on: ui.focusFollowsPointer, attrs: { "data-focus-follows": true } }) })}
+    ${settingRow({ title: t("Window gap"), note: t("Space between tiled windows. Columns expand to fill the free area."), control: slider({ label: t("Window gap"), value: ui.tilingGap, max: 24, unit: "px", attrs: { "data-tiling-gap": true } }) })}`], ...frameSheets()] },
+  { id: "menus", group: "Windows and bars", label: "Menus", icon: "menu", title: "Menus of the apps", sheets: () => [[null, `
+    ${choiceRow({ title: t("App menu"), label: t("App menu style"), note: t("Where the menus of an app are: in one dropdown, side by side in the title bar or the status bar, or in a menu bar of the app when this is off."), attribute: "data-menu-mode", chosen: state.appMenuMode, options: State.APP_MENU_MODES.map((mode) => [mode, menuModeLabel(mode)]) })}
+    ${choiceRow({ title: t("Show menus"), note: t("For menus in the title bar or the status bar: always beside the title, or in its place while the pointer is over the bar."), attribute: "data-menu-reveal", chosen: state.appMenuReveal, disabled: !["lim", "statusbar"].includes(state.appMenuMode), options: State.APP_MENU_REVEALS.map((reveal) => [reveal, reveal === "hover" ? t("On hover") : t("Always")]) })}
+    ${choiceRow({ title: t("App name"), note: t("How the focused app is shown. A click on it opens its menu."), attribute: "data-app-name-display", chosen: ui.appNameDisplay, options: [["full", "Icon and title"], ["app", "Icon and name"], ["title", "Title only"], ["name", "Name only"], ["icon", "Icon only"]].map(([display, label]) => [display, t(label)]) })}`]] },
+  { id: "statusbar", group: "Windows and bars", label: "Status bar", icon: "menubar", title: "Size, contents and places", sheets: () => [
+    ["Size and ends", `${barRow("statusbar", "Status bar height", "Windows begin below it.")}
+    ${choiceRow({ title: t("Button to show the desktop"), note: t("A picture at the right end of the bar. Without it that end still does the same and lights up under the pointer. Automatic leaves it to the Visual Set."), attribute: "data-desktop-button", chosen: ui.desktopButton, options: DESKTOP_BUTTONS.map(([id, label]) => [id, t(label)]) })}`],
+    ["Joined parts", `${Object.entries(STATUS_LINK_META).map(([id, { label, note }]) => settingRow({ title: t(label), note: t(note), control: statusLinkToggle(id) })).join("")}`],
+    ["Places", `${State.STATUS_PARTS.map((part) => choiceRow({
+      title: t({ app: "Place of the app name" }[part] || STATUS_PART_META[part].label),
+      attribute: "data-status-place",
+      chosen: `${part}:${State.STATUS_ZONES.find((zone) => ui.customization.status[zone].includes(part))}`,
+      disabled: isJoined(part),
+      options: [["left", "Left"], ["center", "Center"], ["right", "Right"]].map(([zone, label]) => [`${part}:${zone}`, t(label)]),
+    })).join("")}`, "Customize in the Control Center also lets you drag them into any order."],
+  ] },
+  { id: "desktop", group: "Windows and bars", label: "Desktop", icon: "desktop", title: "Shelves, dock and overview", sheets: () => [[null, `
+    ${choiceRow({ title: t("Shelves"), note: t("With one side, everything is on that shelf. While hidden, reach windows with Alt+Tab, Alt+Q or Ctrl+`."), attribute: "data-shelves-choice", chosen: state.shelves || "both", options: SHELF_CHOICES.map(([id, label]) => [id, t(label)]) })}
+    ${barRow("shelf", "Shelf width", "The thumbnails grow with it.")}
+    ${barRow("dock", "Dock height", "The icons grow with it.")}
+    ${choiceRow({ title: t("Overview background"), note: t("What shows behind the workspaces in the overview."), attribute: "data-overview-backdrop-choice", chosen: ui.overviewBackdrop, options: [["blur", t("Blurred wallpaper")], ["plain", t("Solid color")]] })}
+    ${!setHas("shelfTilt") ? "" : settingRow({ title: t("Shelf tilt"), note: t("Left and right shelves lean toward the center."), control: slider({ label: t("Shelf tilt"), value: ui.shelfTilt, max: MAX_SHELF_TILT, unit: "°", attrs: { "data-shelf-tilt": true } }) })}`]] },
+  { id: "notifications", group: "System", label: "Notifications", icon: "bell", title: "Alerts and badge", sheets: () => [[null, `
+    ${settingRow({ title: t("Do Not Disturb"), note: t("The same as Focus in the Control Center: hides the badge while it is on."), control: switchButton({ label: t("Do Not Disturb"), on: ui.control.focus, attrs: { "data-focus-mode": true } }) })}
+    ${settingRow({ title: t("Position on the screen"), note: t("Where new notifications come up."), control: bannerPlacesMarkup() })}
+    ${displayOptionRow("notificationBadge", "Badge in the status bar", "A red dot beside the Control Center icon marks new notifications.")}`], ["Groups by app", `
+    ${noticeGroupRow("center", "In the Notification Center", "The newest one lies on the others. A press spreads them out.")}
+    ${noticeGroupRow("popups", "In pop-ups", "A further one from the same app lies down on the one that is still there.")}`]] },
+  { id: "sound", group: "System", label: "Sound", icon: "volume", title: "Sounds of the system", sheets: () => [[null, `
     ${soundOptionRow("systemSounds", "System sounds", "Starting up, signing in, notifications and errors. The volume is in the Control Center.")}
-    ${soundOptionRow("gameSound", "Game sound", "Music and sounds of Sloppy Burger.")}
-    <div class="setting-row sound-row"><span><strong>${escapeHtml(t("Listen"))}</strong></span><span class="sound-samples">${Object.entries(SYSTEM_SOUNDS)
-      .map(([name, { label }]) => `<button class="setting-reset is-plain" type="button" data-sound-sample="${name}">${escapeHtml(t(label))}</button>`)
-      .join("")}</span></div>` },
-  { id: "about", label: "About", icon: "help", title: OS_NAME, rows: () => `
-    <div class="setting-row about-row">${shorthornMark()}<span>${osName()}<small>${escapeHtml(t("Evaluation copy"))} ${OS_BUILD}</small></span></div>
-    <div class="setting-row"><span><strong>${escapeHtml(t("Reset mockup"))}</strong><small>${escapeHtml(t("Puts windows, shelves and settings back to the initial state."))}</small></span><button class="setting-reset" type="button" data-mockup-reset>${escapeHtml(t("Reset"))}</button></div>` },
+    ${settingRow({ title: t("Sound Set"), note: t("The sounds of the system as a whole. Music and the sounds of games are not part of it."), className: "setting-row-wide", control: soundSetChoice(ui.soundSet) })}
+`], ...Object.entries(SOUND_GROUPS).map(([group, uses]) => [group, Object.keys(uses).map(heardSoundRow).join("")])] },
+  { id: "language", group: "System", label: "Language", icon: "globe", title: "Language of the system", sheets: () => [[null, `
+    ${settingRow({ title: t("Language"), note: t("Switch interface language between English and Japanese."), control: languageSwitcherMarkup() })}`]] },
+  { id: "config", group: "System", label: "Settings files", icon: "file", title: "Settings as KDL", sheets: () => [
+    ["Programs", COMPONENTS.filter(({ app }) => !app).map(({ id, label, path, about }) => settingRow({ title: t(label), note: `${t(about)} ${path}`, control: pushButton({ label: t("Export"), icon: "download", attrs: { "data-config-export": id } }) })).join(""), "Every change is saved there at once. An app has a file of its own; export it from the menu of the app or from its details."],
+    ["All in one", settingRow({ title: EXPORT_NAME, note: t("One file with a node for each program and app."), control: pushButton({ label: t("Export all"), icon: "download", tone: "main", attrs: { "data-config-export": "all" } }) })],
+  ] },
+  { id: "about", group: "System", label: "About", icon: "info", title: OS_NAME, sheets: () => [[null, `
+    <div class="setting-row about-row">${ownLogo()}<span>${osName({ manner: logoManner() })}<small>${escapeHtml(t("Evaluation copy"))} ${OS_BUILD}</small></span></div>
+    ${settingRow({ title: t("Reset mockup"), note: t("Puts windows, shelves and settings back to the initial state."), control: pushButton({ label: t("Reset"), tone: "danger", attrs: { "data-mockup-reset": true } }) })}`]] },
 ];
+
+// The arrow and the hand on a light and a dark ground
+function pointerLookMarkup() {
+  const picture = (look) => `<i class="pointer-sample">${look === "system" ? svgIcon("globe").repeat(2) : pointerMarkup("default", look, 38) + pointerMarkup("pointer", look, 38)}</i>`;
+  return pictureChoice({ label: t("Look"), options: POINTER_LOOKS.map(([id, label]) => ({ text: t(label), picture: picture(id), active: id === ui.pointer.look, attrs: { "data-pointer-look": id } })) });
+}
+
+// The wallpapers as they are, laid out for the whole screen and made small
+function wallpaperChoiceMarkup() {
+  const scene = (id, tone = "") => `<i class="wallpaper-scene" data-scene="${id}" data-tone="${tone}"></i>`;
+  const pictureOf = ({ id, colors }) => (colors ? scene(id) : lightAndDark((tone) => scene(id, tone)));
+  const own = ui.wallpaperTarget === "desktop" ? ui.wallpaper : ui.screenWallpapers[ui.wallpaperTarget];
+  return pictureChoice({ label: t("Wallpaper"), options: [
+    ...(ui.wallpaperTarget === "desktop" ? [] : [{ text: t("Same as the desktop"), picture: pictureOf(WALLPAPERS.find(({ id }) => id === ui.wallpaper)), active: !own, attrs: { "data-wallpaper-choice": "" } }]),
+    ...WALLPAPERS.map((wallpaper) => ({ text: t(wallpaper.label), picture: pictureOf(wallpaper), active: wallpaper.id === own, attrs: { "data-wallpaper-choice": wallpaper.id } })),
+  ] });
+}
+
+const WALLPAPER_PLACES = [["desktop", "Desktop"], ["login", "Sign-in screen"], ["lock", "Lock screen"]];
+
+const bannerPlacesMarkup = () => `<span class="banner-places" role="group" aria-label="${escapeHtml(t("Position on the screen"))}">${BANNER_PLACES.map((place) => `<button type="button" data-banner-place-choice="${place}" aria-pressed="${ui.bannerPlace === place}" aria-label="${escapeHtml(t(BANNER_PLACE_LABELS[place]))}" title="${escapeHtml(t(BANNER_PLACE_LABELS[place]))}"></button>`).join("")}</span>`;
 
 function renderSettingsContent(win) {
   const section = sidebarEntry(win, SETTINGS_SECTIONS);
   return `<div class="content content-settings">
-    <aside class="settings-sidebar">
-      <div class="sidebar-label">${escapeHtml(t("Settings"))}</div>
-      ${SETTINGS_SECTIONS.map(({ id, label, icon }) => sidebarButton("sidebar-row", id, id === section.id, `${svgIcon(icon)}<span>${escapeHtml(t(label))}</span>`)).join("")}
-    </aside>
+    ${sidebar({ label: t("Settings"), className: "settings-sidebar", groups: grouped(SETTINGS_SECTIONS, ({ id, label, icon }) => sidebarRow({ id, icon, label: t(label), active: id === section.id })) })}
     <div class="settings-pane">
-      <span class="eyebrow">${escapeHtml(t(section.label).toUpperCase())}</span>
-      <h2>${escapeHtml(t(section.title))}</h2>
-      <div class="app-sheet">${section.rows()}</div>
+      ${pageHead(t(section.label), t(section.title))}
+      ${section.sheets().map(([heading, rows, note]) => `${heading ? `<h3 class="sheet-heading">${escapeHtml(t(heading))}</h3>` : ""}<div class="app-sheet">${rows}</div>${note ? `<p class="setting-note">${escapeHtml(t(note))}</p>` : ""}`).join("")}
     </div>
   </div>`;
 }
@@ -4417,13 +5863,14 @@ function launcherVerticalIndex(index, step, count) {
 
 function defaultLauncherResults() {
   const results = [];
-  for (const app of Object.values(APPS)) {
+  const ids = ui.launcherCategories ? appsByCategory().flatMap(({ apps }) => apps) : appsByName(appName, getLanguage());
+  for (const app of ids.map((id) => APPS[id])) {
     results.push({
       id: `app:${app.id}`,
       type: "app",
       targetId: app.id,
       title: appName(app.id),
-      subtitle: t("Application"),
+      subtitle: t(APP_ABOUT[app.id]),
       icon: app.glyph,
       color: app.color,
       action: { type: "app", appId: app.id },
@@ -4459,7 +5906,7 @@ function defaultLauncherResults() {
       panel: "workspaces",
       title: t("Workspace list"),
       subtitle: t("{count} workspaces", { count: state.workspaces.length }),
-      icon: "grid",
+      icon: "spaces",
       color: "#8fb8ff",
       action: { type: "panel", panel: "workspaces" },
     },
@@ -4469,7 +5916,7 @@ function defaultLauncherResults() {
       panel: "groups",
       title: t("Group list"),
       subtitle: t("{count} groups", { count: Object.keys(state.groups).length }),
-      icon: "columns",
+      icon: "stack",
       color: "#b8f2e4",
       action: { type: "panel", panel: "groups" },
     },
@@ -4482,7 +5929,7 @@ function defaultLauncherResults() {
       targetId: workspace.id,
       title: workspaceName(workspace.name),
       subtitle: t("{count} groups", { count: State.getWorkspaceGroupCount(state, workspace.id) }),
-      icon: "grid",
+      icon: "spaces",
       color: "#8fb8ff",
       action: { type: "workspace", workspaceId: workspace.id },
     });
@@ -4494,7 +5941,7 @@ function defaultLauncherResults() {
       type: "action",
       title: t("Workspace overview"),
       subtitle: t("All workspaces with live previews"),
-      icon: "grid",
+      icon: "spaces",
       color: "#8fb8ff",
       action: { type: "workspace-overview" },
     },
@@ -4530,7 +5977,7 @@ function defaultLauncherResults() {
       type: "action",
       title: t("Reset mockup"),
       subtitle: t("Desktop action"),
-      icon: "shuffle",
+      icon: "reset",
       color: "#ff9270",
       action: { type: "reset" },
     },
@@ -4538,6 +5985,8 @@ function defaultLauncherResults() {
 
   return results;
 }
+
+const BANNER_PLACE_LABELS = { "top-left": "Top left", "top-center": "Top center", "top-right": "Top right", "bottom-left": "Bottom left", "bottom-center": "Bottom center", "bottom-right": "Bottom right" };
 
 const LAUNCHER_PANEL_TEXT = {
   windows: { title: "Window list", placeholder: "Search windows…", empty: "No windows match this search." },
@@ -4700,7 +6149,7 @@ function launcherPanelResults(panel) {
           targetId: clip.id,
           title: text.title,
           subtitle: `${text.source} · ${t(clip.kind)}${workspace ? ` · ${workspaceName(workspace.name)}` : ""}`,
-          icon: clipboardKindIcon(clip.kind),
+          icon: clipboardIcon(clip),
           color: clip.color,
           action: { type: "clipboard", clipboardId: clip.id },
         };
@@ -4738,6 +6187,24 @@ function launcherResultIcon(result) {
   return `<span class="result-icon" style="--result-color:${result.color || "#9aa4b2"}">${svgIcon(result.icon || "window")}</span>`;
 }
 
+// Apps stand apart from everything else the launcher finds. The whole list of
+// them is divided by category; what a search found stays in the order of how well it fits.
+function appsFirst(found, divided) {
+  const isApp = ({ type }) => type === "app";
+  const apps = found.filter(isApp);
+  const others = found.filter((result) => !isApp(result));
+  const headers = new Map();
+  if (others.length) headers.set(apps.length, { label: t("Other"), count: others.length });
+  if (divided) {
+    let at = 0;
+    for (const { name, apps: { length } } of appsByCategory(apps.map(({ targetId }) => targetId))) {
+      headers.set(at, { label: t(name), count: length, category: true });
+      at += length;
+    }
+  } else if (apps.length) headers.set(0, { label: t("Apps"), count: apps.length });
+  return { results: [...apps, ...others], headers };
+}
+
 function renderLauncherPalette() {
   if (!ui.launcherOpen) {
     // While the palette shrinks back into the pill it stays on screen; the
@@ -4765,7 +6232,7 @@ function renderLauncherPalette() {
       : all;
     ({ results, headers: sectionHeaders } = launcherSectionedResults(panel, filtered));
   } else {
-    results = query ? State.searchState(state, ui.launcherQuery) : defaultLauncherResults();
+    ({ results, headers: sectionHeaders } = appsFirst(query ? State.searchState(state, ui.launcherQuery) : defaultLauncherResults(), !query && ui.launcherCategories));
   }
   ui.launcherResults = results;
   if (ui.launcherActiveIndex >= results.length) {
@@ -4794,16 +6261,16 @@ function renderLauncherPalette() {
     } else {
       els.launcherAi.innerHTML = `<div class="ai-suggestions">
         <span class="ai-suggestions-label">${svgIcon("sparkle")} ${escapeHtml(t("Mock AI"))}</span>
-        <button type="button" data-ai-suggestion="Organize my windows and clipboards">${escapeHtml(t("Organize shelves"))}</button>
-        <button type="button" data-ai-suggestion="How does focus mode feel?">${escapeHtml(t("Focus mode"))}</button>
-        <button type="button" data-ai-suggestion="Explain workspaces">${escapeHtml(t("Workspaces"))}</button>
+        ${pushButton({ label: t("Organize shelves"), small: true, attrs: { "data-ai-suggestion": "Organize my windows and clipboards" } })}
+        ${pushButton({ label: t("Focus mode"), small: true, attrs: { "data-ai-suggestion": "How does focus mode feel?" } })}
+        ${pushButton({ label: t("Workspaces"), small: true, attrs: { "data-ai-suggestion": "Explain workspaces" } })}
       </div>`;
     }
   }
 
   els.launcherResults.classList.toggle("is-grid", ui.launcherView === "grid");
-  const backButton = panel
-    ? `<button class="palette-back" type="button" data-launcher-back aria-label="${escapeHtml(t("Back"))}" title="${escapeHtml(t("Back"))}">${svgIcon("chevronRight", "flip-x")}</button>`
+  const back = panel
+    ? backButton({ label: t("Back"), attrs: { "data-launcher-back": true } })
     : "";
   const groupingLabels = { all: t("All"), workspace: t("By workspace"), group: t("By group") };
   const groupingBar = panel && LAUNCHER_GROUPABLE_PANELS.has(panel)
@@ -4812,15 +6279,25 @@ function renderLauncherPalette() {
         return `<button type="button" class="${active ? "is-active" : ""}" data-launcher-grouping="${mode}" aria-pressed="${active}">${escapeHtml(groupingLabels[mode])}</button>`;
       }).join("")}</div>`
     : "";
+  // What a search found stays in the order of how well it fits.
+  const appOrder = panel || query
+    ? ""
+    : `<div class="palette-view-toggle" role="group" aria-label="${escapeHtml(t("Order of the apps"))}">${[[false, "By name", "byName"], [true, "By category", "byCategory"]].map(([on, label, icon]) => {
+        const active = ui.launcherCategories === on;
+        return `<button type="button" class="palette-view-btn ${active ? "is-active" : ""}" data-launcher-categories="${on}" aria-pressed="${active}" aria-label="${escapeHtml(t(label))}" title="${escapeHtml(t(label))}">${svgIcon(icon)}</button>`;
+      }).join("")}</div>`;
   const emptyHint = panelText ? t(panelText.empty) : t("Try an app, a workspace, or ask the mock AI.");
-  // The back button and the list's view options live in the search row.
-  if (els.launcherBackSlot) els.launcherBackSlot.innerHTML = backButton;
+  // The back button lives in the search row, what changes the look of the list at the bottom left.
+  if (els.launcherBackSlot) els.launcherBackSlot.innerHTML = back;
   const aiShown = Boolean(ui.aiResponse || ui.aiOpen);
   const aiButton = panel
     ? ""
     : `<button class="palette-ai-button ${aiShown ? "is-active" : ""}" type="button" data-launcher-ai aria-expanded="${aiShown}" aria-controls="launcher-ai" title="${escapeHtml(t("Ask mock AI"))}">${svgIcon("sparkle")}<span>${escapeHtml(t("Mock AI"))}</span></button>`;
-  if (els.launcherTools) els.launcherTools.innerHTML = aiButton + groupingBar;
+  if (els.launcherTools) els.launcherTools.innerHTML = aiButton;
+  if (els.launcherOrder) els.launcherOrder.innerHTML = groupingBar + appOrder;
   els.launcherPalette.classList.toggle("is-in-panel", Boolean(panel));
+  // Each category has rows of its own.
+  els.launcherResults.classList.toggle("has-categories", [...sectionHeaders.values()].some(({ category }) => category));
   els.launcherResults.innerHTML =
     (results.length
       ? results
@@ -4833,7 +6310,7 @@ function renderLauncherPalette() {
             return headerHtml + `<button class="result-row ${active ? "is-active" : ""} result-kind-${result.type}" type="button" role="option" aria-selected="${active}" data-result-index="${index}">
               ${launcherResultIcon(result)}
               <span class="result-text"><strong>${escapeHtml(result.title)}</strong><span>${escapeHtml(result.subtitle || "")}</span></span>
-              <span class="result-type">${escapeHtml(resultTypeLabel(result.type))}</span>
+              <span class="result-type">${escapeHtml(result.type === "app" && query ? t(categoryName(result.targetId)) : resultTypeLabel(result.type))}</span>
               ${active ? `<span class="result-enter">↵</span>` : ""}
             </button>`;
           })
@@ -4841,7 +6318,9 @@ function renderLauncherPalette() {
       : `<div class="palette-empty">${svgIcon("search")}<strong>${escapeHtml(t("No matches"))}</strong><span>${escapeHtml(emptyHint)}</span></div>`);
 
   const activeRow = $(".result-row.is-active", els.launcherResults);
-  if (activeRow) activeRow.scrollIntoView({ block: "nearest" });
+  // The first one takes its heading along.
+  if (ui.launcherActiveIndex === 0) els.launcherResults.scrollTop = 0;
+  else if (activeRow) activeRow.scrollIntoView({ block: "nearest" });
 }
 
 function resultTypeLabel(type) {
@@ -4865,7 +6344,6 @@ function resultTypeLabel(type) {
 // out. It is entered with a drag to the top of the screen (ui.dragOverview)
 // or opened to browse (ui.workspaceOverviewOpen); leaving zooms back into
 // the active workspace, after which the overlay is removed.
-const OVERVIEW_ZOOM_MS = 440;
 // Dragging: how long the pointer rests at the top/bottom edge per workspace
 // step, and how long after opening the corners start to work.
 const OVERVIEW_EDGE_ZONE = 56;
@@ -4942,8 +6420,10 @@ function createOverviewScene(workspaceId) {
   scene.setAttribute("role", "button");
   scene.tabIndex = 0;
   const wallpaper = document.querySelector(".wallpaper").cloneNode(true);
+  const moving = wallpaperMotion?.picture();
+  if (moving) wallpaper.append(moving);
   scene.innerHTML = `<div class="overview-label"></div><div class="overview-screen"></div><div class="overview-content"></div>`;
-  scene.querySelector(".overview-screen").append(wallpaper);
+  scene.querySelector(".overview-screen").append(wallpaper, document.querySelector(".watermark").cloneNode(true));
   if (workspaceId === "new") {
     scene.classList.add("is-new");
     scene.querySelector(".overview-screen").insertAdjacentHTML("beforeend", `<span class="overview-new-icon">${svgIcon("plus")}</span>`);
@@ -4969,11 +6449,10 @@ function overviewWindowElement(win, view) {
   element.classList.toggle("is-maximized", maximized);
   element.classList.toggle("is-overview-selected", overview.selectedWindowId === win.id);
   const box = position ? { ...position, x: position.x + view.scroll } : win;
-  element.style.left = `${box.x}px`;
-  element.style.top = `${box.y}px`;
+  placeElement(element, box.x, box.y);
   element.style.width = `${box.width}px`;
   element.style.height = `${box.height}px`;
-  element.style.zIndex = String(win.pinned ? pinnedZIndex(win) : position ? 11 : 11 + stackingRank(win));
+  element.style.zIndex = String(State.getWindowZIndex(state, win, Boolean(position)));
   return element;
 }
 
@@ -5048,7 +6527,7 @@ function animateOverviewWindows(before) {
         { transformOrigin: "0 0", transform: `translate(${dx}px, ${dy}px) scale(${from.width / to.width}, ${from.height / to.height})` },
         { transformOrigin: "0 0", transform: "none" },
       ],
-      { duration: OVERVIEW_ZOOM_MS, easing: EASE_OUT },
+      { duration: pace("long"), easing: curve("apple") },
     );
   }
 }
@@ -5188,7 +6667,7 @@ function overviewDropTarget(x, y, drag) {
   if (workspaceId === "new") return target;
   if (drag.kind === "window") {
     target.point = { x: hit.x, y: hit.y };
-    if (!state.windows[drag.windowId]?.pinned && State.getWorkspaceLayout(state, workspaceId) === "tiling") {
+    if (!state.windows[drag.windowId]?.pinned && !State.liesOnTiles(state.windows[drag.windowId]) && State.getWorkspaceLayout(state, workspaceId) === "tiling") {
       const view = overviewWorkspaceLayout(workspaceId);
       target.tile = computeTileDropTarget(view.layout, null, hit.x, hit.y, view.scroll);
     }
@@ -5237,7 +6716,7 @@ function setOverviewScroll(workspaceId, scroll) {
   overview.scrolls.set(workspaceId, next);
   for (const element of overview.scenes.get(workspaceId)?.querySelectorAll("[data-overview-window].is-tiled") || []) {
     const position = layout.positions.get(element.dataset.overviewWindow);
-    if (position) element.style.left = `${position.x + next}px`;
+    if (position) placeElement(element, position.x + next, position.y);
   }
 }
 
@@ -5291,7 +6770,7 @@ function endOverview() {
   els.app.classList.remove("is-drag-overview");
   els.app.classList.add("is-overview-closing");
   window.clearTimeout(overview.closeTimer);
-  overview.closeTimer = window.setTimeout(removeOverview, prefersReducedMotion() ? 0 : OVERVIEW_ZOOM_MS);
+  overview.closeTimer = window.setTimeout(removeOverview, prefersReducedMotion() ? 0 : pace("long"));
   return true;
 }
 
@@ -5524,6 +7003,9 @@ function niriShortcutGroups() {
     {
       title: t("Window focus"),
       items: [
+        { keys: ["Alt", "Tab"], label: t("Switch windows of the workspace") },
+        { keys: ["Alt", "Q"], label: t("The same, where the system keeps Alt+Tab") },
+        { keys: ["Ctrl", "`"], label: t("The same, where the browser hides Alt") },
         { keys: ["Mod", "← / →"], label: t("Focus column left / right") },
         { keys: ["Mod", "Home / End"], label: t("Focus first / last column") },
         { keys: ["Mod", "↑ / ↓"], label: t("Focus window up / down in column") },
@@ -5571,7 +7053,7 @@ function renderShortcutOverlay() {
       <span class="eyebrow">${escapeHtml(t("KEYBOARD SHORTCUTS"))}</span>
       <strong>${escapeHtml(t("Window operations (niri-style)"))}</strong>
       <span class="shortcut-note">${escapeHtml(t("Mod = Meta/Super key · Esc closes"))}</span>
-      <button class="panel-close" type="button" data-close-shortcuts aria-label="${escapeHtml(t("Close keyboard shortcuts"))}">${svgIcon("x")}</button>
+      ${closeButton({ label: t("Close keyboard shortcuts"), attrs: { "data-close-shortcuts": true } })}
     </header>
     <div class="shortcut-groups">
       ${niriShortcutGroups()
@@ -5645,7 +7127,7 @@ function workspacePeekItems(workspaceId) {
             items.push({
               kind: "clipboard",
               title: clipText(clip).title,
-              icon: clipboardKindIcon(clip.kind),
+              icon: clipboardIcon(clip),
               color: clip.color,
             });
           }
@@ -5742,9 +7224,9 @@ function renderShelfWorkspaceSwitchContent(side) {
   if (els.shelfWorkspaceSwitch.dataset.stateKey !== key) {
     els.shelfWorkspaceSwitch.dataset.stateKey = key;
     els.shelfWorkspaceSwitch.innerHTML = `
-      <button class="shelf-ws-arrow is-prev" type="button" data-shelf-ws-step="-1" aria-label="${escapeHtml(t("Previous shelf workspace"))}" title="${escapeHtml(workspaceName(previous.name))}">${svgIcon("chevronRight", "flip-x")}</button>
+      ${stepButton({ step: -1, label: t("Previous shelf workspace"), shape: "bare", className: "shelf-ws-arrow is-prev", attrs: { "data-shelf-ws-step": -1, title: workspaceName(previous.name) } })}
       <span class="shelf-ws-current">${escapeHtml(workspaceName(current.name))}</span>
-      <button class="shelf-ws-arrow is-next" type="button" data-shelf-ws-step="1" aria-label="${escapeHtml(t("Next shelf workspace"))}" title="${escapeHtml(workspaceName(next.name))}">${svgIcon("chevronRight")}</button>`;
+      ${stepButton({ step: 1, label: t("Next shelf workspace"), shape: "bare", className: "shelf-ws-arrow is-next", attrs: { "data-shelf-ws-step": 1, title: workspaceName(next.name) } })}`;
   }
 }
 
@@ -5832,11 +7314,6 @@ function showShelfWorkspaceSwitch(shelf, x, y) {
   element.style.top = `${Math.round(top)}px`;
 }
 
-function headAction(action, icon, label) {
-  const text = escapeHtml(t(label));
-  return `<button type="button" data-popover-action="${action}" aria-label="${text}" title="${text}">${svgIcon(icon)}</button>`;
-}
-
 // Which permissions are in use now: a pill with just their icons, to the right
 // of the task tray. On a press it grows into a popup, like the Dynamic Island, with the apps that use them.
 function permissionListMarkup() {
@@ -5895,11 +7372,12 @@ function animatePermissions(opening) {
   const popup = els.statusPermissions.querySelector(".permission-popup");
   const pill = els.statusPermissions.querySelector(".permission-summary");
   if (!popup || !pill || prefersReducedMotion() || typeof popup.animate !== "function") return null;
+  if (setMoves("fade")) return fadeInPlace(popup, opening);
   const box = popup.getBoundingClientRect();
   const small = pill.getBoundingClientRect();
   const timing = {
-    duration: opening ? ISLAND_OPEN_MS : ISLAND_CLOSE_MS,
-    easing: opening ? EASE_SPRING : "cubic-bezier(0.4, 0, 0.2, 1)",
+    duration: opening ? pace("long") : pace("move"),
+    easing: opening ? curve("spring") : "cubic-bezier(0.4, 0, 0.2, 1)",
     fill: opening ? "backwards" : "forwards",
   };
   const play = (element, from, to, options) => element.animate(opening ? [from, to] : [to, from], { ...timing, ...options });
@@ -5911,7 +7389,7 @@ function animatePermissions(opening) {
     // Not by transform: that may run ahead of the shell, which is laid out.
     play(icon, { left: `${start.left - end.left}px`, top: `${start.top - end.top}px` }, { left: "0px", top: "0px" });
   });
-  const fading = opening ? { duration: ISLAND_OPEN_MS - 160, delay: 160, easing: EASE_OUT } : { duration: ISLAND_CONTENT_OUT_MS, easing: "ease-out" };
+  const fading = opening ? { duration: pace("long") - 160, delay: 160, easing: curve("apple") } : { duration: pace("press"), easing: "ease-out" };
   for (const part of popup.querySelectorAll(".permission-head, .permission-item > span")) {
     play(part, { opacity: 0, filter: "blur(5px)" }, { opacity: 1, filter: "blur(0px)" }, fading);
   }
@@ -5924,17 +7402,294 @@ function animatePermissions(opening) {
   );
 }
 
+// `beneath`: those of the same sender under it, while the group is together
+function noticeRow(notice, beneath = 0) {
+  const id = escapeHtml(notice.id);
+  return `<div class="notification-row${notice.past ? " is-past" : ""}${beneath ? " is-stack" : ""}" data-notice-id="${id}"><button class="notification-main" type="button" data-open-notice="${id}">${noticeWords(notice)}<time>${escapeHtml(noticeAge(notice.at, Date.now()) || t("now"))}</time></button>${closeButton({ label: t("Remove"), shape: "corner", className: "notice-remove", attrs: { "data-remove-notice": notice.id } })}${notice.past ? "" : noticeTools(notice, { draft: ui.replies.get(notice.id) })}${noticeMore(beneath, { "data-notice-group": groupKey(notice) })}</div>`;
+}
+
+const shownNotices = () => (showsHistory() ? pastNotices(ui.notices) : currentNotices(ui.notices));
+const senderName = (key) => (key === "system" ? t("System") : appName(key));
+
 function renderNotificationRows() {
-  if (!ui.notices.length) return "";
-  return `<div class="notification-list">${ui.notices
-    .map((notice) => `<div class="notification-row" data-notice-id="${notice.id}">${notificationIcon(notice)}<span><strong>${escapeHtml(t(notice.title))}</strong><small>${escapeHtml(t(notice.text))}</small></span><time>${escapeHtml(noticeAge(notice.at, Date.now()) || t("now"))}</time><button class="notice-remove" type="button" data-remove-notice="${notice.id}" aria-label="${escapeHtml(t("Remove"))}">${svgIcon("x")}</button></div>`)
-    .join("")}</div>`;
+  const notices = shownNotices();
+  if (!notices.length) return "";
+  if (!ui.noticeGroups.center) return `<div class="notification-list">${notices.map((notice) => noticeRow(notice)).join("")}</div>`;
+  return noticeList(groupNotices(notices).map(({ key, notices: members }) => {
+    if (members.length < 2 || !ui.noticeGroupsOpen.has(key)) return { markup: noticeRow(members[0], members.length - 1) };
+    const actions = [{ label: t("Show less"), attrs: { "data-notice-group": key } }, ...(showsHistory() ? [] : [{ label: t("Clear"), attrs: { "data-clear-group": key } }])];
+    return { spread: true, markup: `<div class="notification-group" role="group" aria-label="${escapeHtml(senderName(key))}">${popupTitle({ title: senderName(key), actions })}${members.map((notice) => noticeRow(notice)).join("")}</div>` };
+  }));
+}
+
+function spreadNotices(key) {
+  const open = !ui.noticeGroupsOpen.has(key);
+  if (open) ui.noticeGroupsOpen.add(key);
+  else ui.noticeGroupsOpen.delete(key);
+  const newest = shownNotices().find((notice) => groupKey(notice) === key)?.id;
+  const from = els.popover.querySelector(`[data-notice-id="${CSS.escape(newest)}"]`)?.getBoundingClientRect().top;
+  renderPopover();
+  els.popover.querySelector(`[data-notice-group="${key}"]`)?.focus({ preventScroll: true });
+  if (prefersReducedMotion()) return;
+  // They come out from under the newest one, or go back there.
+  const top = els.popover.querySelector(`[data-notice-id="${CSS.escape(newest)}"]`);
+  const rows = open ? [...top.parentElement.querySelectorAll(".notification-row")] : [top];
+  rows.forEach((row, index) => {
+    const moved = from - row.getBoundingClientRect().top;
+    row.animate([{ translate: `0 ${moved}px`, opacity: index ? 0 : 1 }, { translate: "0 0", opacity: 1 }], { duration: pace("move") + index * 30, easing: curve("apple") });
+  });
+}
+
+// A press on a tool of a notification, in the list or in a pop-up. Answers whether
+// it was one.
+function handleNoticeTool(event) {
+  const button = event.target.closest("[data-notice-tool], [data-send-form]");
+  if (!button) return false;
+  if (isLocked()) {
+    setLockRevealed(true);
+    return true;
+  }
+  if (button.hasAttribute("data-send-form")) {
+    button.closest("form").requestSubmit();
+    return true;
+  }
+  const id = button.closest("[data-notice-id]").dataset.noticeId;
+  const notice = ui.notices.find((entry) => entry.id === id);
+  if (!notice) return true;
+  const action = button.dataset.noticeTool;
+  if (action === "reply") {
+    const place = button.closest(".banner") ? els.banners : els.popover;
+    ui.replies.set(id, "");
+    if (place === els.banners) holdBanner(id, true);
+    renderNoticeTools(id);
+    place.querySelector(`[data-notice-id="${CSS.escape(id)}"] [name="text"]`)?.focus({ preventScroll: true });
+  }
+  if (action === "choose") answerInPlace(notice, button.dataset.choice);
+  if (action === "copy") {
+    navigator.clipboard?.writeText(notice.code).catch(() => {});
+    showToast(t("Code copied"));
+    answerInPlace(notice, "Code copied");
+  }
+  return true;
+}
+
+function handleNoticeReply(event) {
+  const form = event.target.closest("[data-notice-form]");
+  if (!form) return;
+  event.preventDefault();
+  const notice = ui.notices.find(({ id }) => id === form.closest("[data-notice-id]").dataset.noticeId);
+  const text = form.elements.text.value.trim();
+  if (!notice || !text) return;
+  if (notice.reply.thread) sendMessage(notice.reply.thread, text);
+  else sendRelayMessage(text, notice.reply.channel);
+  showToast(t("Reply sent"));
+  answerInPlace(notice, text, true);
+}
+
+function answerInPlace({ id }, text, own = false) {
+  ui.replies.delete(id);
+  closeBanner(id);
+  glideRows(() => setNotices(answerNotice(ui.notices, id, text, own)));
+}
+
+// Wherever the notification shows: a field opens, or its code is over. Only that row
+// of tools changes; the rest of the notification stays as it is.
+function renderNoticeTools(id) {
+  const notice = ui.notices.find((entry) => entry.id === id);
+  if (!notice || notice.past) return;
+  for (const element of document.querySelectorAll(`:is(#banners, #popover) [data-notice-id="${CSS.escape(id)}"]`)) {
+    if (element.inert) continue;
+    const before = element.querySelector(".notice-tools");
+    before.insertAdjacentHTML("afterend", noticeTools(notice, { draft: ui.replies.get(id) }));
+    const after = before.nextElementSibling;
+    const button = before.querySelector('[data-notice-tool="reply"]');
+    if (!prefersReducedMotion()) {
+      if (button && after.querySelector(".notice-reply")) growReplyField(button, after);
+      else if (before.querySelector(".notice-reply")) after.animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: pace("move") / 2, easing: curve("apple") });
+    }
+    before.remove();
+  }
+}
+
+// The button itself becomes the field: it grows from its place, its word fades, and
+// the button to send comes out at the end of it.
+function growReplyField(button, tools) {
+  const [field, send] = tools.querySelector(".notice-reply").children;
+  const width = send.offsetWidth;
+  const timing = { duration: pace("move"), easing: curve("apple") };
+  const [from, to] = [button.offsetWidth, field.offsetWidth];
+  field.animate([{ maxWidth: `${from}px` }, { maxWidth: `${to + width}px` }], timing);
+  send.style.overflow = "hidden";
+  send.animate([{ width: "0px", minWidth: "0px", paddingInline: "0px", marginLeft: "-8px", opacity: 0 }, { opacity: 0, offset: 0.35 }, { width: `${width}px`, minWidth: "0px", opacity: 1 }], timing);
+  const word = button.cloneNode(true);
+  word.removeAttribute("data-notice-tool");
+  word.inert = true;
+  word.classList.add("notice-reply-word");
+  word.style.width = `${button.offsetWidth}px`;
+  field.parentElement.append(word);
+  word.animate([{ opacity: 1 }, { opacity: 0 }], { duration: pace("move") / 2, easing: "ease-out", fill: "forwards" }).finished.then(() => word.remove(), () => word.remove());
+}
+
+// Left without a word in it the field is the button again. A moment is given to come
+// back, as the pointer easily slips over the edge.
+function leaveReply(event) {
+  const element = event.target.closest("[data-notice-id]");
+  if (!element || element.contains(event.relatedTarget) || !element.querySelector("[data-notice-form]")) return;
+  const id = element.dataset.noticeId;
+  window.setTimeout(() => {
+    // Drawn anew or answered meanwhile, or in use again
+    if (!element.isConnected || element.inert || ui.replies.get(id) !== "") return;
+    if (element.matches(":hover") && (event.type !== "focusout" || element.contains(document.activeElement))) return;
+    ui.replies.delete(id);
+    renderNoticeTools(id);
+    if (element.closest(".banner")) holdBanner(id, false);
+  }, pace("move"));
+}
+
+// A list that is drawn anew takes the field with it.
+function keepReplyFocus(change) {
+  const field = document.activeElement?.closest?.("#popover [data-notice-form] input");
+  const id = field?.closest("[data-notice-id]").dataset.noticeId;
+  const [start, end] = [field?.selectionStart, field?.selectionEnd];
+  change();
+  if (!id) return;
+  const again = els.popover.querySelector(`[data-notice-id="${CSS.escape(id)}"] [data-notice-form] input`);
+  again?.focus({ preventScroll: true });
+  again?.setSelectionRange(start, end);
+}
+
+// The Notification Center and the Control Center share a popup, or are two.
+const controlScope = () => (ui.customization.links.center || ui.customizing ? "all" : ui.popover?.anchor === els.noticesButton ? "notices" : "control");
+const showsNotices = () => ui.popover?.kind === "control" && !ui.customizing && controlScope() !== "control";
+
+const showsHistory = () => Boolean(ui.popover?.data?.history);
+
+// The heading leads to the history while there is one, and back.
+function noticesHeadMarkup() {
+  const action = (name, label) => ({ label: t(label), attrs: { "data-popover-action": name } });
+  if (showsHistory()) return popupTitle({ title: t("Notification history"), actions: [action("notice-history", "Back"), action("clear-history", "Clear history")] });
+  const past = pastNotices(ui.notices).length > 0;
+  const current = currentNotices(ui.notices).length > 0;
+  return popupTitle({ title: t("Notifications"), className: past && "has-history", actions: [past && action("notice-history", "History"), current && action("clear-notices", "Clear all")].filter(Boolean) });
+}
+
+function showNoticeHistory(on) {
+  ui.popover.data = { ...ui.popover.data, history: on, power: false };
+  renderPopover();
+  els.popover.querySelector('[data-popover-action="notice-history"]')?.focus({ preventScroll: true });
+  if (prefersReducedMotion()) return;
+  els.popover.querySelector(".notification-list")?.animate([{ opacity: 0, transform: `translateX(${on ? 24 : -24}px)` }, { opacity: 1, transform: "none" }], { duration: pace("move"), easing: curve("apple") });
+}
+
+function loadNotices() {
+  try {
+    return restoreNotices(JSON.parse(window.localStorage.getItem(NOTICES_STORAGE_KEY))) || initialNotices(Date.now());
+  } catch {
+    return initialNotices(Date.now());
+  }
+}
+
+// To the app it came from, or to what it is about
+function openNotice({ appId, target }) {
+  if (APPS[appId]) {
+    commit(State.launchApp(state, appId));
+    if (appId === "messages" && target?.thread) openThread(target.thread);
+  }
+  else if (state.workspaces.some(({ id }) => id === target?.workspace)) switchWorkspace(target.workspace);
+  else if (Object.hasOwn(LAUNCHER_PANEL_TEXT, target?.panel ?? "")) {
+    openLauncher();
+    ui.launcherPanel = target.panel;
+    renderLauncherPalette();
+  } else showToast(t("What this was about is no longer there"));
+}
+
+function openNoticeFromList(id) {
+  const notice = ui.notices.find((entry) => entry.id === id);
+  if (!notice) return;
+  closePopover();
+  closeBanner(id);
+  setNotices(dismissNotices(ui.notices, [id]));
+  openNotice(notice);
+}
+
+// The notification becomes a card on a shelf; the history keeps it as well.
+function shelveNotice(notice, place, base = state) {
+  const from = { color: APPS[notice.appId]?.color || "#8fb8ff", source: APPS[notice.appId]?.name || "Notification" };
+  if (commit(State.shelveNotice(base, { ...from, ...notice }, place))) setNotices(dismissNotices(ui.notices, [notice.id]));
+}
+
+function applyNoticeDrop(notice, target) {
+  if (target.type === "group") shelveNotice(notice, { groupId: target.groupId });
+  else if (target.type === "shelf") shelveNotice(notice, { workspaceId: state.activeWorkspaceId, side: target.side, index: shelfDropIndex(target) });
+  else if (target.type === "workspace") {
+    const base = target.workspaceId === "new" ? State.createDynamicWorkspace(state) : state;
+    shelveNotice(notice, { workspaceId: target.workspaceId === "new" ? base.workspaces.at(-1).id : target.workspaceId, side: "right" }, base);
+  } else showToast(t("Drop notifications on a shelf"));
+}
+
+// Pulled out of the list or off the screen edge it is a card in the hand.
+function startNoticeDrag(id, event) {
+  const notice = ui.notices.find((entry) => entry.id === id);
+  if (!notice || !isDesktopShown() || ui.drag) return false;
+  const template = document.createElement("div");
+  template.innerHTML = renderClipCard({ kind: "notice", id: "", color: APPS[notice.appId]?.color || notice.color, source: APPS[notice.appId]?.name || "Notification", title: notice.title, preview: notice.text, detail: notice.text, appId: notice.appId, icon: notice.icon }, 0, "").trim();
+  closePopover();
+  closeContextMenu();
+  dropBanner(id);
+  ui.drag = { kind: "notice", startY: event.clientY };
+  const ghost = createThumbnailGhost(template.firstElementChild, "is-item-ghost", "", { shelfSide: "right" });
+  ghost.dataset.itemKind = "clipboard";
+  els.app.classList.add("is-dragging");
+  positionGhost(event);
+  trackPointer({ button: 0, clientX: event.clientX, clientY: event.clientY }, {
+    started: true,
+    onMove: (moveEvent) => {
+      positionGhost(moveEvent);
+      ui.dragTarget = findDropTarget(moveEvent.clientX, moveEvent.clientY, ui.drag);
+      renderDropTargetHighlight();
+    },
+    onEnd: (endEvent) => {
+      const target = findDropTarget(endEvent.clientX, endEvent.clientY, ui.drag);
+      finishDrag();
+      if (target) applyNoticeDrop(notice, target);
+    },
+    onCancel: () => finishDrag(),
+  });
+  return true;
+}
+
+function noticeContextMenu(event) {
+  const id = event.target.closest(".notification-row")?.dataset.noticeId;
+  const notice = ui.notices.find((entry) => entry.id === id);
+  if (!notice) return;
+  event.preventDefault();
+  const toShelf = (side) => ({
+    label: t("Move to {side} shelf", { side: t(side) }),
+    icon: side === "left" ? "toLeft" : "toRight",
+    action: () => shelveNotice(notice, { workspaceId: state.activeWorkspaceId, side }),
+  });
+  const items = [
+    { label: t("Open now"), icon: "open", action: () => openNoticeFromList(id) },
+    null,
+    toShelf("left"),
+    toShelf("right"),
+    null,
+    { label: t("Remove"), icon: "trash", danger: true, action: () => removeNoticeRow(id) },
+  ];
+  ui.contextMenu = { x: event.clientX, y: event.clientY, items };
+  renderContextMenu();
 }
 
 function setNotices(notices) {
   ui.notices = notices;
-  els.app.classList.toggle("has-no-notices", !notices.length);
-  if (ui.popover?.kind === "control" && !ui.customizing) renderPopover();
+  try {
+    window.localStorage.setItem(NOTICES_STORAGE_KEY, JSON.stringify(notices));
+  } catch {
+    // The history then ends with this page.
+  }
+  els.app.classList.toggle("has-no-notices", !currentNotices(notices).length);
+  if (showsHistory() && !pastNotices(notices).length) ui.popover.data.history = false;
+  if (ui.popover?.kind === "control" && !ui.customizing) keepReplyFocus(renderPopover);
 }
 
 // ---------- Notification banners ----------
@@ -5943,63 +7698,141 @@ function setNotices(notices) {
 const BANNER_MS = 5200;
 const BANNER_REFILL = 6; // how much faster its light goes back under the pointer
 
-function notify({ title, text, appId, alert = false }) {
+function notify({ title, text, appId, alert = false, reply, choices, code, target }) {
   ui.noticeCount += 1;
-  const notice = { id: `notice-new-${ui.noticeCount}`, appId, title, text, alert, at: Date.now() };
+  const at = Date.now();
+  const notice = { id: `notice-${at}-${ui.noticeCount}`, appId, title, text, alert, at, reply, choices, target, ...(code && { code: sampleCode(), until: at + CODE_MS }) };
+  if (code) window.setTimeout(() => renderNoticeTools(notice.id), CODE_MS + 50);
   setNotices(addNotice(ui.notices, notice));
-  const seenInList = ui.popover?.kind === "control" && !ui.customizing;
+  const seenInList = showsNotices();
   if (!ui.control.focus && !seenInList && (isDesktopShown() || isLocked())) showBanner(notice);
-  if (!ui.control.focus && (isDesktopShown() || isLocked())) playSystemSound(alert ? "alert" : "notify");
+  if (!ui.control.focus && (isDesktopShown() || isLocked())) playSystemSound(soundForNotice({ appId, alert }));
 }
 
+const bannerOf = (id) => ui.banners.find((banner) => banner.id === id || banner.older.some((notice) => notice.id === id));
+const bannerElement = (id) => els.banners.querySelector(`[data-notice-id="${CSS.escape(id)}"]`);
+
 function showBanner(notice) {
+  // One of the same app that is still there comes to lie under it, unless that one
+  // waits for an answer or is in use.
+  const under = ui.noticeGroups.popups && !notice.alert && ui.banners.find((banner) => banner.key === groupKey(notice) && !banner.notice.alert && !banner.held);
+  const older = under ? [under.notice, ...under.older] : [];
   const element = document.createElement("article");
-  element.className = "banner";
+  element.className = `banner${older.length ? " is-stack" : ""}`;
   element.dataset.noticeId = notice.id;
-  element.innerHTML = `<button class="banner-main" type="button" data-banner="open">${notificationIcon(notice)}<span><strong>${escapeHtml(t(notice.title))}</strong><small>${escapeHtml(t(notice.text))}</small></span><time>${escapeHtml(t("now"))}</time></button>
-    <button class="banner-close" type="button" data-banner="close" aria-label="${escapeHtml(t("Close"))}">${svgIcon("x")}</button>
-    ${notice.alert ? `<div class="banner-actions"><button type="button" data-banner="close">${escapeHtml(t("Later"))}</button><button type="button" class="is-main" data-banner="open">${escapeHtml(t("Open now"))}</button></div>` : `<span class="banner-light" aria-hidden="true"><i></i></span>`}`;
-  shiftBanners(() => els.banners.prepend(element));
-  ui.banners.push({ id: notice.id, alert: notice.alert });
+  const tools = noticeTools(notice);
+  element.innerHTML = `<button class="banner-main" type="button" data-banner="open">${noticeWords(notice)}<time>${escapeHtml(t("now"))}</time></button>
+    ${closeButton({ label: t("Close"), shape: "corner", className: "banner-close", attrs: { "data-banner": "close" } })}
+    ${tools}${noticeMore(older.length, { "data-banner": "spread" })}
+    ${notice.alert && !tools ? `<div class="banner-actions">${pushButton({ label: t("Later"), attrs: { "data-banner": "close" } })}${pushButton({ label: t("Open now"), tone: "main", attrs: { "data-banner": "open" } })}</div>` : ""}${notice.alert ? "" : hasCountdown() ? bannerCountdown() : `<span class="banner-light" aria-hidden="true"><i></i></span>`}`;
+  const banner = { id: notice.id, alert: notice.alert, notice, key: groupKey(notice), older, held: false, run: () => {}, stop: () => {} };
+  shiftBanners(() => {
+    if (under) {
+      // The time of the newest one counts for all of the group.
+      under.stop();
+      bannerElement(under.id)?.remove();
+    }
+    if (isBannerBelow(ui.bannerPlace)) els.banners.append(element);
+    else els.banners.prepend(element);
+  });
+  ui.banners = [...ui.banners.filter((other) => other !== under), banner];
   for (const id of surplusBanners(ui.banners)) closeBanner(id);
-  if (!prefersReducedMotion()) {
-    element.animate([{ transform: "translateX(calc(100% + 24px))" }, { transform: "none" }], { duration: 560, easing: EASE_OUT });
-  }
+  if (!under) growBanner(element, { duration: BANNER_GROW_MS });
+  else if (!prefersReducedMotion()) element.animate([{ opacity: 0.4, transform: `translateY(${isBannerBelow(ui.bannerPlace) ? 16 : -16}px) scale(1.02)` }, { opacity: 1, transform: "none" }], { duration: pace("move"), easing: curve("apple") });
   if (notice.alert) return;
-  // The light on its upper edge is the timer itself: when it has come to the
-  // right the banner goes. Under the pointer it returns to the left.
-  const light = element.querySelector(".banner-light i").animate([{ transform: "translateX(-74%)" }, { transform: "translateX(26%)" }], { duration: BANNER_MS, fill: "both" });
+  // The light on its upper edge is the timer itself: it stays where it has
+  // been, and when it has come to the right the banner goes. Under the pointer it returns to the left.
+  // In sets with a countdown the timer is the value that its bar and its figures show.
+  const timing = { duration: BANNER_MS, fill: "both" };
+  const light = element.querySelector(".banner-time")?.animate([{ "--time-left": 1 }, { "--time-left": 0 }], timing)
+    ?? element.querySelector(".banner-light i").animate([{ transform: "translateX(-108%)" }, { transform: "none" }], timing);
   light.onfinish = () => {
     if (light.playbackRate > 0) closeBanner(notice.id);
   };
-  const run = (rate) => {
+  banner.stop = () => light.cancel();
+  banner.run = (rate) => {
+    if (!element.isConnected) return;
     light.playbackRate = rate;
     // Already full: played backwards from the start it would jump to the end.
     if (rate > 0 || light.currentTime > 0) light.play();
   };
-  element.addEventListener("pointerenter", () => run(-BANNER_REFILL));
-  element.addEventListener("pointerleave", () => run(1));
+  element.addEventListener("pointerenter", () => banner.run(-BANNER_REFILL));
+  element.addEventListener("pointerleave", () => banner.held || banner.run(1));
+}
+
+// While someone writes in it or looks through its group it stays.
+function holdBanner(id, held) {
+  const banner = ui.banners.find((entry) => entry.id === id);
+  if (!banner) return;
+  banner.held = held;
+  if (held) banner.run(-BANNER_REFILL);
+  else if (!bannerElement(id).matches(":hover")) banner.run(1);
+}
+
+const MAX_SPREAD = 4;
+function spreadBanner(id) {
+  const banner = ui.banners.find((entry) => entry.id === id);
+  const element = bannerElement(id);
+  const open = !element.classList.contains("is-open");
+  shiftBanners(() => {
+    element.classList.toggle("is-open", open);
+    element.querySelector(".notice-older")?.remove();
+    element.querySelector(".notice-edges")?.remove();
+    element.querySelector(".notice-more").outerHTML = `${open ? noticeOlder(banner.older.slice(0, MAX_SPREAD), { attrs: ({ id: older }) => ({ "data-banner": "older", "data-older": older }), age: ({ at }) => noticeAge(at, Date.now()) || t("now") }) : ""}${noticeMore(banner.older.length, { "data-banner": "spread" }, open)}`;
+  });
+  holdBanner(id, open);
+  element.querySelector(".notice-more").focus({ preventScroll: true });
+  if (!open || prefersReducedMotion()) return;
+  element.querySelectorAll(".notice-older > button").forEach((row, index) => row.animate([{ opacity: 0, transform: "translateY(-14px)" }, { opacity: 1, transform: "none" }], { duration: pace("move") + index * 40, easing: curve("apple") }));
+}
+
+// Out of a pill that comes from the status bar or the lower edge, or, played
+// backwards, into it again.
+const BANNER_GROW_MS = 760;
+
+function growBanner(element, timing) {
+  if (prefersReducedMotion()) return null;
+  const rect = element.getBoundingClientRect();
+  const away = isBannerBelow(ui.bannerPlace) ? window.innerHeight - rect.bottom + 32 : Math.max(30, rect.top - 6);
+  const growth = bannerGrowth(ui.bannerPlace, { width: element.offsetWidth, height: element.offsetHeight, radius: parseFloat(getComputedStyle(element).borderTopLeftRadius) }, away);
+  // Its glass is on a part of its own meanwhile, which has the size of the pill.
+  element.querySelector(".banner-shell")?.remove();
+  const shell = document.createElement("i");
+  shell.className = "banner-shell";
+  element.prepend(shell);
+  element.classList.add("is-growing");
+  shell.animate(growth.shell, timing).finished.then(() => {
+    // Closed on the way, another one has taken its place.
+    if (!shell.isConnected || timing.fill) return;
+    shell.remove();
+    element.classList.remove("is-growing");
+  }, () => {});
+  for (const part of element.querySelectorAll(".banner-main, .banner-actions, .banner-light, .notice-tools, .notice-more, .notice-older")) part.animate(growth.words, timing);
+  return element.animate(growth.banner, timing);
 }
 
 // The other banners glide to their new places.
 function shiftBanners(change) {
-  const before = new Map([...els.banners.children].map((banner) => [banner, banner.offsetTop]));
+  // Those below hang from the lower edge, so their list itself moves as well.
+  const topOf = (banner) => els.banners.offsetTop + banner.offsetTop;
+  const before = new Map([...els.banners.children].map((banner) => [banner, topOf(banner)]));
   change();
   if (prefersReducedMotion()) return;
   for (const [banner, top] of before) {
-    const moved = top - banner.offsetTop;
-    if (banner.isConnected && moved) banner.animate([{ translate: `0 ${moved}px` }, { translate: "0 0" }], { duration: 420, easing: EASE_OUT });
+    const moved = top - topOf(banner);
+    if (banner.isConnected && moved) banner.animate([{ translate: `0 ${moved}px` }, { translate: "0 0" }], { duration: pace("move"), easing: curve("apple") });
   }
 }
 
-function closeBanner(id) {
-  if (!ui.banners.some((banner) => banner.id === id)) return;
+function closeBanner(noticeId) {
+  const id = bannerOf(noticeId)?.id;
+  if (!id) return;
   ui.banners = ui.banners.filter((banner) => banner.id !== id);
-  const element = els.banners.querySelector(`[data-notice-id="${id}"]`);
+  const element = bannerElement(id);
   const remove = () => shiftBanners(() => element.remove());
   if (prefersReducedMotion()) return remove();
   element.inert = true;
-  element.animate([{ transform: "none", opacity: 1 }, { transform: "translateX(calc(100% + 24px))", opacity: 0.6 }], { duration: 300, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" }).finished.then(remove, remove);
+  growBanner(element, { duration: pace("long"), direction: "reverse", fill: "forwards" }).finished.then(remove, remove);
 }
 
 // One that has left the screen already
@@ -6008,16 +7841,28 @@ function dropBanner(id) {
   shiftBanners(() => els.banners.querySelector(`[data-notice-id="${id}"]`)?.remove());
 }
 
-// The rows below close the gap.
+// The rows below close the gap. A group that is together goes as one.
 function removeNoticeRow(id) {
+  const removed = ui.notices.find((notice) => notice.id === id);
+  if (!removed) return;
+  const together = ui.noticeGroups.center && !ui.noticeGroupsOpen.has(groupKey(removed));
+  const ids = together ? shownNotices().filter((notice) => groupKey(notice) === groupKey(removed)).map((notice) => notice.id) : [id];
+  for (const each of ids) {
+    closeBanner(each);
+    ui.replies.delete(each);
+  }
+  // From the list into the history, and from there for good
+  glideRows(() => setNotices(removed.past ? ids.reduce(removeNotice, ui.notices) : dismissNotices(ui.notices, ids)));
+}
+
+function glideRows(change) {
   const rows = () => [...els.popover.querySelectorAll(".notification-row")];
   const before = new Map(rows().map((row) => [row.dataset.noticeId, row.offsetTop]));
-  closeBanner(id);
-  setNotices(removeNotice(ui.notices, id));
+  change();
   if (prefersReducedMotion()) return;
   for (const row of rows()) {
     const moved = before.get(row.dataset.noticeId) - row.offsetTop;
-    if (moved) row.animate([{ translate: `0 ${moved}px` }, { translate: "0 0" }], { duration: 420, easing: EASE_OUT });
+    if (moved) row.animate([{ translate: `0 ${moved}px` }, { translate: "0 0" }], { duration: pace("move"), easing: curve("apple") });
   }
 }
 
@@ -6026,6 +7871,7 @@ function closeAllBanners() {
 }
 
 function handleBannerClick(event) {
+  if (handleNoticeTool(event)) return;
   const action = event.target.closest("[data-banner]")?.dataset.banner;
   if (!action) return;
   const { noticeId } = event.target.closest(".banner").dataset;
@@ -6033,11 +7879,18 @@ function handleBannerClick(event) {
     setLockRevealed(true);
     return;
   }
+  if (action === "spread") {
+    spreadBanner(noticeId);
+    return;
+  }
+  if (action === "older") {
+    openNoticeFromList(event.target.closest("[data-older]").dataset.older);
+    return;
+  }
   closeBanner(noticeId);
+  ui.replies.delete(noticeId);
   if (action !== "open") return;
-  const { appId } = ui.notices.find(({ id }) => id === noticeId) || {};
-  setNotices(removeNotice(ui.notices, noticeId));
-  if (appId) commit(State.launchApp(state, appId));
+  openNoticeFromList(noticeId);
 }
 
 // ---------- Signing in and out ----------
@@ -6048,11 +7901,54 @@ const SESSION_ACTIONS = [
   { id: "shutdown", label: "Shut down", icon: "power" },
 ];
 
-let setWallpaperStage = null; // the wallpaper moves behind the sign-in
+const powerMenuMarkup = () => `<div class="power-menu" role="group" aria-label="${escapeHtml(t("Power"))}">${SESSION_ACTIONS.map(({ id, label, icon }) => `<button class="power-item" type="button" data-session-action="${id}">${svgIcon(icon)}${escapeHtml(t(label))}</button>`).join("")}</div>`;
+
+// It opens above its button, and the Control Center stays as it is.
+function showPowerMenu(on) {
+  ui.popover.data = { ...ui.popover.data, power: on };
+  const button = els.popover.querySelector('[data-popover-action="power"]');
+  button.setAttribute("aria-expanded", String(on));
+  els.popover.querySelector(".power-menu")?.remove();
+  if (!on) {
+    button.focus({ preventScroll: true });
+    return;
+  }
+  button.closest(".session-row").insertAdjacentHTML("afterend", powerMenuMarkup());
+  const menu = els.popover.querySelector(".power-menu");
+  menu.querySelector("button").focus({ preventScroll: true });
+  if (!prefersReducedMotion()) menu.animate([{ opacity: 0, transform: "translateY(8px) scale(0.94)" }, { opacity: 1, transform: "none" }], { duration: pace("short"), easing: curve("apple") });
+}
+
+// The windows are kept, but whoever signs in after a start begins at the first
+// workspace, not where someone was before.
+function goToFirstWorkspace(drawn) {
+  const next = State.setActiveWorkspace(state, state.workspaces[0].id);
+  if (drawn || next === state) return commit(next, { flip: false });
+  state = next;
+  ui.shelfWorkspace = { left: next.activeWorkspaceId, right: next.activeWorkspaceId };
+  ui.shelfScrollWorkspaces = { ...ui.shelfWorkspace };
+}
 
 function handleSessionStage(stage, previous, returning) {
-  setWallpaperStage(stage);
-  if (previous !== null) playSystemSound(soundForStage(stage, previous, returning));
+  if (els.app.classList.contains("is-safe-start") !== isSafeStart()) {
+    els.app.classList.toggle("is-safe-start", isSafeStart());
+    applyDisplayOptions();
+    renderWatermark();
+  }
+  if (currentUser()) setHomeUser(currentUser().id);
+  if (isBeforeSignIn()) goToFirstWorkspace(previous !== null);
+  const place = wallpaperPlace(stage, ui.wallpaperPlace);
+  const showPlace = () => {
+    ui.wallpaperPlace = place;
+    if (els.app.dataset.wallpaper !== wallpaperOf(place)) applyTheme();
+  };
+  const entering = stage === "desktop";
+  if (entering && previous !== null) wallpaperMotion.uncover(); // with the wallpaper that was there until now
+  if (!entering && previous !== null && wallpaperOf(place) !== els.app.dataset.wallpaper) wallpaperMotion.change(showPlace);
+  else showPlace();
+  if (entering && previous === null) wallpaperMotion.uncover();
+  wallpaperMotion.setStage(stage);
+  if (previous !== null) playSystemSound(soundForStage(stage, previous, returning), { over: true });
   // The stage is set once this has run.
   window.queueMicrotask(syncBurgerSound);
   if (stage === "desktop" || previous === null) return;
@@ -6083,15 +7979,11 @@ function renderPlayerControls(extraClass = "") {
 function renderPlayerSeek(extraClass = "") {
   const track = TRACKS[ui.player.index];
   const position = Math.min(ui.player.position, track.duration);
-  const progress = track.duration > 0 ? Math.min(100, Math.max(0, (position / track.duration) * 100)) : 0;
-  return `<div class="player-seek ${extraClass} ${ui.player.playing ? "is-playing" : "is-paused"}">
-    <span class="player-time" data-player-time-current>${formatPlayerTime(position)}</span>
-    <span class="player-range-wrap" style="--seek-progress:${(progress / 100).toFixed(4)}">
-      <input class="player-range" type="range" min="0" max="${track.duration}" step="1" value="${Math.round(position)}" data-player-seek aria-label="${escapeHtml(t("Seek position"))}" />
-      <span class="player-range-dot" aria-hidden="true"></span>
-    </span>
-    <span class="player-time" data-player-time-total>${formatPlayerTime(track.duration)}</span>
-  </div>`;
+  return seekBar({
+    label: t("Seek position"), value: position, max: track.duration, playing: ui.player.playing, className: extraClass,
+    start: formatPlayerTime(position), end: formatPlayerTime(track.duration),
+    attrs: { "data-player-seek": true }, startAttrs: { "data-player-time-current": true }, endAttrs: { "data-player-time-total": true },
+  });
 }
 
 function handlePlayerAction(action) {
@@ -6131,29 +8023,40 @@ function playTrack(index) {
 // What is heard of the player: { index, piece }, or null with a silent track
 let playerSound = null;
 
-function syncPlayerSound(again = false) {
-  const { part, amount } = TRACKS[ui.player.index];
+// Stopping is heard at once; only a piece that has come to its end rings out.
+function syncPlayerSound(again = false, ended = false) {
+  const { part, amount, made } = TRACKS[ui.player.index];
   const heard = Boolean(part) && ui.player.playing && mediaSessionActive();
   const before = playerSound;
   if (playerSound && (again || !heard || playerSound.index !== ui.player.index)) {
-    playerSound.piece.stop();
+    playerSound.piece.stop({ ring: ended });
     playerSound = null;
   }
   if (heard && !playerSound) {
-    const piece = playPiece(part, { from: ui.player.position, amount });
+    const piece = playPiece(part, { from: ui.player.position, amount, made, own: true });
     if (piece) playerSound = { index: ui.player.index, piece };
   }
   // The game's own music gives way.
   if (Boolean(before) !== Boolean(playerSound)) syncBurgerSound();
 }
 
+const HEARD_MOST = 8;
+
 function updatePlayerUI() {
   const track = TRACKS[ui.player.index];
+  if (ui.player.heard[0] !== ui.player.index) ui.player.heard = [ui.player.index, ...ui.player.heard.filter((index) => index !== ui.player.index)].slice(0, HEARD_MOST);
+  document.querySelectorAll("[data-music-heard]").forEach((element) => {
+    if (element.dataset.musicHeard === ui.player.heard.join()) return;
+    element.dataset.musicHeard = ui.player.heard.join();
+    const focused = element.contains(document.activeElement);
+    element.innerHTML = heardMarkup();
+    if (focused) element.firstElementChild.focus({ preventScroll: true });
+  });
   const position = Math.min(ui.player.position, track.duration);
   const playing = ui.player.playing;
   document.querySelectorAll("[data-player-track]").forEach((element) => {
     const active = Number(element.dataset.playerTrack) === ui.player.index;
-    element.classList.toggle("is-active", active);
+    if (!element.closest(".is-picking")) element.classList.toggle("is-active", active);
     element.classList.toggle("is-playing", active && playing);
     element.setAttribute("aria-pressed", String(active && playing));
   });
@@ -6161,12 +8064,22 @@ function updatePlayerUI() {
     element.textContent = t(track.title);
   });
   document.querySelectorAll("[data-player-subtitle]").forEach((element) => {
-    element.textContent = t(track.subtitle);
+    element.textContent = trackSubtitle(track);
   });
   document.querySelectorAll("[data-track-thumb]").forEach((element) => {
     if (element.dataset.trackThumb === track.cover) return;
     element.dataset.trackThumb = track.cover;
     element.style.setProperty("--cover", coverUrl(track.cover));
+  });
+  document.querySelectorAll("[data-track-card]").forEach((element) => {
+    element.show(coverUrl(track.cover));
+    element.toggleAttribute("swaying", playing);
+  });
+  // The light moves with the music.
+  document.querySelectorAll("[data-track-aurora]").forEach((element) => {
+    const picture = coverUrl(track.cover);
+    if (element.getAttribute("picture") !== picture) element.setAttribute("picture", picture);
+    element.toggleAttribute("moving", playing);
   });
   document.querySelectorAll("[data-player-time-current]").forEach((element) => {
     element.textContent = formatPlayerTime(position);
@@ -6180,7 +8093,16 @@ function updatePlayerUI() {
     element.value = String(Math.round(position));
     const progress = Math.min(100, Math.max(0, (position / duration) * 100));
     const wrap = element.closest(".player-range-wrap");
-    if (wrap) wrap.style.setProperty("--seek-progress", (progress / 100).toFixed(4));
+    if (wrap) {
+      // It moves along with the music, but another place is there at once.
+      const ahead = (progress / 100 - Number(wrap.style.getPropertyValue("--seek-progress"))) * track.duration;
+      wrap.classList.toggle("is-jumping", ahead < 0 || ahead > 1.5);
+      wrap.style.setProperty("--seek-progress", (progress / 100).toFixed(4));
+      if (wrap.classList.contains("is-jumping")) {
+        wrap.getBoundingClientRect(); // takes the new place on before the transition is back
+        wrap.classList.remove("is-jumping");
+      }
+    }
     const seek = element.closest(".player-seek");
     if (seek) {
       seek.classList.toggle("is-playing", playing);
@@ -6200,11 +8122,12 @@ function tickPlayer() {
   const track = TRACKS[ui.player.index];
   // The sound knows best where it is.
   ui.player.position = playerSound ? Math.max(0, playerSound.piece.position()) : ui.player.position + 1;
-  if (ui.player.position >= track.duration) {
+  const ended = ui.player.position >= track.duration;
+  if (ended) {
     ui.player.index = stepTrack(ui.player.index, 1);
     ui.player.position = 0;
   }
-  syncPlayerSound();
+  syncPlayerSound(false, ended);
   updatePlayerUI();
 }
 
@@ -6241,9 +8164,9 @@ function renderMiniCalendar() {
   const dayLabel = asDate(selected).toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric" });
   return `<div class="island-calendar" aria-label="${escapeHtml(t("Calendar"))}">
     <div class="island-cal-head"><strong aria-live="polite">${escapeHtml(monthLabel)}</strong>
-      <button class="island-cal-today" type="button" data-calendar-move="today" aria-label="${escapeHtml(t("Go to today"))}">${escapeHtml(t("Today {day}", { day: today.day }))}</button>
-      <button class="island-cal-step" type="button" data-calendar-move="-1" aria-label="${escapeHtml(t("Previous month"))}">${svgIcon("chevronRight", "flip-x")}</button>
-      <button class="island-cal-step" type="button" data-calendar-move="1" aria-label="${escapeHtml(t("Next month"))}">${svgIcon("chevronRight")}</button>
+      ${pushButton({ label: t("Today {day}", { day: today.day }), small: true, attrs: { "data-calendar-move": "today", "aria-label": t("Go to today") } })}
+      ${stepButton({ step: -1, label: t("Previous month"), attrs: { "data-calendar-move": -1 } })}
+      ${stepButton({ step: 1, label: t("Next month"), attrs: { "data-calendar-move": 1 } })}
     </div>
     <div class="island-cal-weekdays">${weekdays.map((day) => `<span>${day}</span>`).join("")}</div>
     <div class="island-cal-grid">${cells.join("")}</div>
@@ -6262,7 +8185,7 @@ function selectCalendarDay(day, focus) {
   if (direction && !prefersReducedMotion()) {
     $(".island-cal-grid", els.popover).animate(
       [{ opacity: 0, transform: `translateX(${direction * 18}px)` }, { opacity: 1, transform: "none" }],
-      { duration: 320, easing: EASE_OUT },
+      { duration: pace("move"), easing: curve("apple") },
     );
   }
 }
@@ -6304,7 +8227,8 @@ function handleCalendarKey(event) {
 function renderIslandDetailsContent() {
   const now = new Date();
   const locale = getLanguage() === "ja" ? "ja-JP" : "en-US";
-  const hasDynamic = islandVisible();
+  const scope = islandScope();
+  const hasDynamic = scope !== "clock" && islandVisible();
   const track = TRACKS[ui.player.index];
   const timeText = now.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
   const dateText = now.toLocaleDateString(locale, {
@@ -6318,7 +8242,7 @@ function renderIslandDetailsContent() {
         ${mediaSessionActive() ? `<div class="island-now-playing">
           <button class="island-media-link" type="button" data-popover-action="open-media">
             <span class="island-media-art" data-track-thumb style="--cover:${coverUrl(track.cover)}"></span>
-            <span class="island-track"><strong data-player-title>${escapeHtml(t(track.title))}</strong><small data-player-subtitle>${escapeHtml(t(track.subtitle))}</small></span>
+            <span class="island-track"><strong data-player-title>${escapeHtml(t(track.title))}</strong><small data-player-subtitle>${escapeHtml(trackSubtitle(track))}</small></span>
           </button>
           ${renderPlayerControls("compact")}
           ${renderPlayerSeek("compact")}
@@ -6328,23 +8252,21 @@ function renderIslandDetailsContent() {
             <span class="island-timer-icon">${appIcon("timer", "island-timer-app-icon")}</span>
             <span class="island-timer-info"><small>${escapeHtml(t("TIMER"))}</small><strong data-timer-display>${ui.timer.seconds}s</strong></span>
           </button>
-          <button class="island-timer-toggle" type="button" data-timer-action="toggle">
-            <span data-timer-toggle-icon>${svgIcon("pause")}</span>
-            <span data-timer-toggle-label>${escapeHtml(t("Stop"))}</span>
-          </button>
+          ${pushButton({ label: t("Stop"), icon: "pause", small: true, attrs: { "data-timer-action": "toggle" }, iconAttrs: { "data-timer-toggle-icon": true }, labelAttrs: { "data-timer-toggle-label": true } })}
         </div>` : ""}
       </section>`
     : "";
   const clockMarkup = `<span class="island-clock-time">${timeText}</span>
         <span class="island-clock-date">${escapeHtml(dateText)}</span>`;
-  return `<div class="island-popover ${hasDynamic ? "has-dynamic-content" : "is-clock-only"}">
-    ${hasDynamic ? '<div class="island-shell" aria-hidden="true"></div>' : ""}
-    <section class="island-clock-panel" aria-label="${escapeHtml(t("Calendar and clock"))}">
+  return `<div class="island-popover ${hasDynamic ? "has-dynamic-content" : "is-clock-only"} ${scope === "island" ? "is-island-only" : ""}">
+    ${hasDynamic ? `<div class="island-shell" aria-hidden="true"></div>
+    <button class="island-back" type="button" data-popover-action="close" aria-label="${escapeHtml(t("Close"))}"></button>` : ""}
+    ${scope === "island" ? "" : `<section class="island-clock-panel" aria-label="${escapeHtml(t("Calendar and clock"))}">
       ${hasDynamic
         ? `<button class="island-clock-now" type="button" data-popover-action="close" title="${escapeHtml(t("Close"))}">${clockMarkup}</button>`
         : `<div class="island-clock-now">${clockMarkup}</div>`}
       ${renderMiniCalendar()}
-    </section>
+    </section>`}
     ${dynamicRegion}
   </div>`;
 }
@@ -6357,7 +8279,7 @@ const CONTROL_BLUR_LAYERS = 5;
 
 // The desktop follows the theme, except for wallpapers that are always dark.
 function desktopTone() {
-  if (WALLPAPERS.find(({ id }) => id === ui.wallpaper)?.dark) return "dark";
+  if (WALLPAPERS.find(({ id }) => id === wallpaperOf(ui.wallpaperPlace))?.dark) return "dark";
   return ui.theme === "light" ? "light" : "dark";
 }
 
@@ -6392,6 +8314,9 @@ function renderControlBlur() {
   els.controlBlur.classList.toggle("is-visible", shown);
   if (!shown) return;
   const sections = [...els.popover.querySelectorAll(".control-notifications, .control-main")];
+  [...els.controlBlur.children].forEach((field, index) => {
+    field.style.display = index < sections.length ? "" : "none";
+  });
   while (els.controlBlur.children.length < sections.length) {
     els.controlBlur.insertAdjacentHTML("beforeend", `<div class="control-blur-field">${"<i></i>".repeat(CONTROL_BLUR_LAYERS)}</div>`);
   }
@@ -6417,13 +8342,18 @@ function renderControlBlur() {
     const field = els.controlBlur.children[index];
     field.style.left = `${els.popover.offsetLeft + section.offsetLeft}px`;
     field.style.top = `${els.popover.offsetTop + section.offsetTop}px`;
-    field.style.setProperty("--above", `${Math.max(0, els.popover.offsetTop + section.offsetTop - (els.statusbar?.offsetHeight || 42))}px`);
+    field.style.setProperty("--above", `${Math.max(0, els.popover.offsetTop + section.offsetTop)}px`);
     field.style.width = `${section.offsetWidth}px`;
     field.style.height = `${section.offsetHeight}px`;
   });
 }
 
 function renderPopover() {
+  // A bar that is held must not be exchanged under the hand.
+  if (ui.popover && els.popover.querySelector(".level-slider:active")) {
+    window.addEventListener("pointerup", () => window.setTimeout(renderPopover), { once: true });
+    return;
+  }
   if (ui.popover?.kind !== "control") els.controlBlur.classList.remove("is-visible");
   if (!ui.popover) {
     els.popover.hidden = true;
@@ -6436,9 +8366,13 @@ function renderPopover() {
   }
 
   const { kind, anchor, data } = ui.popover;
-  const positionAnchor = kind === "island" && els.statusCenter ? els.statusCenter : anchor;
-  // With media or a timer the Dynamic Island itself grows into the popup.
-  const expandedIsland = kind === "island" && islandVisible();
+  // With media or a timer the Dynamic Island itself grows into the popup. One
+  // that has nothing left to show goes.
+  const expandedIsland = kind === "island" && islandScope() !== "clock" && islandVisible();
+  if (kind === "island" && islandScope() === "island" && !expandedIsland) {
+    closePopover();
+    return;
+  }
   const before = kind === "island" && !els.popover.hidden && els.popover.classList.contains("popover-island")
     ? { expanded: els.popover.classList.contains("is-expanded-island"), height: els.popover.offsetHeight }
     : null;
@@ -6451,14 +8385,16 @@ function renderPopover() {
   els.app.classList.toggle("is-island-open", expandedIsland);
 
   if (kind === "control") {
-    const control = ui.control;
+    const scope = controlScope();
+    els.popover.classList.toggle("is-single", scope !== "all");
+    const notices = () => `<section class="control-notifications">
+        ${noticesHeadMarkup()}
+        ${renderNotificationRows() || (scope === "notices" ? `<p class="notices-empty">${escapeHtml(t("No notifications"))}</p>` : "")}
+      </section>`;
     els.popover.innerHTML = `<div class="control-center-layout">
-      ${ui.customizing ? renderControlGallery() : `<section class="control-notifications">
-        <div class="popover-head"><strong>${escapeHtml(t("Notifications"))}</strong>${ui.notices.length ? `<button class="notices-clear" type="button" data-popover-action="clear-notices">${escapeHtml(t("Clear all"))}</button>` : ""}</div>
-        ${renderNotificationRows()}
-      </section>`}
-      <section class="control-main ${ui.customizing ? "is-editing" : ""}">
-        <div class="popover-head"><strong>${escapeHtml(t("Control Center"))}</strong>${ui.customizing ? "" : `<span class="control-head-actions">${headAction("customize", "sliders", "Edit controls")}</span>`}</div>
+      ${ui.customizing ? renderControlGallery() : scope === "control" ? "" : notices()}
+      ${scope === "notices" ? "" : `<section class="control-main ${ui.customizing ? "is-editing" : ""}">
+        ${popupTitle({ title: t("Control Center"), actions: ui.customizing ? [] : [{ label: t("Customize"), attrs: { "data-popover-action": "customize" } }] })}
         <div class="control-grid">${controlGridMarkup()}</div>
         <div class="control-fixed" ${ui.customizing ? "inert" : ""}>
         ${levelSliderMarkup("brightness")}
@@ -6466,45 +8402,43 @@ function renderPopover() {
         <div class="session-row">${avatarMarkup(currentUser())}<strong>${escapeHtml(t(currentUser().name))}</strong>
           <button type="button" data-popover-action="open-settings" aria-label="${escapeHtml(t("Settings"))}" title="${escapeHtml(t("Settings"))}">${svgIcon("gear")}</button>
           <button type="button" data-session-action="lock" aria-label="${escapeHtml(t("Lock"))}" title="${escapeHtml(t("Lock"))}">${svgIcon("lock")}</button>
-          <button type="button" data-popover-action="power" aria-label="${escapeHtml(t("Power"))}" title="${escapeHtml(t("Power"))}">${svgIcon("power")}</button></div>
+          <button type="button" data-popover-action="power" aria-haspopup="true" aria-expanded="${Boolean(data.power)}" aria-label="${escapeHtml(t("Power"))}" title="${escapeHtml(t("Power"))}">${svgIcon("power")}</button></div>
+        ${data.power ? powerMenuMarkup() : ""}
         </div>
         ${ui.customizing ? `<div class="popover-actions">
-          <button type="button" data-popover-action="default-controls">${escapeHtml(t("Restore defaults"))}</button>
-          <button type="button" class="danger-soft" data-popover-action="reset">${svgIcon("shuffle")} ${escapeHtml(t("Reset mockup"))}</button>
-          <button type="button" class="edit-done" data-popover-action="customize">${svgIcon("check")} ${escapeHtml(t("Done"))}</button>
+          ${pushButton({ label: t("Restore defaults"), attrs: { "data-popover-action": "default-controls" } })}
+          ${pushButton({ label: t("Reset mockup"), icon: "reset", tone: "danger", attrs: { "data-popover-action": "reset" } })}
+          ${pushButton({ label: t("Done"), icon: "check", tone: "main", attrs: { "data-popover-action": "customize" } })}
         </div>` : ""}
-      </section>
+      </section>`}
     </div>`;
   } else if (kind === "island") {
     els.popover.innerHTML = renderIslandDetailsContent();
-  } else if (kind === "power") {
-    els.popover.classList.add("popover-app-menu");
-    els.popover.innerHTML = SESSION_ACTIONS.map(({ id, label, icon }) => `<button class="popover-menu-item power-item" type="button" data-session-action="${id}">${svgIcon(icon)}${escapeHtml(t(label))}</button>`).join("");
   } else if (kind === "detail") {
     els.popover.innerHTML = renderControlDetailPopover(data.controlId);
     if (data.inside) {
-      els.popover.querySelector(".control-detail-card").insertAdjacentHTML("afterbegin", `<button class="detail-back" type="button" data-detail-back>${svgIcon("chevronLeft")}<span>${escapeHtml(t("Control Center"))}</span></button>`);
+      els.popover.querySelector(".popup-card").insertAdjacentHTML("afterbegin", backButton({ text: t("Control Center"), attrs: { "data-detail-back": true } }));
     }
   } else if (kind === "app-menu") {
     const win = state.windows[data.windowId];
     if (!win) return closePopover();
-    const app = APPS[win.appId];
+    const app = chromeOf(win);
     const appItems = app?.supportsMenu && app.menu ? app.menu : [];
-    els.popover.innerHTML = `<div class="popover-menu-head">${appIcon(win.appId)}<span>${escapeHtml(appName(win.appId))}${data.limLabel ? ` · ${escapeHtml(t(data.limLabel))}` : ""}</span></div>
-      ${appItems
-        .map(
-          (item) =>
-            `<button class="popover-menu-item" type="button" data-menu-action="app" data-menu-label="${escapeHtml(item)}">${escapeHtml(t(item))}</button>`,
-        )
-        .join("")}
-      ${appItems.length ? '<div class="popover-menu-sep"></div>' : ""}
-      <button class="popover-menu-item" type="button" data-menu-action="pin">${escapeHtml(win.pinned ? t("Unpin PiP") : t("Pin as PiP"))} <span>⌥P</span></button>
-      <button class="popover-menu-item" type="button" data-menu-action="minimize">${escapeHtml(t("Minimize"))} <span>⌘M</span></button>
-      <button class="popover-menu-item" type="button" data-menu-action="maximize">${escapeHtml(state.maximizedWindowId === win.id ? t("Restore") : t("Maximize"))} <span>⌃⌘F</span></button>
-      <button class="popover-menu-item" type="button" data-menu-action="close">${escapeHtml(t("Close"))} <span>⌘W</span></button>`;
+    els.popover.innerHTML = [
+      menuHead(win.appId, `${appName(win.appId)}${data.limLabel ? ` · ${t(data.limLabel)}` : ""}`, { hint: t("About {name}", { name: appName(win.appId) }), attrs: { "data-app-about": "true" } }),
+      ...appItems.map((item) => menuItem({ label: t(item), attrs: { "data-menu-action": "app", "data-menu-label": item } })),
+      appItems.length ? menuSeparator() : "",
+      ...(appSettings(win.appId) ? [menuItem({ label: t("Export settings"), attrs: { "data-menu-action": "export" } }), menuSeparator()] : []),
+      ...windowLayerItems(win).map((item) => menuItem({ ...item, attrs: { "data-menu-action": `layer-${item.layer}` } })),
+      menuSeparator(),
+      menuItem({ label: win.pinned ? t("Unpin PiP") : t("Pin as PiP"), hint: "⌥P", attrs: { "data-menu-action": "pin" } }),
+      menuItem({ label: t("Minimize"), hint: "⌘M", attrs: { "data-menu-action": "minimize" } }),
+      menuItem({ label: state.maximizedWindowId === win.id ? t("Restore") : t("Maximize"), hint: "⌃⌘F", attrs: { "data-menu-action": "maximize" } }),
+      menuItem({ label: t("Close"), hint: "⌘W", attrs: { "data-menu-action": "close" } }),
+    ].join("");
   }
 
-  const rect = positionAnchor.getBoundingClientRect();
+  const rect = anchor.getBoundingClientRect();
   const width = els.popover.offsetWidth;
   const height = els.popover.offsetHeight;
   let left;
@@ -6535,23 +8469,23 @@ function renderContextMenu() {
   }
   const { x, y, items } = ui.contextMenu;
   els.contextMenu.hidden = false;
-  els.contextMenu.innerHTML = items
-    .map(
-      (item, index) =>
-        `<button class="context-item ${item.danger ? "is-danger" : ""}" type="button" role="menuitem" data-context-index="${index}" ${item.disabled ? "disabled" : ""}>
-          <span class="context-icon">${svgIcon(item.icon || "window")}</span><span>${escapeHtml(item.label)}</span>
-        </button>`,
-    )
-    .join("");
+  els.contextMenu.innerHTML = menuItems(items, (index) => ({ "data-context-index": index }));
   const width = els.contextMenu.offsetWidth;
   const height = els.contextMenu.offsetHeight;
   els.contextMenu.style.left = `${Math.max(8, Math.min(window.innerWidth - width - 8, x))}px`;
   els.contextMenu.style.top = `${Math.max(8, Math.min(window.innerHeight - height - 8, y))}px`;
 }
 
+// The word in a title bar whose menu is open looks like a button that is held down.
+function markMenuButton(button) {
+  els.windowLayer.querySelectorAll(".is-menu-open").forEach((open) => open.classList.remove("is-menu-open"));
+  button?.classList.add("is-menu-open");
+}
+
 function closePopover() {
   if (!ui.popover && els.popover.hidden) return;
   ui.popover = null;
+  markMenuButton(null);
   ui.calendarDay = null;
   if (ui.customizing) {
     ui.customizing = false;
@@ -6559,8 +8493,12 @@ function closePopover() {
     renderTaskTray();
   }
   els.controlBlur.classList.remove("is-visible");
-  if (els.app.classList.contains("is-island-open")) closeExpandedIsland();
-  else dismissPopup(els.popover);
+  const emptied = !ui.customization.links.island && !islandVisible();
+  if (els.app.classList.contains("is-island-open") && !emptied) closeExpandedIsland();
+  else {
+    els.app.classList.remove("is-island-open");
+    dismissPopup(els.popover);
+  }
   els.popover.hidden = true;
   els.popover.innerHTML = "";
   els.popover.style.animation = "";
@@ -6568,7 +8506,7 @@ function closePopover() {
 
 function toggleDockFavorite(appId) {
   ui.customization = State.toggleDockFavorite(ui.customization, appId);
-  persistCustomization();
+  persistSettings();
   renderLauncherDock();
 }
 
@@ -6578,7 +8516,7 @@ function dockFavoriteMenuItem(appId) {
   const inDock = dockFavorites().includes(appId);
   return {
     label: inDock ? t("Remove from Dock") : t("Add to Dock"),
-    icon: inDock ? "minus" : "plus",
+    icon: "dock",
     action: () => toggleDockFavorite(appId),
   };
 }
@@ -6601,14 +8539,20 @@ function closeContextMenu() {
 }
 
 function togglePopover(kind, anchor, data = {}) {
-  if (ui.popover && ui.popover.kind === kind) {
+  // The word beside the one whose menu is open opens its own.
+  const other = kind === "app-menu" && ui.popover?.anchor !== anchor;
+  if (ui.popover && ui.popover.kind === kind && !other) {
     closePopover();
     return;
   }
   closeContextMenu();
   finishIslandClosing();
+  const beside = Boolean(ui.popover) && setMoves("choice");
   ui.popover = { kind, anchor, data };
+  markMenuButton(kind === "app-menu" ? anchor : null);
   renderPopover();
+  // From one open menu to the next there is nothing to wait for.
+  if (beside) els.popover.style.animation = "none";
   if (els.app.classList.contains("is-island-open")) {
     animateIslandShell(els.popover, true);
   }
@@ -6616,7 +8560,6 @@ function togglePopover(kind, anchor, data = {}) {
 
 // Closing a popup leaves a copy behind that plays the closing animation, so
 // the popup itself is free at once (e.g. to open for something else).
-const POPUP_CLOSE_MS = 180;
 
 function leavePopupGhost(element) {
   if (element.hidden || prefersReducedMotion() || typeof element.animate !== "function") return null;
@@ -6635,6 +8578,7 @@ function leavePopupGhost(element) {
 const CONTROL_TILES = ".popover-head, .notification-row, .control-toggle, .level-slider, .session-row, .control-gallery, .popover-actions button";
 
 function dismissPopup(element) {
+  if (setMoves("choice") && element.querySelector(".menu-item")) return; // it is gone at once
   const ghost = leavePopupGhost(element);
   if (!ghost) return;
   const selector = ghost.classList.contains("popover-control")
@@ -6645,9 +8589,9 @@ function dismissPopup(element) {
     part.animate(
       [
         { opacity: 1, transform: "none" },
-        { opacity: 0, transform: part.classList.contains("shortcut-backdrop") ? "none" : "translateY(-6px) scale(0.96)" },
+        { opacity: 0, transform: part.classList.contains("shortcut-backdrop") || setMoves("choice") ? "none" : "translateY(-6px) scale(0.96)" },
       ],
-      { duration: POPUP_CLOSE_MS, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
+      { duration: pace("short"), easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
     ),
   );
   Promise.allSettled(animations.map((animation) => animation.finished)).then(() => ghost.remove());
@@ -6655,7 +8599,7 @@ function dismissPopup(element) {
 
 // The box around the clock and the pills beside it in the status bar.
 function islandRect() {
-  const rects = [els.islandMediaPill, els.islandClockButton, els.islandTimerPill]
+  const rects = [els.islandMediaPill, ...(ui.customization.links.island ? [els.islandClockButton] : []), els.islandTimerPill]
     .filter((element) => element && !element.hidden)
     .map((element) => element.getBoundingClientRect());
   const left = Math.min(...rects.map((rect) => rect.left));
@@ -6665,16 +8609,16 @@ function islandRect() {
   return { left, top, width: right - left, height: bottom - top };
 }
 
-const ISLAND_OPEN_MS = 460;
-const ISLAND_CLOSE_MS = 300;
-const ISLAND_CONTENT_OUT_MS = 100;
-const ISLAND_SETTLE_MS = 440;
 
 // The black shell grows from the island's place to the whole popup (or back)
 // while the content fades. Returns the shell's animation.
+// For the sets in which nothing grows (`moves` in visual-sets.js)
+const fadeInPlace = (element, opening) => element.animate(opening ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }], { duration: opening ? pace("move") : pace("short"), easing: "linear", fill: opening ? "none" : "forwards" });
+
 function animateIslandShell(popup, opening) {
   const shell = popup.querySelector(".island-shell");
   if (!shell || prefersReducedMotion() || typeof shell.animate !== "function") return null;
+  if (setMoves("fade")) return fadeInPlace(popup, opening);
   const island = islandRect();
   const pill = {
     left: `${island.left - popup.offsetLeft}px`,
@@ -6697,14 +8641,14 @@ function animateIslandShell(popup, opening) {
     const hiddenFrame = { opacity: 0, transform: "translateY(-14px) scale(0.94)", filter: "blur(6px)" };
     const shown = { opacity: 1, transform: "none", filter: "blur(0px)" };
     section.animate(opening ? [hiddenFrame, shown] : [shown, hiddenFrame], opening
-      ? { duration: ISLAND_OPEN_MS - 120, delay: 120, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
-      : { duration: ISLAND_CONTENT_OUT_MS, easing: "ease-out", fill: "forwards" });
+      ? { duration: pace("long") - 120, delay: 120, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "backwards" }
+      : { duration: pace("press"), easing: "ease-out", fill: "forwards" });
   }
   return shell.animate(opening ? [pill, full] : [full, pill], {
-    duration: opening ? ISLAND_OPEN_MS : ISLAND_CLOSE_MS,
+    duration: opening ? pace("long") : pace("move"),
     // The content is gone before the shell gets smaller than it.
-    delay: opening ? 0 : ISLAND_CONTENT_OUT_MS * 0.6,
-    easing: opening ? EASE_SPRING : "cubic-bezier(0.4, 0, 0.2, 1)",
+    delay: opening ? 0 : pace("press") * 0.6,
+    easing: opening ? curve("spring") : "cubic-bezier(0.4, 0, 0.2, 1)",
     fill: opening ? "none" : "forwards",
   });
 }
@@ -6714,8 +8658,8 @@ function resizeIslandShell(fromHeight) {
   const height = els.popover.offsetHeight;
   if (Math.abs(fromHeight - height) < 1 || prefersReducedMotion()) return;
   els.popover.querySelector(".island-shell")?.animate([{ height: `${fromHeight}px` }, { height: `${height}px` }], {
-    duration: ISLAND_SETTLE_MS,
-    easing: EASE_OUT,
+    duration: pace("long"),
+    easing: curve("apple"),
   });
 }
 
@@ -6723,7 +8667,7 @@ function resizeIslandShell(fromHeight) {
 // fades out there, its clock and calendar gliding along with the new ones,
 // while the status bar comes back.
 function settleIsland(ghost) {
-  const timing = { duration: ISLAND_SETTLE_MS, easing: EASE_OUT, fill: "forwards" };
+  const timing = { duration: pace("long"), easing: curve("apple"), fill: "forwards" };
   const fade = (element, options) => element?.animate([{ opacity: 1 }, { opacity: 0 }], { easing: "ease-in-out", fill: "forwards", ...options });
   // No entrance of its own (cleared in closePopover).
   els.popover.style.animation = "none";
@@ -6742,15 +8686,15 @@ function settleIsland(ghost) {
     { left: `${card.left - origin.left}px`, top: `${card.top - origin.top}px`, width: `${card.width}px`, height: `${card.height}px`, borderRadius: getComputedStyle(panel).borderRadius },
   ], timing);
   oldPanel.animate([{ transform: "none" }, { transform: `translate(${x}px, ${y}px)` }], timing);
-  fade(ghost.querySelector(".island-dynamic-region"), { duration: 140 });
-  fade(oldPanel, { duration: 220, delay: 160 });
-  const end = fade(shell, { duration: ISLAND_SETTLE_MS - 160, delay: 160 });
+  fade(ghost.querySelector(".island-dynamic-region"), { duration: pace("press") });
+  fade(oldPanel, { duration: pace("short"), delay: 160 });
+  const end = fade(shell, { duration: pace("long") - 160, delay: 160 });
   // Old and new text move as one while they cross-fade.
   for (const part of panel.children) {
     part.animate([{ transform: `translate(${-x}px, ${-y}px)` }, { transform: "none" }], { ...timing, fill: "none" });
   }
-  panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 120, fill: "backwards", easing: "ease-out" });
-  els.statusCenter.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 160, fill: "backwards", easing: "ease-out" });
+  panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: pace("short"), delay: 120, fill: "backwards", easing: "ease-out" });
+  els.statusCenter.animate([{ opacity: 0 }, { opacity: 1 }], { duration: pace("short"), delay: 160, fill: "backwards", easing: "ease-out" });
   const done = () => ghost.remove();
   end.finished.then(done, done);
 }
@@ -6821,13 +8765,12 @@ function openLauncher() {
 // panel is moved onto the pill and clipped to the pill's capsule, then
 // springs to its own place and size (and the reverse when closing). The pill
 // itself is hidden while the launcher is shown.
-const LAUNCHER_MORPH_OPEN_MS = 380;
-const LAUNCHER_MORPH_CLOSE_MS = 260;
 
 function launcherMorphKeyframes() {
   const panel = els.launcherPalette.querySelector(".palette-panel");
   const grip = els.launcherPill?.querySelector(".pill-grip") || els.launcherPill;
   if (!panel || !grip) return null;
+  if (setMoves("fade")) return { panel, pill: { opacity: 0 }, full: { opacity: 1 } };
   const panelRect = panel.getBoundingClientRect();
   const gripRect = grip.getBoundingClientRect();
   const pillWidth = Math.max(84, gripRect.width);
@@ -6863,21 +8806,21 @@ function morphLauncher(direction, onDone = null) {
     frames.panel.animate(
       opening ? [frames.pill, frames.full] : [frames.full, frames.pill],
       {
-        duration: opening ? LAUNCHER_MORPH_OPEN_MS : LAUNCHER_MORPH_CLOSE_MS,
-        easing: opening ? EASE_SPRING : "cubic-bezier(0.5, 0, 0.75, 0)",
+        duration: opening ? pace("move") : pace("short"),
+        easing: opening ? curve("spring") : "cubic-bezier(0.5, 0, 0.75, 0)",
         fill: "both",
       },
     ),
     els.launcherPalette.animate(
       [{ opacity: opening ? 0 : 1 }, { opacity: opening ? 1 : 0 }],
-      { duration: opening ? 220 : LAUNCHER_MORPH_CLOSE_MS, easing: opening ? EASE_OUT : "ease", fill: "both" },
+      { duration: opening ? pace("short") : pace("short"), easing: opening ? curve("apple") : "ease", fill: "both" },
     ),
     ...content.map((child) =>
       child.animate(
         [{ opacity: opening ? 0 : 1 }, { opacity: opening ? 1 : 0 }],
         opening
-          ? { duration: 200, delay: 120, easing: EASE_OUT, fill: "both" }
-          : { duration: 110, easing: "ease-in", fill: "both" },
+          ? { duration: pace("short"), delay: 120, easing: curve("apple"), fill: "both" }
+          : { duration: pace("press"), easing: "ease-in", fill: "both" },
       ),
     ),
   ];
@@ -7032,22 +8975,35 @@ function createAndSwitchWorkspace() {
   commit(next);
 }
 
+// In the middle of what the status bar leaves
+function centeredPlace({ width, height }) {
+  const top = els.statusbar?.offsetHeight || 42;
+  return { x: Math.max(12, Math.round((window.innerWidth - width) / 2)), y: Math.max(top + 12, Math.round((top + window.innerHeight - height) / 2)) };
+}
+
+// Where a window floats when it leaves its tile
+function floatingPlace(win) {
+  const layout = ui.windowLayouts.get(win.id);
+  const x = Math.max(24, Math.min(window.innerWidth - win.width - 24, layout ? layout.x : win.x));
+  const y = Math.max(52, Math.min(window.innerHeight - win.height - 24, layout ? layout.y : win.y));
+  return { x, y };
+}
+
 function toggleWindowPin(windowId) {
   const win = state.windows[windowId];
   if (!win) return;
-  if (win.pinned) {
-    commit(State.setWindowPinned(state, windowId, false));
-    return;
-  }
-  const layout = ui.windowLayouts.get(windowId);
-  const rawX = layout ? layout.x : win.x;
-  const rawY = layout ? layout.y : win.y;
-  const x = Math.max(24, Math.min(window.innerWidth - win.width - 24, rawX));
-  const y = Math.max(52, Math.min(window.innerHeight - win.height - 24, rawY));
-  commit(State.setWindowPinned(state, windowId, true, { x, y }));
+  commit(State.setWindowPinned(state, windowId, !win.pinned, win.pinned ? null : floatingPlace(win)));
+}
+
+const windowLayerItems = (win) => [["top", "Always on top"], ["bottom", "Always at the bottom"]].map(([layer, label]) => ({ label: t(label), layer, checked: win.layer === layer }));
+
+function toggleWindowLayer(windowId, layer) {
+  const win = state.windows[windowId];
+  if (win) commit(State.setWindowLayer(state, windowId, win.layer === layer ? null : layer));
 }
 
 function resetMockup() {
+  const iconsBefore = ui.iconSet;
   endOverview();
   ui.clipboardFocusId = null;
   ui.shelfClipboard = null;
@@ -7065,13 +9021,19 @@ function resetMockup() {
   setStatusLayout(ui.customization.status);
   setAppNameDisplay("full");
   ui.customizing = false;
+  ui.heardSounds = normalizeHeardSounds(null);
   setSoundOption("systemSounds", true);
   setSoundOption("gameSound", true);
   ui.tilingGap = 8;
+  setFrame(defaultFrame());
   ui.focusFollowsPointer = true;
+  setPointer(defaultPointer());
   setOverviewBackdrop("blur");
+  setBannerPlace("top-right");
   applyDisplayOptions(null);
   setShelfTilt(DEFAULT_SHELF_TILT);
+  setBars(defaultBars());
+  ui.timer = { running: false, seconds: 12 };
   ui.control.brightness = 100;
   ui.control.nightShift = false;
   ui.control.focus = false;
@@ -7084,10 +9046,18 @@ function resetMockup() {
   ui.mediaSession = true;
   showCalendarMonth(null);
   updateBlokk(BLOKK_TASKS);
+  ui.replies.clear();
+  setThreads(THREADS);
   updateRelay({ channelId: RELAY_CHANNELS[0].id, channels: RELAY_CHANNELS });
   updateTally({ category: null, entries: TALLY_ENTRIES });
   ui.fileSelection.clear();
+  ui.fileFolder.clear();
+  ui.filesHidden = false;
+  ui.launcherCategories = true;
+  consoles.clear();
   ui.codeTab.clear();
+  ui.openFiles.clear();
+  ui.photo.clear();
   ui.filePane = false;
   setFilesView("icons");
   keepBurgerSessions(() => false);
@@ -7098,29 +9068,46 @@ function resetMockup() {
   ui.filePreview.clear();
   closeAllBanners();
   setNotices(initialNotices(Date.now()));
-  ui.notifier = { sender: 0, style: "banner", delay: 0 };
+  setGalleryZoom(null);
+  for (const [name, value] of Object.entries(galleryDefaults())) setGalleryValue(name, value);
+  redrawGallery();
+  ui.notifier = notifierDefaults();
   for (const [name, value] of Object.entries(ui.notifier)) setNotifierChoice(name, String(value));
   ui.browser.clear();
   ui.browserTabs = "top";
   for (const id of windowEls.keys()) {
     if (state.windows[id]?.content === "browser") refreshBrowserWindow(id);
   }
+  setIconTile("light");
+  setWindowMaterial("glass");
   ui.accent = normalizeAccent(null);
   ui.wallpaper = normalizeWallpaper(null);
+  Object.assign(ui, { screenWallpapers: normalizeScreenWallpapers(null), wallpaperTarget: "desktop", wallpaperMoves: false });
   ui.themeChosen = false;
-  applyTheme(browserTheme());
+  saveFirmware(window.localStorage, firmwareDefaults());
+  // What the files of the defaults say goes over what the parts begin with.
+  const first = defaultSettings();
+  takeSettings(first);
+  setNoticeGroups(ui.noticeGroups);
+  setStatusLayout(ui.customization.status);
+  setAppNameDisplay(ui.appNameDisplay);
+  setDesktopButton(ui.desktopButton);
+  for (const option of ["systemSounds", "gameSound"]) setSoundOption(option, ui[option]);
+  setFilesView(ui.filesView);
+  applySettings();
+  applyDisplayOptions();
+  applyTheme(ui.themeChosen ? ui.theme : browserTheme());
   try {
-    window.localStorage.removeItem(APPEARANCE_STORAGE_KEY);
     window.localStorage.removeItem(DISPLAY_STORAGE_KEY);
-    window.localStorage.removeItem(CUSTOMIZATION_STORAGE_KEY);
-    window.localStorage.removeItem(LAYOUT_STORAGE_KEY);
   } catch {
     // Best-effort cleanup.
   }
   closePopover();
-  const next = State.resetState();
-  state = next;
+  state = State.resetState();
+  takeSettings(first); // two of them are part of the state
   persistState();
+  // takeSettings has put the Icon Set to use without drawing anything.
+  if (ui.iconSet !== iconsBefore) redrawIcons();
   render({ flip: true });
   showToast(t("Mockup reset to the initial layout"));
 }
@@ -7202,12 +9189,15 @@ function activateShelfCard(card) {
       id,
     );
     commit(next);
+  } else if (state.clipboards[id]?.kind === "notice") {
+    openNotice(state.clipboards[id]);
   } else if (kind === "clipboard") {
-    openShelfClipboard(groupId, id);
+    openShelfClipboard(groupId, id, isFolder(state.clipboards[id]?.kind) ? { trail: [], fromList: false } : null);
   }
 }
 
-function buildShelfItemContextMenu(item, group) {
+// `leaves`: the item is no longer in the group afterwards. `inList`: it is in the list already.
+function buildShelfItemContextMenu(item, group, inList = false) {
   const items = [];
   if (item.type === "window") {
     const win = state.windows[item.id];
@@ -7215,7 +9205,6 @@ function buildShelfItemContextMenu(item, group) {
     items.push(
       {
         label: t(win.open ? "Focus window" : "Open window"),
-        icon: "window",
         action: () => {
           const next = minimizeOpenWindowsExcept(state, win.id);
           commit(State.openWindow(next, win.id));
@@ -7223,7 +9212,6 @@ function buildShelfItemContextMenu(item, group) {
       },
       {
         label: t("Minimize"),
-        icon: "minus",
         disabled: !win.open,
         action: () => minimizeWindowAnimated(win.id),
       },
@@ -7231,7 +9219,7 @@ function buildShelfItemContextMenu(item, group) {
   } else {
     const clip = state.clipboards[item.id];
     if (!clip) return [];
-    items.push(
+    if (!inList) items.push(
       {
         label: t("Show in clipboard shelf"),
         icon: "clipboard",
@@ -7240,30 +9228,51 @@ function buildShelfItemContextMenu(item, group) {
           openShelfClipboard(group.id, clip.id);
         },
       },
+    );
+    items.push(
       {
         label: t("Copy (mock)"),
-        icon: "check",
+        icon: "copy",
         action: () => showToast(t("Copied “{name}” (mock)", { name: clipText(clip).title })),
       },
     );
+    if (clip.kind === "notice") {
+      items.unshift({ label: t("Open now"), icon: "open", action: () => openNotice(clip) });
+    }
   }
 
   const otherSide = group.side === "left" ? "right" : "left";
   const sideLabel = otherSide === "left" ? t("left") : t("right");
   items.push(
+    null,
     {
       label: t("Move to {side} shelf", { side: sideLabel }),
-      icon: "grid",
+      icon: otherSide === "left" ? "toLeft" : "toRight",
+      leaves: true,
       action: () =>
         commit(State.moveItemToNewGroup(state, item, state.activeWorkspaceId, otherSide)),
     },
     {
       label: t("Move to new workspace"),
       icon: "plus",
+      leaves: true,
       action: () => commit(State.moveItemToNewWorkspace(state, item)),
     },
   );
+  if (item.type === "clipboard") items.push(null, { label: t("Remove from shelf"), icon: "trash", danger: true, leaves: true, action: () => commit(State.removeClipboard(state, item.id)) });
   return items;
+}
+
+// The same for an item in the list of a group. The list stays open as long as there is
+// something in it: when the item it was opened at leaves, the one beside it takes over.
+function buildShelfListContextMenu(id, group) {
+  return buildShelfItemContextMenu({ type: "clipboard", id }, group, true).map((entry) => (entry?.leaves ? {
+    ...entry,
+    action: () => {
+      if (ui.shelfClipboard?.focusId === id) ui.shelfClipboard.focusId = State.clipboardBeside(state, group.id, id) ?? id;
+      entry.action();
+    },
+  } : entry));
 }
 
 function buildGroupContextMenu(group) {
@@ -7272,13 +9281,13 @@ function buildGroupContextMenu(group) {
   return [
     {
       label: t("Move group to {side} shelf", { side: sideLabel }),
-      icon: "grid",
+      icon: otherSide === "left" ? "toLeft" : "toRight",
       action: () =>
         commit(State.moveGroupTo(state, group.id, state.activeWorkspaceId, otherSide)),
     },
     {
       label: t("Move group to next workspace"),
-      icon: "chevronRight",
+      icon: "spaces",
       action: () => {
         const index = state.workspaces.findIndex((workspace) => workspace.id === state.activeWorkspaceId);
         const target = state.workspaces[(index + 1) % state.workspaces.length];
@@ -7292,8 +9301,13 @@ function buildDesktopContextMenu() {
   return [
     {
       label: t("Workspace overview"),
-      icon: "grid",
+      icon: "spaces",
       action: () => openWorkspaceOverview(),
+    },
+    {
+      label: t("Switch windows"),
+      icon: "stack",
+      action: () => windowSwitcher.openToStay(),
     },
     {
       label: state.showDesktop ? t("Restore windows") : t("Show desktop"),
@@ -7305,9 +9319,10 @@ function buildDesktopContextMenu() {
       icon: "search",
       action: () => openLauncher(),
     },
+    null,
     {
       label: t("Reset mockup"),
-      icon: "shuffle",
+      icon: "reset",
       danger: true,
       action: () => resetMockup(),
     },
@@ -7318,6 +9333,16 @@ function handleContextMenu(event) {
   const card = event.target.closest(".shelf-card");
   const groupEl = event.target.closest(".shelf-group");
   const windowEl = event.target.closest(".window");
+  const listItem = event.target.closest("[data-shelf-clipboard-item]");
+
+  if (listItem) {
+    const group = state.groups[ui.shelfClipboard?.groupId];
+    if (!group) return;
+    event.preventDefault();
+    ui.contextMenu = { x: event.clientX, y: event.clientY, items: buildShelfListContextMenu(listItem.dataset.shelfClipboardItem, group) };
+    renderContextMenu();
+    return;
+  }
 
   if (card) {
     const group = state.groups[card.dataset.groupId];
@@ -7344,13 +9369,20 @@ function handleContextMenu(event) {
     const win = state.windows[id];
     if (!win) return;
     event.preventDefault();
+    if (event.target.closest(".files-main") && !event.target.closest(".content-toolbar, .file-preview")) {
+      const name = event.target.closest("[data-file]")?.dataset.file;
+      selectFile(id, name || null);
+      ui.contextMenu = { x: event.clientX, y: event.clientY, items: buildFilesContextMenu(id, name) };
+      renderContextMenu();
+      return;
+    }
     ui.contextMenu = {
       x: event.clientX,
       y: event.clientY,
       items: [
         {
           label: t("Copy mock snippet"),
-          icon: "clipboard",
+          icon: "copy",
           action: () => {
             const group = Object.values(state.groups).find((candidate) =>
               candidate.items.some((item) => item.type === "window" && item.id === id),
@@ -7372,13 +9404,16 @@ function handleContextMenu(event) {
         },
         {
           label: t(win.pinned ? "Unpin from PiP" : "Pin as PiP"),
-          icon: "window",
+          icon: "pip",
           action: () => toggleWindowPin(id),
         },
-        dockFavoriteMenuItem(win.appId),
+        ...[dockFavoriteMenuItem(win.appId)].filter(Boolean),
+        null,
+        ...windowLayerItems(win).map((item) => ({ ...item, action: () => toggleWindowLayer(id, item.layer) })),
+        null,
         {
           label: state.maximizedWindowId === id ? t("Restore window") : t("Maximize window"),
-          icon: "maximize",
+          icon: state.maximizedWindowId === id ? "restore" : "maximize",
           action: () => commit(State.toggleMaximize(state, id)),
         },
         {
@@ -7389,10 +9424,9 @@ function handleContextMenu(event) {
         {
           label: t("Close window"),
           icon: "x",
-          danger: true,
           action: () => closeWindowAnimated(id),
         },
-      ].filter(Boolean),
+      ],
     };
     renderContextMenu();
     return;
@@ -7597,7 +9631,7 @@ function trackPointer(downEvent, handlers) {
   const startX = downEvent.clientX;
   const startY = downEvent.clientY;
   const threshold = handlers.threshold ?? 6;
-  let started = false;
+  let started = handlers.started ?? false;
 
   const onMove = (event) => {
     if (!started) {
@@ -7646,11 +9680,10 @@ function fadeClonedLight(light, source) {
   const from = { opacity: style.opacity, "--light-p": style.getPropertyValue("--light-p") || "0" };
   light.classList.remove("is-lit", "is-spread");
   requestAnimationFrame(() => {
-    light.animate([from, { opacity: 0, "--light-p": from["--light-p"] }], { duration: 500, easing: "ease-out" }).onfinish = () => light.remove();
+    light.animate([from, { opacity: 0, "--light-p": from["--light-p"] }], { duration: pace("long"), easing: "ease-out" }).onfinish = () => light.remove();
   });
 }
 
-const GHOST_LIFT_MS = 520;
 
 // Picking up must not show a cut from the thumbnail to its ghost: the ghost
 // starts as an exact copy of the thumbnail (place, size, tilt, no shadow) and
@@ -7684,7 +9717,7 @@ function liftGhost(ghost, sourceElement, sourceCard) {
     const y = from.top + from.height / 2 - start.top - start.height / 2;
     const animation = ghost.animate(
       [{ "--ghost-lift": 0, translate: `${x}px ${y}px` }, { "--ghost-lift": 1, translate: "0px 0px" }],
-      { duration: GHOST_LIFT_MS, easing: EASE_OUT },
+      { duration: pace("long"), easing: curve("apple") },
     );
     animation.onfinish = () => ghost.classList.remove("is-lifting");
     positionGhost(event);
@@ -7863,7 +9896,9 @@ function hideDragSources(entries) {
         .querySelector(`.group-app-icon[data-app-icon="${CSS.escape(appId || "")}"]`)
         ?.classList.add("is-drag-source");
     } else {
-      groupElement.querySelector(".group-clipboard-icon")?.classList.add("is-drag-source");
+      const kind = state.clipboards[entry.id]?.kind;
+      const badge = kind === "notice" ? ".is-notices" : isPath(kind) ? ".is-paths" : ":not(.is-notices, .is-paths)";
+      groupElement.querySelector(`.group-clipboard-icon${badge}`)?.classList.add("is-drag-source");
     }
   }
 }
@@ -7961,6 +9996,96 @@ function startItemDrag(event, card) {
 // the shelf returns to its group view (so it can be dropped into a group).
 const CLIPBOARD_BACK_DWELL_MS = 280;
 
+function backButtonDwell(after) {
+  let timer = 0;
+  let resting = false;
+  const clear = () => {
+    window.clearTimeout(timer);
+    resting = false;
+    document.querySelectorAll(".shelf-clipboard-back.is-drop-target").forEach((element) => element.classList.remove("is-drop-target"));
+  };
+  // Whether the pointer is on the button
+  const over = (event) => {
+    const back = document
+      .elementsFromPoint(event.clientX, event.clientY)
+      .map((element) => element.closest?.("[data-close-shelf-clipboard]"))
+      .find(Boolean);
+    if (!back || !ui.shelfClipboard) {
+      if (resting) clear();
+      return false;
+    }
+    if (!resting) {
+      resting = true;
+      back.classList.add("is-drop-target");
+      timer = window.setTimeout(() => {
+        clear();
+        closeShelfClipboard();
+        after?.();
+      }, CLIPBOARD_BACK_DWELL_MS);
+    }
+    return true;
+  };
+  return { over, clear };
+}
+
+const isOverShelfList = (event) => document.elementsFromPoint(event.clientX, event.clientY).some((element) => element.closest?.(".shelf-clipboard-view"));
+
+// Carries a file or folder as its path, from the Files app or out of a folder
+// on a shelf. What is dropped is a new clipboard; the file stays.
+function startPathDrag(event, { name, kind, path }, fromShelf = false) {
+  const back = backButtonDwell();
+  const targetAt = (at) => {
+    const target = findDropTarget(at.clientX, at.clientY, ui.drag);
+    if (target?.type !== "shelf" || !isOverShelfList(at)) return target;
+    // Onto an open list: into its group
+    return fromShelf ? null : { ...target, type: "group", groupId: ui.shelfClipboard.groupId };
+  };
+  trackPointer(event, {
+    onStart: (startEvent) => {
+      closePopover();
+      closeContextMenu();
+      hideShelfWorkspaceSwitch();
+      const template = document.createElement("div");
+      template.innerHTML = renderClipCard({ id: "", kind, title: name, preview: path, detail: path, source: "Files", color: kind === "folder" ? "#ffd166" : "#8fc7ff" }, 0, "").trim();
+      ui.drag = { kind: "path", startY: event.clientY };
+      const ghost = createThumbnailGhost(template.firstElementChild, "is-item-ghost", "", { shelfSide: "right" });
+      ghost.dataset.itemKind = "clipboard";
+      positionGhost(startEvent);
+      els.app.classList.add("is-dragging");
+    },
+    onMove: (moveEvent) => {
+      syncDragOverview(moveEvent);
+      positionGhost(moveEvent);
+      ui.dragTarget = back.over(moveEvent) ? null : targetAt(moveEvent);
+      renderDropTargetHighlight();
+    },
+    onEnd: (endEvent) => {
+      back.clear();
+      const target = targetAt(endEvent);
+      finishDrag();
+      if (target) applyPathDrop({ name, kind, path, source: "Files" }, target, endEvent);
+    },
+    onCancel: () => {
+      back.clear();
+      finishDrag();
+    },
+  });
+}
+
+function applyPathDrop(entry, target, event) {
+  let base = state;
+  let place = { workspaceId: state.activeWorkspaceId, side: event.clientX < window.innerWidth / 2 ? "left" : "right" };
+  if (target.type === "group") {
+    place = { groupId: target.groupId };
+    if (ui.shelfClipboard?.groupId === target.groupId) ui.shelfClipboard.folder = null;
+  } else if (target.type === "shelf") place = { ...place, side: target.side, before: shelfDropBefore(target.side, target.dropY) };
+  else if (target.type === "workspace") {
+    if (target.workspaceId === "new") base = State.createDynamicWorkspace(state);
+    place = { workspaceId: target.workspaceId === "new" ? base.workspaces.at(-1).id : target.workspaceId, side: target.side || "right" };
+  }
+  commit(State.addDroppedEntries(base, [entry], place));
+}
+
 // Dragging an entry of the clipboard list carries it like a shelf card (the
 // ghost is the item's own shelf thumbnail). Resting on the back button closes
 // the list, and the drag continues over the group view.
@@ -7969,19 +10094,12 @@ function startClipboardListDrag(event, listItem) {
   const groupId = ui.shelfClipboard?.groupId;
   const group = state.groups[groupId];
   if (!group || !state.clipboards[clipId]) return;
-  let backTimer = 0;
-  let overBack = false;
-  const clearBack = () => {
-    window.clearTimeout(backTimer);
-    backTimer = 0;
-    overBack = false;
-    document.querySelectorAll(".shelf-clipboard-back.is-drop-target").forEach((element) => element.classList.remove("is-drop-target"));
-  };
   const hideSource = () => {
     document
       .querySelectorAll(`[data-shelf-clipboard-item="${CSS.escape(clipId)}"], ${shelfCardSelector(groupId, clipId)}`)
       .forEach((element) => element.classList.add("is-drag-source"));
   };
+  const back = backButtonDwell(hideSource);
   trackPointer(event, {
     onStart: (startEvent) => {
       closePopover();
@@ -8010,42 +10128,22 @@ function startClipboardListDrag(event, listItem) {
       if (!ui.drag) return;
       syncDragOverview(moveEvent);
       positionGhost(moveEvent);
-      const back = document
-        .elementsFromPoint(moveEvent.clientX, moveEvent.clientY)
-        .map((element) => element.closest?.("[data-close-shelf-clipboard]"))
-        .find(Boolean);
-      if (back && ui.shelfClipboard) {
-        if (!overBack) {
-          overBack = true;
-          back.classList.add("is-drop-target");
-          backTimer = window.setTimeout(() => {
-            clearBack();
-            closeShelfClipboard();
-            hideSource();
-          }, CLIPBOARD_BACK_DWELL_MS);
-        }
-        ui.dragTarget = null;
-      } else {
-        if (overBack) clearBack();
-        ui.dragTarget = findDropTarget(moveEvent.clientX, moveEvent.clientY, ui.drag);
-      }
+      ui.dragTarget = back.over(moveEvent) ? null : findDropTarget(moveEvent.clientX, moveEvent.clientY, ui.drag);
       renderDropTargetHighlight();
     },
     onEnd: (endEvent) => {
-      clearBack();
+      back.clear();
       const drag = ui.drag;
       const target = drag ? findDropTarget(endEvent.clientX, endEvent.clientY, drag) : null;
       // Released over the open list itself: nothing moves.
-      const overList = document
-        .elementsFromPoint(endEvent.clientX, endEvent.clientY)
-        .some((element) => element.closest?.(".shelf-clipboard-view"));
+      const overList = isOverShelfList(endEvent);
       finishDrag();
       if (!drag || !target || overList) return;
       if (target.type === "group" && target.groupId === groupId) return;
       applyItemDrop(drag, target, endEvent);
     },
     onCancel: () => {
-      clearBack();
+      back.clear();
       finishDrag();
     },
   });
@@ -8493,8 +10591,7 @@ function startWindowResize(event, windowId, direction) {
   const startY = event.clientY;
   const start = { ...geometry };
   let bounds = { ...geometry };
-  const minWidth = 220;
-  const minHeight = 160;
+  const { width: minWidth, height: minHeight } = State.isAbout(win) ? aboutSize(win) : { width: 220, height: 160 };
   trackPointer(event, {
     threshold: 0,
     onStart: () => {
@@ -8548,8 +10645,7 @@ function startWindowResize(event, windowId, direction) {
         width: Math.round(width),
         height: Math.round(height),
       };
-      element.style.left = `${bounds.x}px`;
-      element.style.top = `${bounds.y}px`;
+      placeElement(element, bounds.x, bounds.y);
       element.style.width = `${bounds.width}px`;
       element.style.height = `${bounds.height}px`;
       ui.windowLayouts.set(windowId, bounds);
@@ -8630,7 +10726,7 @@ function startWindowDrag(event, windowId) {
         Math.min(vw - 90, originX + moveEvent.clientX - startX),
       );
       currentY = Math.max(
-        46,
+        els.statusbar.offsetHeight + 4,
         Math.min(vh - 80, originY + moveEvent.clientY - startY),
       );
       if (ui.dragOverview) {
@@ -8638,8 +10734,7 @@ function startWindowDrag(event, windowId) {
         currentX = moveEvent.clientX - originOffsetX;
         currentY = moveEvent.clientY - originOffsetY;
       }
-      element.style.left = `${currentX}px`;
-      element.style.top = `${currentY}px`;
+      placeElement(element, currentX, currentY);
       // Over a shelf the window takes the size of its thumbnail, around the
       // point where it is held; anywhere else it keeps its own size.
       element.style.transformOrigin = `${originOffsetX}px ${originOffsetY}px`;
@@ -8986,8 +11081,20 @@ function applyWindowDrop(drag, target, event) {
 }
 
 function handlePopoverAction(event) {
+  // A press beside the power menu only closes that.
+  if (ui.popover?.data?.power && !event.target.closest('.power-menu, [data-popover-action="power"]')) {
+    showPowerMenu(false);
+    return;
+  }
   if (event.target.closest("[data-detail-back]")) {
     returnToControlCenter();
+    return;
+  }
+  const about = event.target.closest("[data-app-about]");
+  if (about) {
+    const appId = state.windows[ui.popover.data.windowId]?.appId;
+    closePopover();
+    if (appId) commit(State.openAbout(state, appId, centeredPlace(State.ABOUT_SIZE)));
     return;
   }
   const theme = event.target.closest("[data-theme-choice]");
@@ -9005,9 +11112,26 @@ function handlePopoverAction(event) {
     sessionAction(session.dataset.sessionAction);
     return;
   }
+  if (handleNoticeTool(event)) return;
+  const group = event.target.closest("[data-notice-group]")?.dataset.noticeGroup;
+  if (group) {
+    spreadNotices(group);
+    return;
+  }
+  const cleared = event.target.closest("[data-clear-group]")?.dataset.clearGroup;
+  if (cleared) {
+    ui.noticeGroupsOpen.delete(cleared);
+    setNotices(dismissNotices(ui.notices, shownNotices().filter((notice) => groupKey(notice) === cleared).map(({ id }) => id)));
+    return;
+  }
   const removed = event.target.closest("[data-remove-notice]");
   if (removed) {
     removeNoticeRow(removed.dataset.removeNotice);
+    return;
+  }
+  const opened = event.target.closest("[data-open-notice]");
+  if (opened) {
+    openNoticeFromList(opened.dataset.openNotice);
     return;
   }
   const trigger = event.target.closest(
@@ -9051,9 +11175,11 @@ function handlePopoverAction(event) {
     if (action === "app" && target.dataset.menuLabel === "New Tab" && state.windows[winId]?.content === "browser") {
       handleBrowserAction(winId, "new");
     }
+    if (action === "export") exportSettings(appSettings(state.windows[winId].appId).id);
     if (action === "minimize") minimizeWindowAnimated(winId);
     if (action === "maximize") commit(State.toggleMaximize(state, winId));
     if (action === "pin") toggleWindowPin(winId);
+    if (action.startsWith("layer-")) toggleWindowLayer(winId, action.slice(6));
     if (action === "close") closeWindowAnimated(winId);
     return;
   }
@@ -9062,16 +11188,19 @@ function handlePopoverAction(event) {
   if (action === "close") {
     closePopover();
   } else if (action === "clear-notices") {
-    setNotices([]);
+    setNotices(dismissNotices(ui.notices, currentNotices(ui.notices).map(({ id }) => id)));
+  } else if (action === "notice-history") {
+    showNoticeHistory(!showsHistory());
+  } else if (action === "clear-history") {
+    setNotices(currentNotices(ui.notices));
   } else if (action === "power") {
-    closePopover();
-    togglePopover("power", els.controlCenterButton);
+    showPowerMenu(!ui.popover.data.power);
   } else if (action === "customize") {
     setCustomizing(!ui.customizing);
     els.popover.querySelector('[data-popover-action="customize"]')?.focus({ preventScroll: true });
   } else if (action === "default-controls") {
-    const { tray, center, status } = State.normalizeCustomization(null);
-    setCustomization({ ...ui.customization, tray, center });
+    const { tray, center, status, links } = State.normalizeCustomization(null);
+    setCustomization({ ...ui.customization, tray, center, links });
     setStatusLayout(status);
   } else if (action === "new-workspace") {
     closePopover();
@@ -9504,7 +11633,7 @@ function bindEvents() {
   els.statusbar.addEventListener("pointerdown", startStatusPartDrag);
   // Parts that are being arranged do not do what they usually do.
   els.statusbar.addEventListener("click", (event) => {
-    const arranged = ui.customizing && event.target.closest('[data-status-part]:not([data-status-part="tray"])');
+    const arranged = ui.customizing && event.target.closest('[data-status-part]:not([data-status-part="tray"], [data-status-part="control"])');
     if (arranged || (Date.now() < ui.suppressClickUntil && event.target.closest("#control-center-button"))) event.stopPropagation();
   }, true);
   els.statusbar.addEventListener("click", (event) => {
@@ -9513,7 +11642,7 @@ function bindEvents() {
       const id = workspaceButton.dataset.workspaceId;
       // The one that is shown leads to the overview and back.
       if (id === state.activeWorkspaceId) {
-        if (ui.workspaceOverviewOpen) closeWorkspaceOverview();
+        if (ui.workspaceOverviewOpen) returnFromOverview();
         else openWorkspaceOverview();
         return;
       }
@@ -9541,7 +11670,8 @@ function bindEvents() {
   });
 
   els.workspaceStrip.addEventListener("pointermove", (event) => {
-    if (state.workspaces.length <= 5) {
+    // While one is held the others stay where they are (hold-pick.js).
+    if (state.workspaces.length <= 5 || event.buttons) {
       stopWorkspaceEdgeScroll();
       return;
     }
@@ -9599,7 +11729,13 @@ function bindEvents() {
     }
   });
   els.controlCenterButton.addEventListener("click", () => togglePopover("control", els.controlCenterButton));
-  const toggleIslandDetails = () => togglePopover("island", els.statusCenter);
+  els.noticesButton.addEventListener("click", () => togglePopover("control", els.noticesButton));
+  const toggleIslandDetails = (event) => togglePopover("island", event.currentTarget.closest("[data-status-part]"));
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest?.("[data-status-link]")?.dataset.statusLink;
+    if (!link) return;
+    setStatusLink(link, !ui.customization.links[link]);
+  });
   els.islandMediaPill?.addEventListener("click", toggleIslandDetails);
   els.islandTimerPill?.addEventListener("click", toggleIslandDetails);
   els.islandClockButton.addEventListener("click", toggleIslandDetails);
@@ -9640,6 +11776,16 @@ function bindEvents() {
       owner?.querySelector("[data-tally-form] input")?.focus({ preventScroll: true });
       return;
     }
+    const message = event.target.closest("[data-message-form]");
+    if (message) {
+      event.preventDefault();
+      const words = message.elements.text.value.trim();
+      if (!words) return;
+      message.elements.text.value = "";
+      sendMessage(message.dataset.messageForm, words);
+      message.elements.text.focus({ preventScroll: true });
+      return;
+    }
     const form = event.target.closest("[data-relay-form]");
     if (!form) return;
     event.preventDefault();
@@ -9660,6 +11806,13 @@ function bindEvents() {
     const listItem = event.target.closest("[data-shelf-clipboard-item]");
     if (listItem) {
       startClipboardListDrag(event, listItem);
+      return;
+    }
+
+    const folderItem = event.target.closest("[data-shelf-folder-item]");
+    if (folderItem && ui.shelfClipboard?.folder) {
+      const { shelfFolderItem: name, kind } = folderItem.dataset;
+      startPathDrag(event, { name, kind, path: joinPath(state.clipboards[ui.shelfClipboard.focusId].detail, ...ui.shelfClipboard.folder.trail, name) }, true);
       return;
     }
 
@@ -9684,14 +11837,35 @@ function bindEvents() {
   els.desktop.addEventListener("click", (event) => {
     if (Date.now() < ui.suppressClickUntil) return;
     if (event.target.closest("[data-close-shelf-clipboard]")) {
-      closeShelfClipboard();
+      if (ui.shelfClipboard?.folder) leaveShelfFolder();
+      else closeShelfClipboard();
+      return;
+    }
+    const folderLevel = event.target.closest("[data-shelf-folder-level]");
+    if (folderLevel) {
+      browseShelfFolder(ui.shelfClipboard.folder.trail.slice(0, Number(folderLevel.dataset.shelfFolderLevel)));
+      return;
+    }
+    const folderItem = event.target.closest("[data-shelf-folder-item]");
+    if (folderItem) {
+      const { shelfFolderItem: name, kind } = folderItem.dataset;
+      if (kind === "folder") browseShelfFolder([...ui.shelfClipboard.folder.trail, name]);
+      else showToast(t("Copied “{name}” (mock)", { name }));
       return;
     }
     const shelfClipItem = event.target.closest("[data-shelf-clipboard-item]");
     if (shelfClipItem) {
       const clip = state.clipboards[shelfClipItem.dataset.shelfClipboardItem];
+      if (clip?.kind === "notice") {
+        openNotice(clip);
+        return;
+      }
       if (ui.shelfClipboard) {
         ui.shelfClipboard.focusId = shelfClipItem.dataset.shelfClipboardItem;
+        if (isFolder(clip?.kind)) {
+          browseShelfFolder([], true);
+          return;
+        }
         renderShelves();
       }
       if (clip) showToast(t("Copied “{name}” (mock)", { name: clipText(clip).title }));
@@ -9834,20 +12008,77 @@ function bindEvents() {
     if (state.focusedWindowId !== windowId) {
       commit(State.focusWindow(state, windowId));
     }
-    const isWindowControl = event.target.closest(".window-controls button, .lim-menu-button, .browser-button, .browser-tab-close");
+    // As in the window managers of Linux: with Alt or Super held, a window can
+    // be taken anywhere.
+    if (event.altKey || event.metaKey) {
+      event.preventDefault();
+      startWindowDrag(event, windowId);
+      return;
+    }
+    const isWindowControl = event.target.closest(".window-controls button, .button-editor, .lim-menu-button, .browser-button, .browser-tab-close");
     if (!isWindowControl && event.target.closest(".titlebar")) {
       startWindowDrag(event, windowId);
     }
+    const name = event.target.closest(".files-main [data-file]")?.dataset.file;
+    const file = name && windowFile(windowId, name);
+    if (file) startPathDrag(event, { name, kind: file.count ? "folder" : "file", path: file.path });
   });
 
+  installButtonBoard(els.app, {
+    layout: () => buttonLayout(),
+    titleAt: () => titleAt(ui.frame, buttonLayout()),
+    frame: () => ({ buttons: ui.frame.buttons, titlePlace: ui.frame.titlePlace }),
+    show: setFrame,
+    keep: persistSettings,
+    moves: () => !prefersReducedMotion(),
+  });
+  installAurora({ reduced: prefersReducedMotion });
+  installSetPreviews();
+  installPictureCards(els.app, { reduced: prefersReducedMotion });
+  installLongNames(els.windowLayer, { reduced: prefersReducedMotion });
+  scrollbars = installScrollbars(els.app, { isAway: (area) => {
+    const aside = area.closest(".window-body > .content > aside");
+    return isDrawer(aside) && !aside.closest(".window").classList.contains("is-sidebar-open");
+  } });
+  installSelects(els.windowLayer, { reduced: prefersReducedMotion });
   els.banners.addEventListener("click", handleBannerClick);
-  // A banner that is swiped away stays in the list; swiped there, it is gone.
-  installSwipe(els.banners, ".banner", { reduced: prefersReducedMotion, gone: (element) => dropBanner(element.dataset.noticeId) });
-  installSwipe(els.popover, ".notification-row", { reduced: prefersReducedMotion, gone: (element) => removeNoticeRow(element.dataset.noticeId) });
+  for (const place of [els.banners, els.popover]) {
+    place.addEventListener("submit", handleNoticeReply);
+    place.addEventListener("pointerout", leaveReply);
+    place.addEventListener("focusout", leaveReply);
+    place.addEventListener("input", (event) => {
+      if (event.target.closest("[data-notice-form]")) ui.replies.set(event.target.closest("[data-notice-id]").dataset.noticeId, event.target.value);
+    });
+  }
+  installTooltips(els.app, { reduced: prefersReducedMotion });
+  // A banner that is swiped away stays in the list; swiped there, it goes into
+  // the history, where it stays. The mouse can pull each of them onto a shelf.
+  installSwipe(els.banners, ".banner", { reduced: prefersReducedMotion, solid: () => els.app.classList.contains("no-transparency"), gone: (element) => dropBanner(element.dataset.noticeId), carry: (element, event) => startNoticeDrag(element.dataset.noticeId, event) });
+  installSwipe(els.popover, ".notification-row", { reduced: prefersReducedMotion, solid: () => els.app.classList.contains("no-transparency"), gone: (element) => removeNoticeRow(element.dataset.noticeId), carry: (element, event) => startNoticeDrag(element.dataset.noticeId, event), stays: (element) => element.matches(".is-past") });
+  els.popover.addEventListener("contextmenu", noticeContextMenu);
+  els.app.classList.toggle("has-no-notices", !currentNotices(ui.notices).length);
   els.windowLayer.addEventListener("keydown", handleFilesKey);
+  els.windowLayer.addEventListener("keydown", handleTerminalKey);
+  els.windowLayer.addEventListener("click", handleSidebarPress, true);
+  els.focusedApp.addEventListener("click", (event) => {
+    const element = event.target.closest(".sidebar-toggle") && windowEls.get(state.maximizedWindowId || state.focusedWindowId);
+    if (element) setSidebarOpen(element, !element.classList.contains("is-sidebar-open"));
+  });
+  els.windowLayer.addEventListener("keydown", handleSidebarEscape, true);
+  // Whatever is done may change what a window shows.
+  for (const type of ["click", "dblclick", "keyup", "submit"]) document.addEventListener(type, askForTitles);
+  // The page is out of reach while the sidebar is beside it.
+  els.windowLayer.addEventListener("focusin", (event) => {
+    const element = event.target.closest(".window.is-sidebar-open");
+    const aside = element?.querySelector(".window-body > .content > aside");
+    if (isDrawer(aside) && event.target.closest(".window-body") && !aside.contains(event.target)) setSidebarOpen(element, false);
+  });
   els.windowLayer.addEventListener("dblclick", (event) => {
     const item = event.target.closest(".files-main [data-file]");
-    if (item) showFilePreview(item.closest(".window").dataset.windowId, true, { point: { x: event.clientX, y: event.clientY } });
+    if (!item) return;
+    const { windowId } = item.closest(".window").dataset;
+    const file = windowFile(windowId, item.dataset.file);
+    if (file) openFile(windowId, file, { x: event.clientX, y: event.clientY });
   });
   els.windowLayer.addEventListener("click", (event) => {
     if (Date.now() < ui.suppressClickUntil) return;
@@ -9859,8 +12090,15 @@ function bindEvents() {
     const filesView = event.target.closest("[data-files-view]");
     if (filesView) {
       setFilesView(filesView.dataset.filesView);
-      persistLayoutPreferences();
+      persistSettings();
       event.target.closest(".window")?.querySelector(`[data-files-view="${ui.filesView}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    const step = event.target.closest("[data-files-folder], [data-files-back]");
+    if (step) {
+      const { windowId } = step.closest(".window").dataset;
+      if (step.matches("[data-files-back]")) leaveFileFolder(windowId);
+      else openFileFolder(windowId, step.dataset.filesFolder || null);
       return;
     }
     if (event.target.closest(".files-icons, .files-list")) {
@@ -9882,6 +12120,59 @@ function bindEvents() {
       if (action === "open" && ui.filePreview.has(windowId)) windowEls.get(windowId).querySelector(".file-preview [data-file-preview=close]")?.focus({ preventScroll: true });
       return;
     }
+    const gallerySwitch = event.target.closest("[data-gallery-switch], [data-gallery-tile]");
+    if (gallerySwitch) {
+      const name = gallerySwitch.dataset.gallerySwitch || gallerySwitch.dataset.galleryTile;
+      setGalleryValue(name, !ui.gallery[name]);
+      return;
+    }
+    const galleryOption = event.target.closest("[data-gallery-look]");
+    if (galleryOption) {
+      changeGalleryLook(galleryOption.dataset.galleryLook);
+      return;
+    }
+    const galleryIcon = event.target.closest("[data-gallery-zoom]");
+    if (galleryIcon) {
+      setGalleryZoom(galleryIcon.dataset.galleryZoom);
+      return;
+    }
+    const entry = event.target.closest("[data-gallery-entry]");
+    if (entry) {
+      playWindowEntry(entry.closest(".window"));
+      return;
+    }
+    const change = event.target.closest("[data-gallery-change]");
+    if (change) showLookChange(change);
+
+    const motion = event.target.closest("[data-gallery-motion]");
+    if (motion) {
+      motion.closest(".content-gallery").classList.toggle("is-moved");
+      return;
+    }
+    const galleryStep = event.target.closest("[data-gallery-zoom-step]");
+    if (galleryStep) {
+      const step = Number(galleryStep.dataset.galleryZoomStep);
+      setGalleryZoom(step ? nextGalleryIcon(ui.gallery.zoom, step) : null);
+      return;
+    }
+    const galleryMenu = event.target.closest("[data-gallery-menu]");
+    if (galleryMenu) {
+      const { left, bottom } = galleryMenu.getBoundingClientRect();
+      ui.contextMenu = { x: left, y: bottom + 6, items: galleryMenuItems() };
+      renderContextMenu();
+      return;
+    }
+    // The sidebars among the samples can be used, but lead nowhere.
+    const sampleRow = event.target.closest(".gallery-sidebar .sidebar-row");
+    if (sampleRow) {
+      for (const row of sampleRow.closest(".sidebar-list").querySelectorAll(".sidebar-row")) row.classList.toggle("is-active", row === sampleRow);
+      return;
+    }
+    const galleryChoice = event.target.closest("[data-gallery-choice]");
+    if (galleryChoice) {
+      setGalleryValue(...galleryChoice.dataset.galleryChoice.split(":"));
+      return;
+    }
     const notifierChoice = event.target.closest("[data-notifier]");
     if (notifierChoice) {
       setNotifierChoice(...notifierChoice.dataset.notifier.split(":"));
@@ -9889,7 +12180,7 @@ function bindEvents() {
     }
     const notifierSend = event.target.closest("[data-notifier-send]");
     if (notifierSend) {
-      sendTestNotices(notifierSend.closest(".content-notifier"), Number(notifierSend.dataset.notifierSend));
+      sendTestNotices(notifierSend.closest(".gallery-notifier"), Number(notifierSend.dataset.notifierSend));
       return;
     }
     const tallyTab = event.target.closest("[data-tally-category]");
@@ -9898,6 +12189,14 @@ function bindEvents() {
       const owner = tallyTab.closest(".window");
       updateTally({ ...ui.tally, category: id || null });
       owner.querySelector(`[data-tally-category="${id}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    const allPhotos = event.target.closest("[data-photos-all]");
+    if (allPhotos) {
+      const { windowId } = allPhotos.closest(".window").dataset;
+      ui.photo.delete(windowId);
+      windowEls.get(windowId).querySelector(".window-body").innerHTML = renderWindowContent(state.windows[windowId]);
+      renderFocusedApp();
       return;
     }
     const codeTab = event.target.closest("[data-code-tab]");
@@ -9909,9 +12208,33 @@ function bindEvents() {
       body.querySelector(".code-tab.is-active").focus({ preventScroll: true });
       return;
     }
+    const musicList = event.target.closest("[data-music-list]");
+    if (musicList) {
+      selectSidebarEntry(musicList.closest(".window").dataset.windowId, musicList.dataset.musicList);
+      return;
+    }
     const playerTrack = event.target.closest("[data-player-track]");
     if (playerTrack) {
       playTrack(Number(playerTrack.dataset.playerTrack));
+      return;
+    }
+    const aboutLink = event.target.closest("[data-about-link]");
+    if (aboutLink) {
+      openBrowserPage(aboutLink.dataset.aboutLink);
+      return;
+    }
+    const monitorPart = event.target.closest("[data-monitor-app], [data-monitor-view], [data-monitor-dock], [data-monitor-close]");
+    if (monitorPart) {
+      const { monitorApp, monitorView, monitorDock, monitorClose } = monitorPart.dataset;
+      if (monitorApp) monitor.chosen = monitorApp;
+      if (monitorView) monitor.view = monitorView;
+      if (monitorDock) toggleDockFavorite(monitorDock);
+      if (monitorClose) {
+        for (const win of Object.values(state.windows)) {
+          if (win.appId === monitorClose && !State.isAbout(win) && (win.open || win.workspaceId)) closeWindowAnimated(win.id);
+        }
+      }
+      refreshMonitors();
       return;
     }
     const winverDone = event.target.closest("[data-winver-close]");
@@ -9924,12 +12247,30 @@ function bindEvents() {
       pokeBurgerLogo(burgerLogo.closest(".window").dataset.windowId, burgerLogo);
       return;
     }
+    const burgerPlay = event.target.closest("[data-burger-play]");
+    if (burgerPlay) {
+      const owner = burgerPlay.closest(".window");
+      handleBurgerSound(owner.dataset.windowId, "press");
+      playBurger(owner.dataset.windowId);
+      owner.querySelector(".burger-card, sloppy-burger")?.focus({ preventScroll: true });
+      return;
+    }
     const burgerScreen = event.target.closest("[data-burger-screen]");
     if (burgerScreen) {
       const owner = burgerScreen.closest(".window");
       handleBurgerSound(owner.dataset.windowId, "press");
       showBurgerScreen(owner.dataset.windowId, burgerScreen.dataset.burgerScreen);
-      owner.querySelector(".burger-card, .is-large")?.focus({ preventScroll: true });
+      owner.querySelector(".burger-card, .is-large, sloppy-burger")?.focus({ preventScroll: true });
+      return;
+    }
+    const burgerEpisode = event.target.closest("[data-burger-episode]");
+    if (burgerEpisode) {
+      const { windowId } = burgerEpisode.closest(".window").dataset;
+      const episode = Number(burgerEpisode.dataset.burgerEpisode);
+      showBurgerEpisode(windowId, episode);
+      // A movie comes with its own music.
+      handleBurgerSound(windowId, burgerSession(windowId).screen === "story" ? "press" : `episode${BURGER_EPISODES[episode].number}`);
+      windowEls.get(windowId)?.querySelector(".burger-card")?.focus({ preventScroll: true });
       return;
     }
     const burgerLevel = event.target.closest("[data-burger-level]");
@@ -9940,9 +12281,18 @@ function bindEvents() {
       owner.querySelector("sloppy-burger")?.focus({ preventScroll: true });
       return;
     }
+    const sidebarHit = event.target.closest("[data-sidebar-hit]");
+    if (sidebarHit) {
+      const aside = sidebarHit.closest("aside");
+      selectSidebarEntry(sidebarHit.closest(".window").dataset.windowId, sidebarHit.dataset.sidebarHit);
+      markFound(aside.parentElement, aside.querySelector("[data-sidebar-search]").value, Number(sidebarHit.dataset.hitPlace));
+      return;
+    }
     const sidebarRow = event.target.closest("[data-sidebar-entry]");
     if (sidebarRow) {
       selectSidebarEntry(sidebarRow.closest(".window").dataset.windowId, sidebarRow.dataset.sidebarEntry);
+      const search = sidebarRow.closest("aside")?.querySelector("[data-sidebar-search]");
+      if (search?.value) searchSidebar(search);
       return;
     }
     if (event.target.closest("[data-focus-mode]")) {
@@ -9958,41 +12308,122 @@ function bindEvents() {
       setAccentFromUser("wallpaper");
       return;
     }
+    if (event.target.closest("[data-bitmap-text]")) {
+      setBitmapText(!ui.bitmapText);
+      persistSettings();
+      return;
+    }
+    const iconTile = event.target.closest("[data-icon-tile-choice]");
+    if (iconTile) {
+      setIconTile(iconTile.dataset.iconTileChoice);
+      persistSettings();
+      return;
+    }
     const wallpaperButton = event.target.closest("[data-wallpaper-choice]");
     if (wallpaperButton) {
-      setWallpaperFromUser(wallpaperButton.dataset.wallpaperChoice);
+      setWallpaperFromUser(wallpaperButton.dataset.wallpaperChoice, wallpaperButton);
+      return;
+    }
+    const wallpaperTarget = event.target.closest("[data-wallpaper-target]");
+    if (wallpaperTarget) {
+      setWallpaperTarget(wallpaperTarget.dataset.wallpaperTarget);
+      return;
+    }
+    if (event.target.closest("[data-wallpaper-moves]")) {
+      setWallpaperMoves(!ui.wallpaperMoves);
       return;
     }
     const displayToggle = event.target.closest("[data-display-option]");
     if (displayToggle) {
       const { displayOption } = displayToggle.dataset;
       applyDisplayOptions({ ...ui.display, [displayOption]: !ui.display[displayOption] });
-      persistAppearance();
+      persistSettings();
+      return;
+    }
+    const pointer = event.target.closest("[data-pointer-look], [data-pointer-size], [data-pointer-shake]");
+    if (pointer) {
+      const { pointerLook, pointerSize } = pointer.dataset;
+      setPointer(pointerLook ? { look: pointerLook } : pointerSize ? { size: pointerSize } : { shake: !ui.pointer.shake });
+      persistSettings();
+      return;
+    }
+    const look = event.target.closest("[data-theme-set-choice], [data-visual-set-choice], [data-icon-set-choice], [data-sound-set-choice], [data-boot-set-choice], [data-login-set-choice], [data-lock-set-choice]");
+    if (look) {
+      const { themeSetChoice: whole, visualSetChoice: visual, iconSetChoice: icon } = look.dataset;
+      if (look.closest('[data-app-id="gallery"]') && (whole || visual || icon)) {
+        chooseGallerySet(whole ? "theme" : visual ? "visual" : "icon", whole || visual || icon);
+        return;
+      }
+      if (look.dataset.themeSetChoice) {
+        setThemeSet(look.dataset.themeSetChoice);
+        playSystemSound("notify");
+      } else if (look.dataset.visualSetChoice) setVisualSet(look.dataset.visualSetChoice);
+      else if (look.dataset.iconSetChoice) setIconSet(look.dataset.iconSetChoice);
+      else if (look.dataset.bootSetChoice) setScreenSet("boot", look.dataset.bootSetChoice);
+      else if (look.dataset.loginSetChoice) setScreenSet("login", look.dataset.loginSetChoice);
+      else if (look.dataset.lockSetChoice) setScreenSet("lock", look.dataset.lockSetChoice);
+      else {
+        setSoundSet(look.dataset.soundSetChoice);
+        playSystemSound("notify");
+      }
+      showThemeSet();
+      persistSettings();
+      return;
+    }
+    const material = event.target.closest("[data-window-material-choice]");
+    if (material) {
+      setWindowMaterial(material.dataset.windowMaterialChoice);
+      persistSettings();
+      return;
+    }
+    const shelves = event.target.closest("[data-shelves-choice]");
+    if (shelves) {
+      for (const button of document.querySelectorAll("[data-shelves-choice]")) markActive(button, button.dataset.shelvesChoice === shelves.dataset.shelvesChoice);
+      ui.shelfClipboard = null;
+      commit(State.setShelves(state, shelves.dataset.shelvesChoice));
+      return;
+    }
+    const placeButton = event.target.closest("[data-banner-place-choice]");
+    if (placeButton) {
+      setBannerPlace(placeButton.dataset.bannerPlaceChoice);
+      persistSettings();
       return;
     }
     const backdropButton = event.target.closest("[data-overview-backdrop-choice]");
     if (backdropButton) {
       setOverviewBackdrop(backdropButton.dataset.overviewBackdropChoice);
-      persistLayoutPreferences();
+      persistSettings();
       return;
     }
     if (event.target.closest("[data-focus-follows]")) {
       ui.focusFollowsPointer = !ui.focusFollowsPointer;
-      persistLayoutPreferences();
+      persistSettings();
       document.querySelectorAll("[data-focus-follows]").forEach((toggle) => {
         toggle.classList.toggle("is-on", ui.focusFollowsPointer);
         toggle.setAttribute("aria-checked", String(ui.focusFollowsPointer));
       });
       return;
     }
+    const framed = event.target.closest("button[data-frame]");
+    if (framed) {
+      const [name, option] = framed.dataset.frame.split(":");
+      setFrameFromUser({ [name]: option ?? !ui.frame[name] });
+      return;
+    }
     const themeButton = event.target.closest("[data-theme-mode]");
     if (themeButton) {
-      setThemeFromUser(themeButton.dataset.themeMode, themeButton);
+      setThemeFromUser(themeButton.dataset.themeMode, themeButton.closest(".select") || themeButton);
       return;
     }
     const soundSample = event.target.closest("[data-sound-sample]");
     if (soundSample) {
-      playScore(SYSTEM_SOUNDS[soundSample.dataset.soundSample].score);
+      const [set, name] = soundSample.dataset.soundSample.split(":");
+      playSound(name, set, { waits: true });
+      return;
+    }
+    const session = event.target.closest(".window [data-session-action]")?.dataset.sessionAction;
+    if (session) {
+      sessionAction(session);
       return;
     }
     const soundOption = event.target.closest("[data-sound-option]")?.dataset.soundOption;
@@ -10002,20 +12433,46 @@ function bindEvents() {
       inGame?.querySelector("[data-sound-option]")?.focus({ preventScroll: true });
       return;
     }
+    const heard = event.target.closest("[data-heard-sound]")?.dataset.heardSound;
+    if (heard) {
+      setHeardSounds({ [heard]: !ui.heardSounds[heard] });
+      return;
+    }
+    const noticeGroup = event.target.closest("[data-notice-groups]")?.dataset.noticeGroups;
+    if (noticeGroup) {
+      setNoticeGroups({ ...ui.noticeGroups, [noticeGroup]: !ui.noticeGroups[noticeGroup] });
+      return;
+    }
+    if (event.target.closest("[data-send-form]")) {
+      event.target.closest("form").requestSubmit();
+      return;
+    }
+    if (event.target.closest(".content-gallery .notice-tools, .content-gallery .notice-more")) return;
+    const configExport = event.target.closest("[data-config-export]");
+    if (configExport) {
+      exportSettings(configExport.dataset.configExport);
+      return;
+    }
     if (event.target.closest("[data-mockup-reset]")) {
       resetMockup();
+      return;
+    }
+    const desktopButton = event.target.closest("[data-desktop-button]");
+    if (desktopButton) {
+      setDesktopButton(desktopButton.dataset.desktopButton);
+      persistSettings();
       return;
     }
     const nameDisplay = event.target.closest("[data-app-name-display]");
     if (nameDisplay) {
       setAppNameDisplay(nameDisplay.dataset.appNameDisplay);
-      persistLayoutPreferences();
+      persistSettings();
       return;
     }
     const statusPlace = event.target.closest("[data-status-place]");
     if (statusPlace) {
       const [part, zone] = statusPlace.dataset.statusPlace.split(":");
-      if (!ui.customization.status[zone].includes(part)) setStatusLayout(State.placeStatusPart(ui.customization.status, part, zone));
+      if (!ui.customization.status[zone].includes(part)) setStatusLayout(State.joinStatusParts(State.placeStatusPart(ui.customization.status, part, zone), ui.customization.links));
       return;
     }
     const modeButton = event.target.closest("[data-menu-mode]");
@@ -10137,6 +12594,17 @@ function bindEvents() {
       scheduleShelfWorkspaceSwitchHide();
     });
   }
+  // The empty part of a shelf reaches over the edge of a window, where its scroll bar is. There
+  // the pointer goes through to the window, but for the cards.
+  els.app.addEventListener("pointermove", (event) => {
+    if (event.buttons) return;
+    for (const shelf of document.querySelectorAll(".shelf-layer .shelf")) {
+      const { left, right, top, bottom } = (shelf.firstElementChild ?? shelf).getBoundingClientRect(); // what scrolls is wider
+      const inside = event.clientX >= left && event.clientX <= right && event.clientY >= top && event.clientY <= bottom;
+      const passes = inside && !shelf.matches(".is-obscured, .is-peeking") && document.elementsFromPoint(event.clientX, event.clientY).some((element) => element.closest(".window-layer .window"));
+      shelf.classList.toggle("is-passed", passes);
+    }
+  }, true);
   // The desktop above and below a shelf, where the switcher sits.
   els.desktop.addEventListener("pointermove", (event) => {
     if (ui.drag || ui.dragOverview || event.target.closest(".shelf, .window, .shelf-workspace-switch")) return;
@@ -10204,6 +12672,15 @@ function bindEvents() {
       els.launcherInput.focus();
       return;
     }
+    const orderButton = event.target.closest("[data-launcher-categories]");
+    if (orderButton) {
+      ui.launcherCategories = orderButton.dataset.launcherCategories === "true";
+      ui.launcherActiveIndex = 0;
+      persistSettings();
+      renderLauncherPalette();
+      els.launcherInput.focus();
+      return;
+    }
     const groupingButton = event.target.closest("[data-launcher-grouping]");
     if (groupingButton) {
       const mode = groupingButton.dataset.launcherGrouping;
@@ -10235,7 +12712,7 @@ function bindEvents() {
   });
 
   installPress(els.app);
-  installPointerLight(els.app, () => !ui.display.effects || Boolean(ui.drag || ui.customDrag));
+  installPointerLight(els.app, () => !(ui.display.effects || ui.gallery.display?.effects) || Boolean(ui.drag || ui.customDrag));
 
   els.launcherInput.addEventListener("input", () => {
     ui.launcherQuery = els.launcherInput.value;
@@ -10315,23 +12792,36 @@ function bindEvents() {
   els.popover.addEventListener("keydown", handleEditKey);
   els.popover.addEventListener("keydown", handleCalendarKey);
   els.popover.addEventListener("change", (event) => {
-    if (event.target.matches('[data-control-range="volume"]')) playSystemSound("volume");
+    if (!event.target.matches('[data-control-range="volume"]')) return;
+    playSystemSound("volume");
+    renderTaskTray(); // its tooltip has the figure
   });
   els.popover.addEventListener("input", (event) => {
     const range = event.target.closest("[data-control-range]");
     if (!range) return;
-    const value = Number(range.value);
+    const value = Math.round(range.value); // the bar itself follows the hand in between
     const kind = range.dataset.controlRange;
+    const icon = levelIcon(kind);
     ui.control[kind] = value;
     if (kind === "volume" && value > 0) ui.control.lastVolume = value;
     if (kind === "brightness") applyBrightness();
     if (kind === "volume") setAudioVolume(value);
     const slider = range.closest(".level-slider");
-    slider.style.setProperty("--level", (value - range.min) / (range.max - range.min));
+    slider.style.setProperty("--level", (range.value - range.min) / (range.max - range.min));
     slider.querySelector("output").textContent = `${value}%`;
+    // The rest is drawn again only when it shows something else, so that the bar moves smoothly.
+    if (levelIcon(kind) === icon) return;
     slider.querySelector(".level-icon").innerHTML = svgIcon(levelIcon(kind));
     renderTaskTray();
   });
+
+  // Before the click does anything, as the menu is empty afterwards
+  for (const menu of [els.popover, els.contextMenu]) {
+    menu.addEventListener("click", (event) => {
+      const item = event.target.closest(".menu-item");
+      if (item && !item.disabled && setMoves("choice") && !prefersReducedMotion()) echoChoice(els.app, item, () => menu.hidden);
+    }, true);
+  }
 
   els.contextMenu.addEventListener("click", (event) => {
     const button = event.target.closest("[data-context-index]");
@@ -10395,18 +12885,53 @@ function bindEvents() {
     }
   }, true);
 
+  document.addEventListener("focusin", (event) => event.target.matches("[data-sidebar-search]") && sidebarPages.clear());
+  document.addEventListener("keydown", (event) => {
+    if (!event.target.matches?.("[data-sidebar-search]") || event.isComposing) return;
+    const input = event.target;
+    if (event.key === "Escape" && input.value) {
+      input.value = "";
+      searchSidebar(input);
+    } else if (event.key === "Enter") input.closest("aside").querySelector("[data-sidebar-entry]:not([hidden]), [data-sidebar-hit]")?.click();
+    else return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
   document.addEventListener("input", (event) => {
+    if (event.target.matches("[data-sidebar-search]")) {
+      searchSidebar(event.target);
+      return;
+    }
     const tiltRange = event.target.closest?.("[data-shelf-tilt]");
     if (tiltRange) {
       setShelfTilt(tiltRange.value);
-      persistLayoutPreferences();
+      persistSettings();
+      return;
+    }
+    const barRange = event.target.closest?.("[data-bar]");
+    if (barRange) {
+      setBars({ [barRange.dataset.bar]: Number(barRange.value) });
+      persistSettings();
+      renderShelves();
+      renderWindows();
+      return;
+    }
+    const galleryRange = event.target.closest?.("[data-gallery-range]");
+    if (galleryRange) {
+      setGalleryValue(galleryRange.dataset.galleryRange, Math.round(galleryRange.value));
+      return;
+    }
+    const framed = event.target.closest?.("input[data-frame]");
+    if (framed) {
+      setFrameFromUser({ [framed.dataset.frame]: framed.type === "range" ? Number(framed.value) : framed.value });
       return;
     }
     const gapRange = event.target.closest?.("[data-tiling-gap]");
     if (gapRange) {
       ui.tilingGap = clamp(Number(gapRange.value) || 0, 0, 24);
-      persistLayoutPreferences();
-      const output = gapRange.parentElement?.querySelector("output");
+      persistSettings();
+      showSeekLevel(gapRange);
+      const output = gapRange.closest("label")?.querySelector("output");
       if (output) output.textContent = `${ui.tilingGap}px`;
       renderWindows();
       return;
@@ -10434,12 +12959,14 @@ function bindEvents() {
     const input = form.querySelector(".terminal-input");
     const command = String(input?.value || "").trim();
     if (!command) return;
-    ui.terminalHistory.push({
-      command,
-      outputHtml: runTerminalCommand(command),
-    });
-    const windowEl = form.closest(".window");
-    const windowId = windowEl?.dataset.windowId || null;
+    const windowId = form.closest(".window")?.dataset.windowId || null;
+    const shell = consoleOf(windowId);
+    const { path } = shell;
+    const outputHtml = runTerminalCommand(shell, command);
+    shell.turned = 0;
+    shell.typed.push(command);
+    if (outputHtml === null) Object.assign(shell, { greeting: "", history: [] });
+    else shell.history.push({ command, path, outputHtml });
     refreshTerminalWindows();
     renderShelves();
     if (windowId) {
@@ -10453,7 +12980,17 @@ function bindEvents() {
     }
   });
 
+  windowSwitcher = installSwitcher(els.app, {
+    windows: () => State.getSwitcherGroups(state).flatMap((group) => group.windows.map((win) => ({ id: win.id, groupId: group.id, inUse: win.open && win.id === state.focusedWindowId && !state.showDesktop }))),
+    draw: switcherMarkup,
+    label: () => t("Switch windows"),
+    // One on a shelf brings its group with it, as its card there does.
+    pick: ({ id, groupId }) => groupId ? activateShelfGroup(groupId, id) : commit(State.focusWindow(state, id)),
+    rests: () => ui.workspaceOverviewOpen || ui.launcherOpen || ui.drag || ui.dragOverview,
+  });
+
   window.addEventListener("keydown", (event) => {
+    if (windowSwitcher.handleKey(event)) return;
     if (event.key === "Escape") {
       if (ui.shortcutOverlayOpen) {
         closeShortcutOverlay();
@@ -10476,8 +13013,14 @@ function bindEvents() {
         togglePermissions(false);
         return;
       }
+      if (ui.gallery.zoom && !ui.contextMenu && !ui.popover && state.windows[state.focusedWindowId]?.content === "gallery") {
+        setGalleryZoom(null);
+        return;
+      }
       if (ui.popover) {
         if (ui.popover.data?.inside) returnToControlCenter();
+        else if (ui.popover.data?.power) showPowerMenu(false);
+        else if (showsHistory()) showNoticeHistory(false);
         else closePopover();
         return;
       }
@@ -10530,23 +13073,47 @@ function bindEvents() {
   });
 }
 
+function takeSettings(stored) {
+  ui.customization = State.restoreCustomization(stored.customization);
+  loadLayoutPreferences(stored.layout);
+  loadAppearance(stored.appearance);
+  if (State.APP_MENU_MODES.includes(stored.desktop?.appMenuMode)) state = State.setAppMenuMode(state, stored.desktop.appMenuMode);
+  if (SHELF_CHOICES.some(([id]) => id === stored.desktop?.shelves) && stored.desktop.shelves !== (state.shelves || "both")) state = State.setShelves(state, stored.desktop.shelves);
+}
+
+// Puts those that take a call to show on the screen
+function applySettings() {
+  setShelfTilt(ui.shelfTilt);
+  setIconTile(ui.iconTile);
+  setBitmapText(ui.bitmapText);
+  setVisualSet(ui.visualSet);
+  setWindowMaterial(ui.windowMaterial);
+  setPointer();
+  setBars(ui.bars);
+  setFrame(ui.frame);
+  setOverviewBackdrop(ui.overviewBackdrop);
+  setBannerPlace(ui.bannerPlace);
+}
+
 function init() {
-  loadLanguage();
+  loadFirmware(window.localStorage); // before the file it may take something from is written again
+  const stored = loadSettings(window.localStorage);
+  setLanguage(stored.language || "en");
   loadDisplayGeometry();
-  ui.customization = loadCustomization();
-  loadLayoutPreferences();
-  loadAppearance();
+  takeSettings(stored);
+  persistSettings();
   hydrateStaticIcons();
   cacheElements();
   applyTheme();
   applyDisplayOptions();
   installWallpaperPicture(els.app, THEME_MODES);
   installBurger({
-    reduced: prefersReducedMotion,
+    gameOf: burgerGameOf,
+    reduced: makersReducedMotion,
     onChange: (windowId) => {
       const hud = windowEls.get(windowId)?.querySelector(".burger-hud");
       if (hud) hud.innerHTML = renderBurgerHud(windowId);
-      if (hud && !prefersReducedMotion()) countUp(hud);
+      if (hud && !makersReducedMotion()) countUp(hud);
       syncBurgerSound();
     },
     onSound: handleBurgerSound,
@@ -10556,14 +13123,27 @@ function init() {
   // A page that was reloaded may play only after the first click or key.
   for (const type of ["pointerup", "keydown"]) document.addEventListener(type, () => window.setTimeout(syncBurgerSound), { once: true });
   applyStatusLayout();
-  setShelfTilt(ui.shelfTilt);
+  showTiles();
+  drawPointer = installPointer(els.app, { reduced: prefersReducedMotion });
+  installDrawnPictures(els.app);
+  installScenery(els.app, document.querySelector(".wallpaper"));
+  const inkOver = (tone) => (tone === "light" ? "dark" : "light");
+  installBackdropInk({ app: els.app, wallpaper: document.querySelector(".wallpaper"), statusbar: els.statusbar, launcher: els.launcherZone, usual: () => inkOver(desktopTone()), covered: () => inkOver(backdropTone(els.launcherPill.getBoundingClientRect())) });
+  applySettings();
   applyBrightness();
-  setOverviewBackdrop(ui.overviewBackdrop);
   // Before the desktop's own listeners, which rest while a stage is shown.
-  setWallpaperStage = installWallpaperMotion(els.app, { reduced: prefersReducedMotion });
-  installSession({ root: els.app, layer: els.session, keep: ".banners, .toast", reduced: prefersReducedMotion, onStage: handleSessionStage, onRefuse: () => playSystemSound("error"),
+  wallpaperMotion = installWallpaperMotion(els.app, {
+    reduced: prefersReducedMotion,
+    film: createSceneryFilm(els.app),
+    onDesktop: () => ui.wallpaperMoves && wallpaperCanMove(),
+    // The overview shows copies of it.
+    held: () => ui.wallpaperPlace === "desktop" && els.app.matches(".is-overview, .is-overview-closing"),
+  });
+  if (ui.systemSounds) prepareSystemSounds(Object.keys(SYSTEM_SOUNDS));
+  document.fonts?.load('1em "Instrument Serif"'); // the name in Bevel, also when it is chosen later
+  installSession({ root: els.app, layer: els.session, keep: ".banners, .toast", reduced: prefersReducedMotion, soundRests: stageSoundRests, soundLasts, onStage: handleSessionStage, onRefuse: () => playSystemSound("error"),
     choices: () => [
-      { id: "reset", icon: "shuffle", label: escapeHtml(t("Reset mockup")) },
+      { id: "reset", icon: "reset", label: escapeHtml(t("Reset mockup")) },
       ...["language", "theme"].map((id) => ({ id, icon: CYCLE_CONTROLS[id].icon, label: escapeHtml(t(CYCLE_CONTROLS[id].label)), value: escapeHtml(CYCLE_CONTROLS[id].value()) })),
     ],
     choose: (id, button) => {
@@ -10580,13 +13160,24 @@ function init() {
   });
   bindEvents();
   installGlide(els.app, { reduced: prefersReducedMotion });
+  // Tabs in a title bar move the window; parts being arranged are carried.
+  installHoldPick(els.app, { rests: (target, forMenu) => ui.customizing || (!forMenu && Boolean(target.closest(".titlebar"))) });
   // The browser's own menu never shows; the desktop has its own.
   document.addEventListener("contextmenu", (event) => event.preventDefault());
   translateDom(document);
+  renderWatermark();
   render();
   window.setInterval(updateClock, 1000);
   window.setInterval(tickPlayer, 1000);
   window.setInterval(tickTimer, 1000);
+  window.setInterval(tickMonitor, 1000);
+  els.app.addEventListener("pointermove", followPlot);
 }
 
+// The defaults of the settings come first, as everything starts from them.
+await loadDefaults(async (id) => {
+  const answer = await fetch(new URL(`../assets/defaults/${id}.kdl`, import.meta.url));
+  if (!answer.ok) throw new Error(`${id}.kdl: ${answer.status}`);
+  return answer.text();
+});
 init();

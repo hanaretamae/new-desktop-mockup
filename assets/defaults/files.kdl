@@ -1,0 +1,8 @@
+/- kdl-version 2
+// Shorthorn: Files, the defaults. What the file of the same name in
+// ~/.config/shorthorn/apps says goes over them.
+// The view, the preview and hidden files.
+
+view "icons"
+preview #false
+hidden-files #false

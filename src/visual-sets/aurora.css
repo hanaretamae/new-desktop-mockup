@@ -1,0 +1,471 @@
+/* Aurora, the first Visual Set: the values that make the look of the system.
+   Which ones a set has, and what is not its business, is in src/visual-sets.js.
+   Loaded before styles.css, whose rules use them. */
+
+:root {
+  --glass-edge-blur: 2px;
+  --glass-lens: blur(var(--glass-edge-blur)) url(#transition-glass);
+  --glass-lens-small: blur(var(--glass-edge-blur)) url(#transition-glass-small);
+}
+
+#app {
+  --lg-tint: 24 32 52;
+  --lg-alpha: 0.5;
+  --lg-rim: rgba(255, 255, 255, 0.34);
+  --lg-rim-strong: rgba(255, 255, 255, 0.62);
+  --radius-window: var(--round-card);
+  --radius-menu: var(--round-card);
+  --radius-surface: var(--round-panel);
+}
+
+#app[data-theme="light"],
+#app[data-theme="system-dark"] :is(.window, .shelf-live-thumb, .shelf-thumb, .shelf-card-widget) {
+  --lg-tint: 250 252 255;
+  --lg-alpha: 0.56;
+  --lg-rim: rgba(255, 255, 255, 0.7);
+  --lg-rim-strong: rgba(255, 255, 255, 0.95);
+}
+
+#app {
+  --light-core: rgb(255 255 255 / 0.2);
+  --light-rim: rgb(255 255 255 / 0.62);
+}
+
+#app[data-theme="light"],
+#app[data-theme="system-dark"] :is(.window, .shelf-card-widget) {
+  --light-core: color-mix(in srgb, var(--system-accent) 17%, transparent);
+  --light-rim: color-mix(in srgb, var(--system-accent) 58%, transparent);
+}
+
+#app {
+  --cast-press: 0 1px 2px rgb(2 8 22 / 0.24);
+  --cast-lie: 0 1px 2px rgb(2 8 22 / 0.24), 0 3px 9px rgb(2 8 22 / 0.18);
+  --cast-lift: 0 2px 4px rgb(2 8 22 / 0.24), 0 9px 24px rgb(2 8 22 / 0.24);
+  --cast-float: 0 3px 8px rgb(2 8 22 / 0.24), 0 14px 36px rgb(2 8 22 / 0.32);
+  --cast-top: 0 4px 14px rgb(2 8 22 / 0.28), 0 22px 54px rgb(2 8 22 / 0.44);
+  --cast-shape: drop-shadow(0 1px 2px rgb(2 8 22 / 0.3));
+  --cast-shape-float: drop-shadow(0 14px 18px rgb(2 8 22 / 0.34));
+  --lift-edge: inset 0 1px 0 rgb(255 255 255 / 0.09);
+  --lift-1: var(--lift-edge), var(--cast-lie);
+  --lift-2: var(--lift-edge), var(--cast-lift);
+}
+
+#app[data-theme="light"],
+#app[data-theme="system-dark"] :is(.window, .shelf-live-thumb, .shelf-thumb, .shelf-card-widget, .shelf-live-content) {
+  --cast-press: 0 1px 2px rgb(20 40 80 / 0.12);
+  --cast-lie: 0 1px 2px rgb(20 40 80 / 0.1), 0 3px 9px rgb(20 40 80 / 0.08);
+  --cast-lift: 0 2px 4px rgb(20 40 80 / 0.1), 0 9px 24px rgb(20 40 80 / 0.12);
+  --cast-float: 0 3px 8px rgb(20 40 80 / 0.1), 0 14px 36px rgb(20 40 80 / 0.15);
+  --cast-top: 0 4px 14px rgb(20 40 80 / 0.12), 0 22px 54px rgb(20 40 80 / 0.2);
+  --cast-shape: drop-shadow(0 1px 2px rgb(20 40 80 / 0.18));
+  --cast-shape-float: drop-shadow(0 14px 18px rgb(20 40 80 / 0.18));
+  --lift-edge: inset 0 1px 0 #ffffff;
+  --lift-1: var(--lift-edge), 0 0 0 0.5px rgb(20 40 80 / 0.08), var(--cast-lie);
+  --lift-2: var(--lift-edge), 0 0 0 0.5px rgb(20 40 80 / 0.08), var(--cast-lift);
+}
+
+/* ============================================================
+   Buttons: two kinds in every app of the system
+   ------------------------------------------------------------
+   Main: raised, of glass in the accent colour, with the light and the rim of
+   the chip that marks the current workspace. One per page.
+   Plain: raised, in the colour of what lies on the page.
+   Options and rows of a list stay flat until they are picked (chips of glass).
+   Third-party apps have buttons of their own.
+   ============================================================ */
+#app,
+#app .window:not(.is-focused) {
+  --button-main:
+    radial-gradient(120% 90% at 30% 0%, rgb(255 255 255 / 0.36), transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 72%, transparent), color-mix(in srgb, var(--system-accent) 90%, transparent));
+  --button-main-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.7),
+    inset 0 -1px 0 rgb(255 255 255 / 0.2),
+    inset 0 0 0 0.75px rgb(255 255 255 / 0.32),
+    0 0 0 0.5px color-mix(in srgb, var(--system-accent) 70%, #20406c),
+    0 3px 10px color-mix(in srgb, var(--system-accent) 34%, transparent);
+  --button-main-ink: #ffffff;
+}
+
+/* White words need a deeper glass on a pale page. */
+#app[data-theme="light"],
+#app[data-theme="light"] .window:not(.is-focused),
+#app[data-theme="system-dark"] .window {
+  --button-main:
+    radial-gradient(120% 80% at 30% 0%, rgb(255 255 255 / 0.32), transparent 60%),
+    linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 86%, transparent), color-mix(in srgb, var(--system-accent) 97%, transparent));
+}
+
+#app[data-theme="dark"],
+#app[data-theme="dark"] .window:not(.is-focused),
+#app[data-theme="system-dark"] .popover {
+  --button-main-ink: #0c1422;
+}
+
+/* ---------- Search ----------
+   A colour of its own, tinted with the accent: the launcher, the address bar
+   of the browser and .search-field. */
+#app,
+#app .window:not(.is-focused) {
+  --field-bg: radial-gradient(120% 90% at 22% 0%, rgb(255 255 255 / 0.13), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 28%, #222b40), color-mix(in srgb, var(--system-accent) 21%, #1a2133));
+}
+
+#app[data-theme="light"],
+#app[data-theme="light"] .window:not(.is-focused),
+#app[data-theme="system-dark"] .window {
+  --field-bg: radial-gradient(120% 90% at 22% 0%, rgb(255 255 255 / 0.85), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 9%, #ffffff), color-mix(in srgb, var(--system-accent) 18%, #ffffff));
+}
+
+/* ============================================================
+   No clear glass on glass
+   On a glass surface (sidebars, title bars, the launcher, menus, popups,
+   banners) glass has a colour: what is selected is tinted with the accent.
+   Plain buttons there are solid. Clear glass lies only on a page or on the
+   wallpaper.
+   ============================================================ */
+#app,
+#app .window:not(.is-focused) {
+  --pick-bg: radial-gradient(120% 90% at 30% 0%, rgb(255 255 255 / 0.2), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 58%, transparent), color-mix(in srgb, var(--system-accent) 36%, transparent));
+  --pick-edge: color-mix(in srgb, var(--system-accent) 60%, #ffffff);
+  --pick-ink: #ffffff;
+}
+
+#app[data-theme="light"],
+#app[data-theme="light"] .window:not(.is-focused),
+#app[data-theme="system-dark"] .window {
+  --pick-bg: radial-gradient(120% 90% at 30% 0%, rgb(255 255 255 / 0.8), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 22%, #ffffff), color-mix(in srgb, var(--system-accent) 40%, #ffffff));
+  --pick-edge: #ffffff;
+  --pick-ink: #0d1a2e;
+}
+
+/* ============================================================
+   Controls of glass
+   ------------------------------------------------------------
+   Plain buttons, pull-down buttons, fields, switches and the knobs of all
+   sliders share one look: light from above, a bright rim and a tint of the
+   accent. What lies on glass must not be clear, so buttons and fields are
+   solid below their light; only knobs let the line below them through.
+   ============================================================ */
+#app,
+#app .window:not(.is-focused) {
+  --glass-rim: inset 0 1px 0 rgb(255 255 255 / 0.42), inset 0 -1px 0 rgb(255 255 255 / 0.1), inset 0 0 0 0.75px rgb(255 255 255 / 0.18);
+  --button-plain:
+    radial-gradient(120% 90% at 30% 0%, rgb(255 255 255 / 0.24), transparent 62%),
+    linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 24%, #46516a), color-mix(in srgb, var(--system-accent) 20%, #333d54));
+  --button-plain-shadow: var(--glass-rim), var(--cast-lie);
+  --knob-glass: radial-gradient(90% 70% at 35% 12%, #ffffff, transparent 70%), linear-gradient(180deg, rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.58));
+  --knob-shadow: inset 0 1px 0 #ffffff, inset 0 0 0 0.75px rgb(255 255 255 / 0.7), var(--cast-lie);
+}
+
+#app[data-theme="light"],
+#app[data-theme="light"] .window:not(.is-focused),
+#app[data-theme="system-dark"] :is(.window, .shelf-live-content) {
+  --glass-rim: inset 0 1px 0 #ffffff, inset 0 0 0 0.75px rgb(255 255 255 / 0.8), 0 0 0 0.75px color-mix(in srgb, var(--system-accent) 34%, rgb(40 60 100 / 0.3));
+  --button-plain:
+    radial-gradient(120% 90% at 30% 0%, #ffffff, transparent 66%),
+    linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 4%, #ffffff), color-mix(in srgb, var(--system-accent) 15%, #f4f7fc));
+  --button-plain-shadow: var(--glass-rim), var(--cast-lie);
+  --knob-glass: radial-gradient(90% 70% at 35% 12%, #ffffff, transparent 70%), linear-gradient(180deg, rgb(255 255 255 / 0.9), color-mix(in srgb, var(--system-accent) 16%, rgb(255 255 255 / 0.62)));
+  --knob-shadow: inset 0 1px 0 #ffffff, inset 0 0 0 0.75px rgb(255 255 255 / 0.8), 0 0 0 0.75px color-mix(in srgb, var(--system-accent) 34%, rgb(40 60 100 / 0.34)), var(--cast-lie);
+}
+
+#app[data-window-material="glass"],
+#app[data-window-material="scenery"] {
+  --glass-lens: blur(var(--glass-edge-blur)) url(#transition-glass);
+  --glass-lens-small: blur(var(--glass-edge-blur)) url(#transition-glass-small);
+}
+
+/* Light Glass: one even blur, neither graded nor bent at the edge, in windows and
+   everywhere else */
+#app[data-window-material="light"] {
+  --glass-lens: blur(16px);
+  --glass-lens-small: blur(16px);
+}
+
+/* Pages and what lies on them: the page is the ground, sheets and cards are
+   lighter. The ink is what is read on them, and on glass. */
+:root {
+  --ink-rgb: 235 244 255;
+  --ink-strong-rgb: 255 255 255;
+  --fill-rgb: 255 255 255;
+  --ink: #f7f9ff;
+  --ink-muted: rgba(235, 241, 255, 0.68);
+  --ink-faint: rgba(235, 241, 255, 0.42);
+  --opaque-border: rgba(255, 255, 255, 0.16);
+}
+
+#app {
+  --window-content-bg: #171b25;
+  --opaque-bg: #171b25;
+}
+
+#app[data-theme="light"],
+#app[data-theme="system-dark"] :is(.window, .shelf-live-thumb, .shelf-thumb, .shelf-card-widget) {
+  --ink-rgb: 30 40 62;
+  --ink-strong-rgb: 14 22 38;
+  --fill-rgb: 24 48 92;
+  --ink: #131c2e;
+  --ink-muted: rgba(26, 38, 62, 0.68);
+  --ink-faint: rgba(26, 38, 62, 0.46);
+  --opaque-border: rgba(20, 40, 80, 0.14);
+}
+
+#app[data-theme="light"],
+#app[data-theme="system-dark"] :is(.window, .shelf-live-thumb, .shelf-thumb, .shelf-card-widget, .shelf-live-content) {
+  --window-content-bg: #eff2f7;
+  --opaque-bg: #eff2f7;
+}
+
+#app :is(.window, .shelf-live-content) {
+  --app-tool-bg: #171b26;
+  --app-card-bg: #ffffff;
+  --app-card-bg-hover: #ffffff;
+  --app-card-border: transparent;
+  --app-card-radius: var(--round-card);
+  --app-card-shadow: var(--lift-1);
+}
+
+#app[data-theme="dark"] :is(.window, .shelf-live-content) {
+  --app-card-bg: #242a38;
+  --app-card-bg-hover: #2a3142;
+}
+
+/* Movement. ease-apple and ease-spring are springEasing(CSS_SPRINGS[name]) of
+   src/motion.js, so that styles and scripts move alike (a test compares them).
+   What a script plays takes these values too (src/pace.js). */
+:root {
+  --time-press: 0.1s;
+  --time-short: 0.2s;
+  --time-move: 0.34s;
+  --time-long: 0.5s;
+  --time-light: 0.9s;
+  --ease-press: cubic-bezier(0.3, 2.1, 0.5, 1);
+  --ease-apple: linear(0, 0.033, 0.101, 0.187, 0.279, 0.369, 0.455, 0.533, 0.603, 0.664, 0.717, 0.763, 0.802, 0.835, 0.863, 0.887, 0.906, 0.923, 0.936, 0.947, 0.957, 0.964, 0.971, 0.976, 0.98, 0.984, 0.987, 0.989, 0.991, 0.993, 0.994, 0.995, 1);
+  --ease-spring: linear(0, 0.032, 0.103, 0.198, 0.304, 0.413, 0.519, 0.617, 0.704, 0.78, 0.844, 0.897, 0.939, 0.971, 0.995, 1.012, 1.023, 1.03, 1.033, 1.033, 1.032, 1.03, 1.026, 1.023, 1.019, 1.016, 1.012, 1.01, 1.007, 1.005, 1.003, 1.002, 1);
+  /* Where things come from when they open, and where a window goes when it closes */
+  --enter-window: translateY(14px) scale(0.955);
+  --enter-workspace: translateY(16px) scale(0.975);
+  --enter-popup: translateY(-6px) scale(0.96);
+  --enter-menu: translateY(-4px) scale(0.94);
+  --enter-panel: translateY(12px) scale(0.97);
+  --leave-window: scale(0.9);
+}
+
+/* Corners by the kind of thing (CORNERS in src/scale.js), and typefaces */
+:root {
+  --round-line: 2px;
+  --round-small: 6px;
+  --round-chip: 9px;
+  --round-card: 12px;
+  --round-panel: 18px;
+  --round-sheet: 24px;
+  --round-full: 999px;
+  --radius-dock: var(--round-sheet);
+  --font-sans: Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --font-display: "Inter Display", var(--font-sans);
+}
+
+/* The lit edges of glass: windows, their frame, solid ones, then menus and panels, bars,
+   and small things such as tiles */
+#app,
+#app[data-theme="light"],
+#app[data-theme="system-dark"] :is(.window, .shelf-live-thumb, .shelf-thumb, .shelf-card-widget) {
+  --edge-window: inset 0 1px 0 var(--lg-rim-strong), inset 0 -1px 0 rgba(255, 255, 255, 0.16), inset 1px 0 0 rgba(255, 255, 255, 0.12), inset -1px 0 0 rgba(255, 255, 255, 0.08);
+  --edge-bar: inset 0 1px 0 var(--lg-rim-strong), inset 0 -1px 0 rgba(255, 255, 255, 0.14);
+  --edge-panel: var(--edge-bar), inset 0 0 24px rgba(255, 255, 255, 0.08);
+}
+
+:root {
+  --edge-frame: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.14);
+  --edge-solid: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --edge-small: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  --edge-picture: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+
+/* Blur behind small pieces of glass: main buttons and chips, knobs, tooltips */
+:root {
+  --blur-chip: blur(10px) saturate(1.8);
+  --blur-knob: blur(2px) saturate(1.6);
+  --blur-panel: blur(16px) saturate(1.8);
+}
+
+/* Switches: light on the groove, how strong the ink of the page is in it (top, bottom) */
+:root {
+  --switch-light: radial-gradient(120% 90% at 30% 0%, rgb(255 255 255 / 0.3), transparent 62%);
+  --switch-top: 0.16;
+  --switch-bottom: 0.26;
+  --switch-off-edge: inset 0 1px 0 rgb(255 255 255 / 0.34), inset 0 0 0 0.75px rgb(255 255 255 / 0.18);
+}
+
+#app,
+#app .window:not(.is-focused) {
+  --switch-on-edge: inset 0 1px 0 rgb(255 255 255 / 0.6), inset 0 0 0 0.75px rgb(255 255 255 / 0.28), 0 2px 7px color-mix(in srgb, var(--system-accent) 30%, transparent);
+}
+
+/* The buttons of a window: how strong the ink is in them and at their edge, and lit */
+:root {
+  --window-button-size: 14px;
+  --window-button-sign: 8px;
+  --window-button-gap: 18px;
+  --window-button-near: 1.7; /* how much they grow while the pointer is among them */
+  --window-button-under: 1.85; /* and the one under it */
+  --window-button-round: 50%;
+  --window-button-fill: 0.15;
+  --window-button-line: 0.16;
+  --window-button-edge: inset 0 1px 0 rgba(255, 255, 255, 0.46);
+  --window-button-lit-line: rgba(255, 255, 255, 0.5);
+  --window-button-lit-edge: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --window-button-lit-ink: rgba(12, 18, 28, 0.82);
+}
+
+/* What is selected: `pick` on glass, `chip` on a page */
+#app,
+#app .window:not(.is-focused) {
+  --pick-shadow: inset 0 1px 0 var(--pick-edge), 0 0 0 0.5px color-mix(in srgb, var(--system-accent) 62%, #20406c), 0 2px 7px color-mix(in srgb, var(--system-accent) 34%, transparent);
+  --chip-bg: var(--pick-bg);
+  --chip-line: transparent;
+  --chip-ink: var(--pick-ink);
+  --chip-shadow: var(--pick-shadow);
+}
+
+#app[data-theme="light"],
+#app[data-theme="light"] .window:not(.is-focused),
+#app[data-theme="system-dark"] .window {
+  --pick-shadow: inset 0 1px 0 var(--pick-edge), 0 0 0 0.5px color-mix(in srgb, var(--system-accent) 62%, #20406c), 0 2px 7px color-mix(in srgb, var(--system-accent) 34%, transparent);
+  --chip-bg: radial-gradient(120% 90% at 30% 0%, rgb(255 255 255 / 0.8), transparent 62%), linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 17%, #ffffff), color-mix(in srgb, var(--system-accent) 34%, #ffffff));
+  --chip-line: color-mix(in srgb, var(--system-accent) 30%, #ffffff);
+  --chip-ink: #0d1a2e;
+  --chip-shadow: inset 0 1px 0 #ffffff, 0 0 0 0.5px color-mix(in srgb, var(--system-accent) 62%, #20406c), 0 2px 7px color-mix(in srgb, var(--system-accent) 36%, transparent);
+}
+
+/* Colours that mean something, by the ground they are on. Never decoration. */
+:root {
+  --danger: #ff5f6d;
+  --danger-on-dark: #ff9d94;
+  --danger-on-light: #c0372b;
+  --warn: #ffd166;
+  --event-warm: #e8823c;
+  --event-green: #35a873;
+}
+
+#app {
+  --danger-ink: var(--danger-on-dark);
+  --warn-ink: #ffe7ad;
+  --event-cool: var(--system-accent);
+  --event-warm-bg: rgba(255, 166, 120, 0.32);
+  --event-warm-ink: #ffe1d2;
+  --event-cool-bg: rgba(143, 199, 255, 0.3);
+  --event-cool-ink: #dceeff;
+  --event-green-bg: rgba(110, 231, 183, 0.26);
+  --event-green-ink: #d5ffef;
+}
+
+#app[data-theme="light"],
+#app[data-theme="system-dark"] .window {
+  --danger-ink: var(--danger-on-light);
+  --warn-ink: #7a5400;
+  --event-warm-ink: #9a3d16;
+  --event-cool-ink: #1f5fae;
+  --event-green-ink: #19744d;
+}
+
+/* The pill of the launcher, on a dark and on a bright wallpaper */
+:root {
+  --grip: rgba(255, 255, 255, 0.62);
+  --grip-lit: rgba(255, 255, 255, 0.85);
+  --grip-glow: 0 0 16px rgba(255, 255, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  --grip-on-bright: rgb(14 22 38 / 0.7);
+  --grip-on-bright-lit: rgb(14 22 38 / 0.88);
+  --grip-on-bright-glow: 0 0 12px rgb(255 255 255 / 0.5);
+}
+
+/* Dynamic Island: its body, the line around it at rest and lit, and its panel */
+:root {
+  --island-bg: #000;
+  --island-ink: #fff;
+  --island-line: linear-gradient(160deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.14) 34%, rgba(255, 255, 255, 0.05) 62%, rgba(170, 215, 255, 0.55));
+  --island-line-lit: linear-gradient(160deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.2) 34%, rgba(255, 255, 255, 0.08) 62%, rgba(170, 215, 255, 0.7));
+  --island-edge: inset 0 1px 1px rgba(255, 255, 255, 0.16);
+  --island-panel: linear-gradient(180deg, #000 0%, #000 60%, rgb(0 0 0 / 0.92) 76%, rgb(0 0 0 / 0.78) 91%, rgb(0 0 0 / 0.16) 100%);
+  --island-panel-line: rgba(255, 255, 255, 0.16);
+}
+
+/* The light at the edge of the screen that shows the desktop */
+#app {
+  --desktop-edge: linear-gradient(270deg, rgba(255, 255, 255, 0.9) 0, rgba(170, 220, 255, 0.7) 2px, rgba(120, 190, 255, 0.24) 9px, transparent 26px) 100% 0 / 100% 42px no-repeat, radial-gradient(ellipse 100% 100% at 100% 14%, rgba(160, 214, 255, 0.72) 0%, rgba(140, 200, 255, 0.46) 16%, rgba(120, 186, 255, 0.24) 34%, rgba(110, 176, 255, 0.09) 56%, rgba(110, 176, 255, 0.025) 76%, transparent 100%);
+}
+
+#app[data-theme="light"] {
+  --desktop-edge: linear-gradient(270deg, rgba(255, 255, 255, 0.95) 0, rgba(90, 160, 255, 0.75) 2px, rgba(70, 140, 255, 0.28) 9px, transparent 26px) 100% 0 / 100% 42px no-repeat, radial-gradient(ellipse 100% 100% at 100% 14%, rgba(80, 150, 255, 0.55) 0%, rgba(80, 150, 255, 0.34) 16%, rgba(80, 150, 255, 0.17) 34%, rgba(80, 150, 255, 0.06) 56%, rgba(80, 150, 255, 0.015) 76%, transparent 100%);
+}
+
+/* Tooltips: how strong the tint is (top, bottom), and the light that points to the thing */
+:root {
+  --tooltip-top: 0.86;
+  --tooltip-bottom: 0.76;
+}
+
+#app,
+#app .window:not(.is-focused) {
+  --tooltip-light: linear-gradient(90deg, transparent, color-mix(in srgb, var(--system-accent) 62%, #ffffff), transparent);
+}
+
+/* Waiting rings: how wide the groove is, how strong the ink is in it (top, bottom), and
+   how long one turn takes */
+:root {
+  --wait-thin: 3px;
+  --wait-thick: 5px;
+  --wait-top: 9%;
+  --wait-bottom: 24%;
+  --wait-time: 1.5s;
+}
+
+/* A change of theme or wallpaper: how long the circle of light takes */
+:root {
+  --time-change: 1.15s;
+  --ease-change: cubic-bezier(0.32, 0, 0.12, 1);
+}
+
+/* The light under the pointer: its radius, how far off the edges of neighbours
+   still light up, how it comes and goes, and how it spreads while held and draws back */
+:root {
+  --light-size: 96px;
+  --light-near: 72px;
+  --light-in: 0.22s ease-out;
+  --light-out: 0.5s cubic-bezier(0.3, 0, 0.3, 1);
+  --light-spread: 2.4s cubic-bezier(0.62, 0, 0.12, 1);
+  --light-back: 0.9s cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+/* The halo around what is lit: marks, badges, levels, targets of a drag (1: there, 0: none).
+   Every halo in styles.css takes its size times this. The second is the light behind dark
+   symbols on the wallpaper. */
+:root {
+  --glow: 1;
+  --sign-light: drop-shadow(0 1px 2px rgb(255 255 255 / 0.5));
+  --dock-zoom: 1; /* how much the icons of the dock grow under the pointer */
+}
+
+/* The aurora behind what has a picture: how strong its curtains are (0: none), how
+   deep the ground is at the top (1: as at the bottom), how broad the folds are and how
+   fast they drift. "0" and "1" for the first two fill the part with one colour. */
+:root {
+  --aurora-light: 1;
+  --aurora-top: 0.42;
+  --aurora-fold: 1;
+  --aurora-pace: 1;
+}
+
+/* Picture cards: covers and people. Whether they lean, sway and can be turned (1) or are
+   plain thumbnails that stay as they are (0), how far they lean, their corners, the
+   line around them, their shadow, and the light that wanders over them */
+#app {
+  --card-moves: 1;
+  --card-lean: 1;
+  --shelf-lean: 1;
+  --card-round: var(--round-panel);
+  --card-edge: 0 0 0 0.5px rgb(0 0 0 / 0.18);
+  --card-cast: var(--cast-lift);
+  --card-gloss: linear-gradient(104deg, transparent 30%, rgb(255 255 255 / 0.3) 46%, rgb(255 255 255 / 0.08) 56%, transparent 68%);
+}

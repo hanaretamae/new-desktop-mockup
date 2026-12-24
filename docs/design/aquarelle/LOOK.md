@@ -1,0 +1,49 @@
+# Aquarelle: the look
+
+The Visual Set of the design Aquarelle, a look from between the desktops of the nineties and those of today. The values and the rules that go with them are in `src/visual-sets/aquarelle.css`; what holds in every design is in the [overview](../README.md). What it learnt, and from where, is in [REFERENCES.md](../REFERENCES.md#between-the-nineties-and-today).
+
+## Idea
+
+Around the year 2000 screens had enough colours for a gradient, and designers stopped carving everything out of grey. The plates became lines, the grey became paper, and colour was laid on like a wash: thick where the brush begins, thin where it ends. Nothing is glass yet.
+
+## Between two times
+
+| | Bevel | Aquarelle | Aurora |
+| --- | --- | --- | --- |
+| What tells parts apart | plates with edges | lines on paper | glass and light |
+| Colour | a few, flat | one, in three depths | the wallpaper shines through |
+| Shadow | hard black edge | short and soft, to the lower right | soft, straight down |
+| Pointer | changes nothing | warms what it is on | brings light |
+| Movement | frames that jump | menus fade, the title bar travels | the whole window springs |
+
+## Rules
+
+1. **Solid.** The set goes without `transparency`, `effects` and `shelfTilt`. `--glow` is 0.
+2. **White paper on ivory.** Sheets, cards and fields are white, bars and the ground of a window are ivory.
+3. **A line of one dot instead of a plate.** What can be pressed has a line, not a height.
+4. **One colour in several depths:** light and full on the window in use, deep on the others and for what is chosen (`--pick-bg`), pale for the ground beside a page and for a button that is held down on a bar.
+5. **Two blues meet in squares.** The bar of the window in use begins in light blue and changes into the full blue of the frame before its right end, further in with every button that is there (`--wash-at`). There lie eleven squares in five columns and four rows, arranged as on the bar this look comes from, in four tones, pale at the left and sinking into the full blue at the right, with a soft shadow at the lower right. In the header of an app they are as large, stand at the same distance from the end, and have a place of their own, for which the tabs give way; a window narrower than 390px has none. The four rows share the height of the bar, so the picture is there at every height. In the header of an app it is smaller when there is little room between the buttons. Bar and frame are one piece: light at the top left, full at the right and at the bottom, with a paler line of one dot around it.
+6. **Windows not in use are one flat, deep blue** with a pale blue title. The bar is low (8px less than the height that is set). Where the buttons are is the user's choice, as in every design. They are square outlines without a fill, evenly apart, with signs of few dots; the one that closes has the brightest.
+7. **Orange is only where the pointer or the keyboard is,** and on the sheet of the tab in use. It never says what something means.
+8. **The title of a window is a button.** Under the pointer it has a line, with its menu open it is ivory paper.
+9. **The main button is no other colour.** It is paper with a ring of soft blue inside its line.
+10. **Headings are bold and coloured, with a line that fades to the right.**
+11. **The launcher is a coloured sheet with white paper on it.** Its head holds a white field, its foot the keys. Names are bold, what they are is grey below.
+12. **A chosen file** has its name on the deep colour, not a box around it.
+13. **Waiting** is a stroke of colour that runs through a groove.
+14. **The apps of other makers keep their own look.**
+15. **Scroll bars** are a pale groove with an outlined knob in the deep colour, and stay where they are.
+16. **The buttons to change the workspace of a shelf** are paper with a line, light in the light theme and dark in the dark one.
+17. **A sidebar is a column of tasks:** groups with a coloured heading on a pale ground, and entries that are words with a small picture.
+
+## Logo
+
+The head of the ox with the outline of the plain logo, as three simple shapes (`washMark` in `src/classic-logo.js`): the horns with the brow between them in one arch, the face with the ears, the muzzle. It is made as marks of 2001 were: the ground shows between the shapes, each has one full colour that is only a little lighter in its middle, a thin dark edge lies at the lower right, and all of it waves and leans like a flag. No light lies on it; shine came years later. The colours are friendly ones of the animal: amber, red brown and pink. Beside it the maker in bold and, a little apart, the code name in a light weight and the same colour stand on one line above the name, which is longer than they are.
+
+## Colours
+
+Ivory `#f4f4ee`, white, lines `#c3c7be` and `#7d8aa2`; at night `#22262e`, `#2d323d` and `#4d5464`. The deep colour is made from the accent colour and a dark blue, so white words are readable on it with every accent.
+
+## Wallpaper
+
+Wash (`src/wash-wallpaper.js`): three strokes of a wet brush, in blue, violet and orange, with more pigment where they dried last. It does not move.

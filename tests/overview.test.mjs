@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { allStyles } from "./stylesheet.mjs";
 
 import {
   OVERVIEW_CORNER,
@@ -36,7 +36,8 @@ test("points map to a workspace and its own coordinates, also beside it", () => 
 test("the gaps between workspaces insert a new one there", () => {
   assert.deepEqual(overviewHit(view, 800, 202), { type: "between", index: 1 });
   assert.deepEqual(overviewHit(view, 800, 697), { type: "between", index: 2 });
-  assert.deepEqual(overviewHit({ ...view, index: 0 }, 800, 215), { type: "between", index: 0 });
+  assert.equal(overviewHit({ ...view, index: 0 }, 800, 215), null, "but not above the first");
+  assert.equal(overviewHit({ ...view, index: 0 }, 800, 230).type, "workspace");
   assert.equal(overviewHit({ ...view, index: 0 }, 800, 100), null, "above the first workspace");
   assert.equal(overviewHit({ ...view, index: 2 }, 800, 800), null, "below the last one");
 });
@@ -73,6 +74,6 @@ test("the insert hint sits between columns and between stacked windows", () => {
 });
 
 test("the stylesheet uses the same zoom for the carried window", () => {
-  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const css = allStyles();
   assert.match(css, new RegExp(`--overview-zoom: ${OVERVIEW_ZOOM};`));
 });

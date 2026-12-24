@@ -2,7 +2,9 @@
 // picture, or what is known about a folder.
 import { escapeText } from "./text.js";
 import { t } from "./i18n.js";
-import { fileArtwork } from "./icons.js";
+import { FILE_PICTURES, fileIcon } from "./file-art.js";
+import { appIcon, usageBar } from "./components.js";
+import { freeSpace, isFolderItem } from "./folders.js";
 
 export const FILE_TEXTS = {
   "brief.md": ["# Desktop study", "A room with a shelf, not a flat grid of icons.", "## What it has to do", "- Keep what you put aside in sight.", "- Let windows place themselves.", "- Stay quiet until it is needed."],
@@ -23,14 +25,7 @@ export const FILE_CODE = {
 }`,
 };
 
-// Pictures are drawn, 160 × 100.
-export const FILE_PICTURES = {
-  "sketch.webp": `<path fill="#fbf7ee" d="M0 0h160v100H0z"/><g fill="none" stroke="#4a5568" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M46 20h68v58H46zM46 28h68M14 34l22-5v20l-22-4zM14 56l22 3v18l-22-5zM146 34l-22-5v20l22-4zM146 56l-22 3v18l22-5z"/><path stroke="#9aa6b8" d="M54 38h34M54 44h46M54 50h40M54 60h20v10H54zM80 60h26v10H80z"/><path stroke="#e2703a" d="M22 88c8 5 22 4 30-3m0 0-5 0m5 0-1 5M68 88h40"/></g>`,
-  "rim-light.png": `<defs><linearGradient id="fpRimA" x2="1" y2="1"><stop stop-color="#16204a"/><stop offset="1" stop-color="#4a2f78"/></linearGradient><linearGradient id="fpRimB" x2=".6" y2="1"><stop stop-color="#fff"/><stop offset=".4" stop-color="#8fe3ff" stop-opacity=".3"/><stop offset="1" stop-color="#ff9ed6"/></linearGradient></defs><path fill="url(#fpRimA)" d="M0 0h160v100H0z"/><circle cx="52" cy="66" r="26" fill="#3aa8f0" opacity=".75"/><circle cx="112" cy="34" r="19" fill="#ff8fc6" opacity=".7"/><rect x="40" y="24" width="80" height="52" rx="14" fill="#fff" fill-opacity=".16" stroke="url(#fpRimB)" stroke-width="2"/><path d="M52 32h34" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>`,
-  "easing-curves.svg": `<path fill="#f6f9fd" d="M0 0h160v100H0z"/><path d="M24 14v70h112M24 60.5h112M24 37h112M61 14v70M98 14v70" stroke="#d3dde9" fill="none"/><g fill="none" stroke-width="2.6" stroke-linecap="round"><path stroke="#3b7be0" d="M24 84C38 20 60 16 136 16"/><path stroke="#ef7868" d="M24 84C70 84 90 16 136 16"/><path stroke="#46b98a" d="M24 84 136 16"/></g><g fill="#fff" stroke="#4a5568" stroke-width="1.4"><circle cx="24" cy="84" r="3"/><circle cx="136" cy="16" r="3"/></g>`,
-};
-
-function noteMarkup(lines) {
+export function noteMarkup(lines) {
   return lines
     .map((line) => {
       const [, mark = "", text] = line.match(/^(#{1,2} |- )?(.*)$/);
@@ -47,11 +42,18 @@ function codeMarkup(code) {
     .join("");
 }
 
+export const driveSpace = (drive) => t("{free} GB free of {size} GB", { free: freeSpace(drive), size: drive.size });
+export const driveUsage = (drive) => `${usageBar({ label: driveSpace(drive), used: drive.used, size: drive.size })}<small>${escapeText(driveSpace(drive))}</small>`;
+
 export function filePreviewMarkup(file) {
+  if (file.drive) return `<div class="preview-folder">${fileIcon(file)}<div class="drive-space">${driveUsage(file.drive)}</div></div>`;
+  if (file.picture) return `<svg class="preview-picture" viewBox="0 0 160 100" role="img" aria-label="${escapeText(file.name)}">${file.picture}</svg>`;
+  if (file.art) return `<div class="preview-folder">${appIcon(file.art)}</div>`;
+  if (file.text !== undefined) return `<pre class="preview-code"><code>${codeMarkup(file.text.replace(/\n$/, ""))}</code></pre>`;
   if (FILE_TEXTS[file.name]) return `<div class="preview-note">${noteMarkup(FILE_TEXTS[file.name])}</div>`;
   if (FILE_CODE[file.name]) return `<pre class="preview-code"><code>${codeMarkup(FILE_CODE[file.name])}</code></pre>`;
   if (FILE_PICTURES[file.name]) return `<svg class="preview-picture" viewBox="0 0 160 100" role="img" aria-label="${escapeText(file.name)}">${FILE_PICTURES[file.name]}</svg>`;
-  return `<div class="preview-folder">${fileArtwork(file.count ? "folder" : file.icon)}<p>${escapeText(file.count ? t("{count} items", { count: file.count }) : "")}</p></div>`;
+  return `<div class="preview-folder">${file.app ? appIcon(file.app) : fileIcon(file)}<p>${escapeText(isFolderItem(file) ? t("{count} items", { count: file.count }) : "")}</p></div>`;
 }
 
 // Where the small preview goes: beside the pointer, or on its other side

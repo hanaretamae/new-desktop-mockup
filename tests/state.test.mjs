@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import * as State from "../src/state.js";
 import {
   APP_MENU_MODES,
   CUSTOMIZABLE_CONTROLS,
@@ -75,6 +76,9 @@ import {
   toggleMaximize,
   toggleShowDesktop,
   toggleWindowPinned,
+  shelveNotice,
+  clipboardBeside,
+  removeClipboard,
 } from "../src/state.js";
 import { STORAGE_KEY, STATE_VERSION } from "../src/data.js";
 import { getLanguage, setLanguage, t } from "../src/i18n.js";
@@ -207,6 +211,22 @@ test("open, minimize, close, and launch keep shelf groups consistent", () => {
       group.items.some((item) => item.type === "window" && item.id === "win-files"),
     ),
   );
+});
+
+test("showing an app never leads to another workspace for a window that rests there", () => {
+  const start = createInitialState();
+  assert.equal(start.windows["win-settings"].workspaceId, "ws-4");
+  const opened = launchApp(start, "settings");
+  assert.equal(opened.activeWorkspaceId, start.activeWorkspaceId);
+  const shown = opened.windows[opened.focusedWindowId];
+  assert.deepEqual([shown.appId, shown.open, shown.workspaceId], ["settings", true, start.activeWorkspaceId]);
+  assert.ok(!opened.windows["win-settings"].open && opened.windows["win-settings"].workspaceId === "ws-4", "the other stays on its shelf");
+  // Once more: the same window, not another one.
+  const again = launchApp(opened, "settings");
+  assert.equal(again.focusedWindowId, shown.id);
+  assert.equal(Object.keys(again.windows).length, Object.keys(opened.windows).length);
+  // One that is open is gone to, wherever it is.
+  assert.equal(launchApp(State.setActiveWorkspace(opened, "ws-3"), "settings").activeWorkspaceId, start.activeWorkspaceId);
 });
 
 test("closing windows removes their empty group once no items remain", () => {
@@ -591,7 +611,7 @@ test("legacy saved state gains new default fields on deserialize", () => {
 
 test("launching an app always opens a new window", () => {
   let state = createInitialState();
-  const results = searchState(state, "aurora");
+  const results = searchState(state, "porthole");
   assert.ok(!results.some((result) => result.type === "new-window"));
   assert.ok(results.some((result) => result.type === "app" && result.targetId === "browser"));
 
@@ -601,7 +621,7 @@ test("launching an app always opens a new window", () => {
   assert.equal(created.appId, "browser");
   assert.equal(created.open, true);
   assert.equal(created.workspaceId, "ws-1");
-  assert.equal(created.title, "Aurora — New Window");
+  assert.equal(created.title, "Porthole — New Window");
   assert.equal(state.focusedWindowId, "win-new-1");
   assert.equal(state.nextWindowNumber, 2);
   assert.equal(state.nextTileOrder, 4);
@@ -1080,4 +1100,80 @@ test("closing the player ends the media session although another waits on a shel
   assert.equal(hasMediaSession(closed), true, "a player is still there");
   assert.equal(nextMediaSession(opened, closed, true), false);
   assert.equal(nextMediaSession(closed, closed, false), false);
+});
+
+test("a notification becomes a card on a shelf and can be taken off again", () => {
+  const state = createInitialState();
+  const notice = { title: "Copy finished", text: "24 items", appId: "files", source: "Files", color: "#ffffff" };
+  const shelved = shelveNotice(state, notice, { workspaceId: "ws-1", side: "left", index: 0 });
+  const [group] = getShelfGroups(shelved, "ws-1", "left");
+  const [{ type, id }] = group.items;
+  assert.equal(type, "clipboard");
+  assert.deepEqual([shelved.clipboards[id].kind, shelved.clipboards[id].appId, shelved.clipboards[id].workspaceId], ["notice", "files", "ws-1"]);
+  const joined = shelveNotice(shelved, notice, { groupId: group.id });
+  assert.equal(joined.groups[group.id].items.length, 2);
+  assert.equal(shelveNotice(state, notice, { workspaceId: "nowhere", side: "left" }), state);
+  const removed = removeClipboard(shelved, id);
+  assert.equal(removed.clipboards[id], undefined);
+  assert.equal(removed.groups[group.id], undefined, "an empty group goes with it");
+  assert.equal(removeClipboard(state, id), state);
+});
+
+test("a stored window of the former Notification Test app shows the gallery", () => {
+  const stored = launchApp(createInitialState(), "gallery");
+  const win = Object.values(stored.windows).find(({ appId, open }) => appId === "gallery" && open);
+  Object.assign(win, { appId: "notifier", content: "notifier", title: "Notification Test" });
+  const restored = deserializeState(JSON.stringify(stored)).windows[win.id];
+  assert.deepEqual([restored.appId, restored.content, restored.title], ["gallery", "gallery", "Design Gallery"]);
+});
+
+test("osver opens as the details of an app do: once, in the middle, on the tiles and larger", () => {
+  const place = () => ({ x: 300, y: 90 });
+  const before = createInitialState();
+  const opened = State.placeSystemAbout(before, State.launchAppWindow(before, "winver"), place);
+  const shown = () => Object.values(opened.windows).filter(State.isSystemAbout);
+  assert.equal(shown().length, 1);
+  const [win] = shown();
+  assert.deepEqual([win.open, win.x, win.y], [true, 300, 90]);
+  assert.ok(win.width > State.ABOUT_SIZE.width && win.height > State.ABOUT_SIZE.height);
+  assert.ok(!State.getTiledWindows(opened).some(({ id }) => id === win.id), "takes no tile");
+  assert.ok(State.getWindowZIndex(opened, win) > 11, "above the tiles");
+  const again = State.openNewWindow(opened, "winver");
+  assert.equal(Object.values(again.windows).filter(State.isSystemAbout).length, 1, "there is only one");
+  assert.equal(State.placeSystemAbout(opened, again, () => ({ x: 0, y: 0 })), again, "one that is open stays where it is");
+  const details = State.openAbout(opened, "winver");
+  assert.ok(Object.values(details.windows).some((entry) => entry.appId === "winver" && State.isAbout(entry)), "osver has details of its own too");
+});
+
+test("when an item leaves the list of its group, the one beside it is next", () => {
+  const state = { groups: { g: { items: [{ type: "clipboard", id: "a" }, { type: "window", id: "w" }, { type: "clipboard", id: "b" }, { type: "clipboard", id: "c" }] }, one: { items: [{ type: "clipboard", id: "a" }] } } };
+  assert.equal(clipboardBeside(state, "g", "a"), "b", "windows are not in the list");
+  assert.equal(clipboardBeside(state, "g", "c"), "b", "after the last comes the one before");
+  assert.equal(clipboardBeside(state, "one", "a"), null);
+  assert.equal(clipboardBeside(state, "gone", "a"), null);
+});
+
+test("details of an app grow to what is in them and never shrink", () => {
+  const opened = State.openAbout(createInitialState(), "music", { x: 300, y: 200 });
+  const id = opened.focusedWindowId;
+  const { width, height } = State.ABOUT_SIZE;
+  const grown = State.fitAbout(opened, () => ({ width, height: height + 60 }));
+  assert.deepEqual([grown.windows[id].width, grown.windows[id].height, grown.windows[id].x, grown.windows[id].y], [width, height + 60, 300, 170], "around its middle");
+  assert.equal(State.fitAbout(grown, () => State.ABOUT_SIZE), grown, "one that is large enough stays");
+  const held = State.fitAbout(opened, () => ({ width, height: height + 60 }), () => ({ x: 12, y: 54 }));
+  assert.deepEqual([held.windows[id].x, held.windows[id].y], [12, 54]);
+  for (const win of Object.values(grown.windows)) if (win.id !== id) assert.equal(win, opened.windows[win.id], "others are left alone");
+});
+
+test("a window is renamed after what it shows, and both halves are translated", async () => {
+  const { localizedWindowTitle, renameWindow, resetState } = await import("../src/state.js");
+  const { setLanguage } = await import("../src/i18n.js");
+  const state = resetState();
+  const next = renameWindow(state, "win-settings", "Settings — Pointer");
+  assert.equal(next.windows["win-settings"].title, "Settings — Pointer");
+  assert.equal(renameWindow(next, "win-settings", "Settings — Pointer"), next);
+  assert.equal(renameWindow(next, "none", "x"), next);
+  setLanguage("ja");
+  assert.deepEqual(["Settings — Pointer", "Calendar — January 2027", "Files — brief", "Notes — New Window", "Timer"].map(localizedWindowTitle), ["設定 — ポインター", "カレンダー — 2027年1月", "ファイル — brief", "ノート — 新しいウィンドウ", "タイマー"]);
+  setLanguage("en");
 });

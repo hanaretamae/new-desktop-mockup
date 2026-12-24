@@ -1,0 +1,153 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { allStyles } from "./stylesheet.mjs";
+
+import ja from "../src/locales/ja.js";
+import { BORDER_STYLES, BUTTON_LAYOUTS, buttonGroups, defaultFrame, dropButton, dropTitle, frameProperties, frameSettingWorks, moveButton, normalizeFrame, layoutGroups, readLayout, removeButton, stepButton, stepTitle, TITLE_PLACES, titleAt } from "../src/window-frame.js";
+
+test("stored frames are repaired", () => {
+  assert.deepEqual(normalizeFrame(undefined), defaultFrame());
+  assert.deepEqual(normalizeFrame({ titlebarSize: 900, borderWidth: -3, borderStyle: "x", focusedColor: "red;}", otherColor: "#ABCDEF" }), { ...defaultFrame(), titlebarSize: 56, borderWidth: 1, otherColor: "#abcdef" });
+  assert.equal(normalizeFrame({ titlebar: false }).titlebar, false);
+  assert.deepEqual(normalizeFrame(normalizeFrame({ border: false })), { ...defaultFrame(), border: false });
+});
+
+test("a border that is off takes no room but keeps its width for later", () => {
+  const frame = { ...defaultFrame(), borderWidth: 7 };
+  assert.equal(frameProperties(frame)["--window-border"], "7px");
+  assert.equal(frameProperties({ ...frame, border: false })["--window-border"], "0px");
+});
+
+test("own colours are used only when chosen", () => {
+  const own = { ...defaultFrame(), focusedColor: "#ff0000", otherColor: "#00ff00" };
+  assert.equal(frameProperties({ ...own, borderStyle: "custom" })["--border-focused"], "#ff0000");
+  assert.equal(frameProperties({ ...own, borderStyle: "custom" })["--border-other"], "#00ff00");
+  assert.equal(frameProperties({ ...own, borderStyle: "accent" })["--border-focused"], "var(--system-accent)");
+});
+
+test("settings without effect are known", () => {
+  const frame = defaultFrame();
+  assert.equal(frameSettingWorks(frame, "titlebarSize"), true);
+  assert.equal(frameSettingWorks({ ...frame, titlebar: false }, "titlebarSize"), false);
+  assert.equal(frameSettingWorks(frame, "focusedColor"), false);
+  assert.equal(frameSettingWorks({ ...frame, borderStyle: "custom" }, "focusedColor"), true);
+  assert.equal(frameSettingWorks({ ...frame, borderStyle: "custom", border: false }, "focusedColor"), false);
+});
+
+test("the default frame is that of the stylesheet, its names are translated", () => {
+  const css = allStyles();
+  assert.match(css, new RegExp(`--window-border: ${defaultFrame().borderWidth}px;`));
+  assert.match(css, new RegExp(`--titlebar-size: ${defaultFrame().titlebarSize}px;`));
+  for (const [, label] of BORDER_STYLES) assert.ok(ja[label], label);
+});
+
+test("a layout of the window buttons has none of them twice and may leave some out", () => {
+  assert.equal(readLayout(" close|minimize,maximize "), "close | minimize maximize");
+  assert.equal(readLayout("| minimize maximize close"), "| minimize maximize close");
+  for (const wrong of ["close minimize maximize", "close | close maximize", "a | b c", "close | minimize | maximize", 3, undefined]) assert.equal(readLayout(wrong), null, String(wrong));
+  assert.equal(normalizeFrame({ buttons: "close | close" }).buttons, "close minimize maximize |");
+  assert.equal(normalizeFrame({ buttons: "close | minimize,maximize" }).buttons, "close | minimize maximize");
+  assert.equal(normalizeFrame({ titlePlace: "x" }).titlePlace, "auto");
+  for (const [id, label] of [...BUTTON_LAYOUTS, ...TITLE_PLACES]) assert.ok(ja[label], label);
+  for (const [id] of BUTTON_LAYOUTS) assert.equal(readLayout(id), id);
+});
+
+test("buttons can be left out and return", () => {
+  assert.equal(readLayout("|"), "|");
+  assert.equal(normalizeFrame({ buttons: "close |" }).buttons, "close |");
+  assert.equal(removeButton("close | maximize minimize", "maximize"), "close | minimize");
+  assert.equal(removeButton("close |", "close"), "|");
+  assert.deepEqual(layoutGroups("close | minimize"), [["close"], ["minimize"], ["maximize"]]);
+  assert.equal(dropButton("close | minimize", "maximize", 300, [["close", 10], ["minimize", 390]], 200), "close | maximize minimize");
+  assert.equal(stepButton("close | minimize", "maximize", -1), "close maximize | minimize");
+  assert.equal(stepButton("close | minimize", "maximize", 1), "close | minimize maximize");
+});
+
+test("a dragged button goes to the end and place it is held over", () => {
+  const layout = "close minimize maximize |";
+  assert.equal(moveButton(layout, "close", 1, 0), "minimize maximize | close");
+  assert.equal(dropButton(layout, "close", 50, [["minimize", 30], ["maximize", 60]], 200), "minimize close maximize |");
+  assert.equal(dropButton(layout, "maximize", 380, [["close", 10], ["minimize", 30]], 200), "close minimize | maximize");
+  assert.equal(dropButton("close | maximize minimize", "close", 385, [["maximize", 370], ["minimize", 390]], 200), "| maximize close minimize");
+});
+
+test("the arrow keys lead through both ends and stop at the last place", () => {
+  assert.equal(stepButton("close minimize | maximize", "close", 1), "minimize close | maximize");
+  assert.equal(stepButton("minimize close | maximize", "close", 1), "minimize | close maximize");
+  assert.equal(stepButton("minimize | close maximize", "close", -1), "minimize close | maximize");
+  assert.equal(stepButton("| minimize maximize close", "close", 1), "| minimize maximize close");
+});
+
+test("the title is in the middle on its own when there are buttons at both ends", () => {
+  assert.equal(titleAt(defaultFrame(), "close | maximize minimize"), "center");
+  assert.equal(titleAt(defaultFrame(), "| minimize maximize close"), "start");
+  assert.equal(titleAt({ ...defaultFrame(), titlePlace: "center" }, "| minimize maximize close"), "center");
+  assert.equal(titleAt({ ...defaultFrame(), titlePlace: "end" }, "close | maximize minimize"), "end");
+});
+
+test("the title goes to the third of the bar it is held over, and by steps with the keys", () => {
+  const bar = { left: 100, width: 300 };
+  assert.deepEqual([0, 150, 250, 390, 900].map((x) => dropTitle(x, bar)), ["start", "start", "center", "end", "end"]);
+  assert.deepEqual([stepTitle("start", -1), stepTitle("start", 1), stepTitle("center", 1), stepTitle("end", 1)], ["start", "center", "end", "end"]);
+});
+
+test("the board shows the icon and the title, and names what is left out", async () => {
+  const { buttonBoard } = await import("../src/button-board.js");
+  const markup = buttonBoard({ layout: "close |", label: "a", title: "b", hint: "c", picture: "<i>picture</i>", at: "end", buttons: ["close", "minimize", "maximize"].map((name) => [name, `Name of ${name}`, "x"]) });
+  assert.match(markup, /data-title-at="end"/);
+  assert.match(markup, /data-board-title><i>picture<\/i><span class="window-title">b/);
+  assert.match(markup.slice(markup.indexOf("button-pool")), /Name of minimize.*Name of maximize/);
+});
+
+test("no design moves the window buttons; an app with a header of its own names a whole layout", async () => {
+  const { VISUAL_SETS } = await import("../src/visual-sets.js");
+  const { APPS } = await import("../src/data.js");
+  for (const set of VISUAL_SETS) assert.equal(set.buttons, undefined, set.id);
+  assert.deepEqual(buttonGroups(defaultFrame().buttons), [["close", "minimize", "maximize"], []]);
+  for (const { id, buttons } of Object.values(APPS)) if (buttons) assert.equal(readLayout(buttons), buttons, id);
+});
+
+test("the buttons of Aquarelle are evenly apart, on two blues", async () => {
+  const { VISUAL_SETS } = await import("../src/visual-sets.js");
+  const { setStyles } = await import("./stylesheet.mjs");
+  const set = VISUAL_SETS.find(({ id }) => id === "aquarelle");
+  const css = setStyles(set);
+  assert.doesNotMatch(css, /\.win-(close|minimize|maximize) \{[^}]*margin/);
+  const idle = css.match(/\.window:not\(\.is-focused\):not\(\.is-maximized\)[^{]*\.window-glass \{[^}]*\}/)[0];
+  assert.match(idle, /background: color-mix\(in srgb, var\(--lively-accent\)/, "blue, not ivory");
+});
+
+test("the squares in the bar of Aquarelle follow its height, also in the header of an app", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const squares = read("../src/visual-sets/aquarelle.css").match(/\.button-board\.titlebar::before \{[^}]*\}/)[0];
+  assert.match(squares, /width: calc\(5 \* round\(down, \(var\(--bar-size\) - 4px\) \/ 4, 1px\)\);[\s\S]*aspect-ratio: 5 \/ 4;/, "four rows share the height");
+  assert.match(squares, /right: var\(--wash-at\)/);
+  const cells = [...squares.matchAll(/ ([\d.]+)% ([\d.]+)% \/ 16% 20% no-repeat/g)].map(([, x, y]) => [Math.round((x * 0.84) / 20), y / 31.25]);
+  assert.equal(cells.length, 11);
+  assert.deepEqual([0, 1, 2, 3].map((row) => [0, 1, 2, 3, 4].map((column) => (cells.some(([x, y]) => x === column && y === row) ? "#" : ".")).join("")), ["##.#.", ".##.#", ".#.#.", ".##.#"], "as on the bar this look comes from");
+  assert.match(read("../src/styles.css"), /#app \.window\.is-csd \{\s*--bar-size: max\(44px, var\(--titlebar-size\)\);/);
+  assert.match(read("../src/visual-sets/bevel.css"), /--window-button-size: round\(calc\(var\(--bar-size\) \* 0\.74\), 2px\)/);
+});
+
+test("in the header of an app the squares have a place of their own", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../src/visual-sets/aquarelle.css", import.meta.url), "utf8");
+  assert.match(css, /\.window\.is-csd\.is-focused \.window-glass::before \{\s*display: none;/);
+  assert.match(css, /\.csd-drag-space \{\s*position: relative;\s*flex: 1 0 calc\(5 \* round\(down, \(var\(--bar-size\) - 4px\) \/ 4, 1px\) \+ 2px \+ var\(--to-wash\)\);/, "as wide as the squares, which are as large as on any bar");
+  assert.match(css, /@container window \(max-width: 390px\)/);
+});
+
+test("the tab in use stays in sight in a very narrow window", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const narrow = css.slice(css.indexOf("@container window (max-width: 300px)"), css.indexOf("@container window (max-width: 250px)"));
+  assert.match(narrow, /\.browser-tab\.is-active \{\s*flex: 1 1 100%;/);
+  assert.match(narrow, /\.browser-tabs \+ \.browser-button\) \{\s*display: none;/);
+});
+
+test("a long title ends before the squares", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../src/visual-sets/aquarelle.css", import.meta.url), "utf8");
+  assert.match(css, /> \.window-app-button \{\s*margin-inline-end: calc\(var\(--wash-at\) \+ 5 \* round\(down, \(var\(--bar-size\) - 4px\) \/ 4, 1px\)/);
+});

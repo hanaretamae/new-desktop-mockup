@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { LIGHT_RADIUS, lightGeometry, lightHost, lightTarget } from "../src/light.js";
+import { LIGHT_RADIUS, lightGeometry, lightGround, lightHost, lightTarget } from "../src/light.js";
 
 const box = (width, height) => [{ left: 0, top: 0, width, height }, { width, height }];
 
@@ -39,9 +39,16 @@ test("only items that react to a click light up", () => {
     };
     return item;
   };
-  for (const own of ["button", "a[href]", ".shelf-card", ".browser-tab"]) assert.ok(lightTarget(node(own)), own);
+  for (const own of ["button", "a[href]", ".shelf-card", ".browser-tab", ".picture-card"]) assert.ok(lightTarget(node(own)), own);
   for (const own of [".setting-row", ".sidebar-row", ".mail-row", ".note-item", ".browser-card", ".help-card", ".cal-cell", ".notification-row"]) {
     assert.equal(lightTarget(node(own)), null, own);
+  }
+});
+
+test("the screens of the firmware have no light", () => {
+  for (const place of [".firmware-setup *", ".session-firmware *"]) {
+    const button = { closest: () => button, matches: (selector) => selector.split(", ").includes(place) };
+    assert.equal(lightTarget({ closest: (selector) => (selector.includes("button") ? button : null) }), null, place);
   }
 });
 
@@ -49,7 +56,21 @@ test("on the sign-in screen the picture or the round glass is lit, not the words
   const item = (name) => ({ classList: { contains: (other) => other === name }, querySelector: (selector) => selector });
   assert.equal(lightHost(item("session-user")), ".user-avatar");
   assert.equal(lightHost(item("session-round")), "i");
-  assert.equal(lightHost(item("session-slab")), ".slab-face");
+  assert.equal(lightHost(item("picture-card")), ".slab-face");
   const plain = item("plain");
   assert.equal(lightHost(plain), plain);
+});
+
+test("a notification is lit as one piece, its own buttons besides", () => {
+  const card = { matches: () => false };
+  const part = (isButton) => {
+    const item = { matches: (selector) => isButton && selector.startsWith(".push-button"), closest: (selector) => (selector.startsWith(".banner,") ? card : item) };
+    return item;
+  };
+  assert.equal(lightTarget(part(false)), card);
+  const reply = part(true);
+  assert.equal(lightTarget(reply), reply);
+  assert.equal(lightGround(reply), card);
+  // The room between the parts belongs to it as well.
+  assert.equal(lightTarget({ closest: (selector) => (selector.startsWith(".banner,") ? card : null) }), card);
 });

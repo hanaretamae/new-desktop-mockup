@@ -1,9 +1,15 @@
 // Rules and physics of the game Sloppy Burger, free of the DOM and of chance:
 // the same shots always end the same way. Lengths are in world units (the
 // stage is WORLD.width wide), y points down, times are in seconds.
+import { EPISODES, LEVELS, WORLD, episodesOf, nextLevel, placeOf } from "./burger-levels.js";
+import { landBoxes, landOf } from "./burger-land.js";
 
-export const WORLD = { width: 960, height: 540, ground: 470 };
+export { EPISODES, LEVELS, WORLD, episodesOf, nextLevel, placeOf };
 export const SLING = { x: 168, y: 352, reach: 104, power: 6.5 };
+// Whatever gets farther than this is gone. A foe that comes to rest out of the reach of the fork
+// has run away and is gone, too.
+// A burger goes sooner, so that the next one does not have to wait for it.
+export const FAR = { left: -900, right: 2500, reach: 1240, burger: 1200, back: -240 };
 const GRAVITY = 900;
 // Burgers fall more slowly until they hit something, so they can be followed
 // with the eyes and still fly far.
@@ -20,9 +26,16 @@ export const BURGERS = {
   cheese: { r: 19 },
   chicken: { r: 18 },
   big: { r: 27 },
+  fish: { r: 19 },
+  // Those of Laos: minced meat with herbs, a sausage, fish in a leaf, a baguette, sticky rice
+  laap: { r: 19 },
+  saioua: { r: 19 },
+  mok: { r: 18 },
+  jee: { r: 20 },
+  niao: { r: 27 },
 };
 // All of these have to go.
-export const FOES = ["pickle", "onion", "chili", "eggplant"];
+export const FOES = ["pickle", "onion", "chili", "eggplant", "garlic", "pumpkin", "kheua", "lime", "phet", "papaya", "jackfruit"];
 
 // `blast` goes off when the thing breaks; `bounce` throws back what lands.
 const MATERIALS = {
@@ -36,213 +49,52 @@ const MATERIALS = {
   onion: { density: 0.8, health: 150, friction: 0.7, points: 1500 },
   chili: { density: 0.8, health: 120, friction: 0.7, points: 1500, blast: { radius: 110, power: 480 } },
   eggplant: { density: 0.9, health: 1700, friction: 0.8, points: 5000 },
+  garlic: { density: 0.8, health: 170, friction: 0.7, points: 1500 },
+  pumpkin: { density: 0.9, health: 2000, friction: 0.8, points: 6000 },
+  pin: { density: 1.6, health: Infinity, friction: 0.7, points: 0 },
+  pan: { density: 2, health: Infinity, friction: 0.4, points: 0 },
+  spoon: { density: 0.7, health: Infinity, friction: 0.7, points: 0 },
+  glass: { density: 1, health: Infinity, friction: 0.2, points: 0 },
+  belt: { density: 1, health: Infinity, friction: 0.9, points: 0 },
+  // Throws up whatever comes down on it, at this speed
+  toaster: { density: 1, health: Infinity, friction: 0.6, points: 0, bounce: 1, pop: 560 },
+  // Laos. A round eggplant, a lime that comes apart in halves, a chili whose heat makes others jump
+  kheua: { density: 0.8, health: 150, friction: 0.7, points: 1000 },
+  lime: { density: 0.8, health: 170, friction: 0.6, points: 1500 },
+  phet: { density: 0.8, health: 120, friction: 0.7, points: 1500, heat: { radius: 130, power: 300 } },
+  papaya: { density: 0.9, health: 1700, friction: 0.8, points: 5000 },
+  jackfruit: { density: 0.9, health: 2000, friction: 0.8, points: 6000 },
+  bamboo: { density: 0.5, health: 210, friction: 0.6, points: 100 },
+  // For sticky rice, woven
+  basket: { density: 0.7, health: 460, friction: 0.8, points: 200 },
+  lantern: { density: 0.5, health: 90, friction: 0.6, points: 150 },
+  kataw: { density: 0.7, health: Infinity, friction: 0.7, points: 0, bounce: 0.7 },
+  boule: { density: 2.6, health: Infinity, friction: 0.7, points: 0 },
+  teak: { density: 1, health: Infinity, friction: 0.8, points: 0 },
+  raft: { density: 1, health: Infinity, friction: 0.8, points: 0 },
+  shuttle: { density: 1, health: Infinity, friction: 0.5, points: 0 },
+  pestle: { density: 1, health: Infinity, friction: 0.5, points: 0 },
+  wheel: { density: 1, health: Infinity, friction: 0.7, points: 0 },
+  stone: { density: 1, health: Infinity, friction: 0.7, points: 0 },
+  river: { density: 1, health: Infinity, friction: 0.9, points: 0 },
+  drum: { density: 1, health: Infinity, friction: 0.4, points: 0, bounce: 0.92 },
+  parasol: { density: 1, health: Infinity, friction: 0.3, points: 0, bounce: 0.8 },
   burger: { density: 2.8, health: Infinity, friction: 0.6, points: 0 },
 };
-const FIXED = ["jelly", "board", "spatula"];
+const FIXED = ["jelly", "board", "spatula", "glass", "belt", "toaster", "teak", "raft", "shuttle", "pestle", "wheel", "stone", "river", "drum", "parasol"];
 // Abilities
 const SAUCE = { radius: 150, friction: 0.03, damage: 0.5 };
 const STRING = { reach: 260, force: 7000, seconds: 0.9 };
 const FLAP = { times: 3, speed: 330 };
 const FLOP = { speed: 900, radius: 300, power: 520 };
+const BUBBLE = { reach: 250, seconds: 1.5, speed: 190 };
+const SNEEZE = { radius: 190, power: 380 };
+const COIL = { times: 4, bounce: 0.95 };
+const LEAF = { reach: 260, damage: 0.5, speed: 420 };
+const WAVE = { reach: 420, high: 120, power: 420 };
+const STICKY = { radius: 230, power: 460 };
 const PEEL_POINTS = 500;
 
-const box = (kind, x, bottom, w, h, extra) => ({ kind, x, y: WORLD.ground - bottom - h / 2, w, h, ...extra });
-const foe = (kind, x, bottom, r) => ({ kind, x, y: WORLD.ground - bottom - r, r, ...(kind === "onion" && { layers: 1 }) });
-// The master of a level: larger, tougher, and an onion has more skins.
-const boss = (kind, x, bottom, r, more) => ({ ...foe(kind, x, bottom, r), boss: true, ...more });
-const pickle = (x, bottom, r = 17) => foe("pickle", x, bottom, r);
-
-// `burgers` are shot in this order. `steam` lifts burgers while they are in
-// it; a `move` swings a fixed thing to and fro. `prize` is what a burger only has
-// to touch: it unlocks the last level, which is not listed before.
-export const LEVELS = [
-  {
-    name: "Lunch break",
-    burgers: ["classic", "classic", "classic"],
-    bodies: [
-      box("wafer", 640, 0, 20, 88),
-      box("wafer", 740, 0, 20, 88),
-      box("wafer", 690, 88, 146, 18),
-      pickle(690, 0),
-      pickle(690, 106),
-    ],
-  },
-  {
-    name: "Double decker",
-    burgers: ["classic", "classic", "classic", "classic"],
-    bodies: [
-      box("cheese", 620, 0, 24, 84),
-      box("cheese", 760, 0, 24, 84),
-      box("wafer", 690, 84, 190, 18),
-      box("wafer", 650, 102, 18, 72),
-      box("wafer", 730, 102, 18, 72),
-      box("wafer", 690, 174, 124, 16),
-      pickle(690, 0),
-      pickle(690, 102),
-      pickle(690, 190),
-      box("cheese", 866, 0, 40, 60),
-      pickle(866, 60),
-    ],
-  },
-  {
-    name: "Extra cheese",
-    burgers: ["cheese", "cheese", "cheese", "cheese"],
-    bodies: [
-      box("cheese", 590, 0, 56, 150),
-      pickle(650, 0),
-      box("cheese", 710, 0, 56, 150),
-      box("wafer", 800, 0, 60, 44),
-      pickle(800, 44),
-      box("cheese", 860, 0, 26, 130),
-    ],
-  },
-  {
-    name: "Crispy wings",
-    burgers: ["chicken", "chicken", "chicken", "chicken"],
-    prize: { x: 318, y: 66, r: 22 },
-    bodies: [
-      box("wafer", 540, 0, 16, 120),
-      box("wafer", 580, 0, 16, 120),
-      pickle(625, 0),
-      box("wafer", 670, 0, 16, 120),
-      box("wafer", 710, 0, 16, 120),
-      pickle(755, 0),
-      box("wafer", 840, 0, 54, 130),
-      pickle(840, 130),
-    ],
-  },
-  {
-    name: "The onion baron",
-    boss: "onion",
-    burgers: ["big", "chicken", "big", "classic"],
-    bodies: [
-      box("cheese", 550, 0, 34, 90),
-      box("cheese", 640, 0, 34, 90),
-      box("cheese", 595, 90, 136, 28),
-      pickle(595, 0),
-      pickle(595, 118),
-      boss("onion", 714, 0, 40, { layers: 2, health: 420 }),
-      box("cheese", 790, 0, 34, 70),
-      box("cheese", 880, 0, 34, 70),
-      box("cheese", 835, 70, 134, 26),
-      pickle(835, 0),
-      pickle(835, 96),
-    ],
-  },
-  {
-    name: "Pickle palace",
-    burgers: ["classic", "chicken", "cheese", "big"],
-    bodies: [
-      box("cheese", 500, 0, 46, 46),
-      box("cheese", 500, 46, 40, 40),
-      pickle(500, 86),
-      box("wafer", 680, 0, 20, 100),
-      box("wafer", 780, 0, 20, 100),
-      box("cheese", 730, 100, 140, 20),
-      pickle(730, 0),
-      box("wafer", 700, 120, 18, 62),
-      box("wafer", 760, 120, 18, 62),
-      box("wafer", 730, 182, 96, 16),
-      pickle(730, 120),
-      box("soda", 815, 0, 28, 48),
-      box("cheese", 850, 0, 26, 110),
-      foe("onion", 896, 0, 20),
-    ],
-  },
-  {
-    name: "Jelly bounce",
-    burgers: ["classic", "classic", "chicken", "cheese"],
-    bodies: [
-      box("board", 470, 190, 20, 260),
-      box("jelly", 600, 0, 170, 26),
-      box("board", 810, 150, 180, 16),
-      box("wafer", 760, 166, 16, 60),
-      pickle(800, 166),
-      foe("onion", 850, 166, 19),
-      box("soda", 740, 0, 28, 48),
-      pickle(800, 0),
-      box("cheese", 850, 0, 26, 80),
-    ],
-  },
-  {
-    name: "Hot kitchen",
-    burgers: ["classic", "chicken", "cheese", "cheese"],
-    steam: [{ x: 480, w: 100, top: 110, lift: 2100 }],
-    bodies: [
-      box("board", 740, 260, 200, 16),
-      foe("chili", 700, 276, 17),
-      box("wafer", 745, 276, 16, 54),
-      pickle(790, 276),
-      box("cheese", 640, 0, 28, 100),
-      foe("chili", 690, 0, 17),
-      box("wafer", 740, 0, 18, 100),
-      box("wafer", 830, 0, 18, 100),
-      box("wafer", 785, 100, 130, 16),
-      foe("onion", 785, 0, 20),
-    ],
-  },
-  {
-    name: "Watch the spatula",
-    burgers: ["classic", "chicken", "cheese", "big"],
-    bodies: [
-      box("spatula", 470, 130, 22, 130, { move: { dx: 0, dy: 115, period: 3.2 } }),
-      box("cheese", 640, 0, 26, 100),
-      box("cheese", 760, 0, 26, 100),
-      box("wafer", 700, 100, 170, 18),
-      foe("onion", 700, 0, 20),
-      box("soda", 665, 118, 28, 48),
-      pickle(710, 118),
-      foe("chili", 750, 118, 16),
-      box("wafer", 860, 0, 60, 150),
-      pickle(860, 150),
-    ],
-  },
-  {
-    name: "The eggplant's feast",
-    boss: "eggplant",
-    burgers: ["classic", "chicken", "cheese", "big", "big"],
-    bodies: [
-      box("jelly", 480, 0, 90, 24),
-      box("cheese", 590, 0, 30, 110),
-      foe("chili", 635, 0, 17),
-      box("wafer", 680, 0, 20, 110),
-      box("cheese", 635, 110, 130, 22),
-      foe("onion", 635, 132, 20),
-      boss("eggplant", 762, 0, 40, { health: 2300 }),
-      box("soda", 706, 0, 28, 48),
-      box("cheese", 820, 0, 30, 130),
-      box("cheese", 900, 0, 30, 130),
-      box("cheese", 860, 130, 126, 22),
-      pickle(860, 0),
-      pickle(860, 152),
-    ],
-  },
-  {
-    name: "The secret sauce",
-    secret: true,
-    burgers: ["cheese", "classic", "chicken", "big", "big"],
-    steam: [{ x: 400, w: 90, top: 150, lift: 2100 }],
-    bodies: [
-      box("board", 560, 210, 130, 16),
-      foe("chili", 530, 226, 17),
-      foe("onion", 580, 226, 19),
-      box("jelly", 540, 0, 130, 24),
-      box("cheese", 660, 0, 28, 120),
-      foe("eggplant", 730, 0, 34),
-      box("cheese", 800, 0, 28, 120),
-      box("cheese", 730, 120, 190, 22),
-      box("wafer", 690, 142, 18, 70),
-      box("wafer", 770, 142, 18, 70),
-      box("wafer", 730, 212, 116, 16),
-      pickle(730, 142),
-      foe("onion", 730, 228, 19),
-      box("soda", 842, 0, 28, 48),
-      foe("chili", 885, 0, 17),
-    ],
-  },
-];
-// The levels everyone gets
-export const OPEN_LEVELS = LEVELS.filter((level) => !level.secret).length;
 
 function makeBody(id, spec) {
   const material = MATERIALS[spec.kind];
@@ -258,16 +110,27 @@ function makeBody(id, spec) {
     boss: Boolean(spec.boss),
     move: spec.move && { ...spec.move, x: spec.x, y: spec.y },
     bounce: material.bounce || 0,
+    pop: material.pop || 0,
+    belt: spec.belt || 0,
+    // Turns by itself, in radians a second
+    spin: spec.spin || 0,
+    // How often a sausage still springs back
+    springs: 0,
+    hang: spec.hang ? { ...spec.hang } : null,
+    cloves: spec.cloves || 0,
+    // Seconds left in a bubble
+    bubble: 0,
     x: spec.x,
     y: spec.y,
-    a: 0,
+    a: spec.a || 0,
     vx: spec.vx || 0,
     vy: spec.vy || 0,
     w: 0,
     r: spec.r || 0,
     hw: (spec.w || 0) / 2,
     hh: (spec.h || 0) / 2,
-    invMass: fixed ? 0 : 1 / mass,
+    // A spoon only turns on its pivot.
+    invMass: fixed || spec.kind === "spoon" ? 0 : 1 / mass,
     invInertia: fixed ? 0 : 1 / inertia,
     health: spec.health || material.health,
     maxHealth: spec.health || material.health,
@@ -282,12 +145,17 @@ const GROUND = { id: -1, kind: "ground", x: WORLD.width / 2, y: WORLD.ground + 2
 
 export function createGame(levelIndex = 0) {
   const level = LEVELS[levelIndex];
+  const outlines = landOf(placeOf(level), level.bodies);
   return {
     levelIndex,
     phase: "aim", // aim | flying | won | lost
     burgers: level.burgers.length,
     steam: level.steam || [],
+    wind: level.wind || [],
     prize: level.prize || null,
+    // The slopes at both ends, to be drawn and to stand on
+    outlines,
+    land: landBoxes(outlines),
     // Melted cheese between a burger and what it has caught
     string: null,
     flaps: 0,
@@ -321,9 +189,12 @@ export function flightPath(pull, points = 14, interval = 0.097) {
   });
 }
 
+const hasFoes = (game) => game.bodies.some((body) => FOES.includes(body.kind));
+
 export function launch(game, dx, dy) {
   const pull = clampPull(dx, dy);
-  if (game.phase !== "aim" || Math.hypot(pull.dx, pull.dy) < 12) return false;
+  // With the last foe gone the level is as good as won.
+  if (game.phase !== "aim" || !hasFoes(game) || Math.hypot(pull.dx, pull.dy) < 12) return false;
   const [type] = waitingBurgers(game);
   addThrown(game, {
     kind: "burger",
@@ -354,6 +225,19 @@ function blastAt(game, x, y, { radius, power }, source = null) {
     body.vx += ((body.x - x) / distance) * speed;
     body.vy += ((body.y - y) / distance) * speed - speed * 0.2;
     body.health -= speed;
+  }
+}
+
+const loose = (game, burger, radius) => game.bodies.filter((body) => !body.thrown && body.invMass && Math.hypot(body.x - burger.x, body.y - burger.y) < radius);
+
+// Hot, but it breaks nothing by itself: all around jump.
+function heatAt(game, { x, y }, { radius, power }, source) {
+  game.events.push({ type: "spicy", x, y, radius });
+  for (const body of loose(game, { x, y }, radius)) {
+    if (body === source) continue;
+    const near = 1 - Math.hypot(body.x - x, body.y - y) / radius;
+    body.vy -= power * (0.5 + near * 0.5);
+    body.vx += (Math.sign(body.x - x) || 1) * power * 0.35;
   }
 }
 
@@ -402,6 +286,76 @@ const ABILITIES = {
     game.flaps -= 1;
     game.ready = game.flaps > 0;
     return { type: "flap" };
+  },
+  // Blows a bubble around a foe, or else a thing, which floats up until it bursts.
+  fish(game, burger) {
+    const distance = (body) => Math.hypot(body.x - burger.x, body.y - burger.y);
+    const near = game.bodies.filter((body) => !body.thrown && body.invMass && distance(body) < BUBBLE.reach).sort((one, other) => distance(one) - distance(other));
+    const caught = near.find((body) => FOES.includes(body.kind)) || near[0];
+    if (!caught) return null;
+    game.awake = true;
+    caught.bubble = BUBBLE.seconds;
+    caught.hang = null;
+    game.ready = false;
+    return { type: "bubble", x: caught.x, y: caught.y };
+  },
+  // The toasted rice in it tickles: everyone near has to sneeze.
+  laap(game, burger) {
+    game.awake = true;
+    for (const body of loose(game, burger, SNEEZE.radius)) {
+      const near = 1 - (Math.hypot(body.x - burger.x, body.y - burger.y) / SNEEZE.radius) * 0.5;
+      body.vx += (Math.sign(body.x - burger.x) || 1) * SNEEZE.power * 0.7 * near;
+      body.vy -= SNEEZE.power * near;
+      body.health -= SNEEZE.power * 0.2;
+    }
+    game.ready = false;
+    return { type: "sneeze", radius: SNEEZE.radius };
+  },
+  // A sausage in a coil: from now on it springs off whatever it hits.
+  saioua(game, burger) {
+    burger.springs = COIL.times;
+    burger.bounce = COIL.bounce;
+    game.ready = false;
+    return { type: "coil" };
+  },
+  // Wraps the next foe up in a banana leaf. As a parcel it can hold on to nothing.
+  mok(game, burger) {
+    const [caught] = loose(game, burger, LEAF.reach).filter((body) => FOES.includes(body.kind)).sort((one, other) => Math.hypot(one.x - burger.x, one.y - burger.y) - Math.hypot(other.x - burger.x, other.y - burger.y));
+    if (!caught) return null;
+    game.awake = true;
+    Object.assign(caught, { wrapped: true, hang: null, friction: 0.05, health: caught.health * (caught.boss ? 0.8 : LEAF.damage) });
+    caught.vy += LEAF.speed;
+    caught.vx += (Math.sign(caught.x - burger.x) || 1) * LEAF.speed * 0.4;
+    game.ready = false;
+    return { type: "wrap", x: caught.x, y: caught.y };
+  },
+  // As long as a racing boat, and like one it has a wave running before it.
+  jee(game, burger) {
+    game.awake = true;
+    for (const body of game.bodies) {
+      const far = body.x - burger.x;
+      if (body.thrown || !body.invMass || far < -20 || far > WAVE.reach || body.y < WORLD.ground - WAVE.high) continue;
+      const near = 1 - (Math.max(0, far) / WAVE.reach) * 0.6;
+      body.vx += WAVE.power * near;
+      body.vy -= WAVE.power * 0.45 * near;
+      body.health -= WAVE.power * 0.25 * near;
+    }
+    burger.vy = Math.min(burger.vy, -60);
+    game.ready = false;
+    return { type: "wave", y: WORLD.ground, radius: WAVE.reach };
+  },
+  // Sticky rice: everything near clings to it.
+  niao(game, burger) {
+    game.awake = true;
+    for (const body of loose(game, burger, STICKY.radius)) {
+      const [dx, dy] = [burger.x - body.x, burger.y - body.y];
+      const far = Math.hypot(dx, dy) || 1;
+      body.vx += (dx / far) * STICKY.power;
+      body.vy += (dy / far) * STICKY.power;
+      body.health -= STICKY.power * 0.3;
+    }
+    game.ready = false;
+    return { type: "stick", radius: STICKY.radius };
   },
   // Belly first, straight down
   big(game, burger) {
@@ -456,6 +410,9 @@ function addThrown(game, spec) {
   game.bodies.push(makeBody(game.nextId++, { ...spec, thrown: true }));
 }
 
+// Which burgers a level has is only told once it has been won.
+export const knownBurgers = ({ burgers }, stars) => (stars ? [...new Set(burgers)] : []);
+
 // The kinds of burger still to be shot, the next one first.
 export function waitingBurgers(game) {
   const all = LEVELS[game.levelIndex].burgers;
@@ -466,6 +423,14 @@ export function waitingBurgers(game) {
 export function keepBest(best, levelIndex, { stars, score }) {
   return best.map((value, index) => (index === levelIndex ? { stars: Math.max(value.stars, stars), score: Math.max(value.score, score) } : value));
 }
+
+// As they are stored: by the name of the level, so that others can be added between them. What is
+// read may be anything.
+export const storedBest = (best) => Object.fromEntries(LEVELS.flatMap(({ name }, index) => (best[index].stars ? [[name, best[index]]] : [])));
+export const readBest = (stored) => LEVELS.map(({ name }) => {
+  const { stars, score } = stored?.[name] ?? {};
+  return [1, 2, 3].includes(stars) && Number.isSafeInteger(score) && score >= 0 ? { stars, score } : { stars: 0, score: 0 };
+});
 
 export const leftoverPoints = (game) => game.burgers * 500;
 export const foesLeft = (game) => game.bodies.filter((body) => FOES.includes(body.kind)).map((body) => body.kind);
@@ -600,14 +565,17 @@ function roundContact(a, round) {
   return { a, b: round, nx, ny, points: [{ x: round.x - nx * round.r, y: round.y - ny * round.r, depth }] };
 }
 
-function findContacts(bodies) {
+const canMove = (body) => body.invMass > 0 || body.invInertia > 0;
+
+function findContacts(bodies, land) {
   const contacts = [];
-  const all = [GROUND, ...bodies];
+  const all = [GROUND, ...land, ...bodies];
   for (let i = 0; i < all.length; i += 1) {
     for (let j = Math.max(1, i + 1); j < all.length; j += 1) {
       const a = all[i];
       const b = all[j];
-      if (!a.invMass && !b.invMass) continue;
+      // A spoon rests on the ground only; its peg is there for the load.
+      if (!a.invMass && !b.invMass && (a !== GROUND || !canMove(b))) continue;
       const reachA = a.r || Math.hypot(a.hw, a.hh);
       const reachB = b.r || Math.hypot(b.hw, b.hh);
       if (a !== GROUND && (b.x - a.x) ** 2 + (b.y - a.y) ** 2 > (reachA + reachB) ** 2) continue;
@@ -633,7 +601,20 @@ function relativeSpeed({ a, b }, point, x, y) {
   return (b.vx - b.w * point.by - a.vx + a.w * point.ay) * x + (b.vy + b.w * point.bx - a.vy - a.w * point.ax) * y;
 }
 
-function solve(contacts) {
+// What hangs may come nearer to its hook, but not go farther from it.
+function holdStrings(hanging) {
+  for (const body of hanging) {
+    const { x, y, length } = body.hang;
+    const [dx, dy] = [body.x - x, body.y - y];
+    const distance = Math.hypot(dx, dy) || 1;
+    const away = (body.vx * dx + body.vy * dy) / distance - (length - distance) * (distance > length ? 24 : 1 / STEP);
+    if (away <= 0) continue;
+    body.vx -= (dx / distance) * away;
+    body.vy -= (dy / distance) * away;
+  }
+}
+
+function solve(contacts, hanging = []) {
   for (const contact of contacts) {
     const { a, b, nx, ny } = contact;
     contact.friction = Math.sqrt(a.friction * b.friction);
@@ -647,7 +628,7 @@ function solve(contacts) {
       point.normalMass = massAlong(nx, ny);
       point.tangentMass = massAlong(-ny, nx);
       const speed = relativeSpeed(contact, point, nx, ny);
-      point.target = Math.min(120, (0.2 / STEP) * Math.max(0, point.depth - 0.4)) + (speed < -70 ? -speed * (a.bounce || b.bounce || 0.22) : 0);
+      point.target = Math.min(120, (0.2 / STEP) * Math.max(0, point.depth - 0.4)) + (speed < -70 ? (a.pop && ny < -0.7 ? a.pop : -speed * (a.bounce || b.bounce || 0.22)) : 0);
       point.normal = 0;
       point.tangent = 0;
     }
@@ -661,10 +642,11 @@ function solve(contacts) {
         applyImpulse(contact, point, nx * (point.normal - before), ny * (point.normal - before));
         const limit = contact.friction * point.normal;
         const slid = point.tangent;
-        point.tangent = Math.max(-limit, Math.min(limit, slid - relativeSpeed(contact, point, -ny, nx) * point.tangentMass));
+        point.tangent = Math.max(-limit, Math.min(limit, slid - (relativeSpeed(contact, point, -ny, nx) - (contact.a.belt || 0) - (contact.b.belt || 0)) * point.tangentMass));
         applyImpulse(contact, point, -ny * (point.tangent - slid), nx * (point.tangent - slid));
       }
     }
+    holdStrings(hanging);
   }
 }
 
@@ -674,15 +656,20 @@ function hurt(game, contacts) {
     for (const body of [contact.a, contact.b]) {
       const speed = push * body.invMass;
       if (speed > HURT_SPEED) body.health -= speed - HURT_SPEED;
+      if (body.hang && speed > body.hang.hold) {
+        body.hang = null;
+        game.events.push({ type: "snap", x: body.x, y: body.y });
+      }
       if (body.thrown && speed > 160) {
         const { x, y } = contact.points[0];
         const soft = contact.a.bounce || contact.b.bounce;
-        game.events.push({ type: soft ? "bounce" : "splat", x, y, speed });
+        game.events.push({ type: contact.a.pop ? "toast" : soft ? "bounce" : "splat", x, y, speed });
         // Too late after the first hit, but not after jelly.
         if (!soft) {
           game.ready = false;
           body.airborne = false;
         }
+        if (body.springs && (body.springs -= 1) === 0) body.bounce = 0;
         if (body.flop) {
           body.flop = false;
           quake(game, body.x);
@@ -692,21 +679,40 @@ function hurt(game, contacts) {
   }
   for (const body of [...game.bodies]) {
     if (body.health > 0) continue;
-    const { blast } = MATERIALS[body.kind];
+    const { blast, heat } = MATERIALS[body.kind];
     // An onion loses its skin first.
     const points = body.layers ? PEEL_POINTS : MATERIALS[body.kind].points;
     game.score += points;
     game.events.push({ type: body.layers ? "peel" : "break", kind: body.kind, x: body.x, y: body.y, points });
     if (body.layers) game.bodies.push(makeBody(game.nextId++, { kind: body.kind, x: body.x, y: body.y, vx: body.vx * 0.4, vy: body.vy * 0.4, r: body.r * (body.boss ? 0.84 : 0.76), layers: body.layers - 1, ...(body.boss && { boss: true, health: body.maxHealth }) }));
+    // Garlic falls apart, and so does a lime.
+    for (let clove = 0; clove < body.cloves; clove += 1) {
+      const side = clove - (body.cloves - 1) / 2;
+      game.bodies.push(makeBody(game.nextId++, { kind: body.kind, x: body.x + side * 15, y: body.y - Math.abs(side) * 4, vx: body.vx * 0.3 + side * 90, vy: -190, r: body.kind === "garlic" ? 11 : Math.max(11, body.r * (body.boss ? 0.4 : 0.62)) }));
+    }
     if (blast) blastAt(game, body.x, body.y, blast, body);
+    if (heat) heatAt(game, body, heat, body);
   }
-  game.bodies = game.bodies.filter((body) => body.health > 0 && body.x > -120 && body.x < WORLD.width + 160);
+  game.bodies = game.bodies.filter((body) => body.health > 0 && !leaves(game, body, body.x < (body.thrown ? FAR.back : FAR.left) || body.x > (body.thrown ? FAR.burger : FAR.right)));
 }
+
+function leaves(game, body, gone) {
+  if (gone && (body.thrown || FOES.includes(body.kind))) game.events.push({ type: "gone", kind: body.kind, x: body.x, y: body.y });
+  return gone;
+}
+
+const dropRunaways = (game) => {
+  game.bodies = game.bodies.filter((body) => !leaves(game, body, FOES.includes(body.kind) && body.x > FAR.reach));
+};
 
 // Swings the fixed things that move, and lets them push.
 function swing(game) {
   game.clock += STEP;
   for (const body of game.bodies) {
+    if (body.spin) {
+      body.w = body.spin;
+      body.a += body.spin * STEP;
+    }
     if (!body.move) continue;
     const { dx, dy, period, x, y } = body.move;
     const turn = (Math.PI * 2) / period;
@@ -717,6 +723,18 @@ function swing(game) {
   }
 }
 
+function sleep(game) {
+  for (const body of game.bodies) if (canMove(body)) body.vx = body.vy = body.w = 0;
+  game.awake = false;
+}
+
+function float(game, body) {
+  body.vy += (-BUBBLE.speed - body.vy) * STEP * 6;
+  body.vx *= 1 - STEP;
+  body.bubble -= STEP;
+  if (body.bubble <= 0) game.events.push({ type: "pop", x: body.x, y: body.y, r: body.r || body.hh });
+}
+
 function tick(game) {
   game.flight += STEP;
   swing(game);
@@ -724,52 +742,75 @@ function tick(game) {
   const moving = game.awake ? game.bodies : game.bodies.filter((body) => body.thrown);
   for (const body of moving) {
     if (!body.invMass) continue;
+    if (body.bubble > 0) {
+      float(game, body);
+      continue;
+    }
     body.vy += (body.airborne ? AIR_GRAVITY : GRAVITY) * STEP;
     if (!body.thrown) continue;
     for (const { x, w, top, lift } of game.steam) if (Math.abs(body.x - x) < w / 2 && body.y > top) body.vy -= (body.airborne ? lift * (AIR_GRAVITY / GRAVITY) : lift) * STEP;
+    for (const { x, y, w, h, push, down = 0 } of game.wind) {
+      if (Math.abs(body.x - x) >= w / 2 || Math.abs(body.y - y) >= h / 2) continue;
+      body.vx += push * STEP;
+      body.vy += down * STEP;
+    }
   }
   pullString(game);
   touchPrize(game);
-  const contacts = findContacts(game.bodies);
-  if (!game.awake && contacts.some(({ a, b }) => a.invMass && b.invMass && a.thrown !== b.thrown)) game.awake = true;
-  solve(game.awake ? contacts : contacts.filter(({ b }) => b.thrown));
+  const contacts = findContacts(game.bodies, game.land);
+  if (!game.awake && contacts.some(({ a, b }) => canMove(a) && canMove(b) && a.thrown !== b.thrown)) game.awake = true;
+  solve(game.awake ? contacts : contacts.filter(({ b }) => b.thrown), game.awake ? game.bodies.filter((body) => body.hang) : []);
   for (const body of game.awake ? game.bodies : moving) {
-    if (!body.invMass) continue;
+    if (!canMove(body)) continue;
     body.x += body.vx * STEP;
     body.y += body.vy * STEP;
     body.a += body.w * STEP;
     // Round things stop rolling after a while.
-    if (body.r) body.w *= 0.985;
+    if (body.r) body.w *= body.kind === "pin" ? 0.999 : 0.985;
+    if (body.hang) body.vx *= 0.9985;
   }
   if (game.awake) hurt(game, contacts);
   else hurt(game, contacts.filter(({ b }) => b.thrown));
 
-  const calm = game.bodies.every((body) => !body.invMass || Math.hypot(body.vx, body.vy) < 14 && Math.abs(body.w) < 0.4);
+  const calm = game.bodies.every((body) => !canMove(body) || Math.hypot(body.vx, body.vy) < 14 && Math.abs(body.w) < 0.4);
   game.calm = calm ? game.calm + STEP : 0;
-  const foes = game.bodies.some((body) => FOES.includes(body.kind));
+  const foes = hasFoes(game);
   if (!foes) game.rest += STEP;
   if (!foes && game.rest > 0.7) {
     game.phase = "won";
     game.score += leftoverPoints(game);
-  } else if (foes && (game.calm > 0.4 || game.flight > FLIGHT_LIMIT || !game.bodies.some((body) => body.thrown))) {
+  } else if (foes && game.phase === "aim") {
+    // Everything has come to rest while the player aims.
+    if (game.calm > 0.4) {
+      dropRunaways(game);
+      // If that was the last one, the time to the result goes on.
+      if (hasFoes(game)) sleep(game);
+    }
+  } else if (foes && (game.calm > 0.4 || game.flight > FLIGHT_LIMIT || (game.burgers > 0 && !game.bodies.some((body) => body.thrown)))) {
+    // The next burger is ready. What still moves goes on; with the last burger
+    // the level waits for it, as a foe may yet fall.
+    const thrown = game.bodies.some((body) => body.thrown);
+    if (game.calm > 0.4 || game.burgers === 0) dropRunaways(game);
+    if (!hasFoes(game)) return;
     game.bodies = game.bodies.filter((body) => !body.thrown);
-    for (const body of game.bodies) if (body.invMass) body.vx = body.vy = body.w = 0;
-    game.awake = false;
+    if (game.calm > 0.4 && !thrown) sleep(game);
+    game.calm = 0;
     game.ready = false;
     game.string = null;
     game.phase = game.burgers > 0 ? "aim" : "lost";
   }
 }
 
-export const hasMovers = (game) => game.bodies.some((body) => body.move);
+export const hasMovers = (game) => game.bodies.some((body) => body.move || body.spin);
 
 // Moves the game on. `events` holds what happened since it was last emptied.
-// While the player aims, only what moves by itself does.
+// While the player aims, what the last burger set in motion goes on until it
+// rests; after that only what moves by itself does.
 export function stepGame(game, seconds) {
   let left = Math.min(seconds, 0.05) + (game.carry || 0);
   const before = game.phase;
   while (left >= STEP && game.phase === before) {
-    if (before === "flying") tick(game);
+    if (before === "flying" || (before === "aim" && game.awake)) tick(game);
     else if (before === "aim") swing(game);
     left -= STEP;
   }

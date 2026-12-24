@@ -1,0 +1,84 @@
+/- kdl-version 2
+// Shorthorn: Horness Shell, the defaults. What the file of the same name in
+// ~/.config/shorthorn says goes over them.
+// The shell. Theme, wallpaper, status bar, dock, shelves, notifications and the lock screen.
+
+language "en"
+theme {
+    mode #null
+    visual-set "aurora"
+    icon-set "aurora"
+    sound-set "aurora"
+    lock-set "aurora"
+    accent-from "wallpaper"
+    accent-color "#1f7ae0"
+    icon-tile "light"
+    bitmap-text #false
+}
+wallpaper {
+    desktop "bloom"
+    lock-screen #null
+    moves-on-desktop #false
+    watermark #true
+}
+bar {
+    height 42
+    app-name "full"
+    show-desktop "auto"
+    menus "dropdown"
+    left "workspaces" "app"
+    center "clock" "island"
+    right "tray" "notices" "control"
+    join {
+        island #true
+        center #true
+    }
+    tray "tiling" "wifi" "volume" "battery"
+}
+control-center {
+    buttons "wifi" "focus" "nightShift" "battery" "theme" "language"
+    known "tiling" "wifi" "focus" "nightShift" "volume" "battery" "theme" "language"
+}
+dock {
+    height 66
+    apps "files" "browser" "code" "notes" "music" "terminal"
+}
+launcher {
+    apps-by-category #true
+}
+shelf {
+    side "both"
+    width 246
+    tilt 26
+}
+notifications {
+    position "top-right"
+    badge #true
+    group-in-center #true
+    group-pop-ups #true
+}
+sounds #true {
+    startup #true
+    sign-in #true
+    lock #true
+    log-out #true
+    shut-down #true
+    notification #true
+    alert #true
+    error #true
+    timer #true
+    volume #true
+    mail #true
+    message #true
+    reminder #true
+    question #true
+    warning #true
+    device-connected #true
+    device-removed #true
+    charging #true
+    battery-low #true
+    battery-empty #true
+    screenshot #true
+    trash #true
+    task-finished #true
+}

@@ -1,0 +1,53 @@
+# Bevel: the look
+
+The Visual Set of the design Bevel, a look in the manner of the desktops of the nineties. The values and the few rules that go with them are in `src/visual-sets/bevel.css`; what holds in every design is in the [overview](../README.md). It copies none of the systems it learnt from ([REFERENCES.md](../REFERENCES.md)).
+
+## Idea
+
+A screen with few colours and no time to spare. Everything is a plate of the same grey, cut from metal and lit from the upper left. Height is all there is to say, and two light and two dark dots say it. The nineties are not one system: NeXTSTEP, BeOS, the classic Mac OS, AmigaOS and the Unix desktops are as much in it as the best known one.
+
+## Rules
+
+1. **Solid.** Nothing is see-through, nothing is blurred, nothing shines. The set goes without `transparency`, `effects`, `animations` and `shelfTilt` (`without` in `src/visual-sets.js`), so the settings do not offer them and the system draws its solid version of everything.
+2. **Raised or sunken** (`--edge-window`, `--app-card-shadow`). Light at the left and above, dark at the right and below: a plate, a button. The other way round: a field, a sheet with contents, a button held down.
+3. **Square.** Every corner is 0px.
+4. **The title bar tells who is in use.** That of the window in use has fine stripes in the accent colour, with a plain plate behind the title. All others are grey.
+5. **Window buttons are full size from the start** (`--window-button-near` 1), 74% of the height of the bar whatever that is set to, their signs 42% of the button. They do not grow, stand close together and show their signs in every window.
+6. **What is chosen is one flat colour** with white words (`--pick-bg`), without an edge or a light on it. A file is chosen by its picture getting darker and its name inverted, not by a box around both. In a menu there is one bar, and it is where the pointer is; what was chosen before keeps its tick.
+7. **A hard edge instead of a shadow** (`--cast-*`): one or two black dots at the right and below.
+8. **Things are there at once** (`--time-*` 0.01s). How a window comes and goes is in [MOTION.md](MOTION.md).
+9. **Behind a dialog every other dot is black.**
+10. **The clock and what lives beside it are a display:** dark and sunken in both themes, as their panel has light words.
+11. **No aurora.** Its place is one plain dark tone of the accent colour.
+12. **Shelves face the front** (`--shelf-lean` 0), also while a thumbnail is dragged, and pictures are plain thumbnails (`--card-moves` 0). The icons of the dock do not grow (`--dock-zoom` 0).
+13. **Nothing hides.** Scroll bars stand beside the contents all the time, 16px broad, both arrows together at the end so that the hand need not travel, a dimple in the middle of the knob, and inside the edge of the panel or window, never over it; a window that has nothing to scroll shows its empty groove. Nothing fades out at its edge.
+14. **What can be pressed has a plate at rest:** the workspaces, the symbols in the status bar, tools, tabs and the buttons of the player. Nothing changes under the pointer. Held or switched on, a plate has its light on the other side.
+15. **No halo** (`--glow` 0, `--sign-light` none) around badges, symbols, levels or targets of a drag.
+16. **What cannot be pressed now is engraved:** grey words with a light edge below.
+17. **The keyboard is where the dotted line is.**
+18. **The lines in the corner of the desktop are set dot by dot** (`pixelText`, `src/pixel-font.js`), one dot to a pixel, without smoothing: a small face of our own with the letters these lines need.
+19. **Code is written on paper, a terminal is a black screen.** Code has dark inks on a white field in the light theme and light ones on a dark field in the dark theme. A terminal is black in both.
+20. **Words have a contrast of at least 4.5 to what is behind them,** symbols of 3. The accent is mixed with black below white words (`--pick-bg`) and with the ink where it is the colour of words. Apps of other makers keep their own colours, their own title bars and their own motion. Dots that darken what lies behind a panel leave out the status bar.
+21. **The logo is printed, not set in dots** (`src/classic-logo.js`): the same head in red and ivory, cut from a thick yellow plate and turned a little, before a disc in two blues. Its edges are smooth and it has no line around it; a logo was drawn for paper first. Only as an icon, on the grid of the others, is it set dot by dot. The name beside it is in Instrument Serif, a narrow face with serifs, with the maker on a coloured bar above it.
+22. **A status bar has cells.** What it says stands in the full ink in sunken fields of a raised bar, as in the launcher; faint words on the grey of the same panel cannot be told from it.
+23. **The title of a window is a button, and never loses its plate.** Under the pointer the plate gets a light line. Held down, or with its menu open (`is-menu-open`), it is a light plate that is pushed in, with dark words.
+24. **The main button lies in a hollow,** a sunken line three dots away from it.
+25. **A button that opens a list has a small raised bar at its end,** not arrows. The knob of a slider has a notch in its middle.
+26. **A sidebar is a sunken white list,** with plain headings on lines and one dark bar for what is chosen.
+27. **Tabs show their titles** as long as there is room; what does not fit is cut off without a fade.
+28. **Time left is counted in blocks.** A banner has a sunken field with blocks in the accent colour, which go one by one, and the seconds in figures beside it.
+
+## Colours
+
+| | Light | Dark |
+|---|---|---|
+| Plate | `#c6c6c6` | `#4a4c54` |
+| Light edge | `#ffffff`, `#dedede` | `#9699a4`, `#6a6c77` |
+| Dark edge | `#000000`, `#7a7a7a` | `#15161a`, `#2f3036` |
+| Sunken sheet | `#ffffff` | `#2c2d33` |
+
+The accent colour stays that of the user.
+
+## Wallpaper
+
+Weave: one tile of 32 dots over and over, in four flat tones close to each other, so that words on it stay legible. It is part of the Theme Set (`src/theme-sets.js`), and can be chosen with every design.

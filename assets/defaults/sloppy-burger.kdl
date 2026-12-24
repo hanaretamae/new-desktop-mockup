@@ -1,0 +1,6 @@
+/- kdl-version 2
+// Shorthorn: Sloppy Burger, the defaults. What the file of the same name in
+// ~/.config/sloppy-burger says goes over them.
+// The sound of the game.
+
+sound #true

@@ -25,6 +25,23 @@ export function slabFlight(tile, rest) {
   });
 }
 
+// The way back to `tile`: it sets off softly, turns back once and slows down long
+// before it lies in its place. `turn` are the keyframes of the turn.
+export function slabReturn(tile, rest) {
+  const x = tile.left + tile.width / 2 - rest.left - rest.width / 2;
+  const y = tile.top + tile.height / 2 - rest.top - rest.height / 2;
+  const small = tile.width / rest.width;
+  const flight = [];
+  const turn = [];
+  for (let step = 0; step <= STEPS * 2; step += 1) {
+    const offset = step / (STEPS * 2);
+    const way = smooth(1 - (1 - offset) ** 1.5);
+    flight.push({ offset, transform: `translate(${(x * way).toFixed(2)}px, ${(y * way ** 1.2).toFixed(2)}px) scale(${(small ** way).toFixed(4)})` });
+    turn.push({ offset, transform: `rotateY(${(-360 * way).toFixed(1)}deg)` });
+  }
+  return { flight, turn };
+}
+
 // How far the card leans, in degrees about its upright and its level axis.
 // By itself it turns slowly from side to side; under the pointer ({ x, y } from
 // -1 to 1 across it) the side that is pointed at gives way.

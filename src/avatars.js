@@ -1,12 +1,38 @@
-// Pictures of the users, 120 × 120, as background images. Each picture says
-// what the name means: Sora is the sky, Nagi a calm sea.
+// Pictures of the users as background images. An Icon Set may have its own (`users`); these
+// are for those that have none, cast like the app icons (docs/design/aurora/ICONS.md, 7). Each says what the name means: Sora is the sky, Nagi a
+// calm sea, and a guest is met with a flower.
+import { MELTS, cast, userArt } from "./icons.js";
+
+// The picture fills its frame, so what is a tile for an icon is a place here.
+const place = (define, from, to) => `<path d="M0 0h24v24H0z" fill="${define("place", (name) => `<linearGradient id="${name}" x1="3" y1="0" x2="17" y2="24" gradientUnits="userSpaceOnUse"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`)}"/>`;
+
 const PICTURES = {
-  sora: `<defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#1f7fd6"/><stop offset=".6" stop-color="#7fd0f7"/><stop offset="1" stop-color="#e8f8ff"/></linearGradient><linearGradient id="b" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#ffd0dc"/></linearGradient><linearGradient id="c" x2="1" y2="1"><stop stop-color="#ff7f9e"/><stop offset="1" stop-color="#d63a72"/></linearGradient><radialGradient id="d" cx=".82" cy=".12" r=".6"><stop stop-color="#fffbe0" stop-opacity=".95"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs><path fill="url(#a)" d="M0 0h120v120H0z"/><path fill="url(#d)" d="M0 0h120v120H0z"/><g fill="#fff"><g opacity=".75"><ellipse cx="22" cy="40" rx="20" ry="6"/><ellipse cx="26" cy="34" rx="10" ry="7"/></g><ellipse cx="96" cy="98" rx="38" ry="13"/><circle cx="84" cy="90" r="14"/><circle cx="104" cy="86" r="17"/><ellipse cx="18" cy="112" rx="34" ry="13"/><circle cx="24" cy="101" r="13"/></g><path d="M52 74C42 84 50 92 40 100s-4 14-14 16" fill="none" stroke="#fff" stroke-width="1.6"/><path fill="#ffd34f" d="m44 86 8-1-2 8zM36 100l8 0-4 7z"/><path fill="url(#b)" d="M84 18 38 44l14 30z"/><path fill="url(#c)" d="m84 18-6 46-26 10z"/><path d="M84 18 52 74M38 44l40 20" stroke="#a92c58" stroke-width="1.4" opacity=".55"/>`,
-  nagi: `<defs><linearGradient id="a" x2="0" y2="1"><stop stop-color="#241b52"/><stop offset=".55" stop-color="#9a4f97"/><stop offset="1" stop-color="#ffb48f"/></linearGradient><linearGradient id="b" x2="0" y2="1"><stop stop-color="#ff9f94"/><stop offset=".4" stop-color="#7a4a9c"/><stop offset="1" stop-color="#1d1748"/></linearGradient><linearGradient id="c" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#ffd9c4"/></linearGradient></defs><path fill="url(#a)" d="M0 0h120v78H0z"/><circle cx="82" cy="50" r="21" fill="#fff0cf"/><circle cx="82" cy="50" r="32" fill="#ffe3c0" opacity=".2"/><g fill="#fff"><circle cx="18" cy="16" r="1.2"/><circle cx="42" cy="26" r=".9"/><circle cx="60" cy="10" r="1.3"/><circle cx="104" cy="14" r="1"/><circle cx="28" cy="44" r=".8"/></g><path fill="#5a3580" d="M0 78c10-12 22-14 32-6 8-6 16-3 22 6z"/><path fill="url(#b)" d="M0 78h120v42H0z"/><g stroke="#fff3da" stroke-linecap="round" stroke-width="2.2"><path d="M66 84h32"/><path d="M71 91h24" opacity=".8"/><path d="M64 99h18m10 0h10" opacity=".55"/><path d="M74 108h16" opacity=".4"/></g><path fill="url(#c)" d="M42 40v42H20C34 72 41 58 42 40z"/><path fill="#ffc3a6" d="M46 48c8 10 11 22 11 34H46z"/><path fill="#3a1c4e" d="M14 85h48c-3 9-9 12-16 12H29c-8 0-13-4-15-12z"/><path d="M20 102h32" stroke="#ffd9c4" stroke-width="1.6" opacity=".5"/>`,
-  guest: `<defs><linearGradient id="a" x2="1" y2="1"><stop stop-color="#cfe9d6"/><stop offset="1" stop-color="#6fae93"/></linearGradient><radialGradient id="b" cx=".5" cy=".45" r=".6"><stop stop-color="#fff"/><stop offset="1" stop-color="#e2ecf4"/></radialGradient><radialGradient id="c" cx=".4" cy=".35" r=".8"><stop stop-color="#ffe27a"/><stop offset="1" stop-color="#e8962a"/></radialGradient></defs><path fill="url(#a)" d="M0 0h120v120H0z"/><g fill="#fff" opacity=".22"><circle cx="16" cy="24" r="16"/><circle cx="106" cy="18" r="22"/><circle cx="108" cy="98" r="14"/></g><path d="M60 66c2 18-2 34-8 54" fill="none" stroke="#2f7a56" stroke-width="5" stroke-linecap="round"/><path fill="#3f9468" d="M56 98c12-14 26-14 34-8-6 12-20 16-34 8z"/><path d="M57 98c10-5 20-7 30-8" stroke="#a6d8b8" stroke-width="1.4" fill="none"/><g fill="url(#b)" stroke="#b9cad8" stroke-width=".8">${[0, 36, 72, 108, 144, 180, 216, 252, 288, 324].map((turn) => `<ellipse cx="60" cy="26" rx="9.500" ry="21" transform="rotate(${turn} 60 52)"/>`).join("")}</g><circle cx="60" cy="52" r="13" fill="url(#c)"/><g fill="#b86a12" opacity=".55"><circle cx="56" cy="49" r="1.300"/><circle cx="63" cy="48" r="1.300"/><circle cx="60" cy="55" r="1.300"/><circle cx="66" cy="55" r="1.300"/><circle cx="54" cy="56" r="1.300"/></g>`,
+  // A cloud, and a glass kite that flies before it
+  sora: cast(({ solid, glass, define }) => {
+    const sky = `${place(define, "#4f9df2", "#c4ecff")}<path transform="translate(.9 -.3)" d="M4.6 21.4a4.3 4.3 0 0 1-.3-8.6 5.9 5.9 0 0 1 11.2-1.5 5 5 0 0 1 2.7 10.1z" fill="${solid("milk")}"/>`;
+    return `${sky}
+  <path d="M10.9 15.4c-1.7 1.3-.5 2.6-2.1 3.8-1.2.9-2.5.5-3.5 1.7" fill="none" stroke="${MELTS.berry[0]}" stroke-width="1.1" stroke-linecap="round"/>
+  ${glass('path d="M18.9 2.9a1.2 1.2 0 0 1 1.6 1.4l-2.3 8.3a1.3 1.3 0 0 1-.8.9l-5.9 2.3a1.2 1.2 0 0 1-1.5-.6L7.3 9.6a1.3 1.3 0 0 1 .5-1.7z"', "berry", sky, 0.78)}<path d="M19.6 3.6 10.9 15.3" stroke="#fff" stroke-opacity=".75" stroke-width="1.1"/>`;
+  }),
+
+  // The evening sun, and a glass sea it sinks into
+  nagi: cast(({ glass, define }) => {
+    const evening = `${place(define, "#3b3f9e", "#ffb489")}<circle cx="13.8" cy="12.2" r="5.4" fill="${MELTS.honey[2]}"/>`;
+    return `${evening}
+  ${glass('path d="M-2 14.3c3-1.2 5.5-1.2 8.5 0s6 1.2 9 0 6.5-1.2 10.5.2V26H-2z"', "dusk", evening, 0.46)}<path d="M11 18h5.6M12 20.8h3.6" stroke="#fff" stroke-opacity=".9" stroke-width="1.2" stroke-linecap="round"/>`;
+  }),
+
+  // A flower, whose heart is a drop of glass
+  guest: cast(({ solid, glass, define }) => {
+    const flower = `${place(define, "#2aa577", "#c5f0a4")}${Array.from({ length: 7 }, (_, index) => `<ellipse cx="12" cy="6.7" rx="3" ry="4.5" transform="rotate(${((index * 360) / 7).toFixed(2)} 12 12)" fill="${solid("milk")}" stroke="${MELTS.milk[0]}" stroke-opacity=".5" stroke-width=".35"/>`).join("")}`;
+    return `${flower}
+  ${glass('circle cx="12" cy="12" r="4.4"', "honey", flower, 0.86)}`;
+  }),
 };
 
-export function avatarUrl(id) {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${PICTURES[id]}</svg>`;
+// `set` is another Icon Set than that in use.
+export function avatarUrl(id, set) {
+  const draw = userArt(id, set) ?? PICTURES[id];
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="240" height="240" fill="none" stroke-linecap="round" stroke-linejoin="round">${draw(`user-${id}`)}</svg>`;
   return `url('data:image/svg+xml,${encodeURIComponent(svg).replaceAll("'", "%27")}')`;
 }

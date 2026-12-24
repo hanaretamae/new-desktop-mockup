@@ -44,7 +44,7 @@ function colorsNow(app) {
   return Object.fromEntries(WALLPAPER_COLORS.map((name) => [name.replace(/^(wp|bloom)-/, ""), style.getPropertyValue(`--${name}`).trim()]));
 }
 
-const screenSize = () => pictureSize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+export const screenSize = () => pictureSize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
 
 // The wallpaper of the current theme in the parts that move on their own
 export function paintWallpaperParts(app) {
@@ -92,6 +92,8 @@ export function installWallpaperPicture(app, themes) {
     const old = own === round ? new Set(pictures.values()) : new Set(painted);
     if (own === round) {
       pictures = new Map(themes.map((theme) => [theme, painted[place.get(theme)]]));
+      // Both for choosing one in Settings
+      for (const tone of ["light", "dark"]) app.style.setProperty(`--wallpaper-${tone}`, `url("${pictures.get(tone).src}")`);
       show();
     }
     for (const picture of old) URL.revokeObjectURL(picture.src);

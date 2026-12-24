@@ -1,0 +1,6 @@
+/- kdl-version 2
+// Shorthorn: Browser, the defaults. What the file of the same name in
+// ~/.config/shorthorn/apps says goes over them.
+// Where the tabs are.
+
+tabs "top"

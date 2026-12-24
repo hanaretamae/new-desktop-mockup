@@ -1,5 +1,7 @@
 // Pictures of everything in Sloppy Burger, painted on a canvas. Each round
 // thing is drawn as if its radius were 20 and scaled from there.
+import { blinks, faceFor } from "./burger-faces.js";
+import { laosArt } from "./burger-laos-art.js";
 import { WORLD } from "./burger.js";
 
 const INK = "#3a1d12";
@@ -33,20 +35,93 @@ function glow(ctx, x, y, r, light, dark) {
   return paint;
 }
 
+// The face of what is being drawn, one of burger-faces.js. drawBody sets it.
+let face = {};
+
+// A star with five points, or a glint with four
+function star(ctx, x, y, r, fill, stroke = null, points = 5) {
+  shape(ctx, fill, () => {
+    for (let tip = 0; tip < points * 2; tip += 1) ctx.lineTo(x + Math.sin((tip * Math.PI) / points) * r * (tip % 2 ? (points === 4 ? 0.28 : 0.44) : 1), y - Math.cos((tip * Math.PI) / points) * r * (tip % 2 ? (points === 4 ? 0.28 : 0.44) : 1));
+    ctx.closePath();
+  }, stroke, 0.9);
+}
+
 // brow: how far the inner ends of the brows are pulled down; 0 has none.
 function eyes(ctx, x, y, size, { brow = 0, ink = "#24130c", lid = "", look = -0.2 } = {}) {
+  const { eyes: chosen = "open", wide = 1, pupil = 1, gaze: to, apart = 0, shiny } = face;
+  const cover = face.lid ?? lid;
+  const frown = face.brow ?? brow;
+  const big = size * wide;
   for (const side of [-1, 1]) {
     const at = x + side * size * 1.02;
-    dot(ctx, "#ffffff", at, y, size, size * 1.08, 0, ink, size * 0.22);
-    dot(ctx, "#24130c", at + size * look, y + size * 0.12, size * 0.46);
-    dot(ctx, "#ffffff", at + size * (look - 0.16), y - size * 0.1, size * 0.15);
-    if (lid) {
-      shape(ctx, lid, () => ctx.arc(at, y, size * 1.02, Math.PI * (side < 0 ? 1.12 : 0.98), Math.PI * (side < 0 ? 2.02 : 1.88)), ink, size * 0.18);
+    const kind = chosen === "wink" ? (side > 0 ? "happy" : "open") : chosen;
+    if (kind === "shut" || kind === "happy") {
+      line(ctx, ink, size * 0.5, () => {
+        const deep = kind === "happy" ? -1.1 : 0.7;
+        ctx.moveTo(at - size * 0.8, y + size * (kind === "happy" ? 0.35 : 0));
+        ctx.quadraticCurveTo(at, y + size * deep, at + size * 0.8, y + size * (kind === "happy" ? 0.35 : 0));
+      });
+    } else if (kind === "wince") {
+      line(ctx, ink, size * 0.5, () => {
+        ctx.moveTo(at + side * size * 0.75, y - size * 0.7);
+        ctx.lineTo(at - side * size * 0.55, y);
+        ctx.lineTo(at + side * size * 0.75, y + size * 0.7);
+      });
+    } else {
+      dot(ctx, "#ffffff", at, y, big, big * 1.08, 0, ink, size * 0.22);
+      if (kind === "dizzy") {
+        line(ctx, ink, size * 0.24, () => {
+          for (let step = 0; step <= 22; step += 1) ctx.lineTo(at + Math.cos(step * 0.6 * side) * big * 0.034 * step, y + Math.sin(step * 0.6 * side) * big * 0.034 * step);
+        });
+      } else {
+        const [ahead, dy] = face.look === undefined ? to || [look, 0.12] : [face.look, 0.25];
+        const dx = ahead * (apart ? 0.4 : 1) + side * apart;
+        dot(ctx, "#24130c", at + size * dx * wide, y + size * dy * wide, size * 0.46 * pupil);
+        dot(ctx, "#ffffff", at + size * (dx * wide - 0.16 * pupil), y + size * (dy * wide - 0.22 * pupil), size * 0.15 * pupil);
+        if (shiny) star(ctx, at + size * dx * wide, y + size * dy * wide, size * 0.42, "#fff3a0");
+        if (cover && wide === 1) shape(ctx, cover, () => ctx.arc(at, y, size * 1.02, Math.PI * (side < 0 ? 1.12 : 0.98), Math.PI * (side < 0 ? 2.02 : 1.88)), ink, size * 0.18);
+      }
     }
-    if (brow) line(ctx, ink, size * 0.55, () => {
-      ctx.moveTo(at + side * size * 1.05, y - size * (1.35 + brow * 0.3));
-      ctx.lineTo(at - side * size * 0.75, y - size * (1.35 - brow * 0.65));
+    if (frown) line(ctx, ink, size * 0.55, () => {
+      const up = (big - size) * 0.9;
+      ctx.moveTo(at + side * size * 1.05, y - up - size * (1.35 + frown * 0.3));
+      ctx.lineTo(at - side * size * 0.75, y - up - size * (1.35 - frown * 0.65));
     });
+  }
+  if (face.blush) for (const side of [-1, 1]) dot(ctx, face.blush, x + side * size * 2.3, y + size * 1.1, size * 0.85, size * 0.5);
+  if (face.tears === "stream") for (const side of [-1, 1]) shape(ctx, "#7fd0ff", () => {
+    const from = x + side * size * 1.2;
+    ctx.moveTo(from - size * 0.4, y + size * 0.8);
+    ctx.lineTo(from + size * 0.4, y + size * 0.8);
+    ctx.quadraticCurveTo(from + side * size * 0.9 + size * 0.5, y + size * 2, from + side * size * 0.8 + size * 0.45, y + size * 3.6);
+    ctx.quadraticCurveTo(from + side * size * 0.8, y + size * 4.1, from + side * size * 0.8 - size * 0.45, y + size * 3.6);
+    ctx.quadraticCurveTo(from + side * size * 0.5 - size * 0.4, y + size * 2, from - size * 0.4, y + size * 0.8);
+  }, "#2f7fb5", 0.8);
+  else if (face.tears) for (const side of [-1, 1]) dot(ctx, "#7fd0ff", x + side * size * 1.9, y + size * 1.5, size * 0.36, size * 0.6, 0, "#2f7fb5", 0.8);
+}
+
+// What else there is to see over a face: sweat, steam, glints, bubbles, or stars that go round
+function extras(ctx) {
+  const { clock = 0, open = 0 } = face;
+  if (face.steam) for (const side of [-1, 1]) for (let puff = 0; puff < 3; puff += 1) {
+    const way = (clock * 1.6 + puff / 3) % 1;
+    dot(ctx, `rgb(255 255 255 / ${0.95 * (1 - way * 0.8)})`, side * (19 + way * 11), -11 - open - way * 9, 2.4 + way * 3, undefined, 0, "rgb(90 70 70 / 0.35)", 0.8);
+  }
+  if (face.sparkle) [[19, -17, 5], [-20, -12, 3.4]].forEach(([x, y, r], glint) => star(ctx, x, y - open, r * (0.75 + Math.sin(clock * 6 + glint * 2) * 0.25), "#fffbe0", "#c98a10", 4));
+  if (face.bubbles) for (let bubble = 0; bubble < 3; bubble += 1) {
+    const way = (clock * 0.7 + bubble / 3) % 1;
+    dot(ctx, "rgb(200 238 255 / 0.55)", 15 + Math.sin(way * 9 + bubble) * 3, -8 - way * 24, 1.8 + bubble * 0.7, undefined, 0, "#ffffff", 1);
+  }
+  if (face.sweat) shape(ctx, "#8fdcff", () => {
+    ctx.moveTo(-15, -21);
+    ctx.quadraticCurveTo(-20, -13, -15, -12);
+    ctx.quadraticCurveTo(-10, -13, -15, -21);
+  }, "#2f7fb5", 1);
+  if (!face.stars) return;
+  for (let index = 0; index < 3; index += 1) {
+    const turn = clock * 5 + (index * TURN) / 3;
+    const [x, y] = [Math.cos(turn) * 17, -26 - open + Math.sin(turn) * 4];
+    star(ctx, x, y, 4, "#ffd93a", "#a86a00");
   }
 }
 
@@ -66,7 +141,40 @@ function sauce(ctx, color, depth = 1) {
   });
 }
 
+// The mouth of a burger is the burger: its lid goes up, and what is drawn from here on with it.
+function gape(ctx, top) {
+  const { open = 0, teeth } = face;
+  if (!open) return;
+  shape(ctx, "#5a1410", () => {
+    ctx.moveTo(-17, top + 2);
+    ctx.lineTo(-19, top - open);
+    ctx.lineTo(19, top - open);
+    ctx.lineTo(17, top + 2);
+    ctx.quadraticCurveTo(0, top + 4, -17, top + 2);
+  }, INK, 1.4);
+  if (teeth) {
+    shape(ctx, "#ffffff", () => ctx.rect(-14, top - open, 28, open + 1), INK, 1);
+    line(ctx, INK, 0.9, () => {
+      for (let x = -9; x < 14; x += 5) {
+        ctx.moveTo(x, top - open);
+        ctx.lineTo(x, top + 1);
+      }
+    });
+  } else if (face.tongue) {
+    // Out over the lettuce, and it flaps
+    const flap = Math.sin((face.clock ?? 0) * 16) * 1.6;
+    shape(ctx, "#f0705c", () => {
+      ctx.moveTo(-1, top - 1);
+      ctx.bezierCurveTo(-3, top + 6, -2 + flap, top + 13, 4 + flap, top + 13);
+      ctx.bezierCurveTo(10 + flap, top + 13, 10, top + 6, 9, top - 1);
+      ctx.closePath();
+    }, INK, 1.2);
+  } else if (open > 4) dot(ctx, "#f0705c", 3, top + 0.5, 8, open * 0.36);
+  ctx.translate(0, -open);
+}
+
 function bun(ctx, top, light = "#ffcf7d", dark = "#e0893a") {
+  gape(ctx, top);
   shape(ctx, glow(ctx, 0, top - 9, 22, light, dark), () => {
     ctx.moveTo(-20, top);
     ctx.bezierCurveTo(-22, top - 24, 22, top - 24, 20, top);
@@ -114,6 +222,7 @@ const BURGER_ART = {
   },
   // Crumbed fillet, a comb and a beak
   chicken(ctx) {
+    ctx.translate(0, -(face.open ?? 0));
     shape(ctx, "#e8402f", () => {
       ctx.moveTo(-9, -16);
       ctx.bezierCurveTo(-13, -27, -4, -27, -3, -21);
@@ -121,6 +230,7 @@ const BURGER_ART = {
       ctx.bezierCurveTo(9, -27, 15, -21, 9, -14);
       ctx.closePath();
     });
+    ctx.translate(0, face.open ?? 0);
     shape(ctx, "#eebc72", () => ctx.roundRect(-19, 10, 38, 10, [3, 3, 9, 9]));
     shape(ctx, "#d98a2b", () => {
       ctx.moveTo(-23, 6);
@@ -141,6 +251,7 @@ const BURGER_ART = {
   },
   // Two of everything, and a flag
   big(ctx) {
+    ctx.translate(0, -(face.open ?? 0));
     line(ctx, "#8a5a2b", 1.6, () => {
       ctx.moveTo(-3, -17);
       ctx.lineTo(-3, -29);
@@ -151,6 +262,7 @@ const BURGER_ART = {
       ctx.lineTo(-3, -23);
       ctx.closePath();
     }, INK, 1.2);
+    ctx.translate(0, face.open ?? 0);
     shape(ctx, "#d98a3a", () => ctx.roundRect(-19, 13, 38, 8, [2, 2, 8, 8]), INK, 1.6);
     for (const y of [8, -2]) {
       shape(ctx, "#6b3418", () => ctx.roundRect(-21, y, 42, 6, 3), INK, 1.6);
@@ -168,11 +280,114 @@ const BURGER_ART = {
     bun(ctx, -5, "#ffc56b", "#cf7428");
     eyes(ctx, 2, -10, 4, { brow: 1 });
   },
+  // A crumbed fish that looks out at both ends
+  fish(ctx) {
+    shape(ctx, "#4fa3c7", () => {
+      ctx.moveTo(-18, 5);
+      ctx.quadraticCurveTo(-27, -6, -31, -5);
+      ctx.quadraticCurveTo(-27, 4, -31, 14);
+      ctx.quadraticCurveTo(-25, 14, -18, 8);
+      ctx.closePath();
+    });
+    shape(ctx, "#e39a48", () => ctx.roundRect(-19, 10, 38, 10, [3, 3, 9, 9]));
+    shape(ctx, "#5fb8dc", () => {
+      ctx.moveTo(-20, 3);
+      ctx.lineTo(20, 1);
+      ctx.quadraticCurveTo(29, 5, 25, 11);
+      ctx.lineTo(-20, 11);
+      ctx.closePath();
+    });
+    line(ctx, "#2f7fa5", 1.4, () => {
+      for (const x of [-12, -4, 4, 12]) {
+        ctx.moveTo(x, 4);
+        ctx.quadraticCurveTo(x + 4, 7, x, 10);
+      }
+    });
+    shape(ctx, "#fff6df", () => {
+      ctx.moveTo(-21, 0);
+      ctx.lineTo(21, 0);
+      ctx.quadraticCurveTo(17, 8, 12, 3);
+      ctx.quadraticCurveTo(5, 10, 0, 3);
+      ctx.quadraticCurveTo(-9, 9, -13, 3);
+      ctx.quadraticCurveTo(-18, 5, -21, 0);
+    });
+    bun(ctx, -1, "#ffe0a0", "#d99040");
+    eyes(ctx, 3, -8, 4.8, { look: 0.1 });
+  },
 };
 
 // ---------- Foes ----------
 
+const MOUTHS = {
+  laugh(ctx, x, y, size, ink) {
+    shape(ctx, "#5a1420", () => {
+      ctx.moveTo(x - size, y - size * 0.35);
+      ctx.quadraticCurveTo(x, y - size * 0.1, x + size, y - size * 0.35);
+      ctx.quadraticCurveTo(x + size * 0.7, y + size * 0.95, x, y + size * 0.95);
+      ctx.quadraticCurveTo(x - size * 0.7, y + size * 0.95, x - size, y - size * 0.35);
+    }, ink, 1.6);
+    dot(ctx, "#f0705c", x, y + size * 0.62, size * 0.42, size * 0.24);
+  },
+  grin(ctx, x, y, size, ink) {
+    shape(ctx, "#ffffff", () => {
+      ctx.moveTo(x - size, y - size * 0.3);
+      ctx.quadraticCurveTo(x, y + size * 0.1, x + size, y - size * 0.45);
+      ctx.quadraticCurveTo(x + size * 0.5, y + size * 0.8, x - size * 0.2, y + size * 0.65);
+      ctx.quadraticCurveTo(x - size * 0.8, y + size * 0.5, x - size, y - size * 0.3);
+    }, ink, 1.5);
+    line(ctx, ink, 0.9, () => {
+      for (const at of [-0.45, 0, 0.45]) {
+        ctx.moveTo(x + size * at, y - size * 0.1);
+        ctx.lineTo(x + size * at, y + size * 0.55);
+      }
+    });
+  },
+  grit(ctx, x, y, size, ink) {
+    shape(ctx, "#ffffff", () => ctx.roundRect(x - size, y - size * 0.35, size * 2, size * 0.85, size * 0.3), ink, 1.5);
+    line(ctx, ink, 1, () => {
+      ctx.moveTo(x - size, y + size * 0.08);
+      ctx.lineTo(x + size, y + size * 0.08);
+      for (const at of [-0.5, 0, 0.5]) {
+        ctx.moveTo(x + size * at, y - size * 0.35);
+        ctx.lineTo(x + size * at, y + size * 0.5);
+      }
+    });
+  },
+  gasp(ctx, x, y, size, ink) {
+    dot(ctx, "#5a1420", x, y + size * 0.15, size * 0.5, size * 0.72, 0, ink, 1.5);
+  },
+  flat(ctx, x, y, size, ink) {
+    line(ctx, ink, 2.2, () => {
+      ctx.moveTo(x - size * 0.7, y + size * 0.15);
+      ctx.lineTo(x + size * 0.7, y + size * 0.1);
+    });
+  },
+  // Bah!
+  tongue(ctx, x, y, size, ink) {
+    line(ctx, ink, 2, () => {
+      ctx.moveTo(x - size, y - size * 0.3);
+      ctx.quadraticCurveTo(x, y + size * 0.4, x + size, y - size * 0.4);
+    });
+    shape(ctx, "#f0705c", () => {
+      ctx.moveTo(x - size * 0.3, y);
+      ctx.bezierCurveTo(x - size * 0.45, y + size * 1.3, x + size * 0.75, y + size * 1.3, x + size * 0.55, y - size * 0.05);
+      ctx.closePath();
+    }, ink, 1.3);
+    line(ctx, ink, 0.8, () => {
+      ctx.moveTo(x + size * 0.12, y + size * 0.1);
+      ctx.lineTo(x + size * 0.14, y + size * 0.6);
+    });
+  },
+  wavy(ctx, x, y, size, ink) {
+    line(ctx, ink, 2, () => {
+      ctx.moveTo(x - size, y + size * 0.2);
+      for (let step = 0; step < 4; step += 1) ctx.quadraticCurveTo(x + size * (step * 0.5 - 0.75), y + size * (step % 2 ? 0.75 : -0.35), x + size * (step * 0.5 - 0.5), y + size * 0.2);
+    });
+  },
+};
+
 const mouth = (ctx, x, y, size, ink) => {
+  if (MOUTHS[face.mouth]) return MOUTHS[face.mouth](ctx, x, y, size, ink);
   // A scowl with one tooth
   shape(ctx, "#5a1420", () => {
     ctx.moveTo(x - size, y + size * 0.5);
@@ -325,6 +540,87 @@ const FOE_ART = {
       }
     }
   },
+  garlic(ctx, body) {
+    const ink = "#5a4a5e";
+    if (!body.cloves) {
+      // One clove
+      shape(ctx, glow(ctx, 0, 0, 19, "#fffdf4", "#e2cfe0"), () => {
+        ctx.moveTo(2, -21);
+        ctx.bezierCurveTo(14, -12, 22, 4, 13, 16);
+        ctx.quadraticCurveTo(0, 23, -13, 16);
+        ctx.bezierCurveTo(-22, 4, -10, -10, 2, -21);
+      }, ink);
+      eyes(ctx, -1, 0, 5.4, { brow: 1.1, ink });
+      mouth(ctx, -1, 11, 5, ink);
+      return;
+    }
+    line(ctx, "#b9a77e", 5, () => {
+      ctx.moveTo(0, -15);
+      ctx.quadraticCurveTo(1, -22, 5, -26);
+    });
+    shape(ctx, glow(ctx, 0, 0, 19, "#fffdf4", "#d9c2dc"), () => {
+      ctx.moveTo(0, -20);
+      ctx.bezierCurveTo(5, -12, 20, -11, 20, 3);
+      ctx.bezierCurveTo(20, 13, 13, 19, 7, 17);
+      ctx.quadraticCurveTo(0, 21, -7, 17);
+      ctx.bezierCurveTo(-13, 19, -20, 13, -20, 3);
+      ctx.bezierCurveTo(-20, -11, -5, -12, 0, -20);
+    }, ink);
+    for (const side of [-1, 1]) line(ctx, "rgb(150 100 155 / 0.45)", 1.5, () => {
+      ctx.moveTo(side * 1, -16);
+      ctx.bezierCurveTo(side * 12, -7, side * 13, 9, side * 7, 17);
+    });
+    eyes(ctx, -1, 0, 5, { brow: 1, ink });
+    mouth(ctx, -1, 11, 5.5, ink);
+    if (!body.boss) return;
+    // The count: a cape with a high collar, and a widow's peak
+    for (const side of [-1, 1]) shape(ctx, "#8f1430", () => {
+      ctx.moveTo(side * 9, 19);
+      ctx.quadraticCurveTo(side * 24, 12, side * 27, -9);
+      ctx.quadraticCurveTo(side * 21, -4, side * 18, 6);
+      ctx.quadraticCurveTo(side * 14, 13, side * 9, 19);
+    }, "#2a0a16", 1.4);
+    shape(ctx, "#1f1524", () => {
+      ctx.moveTo(-14, -8);
+      ctx.quadraticCurveTo(-6, -20, 0, -18);
+      ctx.quadraticCurveTo(6, -20, 14, -8);
+      ctx.quadraticCurveTo(6, -12, 0, -5);
+      ctx.quadraticCurveTo(-6, -12, -14, -8);
+    }, null);
+    for (const x of [-4, 2]) shape(ctx, "#ffffff", () => {
+      ctx.moveTo(x - 1.4, 11);
+      ctx.lineTo(x + 1.4, 11);
+      ctx.lineTo(x, 15.5);
+      ctx.closePath();
+    }, ink, 0.8);
+  },
+  pumpkin(ctx, body) {
+    const ink = "#5a2208";
+    for (const x of [-12, 12, 0]) shape(ctx, glow(ctx, x * 0.6, 0, 17, "#ffb347", "#d9640f"), () => ctx.ellipse(x * 0.7, 3, x ? 11.5 : 9.5, 16.5, 0, 0, TURN), ink, 1.5);
+    eyes(ctx, -1, 0, 4.4, { brow: 1.2, ink });
+    mouth(ctx, -1, 10, 6.5, ink);
+    // A chef's hat, dented once things go badly
+    const low = body.health < body.maxHealth * 0.5;
+    ctx.save();
+    ctx.translate(0, -12);
+    ctx.rotate(low ? 0.28 : 0);
+    shape(ctx, "#ffffff", () => {
+      ctx.moveTo(-9, 1);
+      ctx.lineTo(-9, -8);
+      ctx.bezierCurveTo(-18, -10, -15, -21, -7, low ? -15 : -19);
+      ctx.bezierCurveTo(-3, low ? -18 : -25, 5, low ? -18 : -25, 8, -19);
+      ctx.bezierCurveTo(16, -21, 18, -10, 9, -8);
+      ctx.lineTo(9, 1);
+      ctx.quadraticCurveTo(0, 3, -9, 1);
+    }, "#6b6470", 1.4);
+    ctx.restore();
+    line(ctx, "#2f1206", 2.2, () => {
+      ctx.moveTo(-1, 6);
+      ctx.quadraticCurveTo(-7, 3, -12, 8);
+      ctx.moveTo(-1, 6);
+      ctx.quadraticCurveTo(5, 3, 10, 8);
+    });
+  },
 };
 
 // What it is all about: the golden sauce
@@ -394,9 +690,119 @@ export function drawString(ctx, from, to, left) {
   });
 }
 
+// ---------- Kitchen things ----------
+
+function drawPin(ctx) {
+  // From its end: a rolling pin
+  dot(ctx, glow(ctx, 0, 0, 20, "#f1cf97", "#b0793c"), 0, 0, 19.4, 19.4, 0, INK, 2);
+  line(ctx, "rgb(110 66 26 / 0.5)", 1.5, () => {
+    for (const r of [14, 9.5]) {
+      ctx.moveTo(r, 0);
+      ctx.arc(0, 0, r, 0, TURN * 0.86);
+    }
+  });
+  dot(ctx, "#c8382b", 0, 0, 5.5, 5.5, 0, INK, 1.6);
+  dot(ctx, "#ffffff", 13, -4, 1.8);
+}
+
+// What hangs has its string and hook, and what floats its bubble.
+export function drawHold(ctx, body) {
+  const { hang } = body;
+  if (!hang) return;
+  const top = body.r || body.hh;
+  for (const [color, width] of [[INK, 4.5], ["#f3e2bd", 2.2]]) line(ctx, color, width, () => {
+    ctx.moveTo(hang.x, hang.y);
+    ctx.lineTo(body.x + Math.sin(body.a) * top, body.y - Math.cos(body.a) * top * 0.85);
+  });
+  line(ctx, "#8a9aa8", 4, () => ctx.arc(hang.x, hang.y + 4, 5, Math.PI * 0.9, Math.PI * 2.4));
+}
+
+function drawBubble(ctx, { x, y, r, hw, hh, bubble }) {
+  const size = (r || Math.hypot(hw, hh)) + 9 + Math.sin(bubble * 14) * 1.5;
+  const paint = ctx.createRadialGradient(x - size * 0.3, y - size * 0.4, size * 0.1, x, y, size);
+  paint.addColorStop(0, "rgb(255 255 255 / 0.2)");
+  paint.addColorStop(0.75, "rgb(150 220 255 / 0.18)");
+  paint.addColorStop(1, "rgb(120 200 255 / 0.6)");
+  dot(ctx, paint, x, y, size, size, 0, "rgb(255 255 255 / 0.95)", 2);
+  line(ctx, "rgb(255 255 255 / 0.9)", 3, () => ctx.arc(x, y, size * 0.76, Math.PI * 1.1, Math.PI * 1.4));
+}
+
+// The extractor fan and its wind
+export function drawWind(ctx, wind, clock) {
+  if (wind.down) return LAOS.drawFalls(ctx, wind, clock);
+  const { x, y, w, h, push } = wind;
+  const way = Math.sign(push);
+  const from = x - (way * w) / 2;
+  ctx.lineCap = "round";
+  for (let index = 0; index < 12; index += 1) {
+    const at = (index * 0.618 + clock * 0.9) % 1;
+    const height = y - h / 2 + ((index * 0.381) % 1) * h;
+    line(ctx, `rgb(255 255 255 / ${0.75 * Math.sin(at * Math.PI)})`, 4, () => {
+      const start = from + way * at * w;
+      ctx.moveTo(start, height);
+      ctx.quadraticCurveTo(start + way * 16, height - 5, start + way * 34, height);
+    });
+  }
+  // The fan stands where the wind comes from.
+  ctx.save();
+  ctx.translate(from - way * 10, y);
+  shape(ctx, "#8a9aa8", () => ctx.roundRect(-9, -h / 2, 18, h, 7));
+  for (const side of [-0.25, 0.25]) shape(ctx, "#dfe7ee", () => ctx.ellipse(way * 9, side * h, 5, Math.abs(Math.sin(clock * 14 + side * 4)) * h * 0.2 + 4, 0, 0, TURN), INK, 1.6);
+  ctx.restore();
+}
+
 // ---------- Boxes ----------
 
 const BOX_ART = {
+  glass(ctx, { hw, hh }) {
+    shape(ctx, "rgb(200 236 246 / 0.55)", () => ctx.roundRect(-hw, -hh, hw * 2, hh * 2, 5), "#4f7f92");
+    line(ctx, "rgb(255 255 255 / 0.9)", 2.4, () => {
+      ctx.moveTo(-hw * 0.3, -hh + 8);
+      ctx.lineTo(-hw * 0.3, hh * 0.3);
+    });
+  },
+  spoon(ctx, { hw, hh }) {
+    shape(ctx, "#c98d4e", () => {
+      ctx.roundRect(-hw, -hh * 0.8, hw * 2, hh * 1.6, hh);
+    });
+    shape(ctx, "#dba564", () => ctx.ellipse(hw - 22, 0, 26, hh, 0, 0, TURN));
+    shape(ctx, "#b0763a", () => ctx.ellipse(hw - 22, -hh * 0.35, 18, hh * 0.45, 0, 0, TURN), null);
+    dot(ctx, "#dfe7ee", 0, 0, 4, 4, 0, INK, 1.4);
+  },
+  pan(ctx, { hw, hh }) {
+    const flat = hw > hh;
+    shape(ctx, "#3f474f", () => ctx.roundRect(-hw, -hh, hw * 2, hh * 2, flat ? [3, 3, 11, 11] : 7), "#14181c");
+    shape(ctx, "#6a7680", () => (flat ? ctx.roundRect(-hw + 4, -hh + 2, hw * 2 - 8, 4, 2) : ctx.roundRect(-hw + 3, -hh + 6, 4, hh * 2 - 12, 2)), null);
+  },
+  belt(ctx, { hw, hh, belt }, { clock = 0 }) {
+    shape(ctx, "#4a535c", () => ctx.roundRect(-hw, -hh, hw * 2, hh * 2, hh));
+    shape(ctx, "#2b3138", () => ctx.roundRect(-hw + 4, -hh + 4, hw * 2 - 8, hh * 2 - 8, hh - 4), null);
+    for (let x = -hw + hh; x <= hw - hh + 1; x += (hw - hh) / 3) dot(ctx, "#9fb0bd", x, 0, hh * 0.52, hh * 0.52, 0, INK, 1.4);
+    // Which way it runs
+    const way = Math.sign(belt);
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(-hw, -hh, hw * 2, hh * 2, hh);
+    ctx.clip();
+    line(ctx, "#ffce3a", 3, () => {
+      for (let at = -hw - 30 + ((clock * belt) % 30); at < hw + 30; at += 30) {
+        ctx.moveTo(at - way * 4, -hh);
+        ctx.lineTo(at + way * 2, -hh + 4);
+      }
+    });
+    ctx.restore();
+  },
+  toaster(ctx, { hw, hh }, { jiggle }) {
+    const up = Math.max(0, Math.sin(jiggle * 5)) * 16;
+    for (const x of [-hw * 0.38, hw * 0.38]) shape(ctx, "#e8b76d", () => ctx.roundRect(x - 13, -hh - 5 - up, 26, 26, 5), "#7a4a1c");
+    shape(ctx, glow(ctx, 0, 0, hw, "#f8fbfd", "#9fb0bd"), () => ctx.roundRect(-hw, -hh, hw * 2, hh * 2, [16, 16, 5, 5]));
+    shape(ctx, "#e8402f", () => ctx.roundRect(-hw + 8, hh - 16, hw * 2 - 16, 8, 4), INK, 1.4);
+    dot(ctx, "#2b3138", 0, -hh * 0.05, 7, 7, 0, INK, 1.4);
+    line(ctx, "#ffffff", 2, () => {
+      ctx.moveTo(0, -hh * 0.05);
+      ctx.lineTo(3, -hh * 0.05 - 4);
+    });
+  },
   wafer(ctx, { hw, hh }) {
     shape(ctx, "#e8b76d", () => ctx.roundRect(-hw + 1, -hh + 1, hw * 2 - 2, hh * 2 - 2, 3), "#7a4a1c");
     ctx.save();
@@ -503,37 +909,106 @@ function coat(ctx, { hw, hh }) {
   }, "#7d160c", 1.2);
 }
 
-export function drawBody(ctx, body, { jiggle = 0 } = {}) {
+const LAOS = laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, star });
+export const { drawPot, drawKhaen, champa, drawBoat, drawMekong, drawMarket, drawFalls } = LAOS;
+Object.assign(BURGER_ART, LAOS.burgers);
+Object.assign(FOE_ART, LAOS.foes);
+Object.assign(BOX_ART, LAOS.boxes);
+const BALLS = { pin: drawPin, ...LAOS.balls };
+
+export function drawBody(ctx, body, { jiggle = 0, clock = 0, face: wanted = {} } = {}) {
   ctx.save();
   ctx.translate(body.x, body.y);
   ctx.rotate(body.a);
   ctx.lineJoin = ctx.lineCap = "round";
   if (body.r) {
     ctx.scale(body.r / 20, body.r / 20);
-    const art = body.kind === "burger" ? BURGER_ART[body.type] : FOE_ART[body.kind];
+    const art = body.kind === "burger" ? BURGER_ART[body.type] : BALLS[body.kind] ?? FOE_ART[body.kind];
+    face = { ...wanted, clock };
+    ctx.save();
     art(ctx, body);
+    ctx.restore();
+    if (body.wrapped) LAOS.parcel(ctx);
+    extras(ctx);
+    face = {};
   } else {
-    BOX_ART[body.kind](ctx, body, { jiggle });
+    BOX_ART[body.kind](ctx, body, { jiggle, clock });
     if (body.health < body.maxHealth * 0.6) crack(ctx, body);
   }
   if (body.sauced) coat(ctx, body.r ? { hw: 19, hh: 19 } : body);
   ctx.restore();
+  if (body.bubble > 0) drawBubble(ctx, body);
 }
 
-export function drawBurger(ctx, type, x, y, r, a = 0) {
-  drawBody(ctx, { kind: "burger", type, x, y, r, a });
+export function drawBurger(ctx, type, x, y, r, a = 0, look = {}) {
+  drawBody(ctx, { kind: "burger", type, x, y, r, a }, look);
 }
 
 const icons = new Map();
 
-// A picture of a burger ("classic", …) or foe for the buttons and signs.
-export function burgerIcon(name) {
+// The square that shows all of a picture: `usual` where that is enough, and larger round what
+// sticks out of it, such as a flag, a comb or a long bun. All in pixels of `data`, `size` to a side.
+export function frameOf(data, size, usual) {
+  let [left, top, right, bottom] = [size, size, -1, -1];
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
+    if (!data[(y * size + x) * 4 + 3]) continue;
+    [left, right, top, bottom] = [Math.min(left, x), Math.max(right, x), Math.min(top, y), Math.max(bottom, y)];
+  }
+  if (right < 0 || (left >= usual.x && top >= usual.y && right < usual.x + usual.side && bottom < usual.y + usual.side)) return usual;
+  const side = Math.max(usual.side, right - left + 5, bottom - top + 5);
+  const place = (from, to, at) => Math.min(from - 2, Math.max(to + 3 - side, at - (side - usual.side) / 2));
+  return { x: place(left, right, usual.x), y: place(top, bottom, usual.y), side };
+}
+
+// A picture of a burger ("classic", …) or foe for the buttons and signs, in a mood.
+export function burgerIcon(name, mood = "calm") {
+  const key = `${name}-${mood}`;
+  if (!icons.has(key)) {
+    const [wide, canvas] = [document.createElement("canvas"), document.createElement("canvas")];
+    canvas.width = canvas.height = 144;
+    wide.width = wide.height = 288;
+    const ctx = wide.getContext("2d", { willReadFrequently: true });
+    ctx.scale(2.6, 2.6);
+    drawBody(ctx, { kind: BURGER_ART[name] ? "burger" : name, type: name, x: 27.7 + 72 / 2.6, y: 32 + 72 / 2.6, r: 20, a: 0, layers: 1, cloves: 1, health: 1, maxHealth: 1 }, { face: faceFor(mood, name) });
+    const { x, y, side } = frameOf(ctx.getImageData(0, 0, 288, 288).data, 288, { x: 72, y: 72, side: 144 });
+    canvas.getContext("2d").drawImage(wide, x, y, side, side, 0, 0, 144, 144);
+    icons.set(key, canvas.toDataURL());
+  }
+  return icons.get(key);
+}
+
+// The cover of an episode: its place, with a burger that has met its master. While it is locked
+// only their shapes can be made out.
+const COVERS = {
+  picnic: ["classic", "onion", "eggplant"], kitchen: ["fish", "garlic", "pumpkin"], "picnic-secret": ["big", "chili", "eggplant"],
+  mekong: ["laap", "kheua", "papaya"], market: ["niao", "phet", "jackfruit"], "mekong-secret": ["mok", "lime", "papaya"],
+};
+
+export function episodePicture({ place, secret }, open = true) {
+  const cover = secret ? `${place}-secret` : place;
+  const name = `episode-${cover}-${open}`;
   if (!icons.has(name)) {
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 144;
+    [canvas.width, canvas.height] = [640, 400];
     const ctx = canvas.getContext("2d");
-    ctx.scale(2.6, 2.6);
-    drawBody(ctx, { kind: BURGER_ART[name] ? "burger" : name, type: name, x: 27.7, y: 32, r: 20, a: 0, layers: 1, health: 1, maxHealth: 1 });
+    ctx.scale(1.6, 1.6);
+    ctx.translate(-220, -275);
+    PLACES[place](ctx, 220, 275, 620, 525, secret ? "night" : "day");
+    const [hero, helper, master] = COVERS[cover];
+    const crew = () => {
+      const foe = { a: 0, health: 1, maxHealth: 1, layers: 1, cloves: 1, boss: true };
+      drawBody(ctx, { ...foe, kind: master, x: 522, y: WORLD.ground - 60, r: 60 });
+      drawBody(ctx, { ...foe, boss: false, kind: helper, x: 424, y: WORLD.ground - 27, r: 27 });
+      drawBurger(ctx, hero, 312, WORLD.ground - 74, 42, -0.24);
+    };
+    if (open) crew();
+    else {
+      ctx.filter = "brightness(0)";
+      crew();
+      ctx.filter = "none";
+      ctx.fillStyle = "rgb(16 8 40 / 0.5)";
+      ctx.fillRect(220, 275, 400, 250);
+    }
     icons.set(name, canvas.toDataURL());
   }
   return icons.get(name);
@@ -544,6 +1019,68 @@ export function burgerIcon(name) {
 const DAY = { sky: ["#3fb2e3", "#a9e2ee", "#fff0c9"], cloud: "rgb(255 255 255 / 0.88)", hills: ["#a8dd86", "#6fbd5a"], trees: ["#7cc161", "#4fa045"] };
 const NIGHT = { sky: ["#150f3f", "#41327f", "#a4588f"], cloud: "rgb(190 178 240 / 0.3)", hills: ["#3b4a86", "#28346a"], trees: ["#33407a", "#1f2a5a"] };
 const DUSK = { sky: ["#5b2a6e", "#e0604a", "#ffc36a"], cloud: "rgb(255 214 190 / 0.6)", hills: ["#8a5a5e", "#5c3f58"], trees: ["#6b4656", "#432f4a"] };
+
+// The big kitchen by day, or with only the stove on for its masters
+const TILES = { day: { wall: ["#cfeee6", "#f7f3df"], joint: "rgb(120 170 160 / 0.35)", shelf: "#b77742", jars: ["#e8604a", "#ffc928", "#7fcb45", "#5fb8dc"], glass: "#aee3f5", top: ["#f4f7f9", "#cbd8e0"] }, dusk: { wall: ["#3a2350", "#8a4a5c"], joint: "rgb(20 8 30 / 0.4)", shelf: "#5e3528", jars: ["#8f3140", "#a8761f", "#4f7a34", "#356f90"], glass: "#241a48", top: ["#b3a4b8", "#7d6b88"] } };
+
+export function drawKitchen(ctx, left, top, right, bottom, wanted = "day") {
+  const mood = wanted === "day" ? "day" : "dusk";
+  const look = TILES[mood];
+  const wall = ctx.createLinearGradient(0, Math.min(0, top), 0, WORLD.ground);
+  look.wall.forEach((color, at) => wall.addColorStop(at, color));
+  ctx.fillStyle = wall;
+  ctx.fillRect(left, top, right - left, bottom - top);
+  line(ctx, look.joint, 2, () => {
+    for (let x = Math.floor(left / 60) * 60; x < right; x += 60) {
+      ctx.moveTo(x, top);
+      ctx.lineTo(x, WORLD.ground);
+    }
+    for (let y = WORLD.ground - 50; y > top; y -= 60) {
+      ctx.moveTo(left, y);
+      ctx.lineTo(right, y);
+    }
+  });
+  for (let part = Math.floor(left / 980); part <= Math.floor(right / 980); part += 1) {
+    const at = part * 980;
+    // A window on the garden
+    shape(ctx, look.shelf, () => ctx.roundRect(at + 236, 70, 176, 150, 8));
+    shape(ctx, look.glass, () => ctx.roundRect(at + 248, 82, 152, 126, 4));
+    dot(ctx, mood === "dusk" ? "#fff3b8" : "#fff7c4", at + 366, 112, 15);
+    if (mood !== "dusk") shape(ctx, "#8fd06f", () => {
+      ctx.moveTo(at + 248, 208);
+      ctx.quadraticCurveTo(at + 300, 158, at + 400, 190);
+      ctx.lineTo(at + 400, 208);
+      ctx.closePath();
+    }, null);
+    line(ctx, look.shelf, 7, () => {
+      ctx.moveTo(at + 324, 82);
+      ctx.lineTo(at + 324, 208);
+      ctx.moveTo(at + 248, 145);
+      ctx.lineTo(at + 400, 145);
+    });
+    // A shelf with jars, pale enough to stay behind
+    ctx.globalAlpha = 0.55;
+    shape(ctx, look.shelf, () => ctx.roundRect(at + 560, 150, 300, 12, 4), null);
+    look.jars.forEach((color, index) => {
+      const x = at + 584 + index * 68;
+      shape(ctx, "rgb(255 255 255 / 0.75)", () => ctx.roundRect(x, 96, 42, 54, 9), null);
+      shape(ctx, color, () => ctx.roundRect(x + 4, 112 + (index % 2) * 9, 34, 34 - (index % 2) * 9, 6), null);
+      shape(ctx, look.shelf, () => ctx.roundRect(x + 4, 88, 34, 10, 3), null);
+    });
+    ctx.globalAlpha = 1;
+  }
+  const table = ctx.createLinearGradient(0, WORLD.ground, 0, Math.max(bottom, WORLD.ground + 1));
+  look.top.forEach((color, at) => table.addColorStop(at, color));
+  ctx.fillStyle = table;
+  ctx.fillRect(left, WORLD.ground, right - left, bottom - WORLD.ground);
+  ctx.fillStyle = mood === "dusk" ? "#54425f" : "#8fa3b0";
+  ctx.fillRect(left, WORLD.ground - 1, right - left, 5);
+  // Drawers under the worktop
+  for (let x = Math.floor(left / 240) * 240; x < right && bottom > WORLD.ground + 40; x += 240) {
+    shape(ctx, mood === "dusk" ? "#6a4a5a" : "#e9f0ee", () => ctx.roundRect(x + 10, WORLD.ground + 40, 220, 400, 8), mood === "dusk" ? "#3b2636" : "#9db4b0");
+    shape(ctx, "#b7c4cc", () => ctx.roundRect(x + 90, WORLD.ground + 62, 60, 9, 4.5), INK, 1.4);
+  }
+}
 
 // `mood`: "day", "night" for the secret level, "dusk" for the masters
 export function drawPlace(ctx, left, top, right, bottom, mood = "day") {
@@ -564,7 +1101,9 @@ export function drawPlace(ctx, left, top, right, bottom, mood = "day") {
     dot(ctx, air[0], 806, 84, 34);
     for (let index = 0; index < 46; index += 1) dot(ctx, `rgb(255 255 255 / ${0.4 + (index % 4) * 0.15})`, left + ((index * 137.5) % (right - left)), top + ((index * 83.3) % (380 - top)), 1 + (index % 3) * 0.5);
   }
-  for (const [x, y, size] of [[190, 96, 1], [520, 60, 0.75], [930, 150, 0.85]]) {
+  const clouds = [];
+  for (let part = Math.floor(left / 1100); part <= Math.floor(right / 1100); part += 1) clouds.push([190 + part * 1100, 96, 1], [520 + part * 1100, 60, 0.75], [930 + part * 1100, 150, 0.85]);
+  for (const [x, y, size] of clouds) {
     shape(ctx, cloud, () => {
       ctx.ellipse(x, y, 54 * size, 15 * size, 0, 0, 7);
       ctx.ellipse(x - 14 * size, y - 13 * size, 24 * size, 18 * size, 0, 0, 7);
@@ -599,6 +1138,81 @@ export function drawPlace(ctx, left, top, right, bottom, mood = "day") {
   }
 }
 
+// The place of an episode
+// The land at both ends of a level (burger-land.js), as it looks in each place
+const LANDS = {
+  picnic: { day: ["#7cc152", "#5a9a3c", "#a6de74"], dusk: ["#6a7a4a", "#4a5638", "#9aa860"], night: ["#2f5a4a", "#1f4038", "#4a8068"] },
+  kitchen: { day: ["#e9f0ee", "#b9cbc8", "#ffffff"], dusk: ["#6a4a5a", "#4a3046", "#8a6878"], night: ["#6a4a5a", "#4a3046", "#8a6878"] },
+  mekong: { day: ["#b8b49a", "#8f8a70", "#7ec05a"], dusk: ["#7a5c5c", "#583f48", "#8a7a4c"], night: ["#4a5262", "#343a4a", "#2f5a48"] },
+  market: { day: ["#c9a888", "#9a7458", "#e8cdb0"], dusk: ["#6a4a54", "#4a303e", "#8a6468"] },
+};
+export function drawLand(ctx, outlines, place, mood = "day") {
+  const [body, shade, edge] = LANDS[place][mood] ?? LANDS[place].day;
+  outlines.forEach((points, side) => {
+    const way = side ? -1 : 1;
+    const last = points.at(-1);
+    const along = () => points.forEach(({ x, y }) => ctx.lineTo(x, y));
+    const outline = () => {
+      ctx.moveTo(points[0].x, WORLD.ground + 2);
+      along();
+      ctx.lineTo(last.x, WORLD.ground + 2);
+      ctx.closePath();
+    };
+    shape(ctx, body, outline, null);
+    ctx.save();
+    ctx.beginPath();
+    outline();
+    ctx.clip();
+    const foot = points[0].x;
+    if (place === "kitchen") line(ctx, shade, 2, () => {
+      // Tiles
+      for (let at = 0; at < 1500; at += 60) {
+        ctx.moveTo(foot + (at + 44) * way, WORLD.ground);
+        ctx.lineTo(foot + (at + 44) * way, last.y);
+      }
+      for (let y = WORLD.ground - 50; y > WORLD.ground - 800; y -= 50) {
+        ctx.moveTo(foot, y);
+        ctx.lineTo(foot + 1500 * way, y);
+      }
+    });
+    else if (place === "market") line(ctx, shade, 2, () => {
+      // Bricks, each row begins half a brick on
+      for (let row = 0; row < 32; row += 1) {
+        const y = WORLD.ground - row * 21;
+        ctx.moveTo(foot, y);
+        ctx.lineTo(foot + 1500 * way, y);
+        for (let at = row % 2 ? 24 : 0; at < 1500; at += 48) {
+          ctx.moveTo(foot + at * way, y);
+          ctx.lineTo(foot + at * way, y - 21);
+        }
+      }
+    });
+    else for (let bit = 0; bit < 90; bit += 1) {
+      // Tufts on the hill, cracks in the rock
+      const at = foot + (14 + ((bit * 61.8) % 1100)) * way;
+      const y = WORLD.ground - 12 - ((bit * 37.7) % 420);
+      line(ctx, shade, 3, () => {
+        if (place === "picnic") {
+          ctx.moveTo(at - 6, y - 7);
+          ctx.lineTo(at - 2, y);
+          ctx.lineTo(at + 1, y - 9);
+          ctx.moveTo(at + 2, y);
+          ctx.lineTo(at + 7, y - 6);
+        } else {
+          ctx.moveTo(at - 14, y - 4);
+          ctx.lineTo(at - 2, y);
+          ctx.lineTo(at + 10, y - 8);
+        }
+      });
+    }
+    ctx.restore();
+    line(ctx, INK, 13, along);
+    line(ctx, edge, 8, along);
+  });
+}
+
+export const PLACES = { picnic: drawPlace, kitchen: drawKitchen, mekong: drawMekong, market: drawMarket };
+
 // A pot whose steam carries burgers up
 export function drawSteam(ctx, { x, w, top }, clock) {
   const column = ctx.createLinearGradient(0, top, 0, WORLD.ground);
@@ -623,20 +1237,28 @@ export function drawSteam(ctx, { x, w, top }, clock) {
 // ---------- The title ----------
 
 const FLOOR = WORLD.ground + 14;
-const CAST = [
-  ["pickle", 742, 32], ["onion", 812, 34], ["chili", 672, 34], ["eggplant", 898, 46],
-  ["chicken", 92, 38], ["cheese", 178, 42], ["big", 294, 58], ["classic", 482, 84],
-];
+const CASTS = {
+  sloppy: [
+    ["pickle", 742, 32], ["onion", 812, 34], ["chili", 672, 34], ["eggplant", 898, 46],
+    ["chicken", 92, 38], ["cheese", 178, 42], ["big", 294, 58], ["classic", 482, 84],
+  ],
+  laos: [
+    ["kheua", 758, 29], ["lime", 822, 30], ["phet", 700, 27], ["papaya", 900, 46],
+    ["mok", 84, 36], ["saioua", 170, 40], ["niao", 286, 56], ["jee", 622, 32], ["laap", 470, 80],
+  ],
+};
+// Who throws up everyone else by landing
+const HEAVY = { sloppy: "big", laos: "niao" };
 // How long everyone is busy after a click
 export const POKE_SECONDS = 1.1;
 const SLAM = 0.55; // when the big one comes down again
 
-export function titleFigureAt(x, y) {
-  return [...CAST].reverse().find(([, at, r]) => Math.hypot(x - at, y - (FLOOR - r)) < r * 1.1)?.[0] ?? null;
+export function titleFigureAt(x, y, game = "sloppy") {
+  return [...CASTS[game]].reverse().find(([, at, r]) => Math.hypot(x - at, y - (FLOOR - r)) < r * 1.1)?.[0] ?? null;
 }
 
 export function titleFigure(name) {
-  const [, x, r] = CAST.find(([kind]) => kind === name);
+  const [, x, r] = Object.values(CASTS).flat().find(([kind]) => kind === name);
   return { x, y: FLOOR - r, r };
 }
 
@@ -657,21 +1279,39 @@ const TRICKS = {
   eggplant: (way) => ({ turn: swing(way, 3) * 0.42, up: Math.abs(swing(way, 3)) * 18 }),
 };
 
+Object.assign(TRICKS, {
+  laap: (way) => ({ tall: 1 + swing(way, 4) * 0.22, up: Math.abs(swing(way, 2)) * 30, turn: swing(way, 5) * 0.14 }),
+  saioua: (way) => ({ up: Math.abs(Math.sin(way * Math.PI * 4)) * 90 * (1 - way), tall: 1 - Math.abs(Math.cos(way * Math.PI * 4)) * 0.35 * (1 - way), wide: 1 + Math.abs(Math.cos(way * Math.PI * 4)) * 0.25 * (1 - way) }),
+  mok: (way) => ({ up: arc(way) * 90, turn: way * -TURN, side: arc(way) * 14 }),
+  niao: TRICKS.big,
+  jee: (way) => ({ side: Math.sin(way * TURN) * 34, turn: Math.sin(way * TURN * 2) * 0.24, up: arc(way) * 26 }),
+  kheua: TRICKS.pickle,
+  lime: (way) => ({ wide: 1 + swing(way, 3) * 0.3, tall: 1 - swing(way, 3) * 0.3 }),
+  phet: TRICKS.chili,
+  papaya: TRICKS.eggplant,
+});
+
 // `pokes` says when who was clicked last, on the same clock.
-export function drawTitle(ctx, clock = 0, pokes = {}) {
+export function drawTitle(ctx, clock = 0, pokes = {}, game = "sloppy") {
+  const heavy = HEAVY[game];
   dot(ctx, "rgb(58 29 18 / 0.22)", 480, WORLD.ground + 18, 400, 14);
-  const slam = clock - (pokes.big ?? -9) - SLAM;
-  CAST.forEach(([kind, x, r], index) => {
+  const slam = clock - (pokes[heavy] ?? -9) - SLAM;
+  CASTS[game].forEach(([kind, x, r], index) => {
     const way = (clock - (pokes[kind] ?? -9)) / POKE_SECONDS;
     const { up = 0, wide = 1, tall = 1, turn = 0, side = 0 } = way < 1 ? TRICKS[kind](way) : {};
     const hop = way < 1 ? 0 : Math.abs(Math.sin(clock * 2.4 + index * 0.8)) * 9;
     // Everyone else is thrown up when the big one lands.
-    const thrown = kind !== "big" && slam > 0 && slam < 0.5 ? Math.sin(slam * 2 * Math.PI) * 60 : 0;
+    const thrown = kind !== heavy && slam > 0 && slam < 0.5 ? Math.sin(slam * 2 * Math.PI) * 60 : 0;
     ctx.save();
     ctx.translate(x + side, FLOOR - up - hop - thrown);
     ctx.scale(wide, tall);
-    if (BURGER_ART[kind]) drawBurger(ctx, kind, 0, -r, r, turn - (kind === "classic" ? 0.05 : 0));
-    else drawBody(ctx, { kind, x: 0, y: -r, r, a: turn + 0.04, layers: 1, health: 1, maxHealth: 1 });
+    const burger = Boolean(BURGER_ART[kind]);
+    // Clicked, thrown up, or only looking about and blinking now and then
+    const mood = way < 1 ? (burger ? "cheer" : "hurt") : thrown ? "startled" : "calm";
+    const shut = mood === "calm" && clock % 1.3 < 0.13 && blinks(index, Math.floor(clock / 1.3));
+    const look = { clock, face: faceFor(mood, kind, shut ? { eyes: "shut" } : {}) };
+    if (burger) drawBurger(ctx, kind, 0, -r, r, turn - (["classic", "laap"].includes(kind) ? 0.05 : 0), look);
+    else drawBody(ctx, { kind, x: 0, y: -r, r, a: turn + 0.04, layers: 1, cloves: 1, health: 1, maxHealth: 1 }, look);
     ctx.restore();
   });
 }

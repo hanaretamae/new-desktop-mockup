@@ -1,0 +1,1181 @@
+/* Bevel, the look of the workstations and home computers of the nineties: plates of one
+   grey with a lit and a shaded edge (docs/design/bevel/LOOK.md). Nothing is see-through,
+   nothing glows, nothing is round and nothing glides. The values come first; the rules
+   below them take away what the styles of the system draw as glass or light.
+
+   The set also says in visual-sets.js what it goes without (`without`), which has the
+   system draw its solid version of everything. */
+
+:root {
+  --glass-edge-blur: 0px;
+  --glass-lens: none;
+  --glass-lens-small: none;
+  --round-line: 0px;
+  --round-small: 0px;
+  --round-chip: 0px;
+  --round-card: 0px;
+  --round-panel: 0px;
+  --round-sheet: 0px;
+  --round-full: 0px;
+  --radius-dock: 0px;
+  --font-sans: "Nimbus Sans", Helvetica, Arial, "Liberation Sans", "Noto Sans CJK JP", sans-serif;
+  --font-mono: "Nimbus Mono PS", Courier, "Courier New", "Liberation Mono", monospace;
+  --font-display: var(--font-sans);
+}
+
+/* ---------- The dark plates ---------- */
+#app {
+  --lg-tint: 74 76 84;
+  --lg-alpha: 1;
+  --lg-rim: #15161a;
+  --lg-rim-strong: #9699a4;
+  --radius-window: 0px;
+  --radius-menu: 0px;
+  --radius-surface: 0px;
+  --ink-rgb: 240 240 240;
+  --ink-strong-rgb: 255 255 255;
+  --fill-rgb: 255 255 255;
+  --ink: #f4f4f4;
+  --ink-muted: #cfd0d6;
+  --ink-faint: #c8cad1;
+  --opaque-border: #26272c;
+  --window-content-bg: #4a4c54;
+  --opaque-bg: #4a4c54;
+  --app-tool-bg: #4a4c54;
+  --app-card-bg: #2c2d33;
+  --app-card-bg-hover: #2c2d33;
+  --app-card-border: transparent;
+  --app-card-radius: 0px;
+  --app-card-shadow: inset 1px 1px 0 #26272c, inset -1px -1px 0 #9699a4, inset 2px 2px 0 #15161a, inset -2px -2px 0 #5c5e68;
+  --field-bg: #2c2d33;
+  --edge-window: inset 1px 1px 0 #9699a4, inset -1px -1px 0 #15161a, inset 2px 2px 0 #6a6c77, inset -2px -2px 0 #2f3036;
+  --edge-bar: inset 0 1px 0 #9699a4, inset 0 -1px 0 #15161a;
+  --edge-panel: var(--edge-window);
+  --edge-frame: var(--edge-window);
+  --edge-solid: var(--edge-window);
+  --edge-small: inset 1px 1px 0 #9699a4, inset -1px -1px 0 #15161a;
+  --edge-picture: inset 1px 1px 0 #15161a, inset -1px -1px 0 #9699a4;
+  --glass-rim: var(--edge-window);
+  --button-plain: #4a4c54;
+  --button-plain-shadow: var(--edge-window);
+  --knob-glass: linear-gradient(90deg, transparent calc(50% - 1px), #15161a 0 50%, #9699a4 0 calc(50% + 1px), transparent 0), #4a4c54;
+  --knob-shadow: var(--edge-window);
+  --button-main: #4a4c54;
+  --button-main-shadow: var(--edge-window), 0 0 0 3px #4a4c54, -1px -1px 0 3px #15161a, 1px 1px 0 3px #9699a4;
+  --button-main-ink: #ffffff;
+  --pick-bg: color-mix(in srgb, var(--system-accent) 50%, #000000);
+  --pick-edge: transparent;
+  --pick-ink: #ffffff;
+  --pick-shadow: none;
+  --chip-bg: var(--pick-bg);
+  --chip-line: transparent;
+  --chip-ink: #ffffff;
+  --chip-shadow: none;
+  --danger-ink: #ffb0a8;
+  --warn-ink: #ffe38a;
+  --event-warm-bg: #7a3b1a;
+  --event-warm-ink: #ffffff;
+  --event-cool-bg: #234a7c;
+  --event-cool-ink: #ffffff;
+  --event-green-bg: #1f5c40;
+  --event-green-ink: #ffffff;
+}
+
+/* ---------- The light plates ---------- */
+#app[data-theme="light"],
+#app[data-theme="system-dark"] :is(.window, .shelf-live-thumb, .shelf-thumb, .shelf-card-widget, .shelf-live-content) {
+  --lg-tint: 198 198 198;
+  --lg-rim: #000000;
+  --lg-rim-strong: #ffffff;
+  --ink-rgb: 16 16 16;
+  --ink-strong-rgb: 0 0 0;
+  --fill-rgb: 0 0 0;
+  --ink: #000000;
+  --ink-muted: #303030;
+  --ink-faint: #505050;
+  --opaque-border: #7a7a7a;
+  --window-content-bg: #c6c6c6;
+  --opaque-bg: #c6c6c6;
+  --app-tool-bg: #c6c6c6;
+  --app-card-bg: #ffffff;
+  --app-card-bg-hover: #ffffff;
+  --app-card-shadow: inset 1px 1px 0 #7a7a7a, inset -1px -1px 0 #ffffff, inset 2px 2px 0 #000000, inset -2px -2px 0 #dedede;
+  --field-bg: #ffffff;
+  --edge-window: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #000000, inset 2px 2px 0 #dedede, inset -2px -2px 0 #7a7a7a;
+  --edge-bar: inset 0 1px 0 #ffffff, inset 0 -1px 0 #000000;
+  --edge-panel: var(--edge-window);
+  --edge-small: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #7a7a7a;
+  --edge-picture: inset 1px 1px 0 #7a7a7a, inset -1px -1px 0 #ffffff;
+  --glass-rim: var(--edge-window);
+  --button-plain: #c6c6c6;
+  --button-plain-shadow: var(--edge-window);
+  --knob-glass: linear-gradient(90deg, transparent calc(50% - 1px), #7a7a7a 0 50%, #ffffff 0 calc(50% + 1px), transparent 0), #c6c6c6;
+  --knob-shadow: var(--edge-window);
+  --button-main: #c6c6c6;
+  --button-main-shadow: var(--edge-window), 0 0 0 3px #c6c6c6, -1px -1px 0 3px #7a7a7a, 1px 1px 0 3px #ffffff;
+  --button-main-ink: #000000;
+  --danger-ink: #a00000;
+  --warn-ink: #5c4000;
+  --event-warm-bg: #ffd2b0;
+  --event-warm-ink: #5c2400;
+  --event-cool-bg: #bcd4f4;
+  --event-cool-ink: #00285c;
+  --event-green-bg: #bfe6c8;
+  --event-green-ink: #003c1c;
+}
+
+/* ---------- One light, no blur: a hard edge of shade at the right and below ---------- */
+#app {
+  --cast-press: none;
+  --cast-lie: 1px 1px 0 #000000;
+  --cast-lift: 1px 1px 0 #000000;
+  --cast-float: 2px 2px 0 #000000;
+  --cast-top: 2px 2px 0 #000000;
+  --cast-shape: drop-shadow(1px 1px 0 #000000);
+  --cast-shape-float: drop-shadow(2px 2px 0 #000000);
+  --lift-edge: inset 0 0 0 1px var(--opaque-border);
+  --lift-1: var(--app-card-shadow);
+  --lift-2: var(--edge-window);
+  --light-core: transparent;
+  --light-rim: transparent;
+  --card-moves: 0;
+  --card-lean: 0;
+  --shelf-lean: 0;
+  --card-round: 0px;
+  --card-edge: 0 0 0 1px #000000;
+  --card-cast: var(--cast-lift);
+  --card-gloss: none;
+  --switch-on-edge: var(--app-card-shadow);
+  --tooltip-light: none;
+  --desktop-edge: linear-gradient(270deg, #000000 0 1px, #c6c6c6 1px 3px, #ffffff 3px 4px, transparent 4px) 0 0 / 100% 42px no-repeat;
+  --event-cool: var(--system-accent);
+}
+
+/* ---------- What the ground makes no difference to ---------- */
+:root {
+  --blur-chip: none;
+  --blur-knob: none;
+  --blur-panel: none;
+  --switch-light: none;
+  --switch-top: 1;
+  --switch-bottom: 1;
+  --switch-off-edge: none;
+  --window-button-size: 28px; /* three quarters of the bar, the middle of what was usual (LOOK.md) */
+  --window-button-sign: 16px;
+  --window-button-gap: 2px;
+  --window-button-near: 1; /* how much they grow while the pointer is among them */
+  --window-button-under: 1; /* and the one under it */
+  --window-button-round: 0px;
+  --window-button-fill: 0;
+  --window-button-line: 0;
+  --window-button-edge: none;
+  --window-button-lit-line: transparent;
+  --window-button-lit-edge: none;
+  --window-button-lit-ink: currentcolor;
+  --danger: #c00000;
+  --danger-on-dark: #ffb0a8;
+  --danger-on-light: #a00000;
+  --warn: #ffcc00;
+  --event-warm: #d05a10;
+  --event-green: #108040;
+  --light-size: 0px;
+  --light-near: 0px;
+  --light-in: 0s linear;
+  --light-out: 0s linear;
+  --light-spread: 0s linear;
+  --light-back: 0s linear;
+  --glow: 0;
+  --sign-light: none;
+  --dock-zoom: 0;
+  --aurora-light: 0;
+  --aurora-top: 1;
+  --aurora-fold: 1;
+  --aurora-pace: 0;
+  --grip: #c6c6c6;
+  --grip-lit: #ffffff;
+  --grip-glow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #000000;
+  --grip-on-bright: #c6c6c6;
+  --grip-on-bright-lit: #ffffff;
+  --grip-on-bright-glow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #000000;
+  --island-bg: #1c1e22;
+  --island-ink: #ffffff;
+  --island-line: none;
+  --island-line-lit: none;
+  --island-edge: inset 1px 1px 0 #7a7a7a, inset -1px -1px 0 #ffffff, inset 2px 2px 0 #000000;
+  --island-panel: #34363d;
+  --island-panel-line: #000000;
+  --tooltip-top: 1;
+  --tooltip-bottom: 1;
+  --wait-thin: 4px;
+  --wait-thick: 7px;
+  --wait-top: 30%;
+  --wait-bottom: 30%;
+  --wait-time: 1.6s;
+}
+
+/* Things are where they are at once, as before there was time to spare for the way. */
+:root {
+  --time-change: 0.01s;
+  --ease-change: linear;
+  --time-press: 0.01s;
+  --time-short: 0.01s;
+  --time-move: 0.01s;
+  --time-long: 0.01s;
+  --time-light: 0.01s;
+  --ease-press: linear;
+  --ease-apple: linear;
+  --ease-spring: linear;
+  --enter-window: none;
+  --enter-workspace: none;
+  --enter-popup: none;
+  --enter-menu: none;
+  --enter-panel: none;
+  --leave-window: none;
+}
+
+/* ============================================================
+   What the styles of the system draw as glass, light or roundness
+   ------------------------------------------------------------
+   The apps of other makers keep what is theirs. The rules carry !important, as they come
+   before the styles of the system in the page and take something away from all of them.
+   ============================================================ */
+#app[data-visual-set="bevel"] :where(:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *)),
+#app[data-visual-set="bevel"] :where(:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *))::before,
+#app[data-visual-set="bevel"] :where(:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *))::after {
+  border-radius: 0 !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+
+#app[data-visual-set="bevel"] :is(pointer-light, aurora-light) {
+  display: none !important;
+}
+
+#app[data-visual-set="bevel"] :is(.app-icon, .icon-slot, .focused-app-icon) {
+  filter: none !important;
+}
+
+/* ---------- Windows ---------- */
+/* The bar of the window in use has the accent colour, all others are plain plates. */
+#app[data-visual-set="bevel"] .window-glass {
+  background: rgb(var(--lg-tint)) !important;
+}
+
+#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar {
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-small) !important;
+}
+
+#app[data-visual-set="bevel"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar {
+  background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--system-accent) 78%, #ffffff) 0 1px, color-mix(in srgb, var(--system-accent) 64%, #000000) 1px 4px) !important;
+  color: #ffffff;
+}
+
+/* A plate behind the words, as the stripes would cross them */
+#app[data-visual-set="bevel"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button) {
+  background: color-mix(in srgb, var(--system-accent) 58%, #000000) !important;
+  color: #ffffff !important;
+}
+
+#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control,
+#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .sidebar-toggle {
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window) !important;
+  color: var(--ink) !important;
+  opacity: 1 !important;
+}
+
+#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control:active {
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+/* They keep their share of a bar whose height was changed. */
+#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar {
+  --window-button-size: round(calc(var(--bar-size) * 0.74), 2px);
+  --window-button-sign: round(calc(var(--bar-size) * 0.42), 2px);
+}
+
+#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button) {
+  height: var(--window-button-size);
+}
+
+#app#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar > :is(.tool-button, .sidebar-toggle) {
+  flex-basis: var(--window-button-size);
+  width: var(--window-button-size);
+  min-width: 0;
+  height: var(--window-button-size);
+  min-height: 0;
+}
+
+/* The shadow of an icon is darker than the ground it falls on. */
+#app#app[data-visual-set="bevel"]:not([data-theme="light"], [data-theme="system-dark"]) .dot-shade {
+  fill: #1c1d21;
+  stroke: #1c1d21;
+}
+
+/* Their signs can always be read, in every window. */
+#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="tally"]) .win-control svg.icon {
+  color: var(--ink) !important;
+  opacity: 1 !important;
+}
+
+/* ---------- Bars ---------- */
+#app[data-visual-set="bevel"] .statusbar {
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-bar) !important;
+}
+
+/* What lies on the bar has its colours, not those for lying on the wallpaper. */
+#app#app#app[data-visual-set="bevel"] .statusbar :is([data-status-zone], .statusbar-show-desktop-edge)[data-ink] {
+  --lg-tint: inherit;
+  --ink: inherit;
+  --ink-rgb: inherit;
+  --ink-strong-rgb: inherit;
+  --fill-rgb: inherit;
+}
+
+#app#app#app[data-visual-set="bevel"][data-theme="light"] .popover-control :is(*, #app *) {
+  --lg-tint: 198 198 198 !important;
+}
+
+/* The clock and what lives beside it are a sunken display: dark in both themes, as their
+   panel, which has light words. */
+#app[data-visual-set="bevel"] :is(.dynamic-island, .island-clock-button) {
+  box-shadow: var(--island-edge) !important;
+}
+
+#app[data-visual-set="bevel"] .popover-island {
+  box-shadow: inset 1px 1px 0 #9699a4, inset -1px -1px 0 #15161a, var(--cast-top) !important;
+}
+
+/* Plates on that dark ground, and on the one behind a track that plays, are dark ones. */
+#app#app#app[data-visual-set="bevel"] :is(.popover-island, .on-aurora) {
+  --lg-tint: 74 76 84;
+  --lg-rim-strong: #9699a4;
+  --app-card-bg: #101214;
+  --edge-window: inset 1px 1px 0 #9699a4, inset -1px -1px 0 #15161a, inset 2px 2px 0 #6a6c77, inset -2px -2px 0 #2f3036;
+  --edge-small: inset 1px 1px 0 #9699a4, inset -1px -1px 0 #15161a;
+  --edge-picture: inset 1px 1px 0 #000000, inset -1px -1px 0 #9699a4;
+  --app-card-shadow: inset 1px 1px 0 #26272c, inset -1px -1px 0 #9699a4, inset 2px 2px 0 #15161a, inset -2px -2px 0 #5c5e68;
+}
+
+#app#app#app[data-visual-set="bevel"] .popover-island :is(.island-now-playing, .island-timer-panel, .island-cal-day) {
+  border-color: transparent !important;
+  background: var(--island-panel) !important;
+  box-shadow: var(--edge-picture) !important;
+}
+
+#app[data-visual-set="bevel"] :is(.island-region-dot, .island-cal-cell) {
+  box-shadow: none !important;
+}
+
+/* ---------- What lies behind a dialog: every other dot is black ---------- */
+#app#app[data-visual-set="bevel"] :is(.launcher-palette, .shortcut-backdrop)::before {
+  position: absolute;
+  inset: var(--statusbar-height) 0 0;
+  z-index: -1;
+  background: repeating-conic-gradient(#000000 0 25%, transparent 0 50%) 0 0 / 2px 2px;
+  content: "";
+  pointer-events: none;
+}
+
+/* The status bar is left out: its words could not be read through the dots. */
+#app#app[data-visual-set="bevel"] :is(.launcher-palette, .shortcut-backdrop) {
+  background: none !important;
+}
+
+/* ---------- Buttons ---------- */
+/* Pressed is the same plate with the light on the other side. */
+#app[data-visual-set="bevel"] :is(.push-button, .tool-button):not(:disabled):active {
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+#app[data-visual-set="bevel"] .menu-mode-segment {
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+/* Switches: a slot and the plate that slides in it */
+#app[data-visual-set="bevel"] .mock-toggle.mock-toggle.mock-toggle.mock-toggle {
+  background: var(--app-card-bg) !important;
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+#app[data-visual-set="bevel"] .mock-toggle.mock-toggle.mock-toggle.mock-toggle.is-on {
+  background: color-mix(in srgb, var(--system-accent) 70%, #000000) !important;
+}
+
+#app[data-visual-set="bevel"] .mock-toggle.mock-toggle.mock-toggle.mock-toggle::after {
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window) !important;
+}
+
+/* ---------- Shelves ---------- */
+#app#app[data-visual-set="bevel"] .group-clipboard-icon {
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window) !important;
+}
+
+#app[data-visual-set="bevel"] :is(.shelf-card, .group-clipboard-icon) {
+  background-image: none !important;
+  background-color: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window), var(--cast-lift) !important;
+}
+
+#app[data-visual-set="bevel"] .control-notify-badge {
+  box-shadow: none !important;
+}
+
+/* ---------- What is chosen: one flat colour with white words ---------- */
+#app#app[data-visual-set="bevel"] :is(.window, .popover, .palette-panel, .clipboard-panel) button.is-active {
+  box-shadow: none !important;
+}
+
+#app#app[data-visual-set="bevel"] :is(.mail-row, .result-row, .monitor-row, .note-item, .sidebar-row, .menu-item, .switcher-card).is-active :not(.app-icon *) {
+  color: var(--pick-ink) !important;
+}
+
+#app#app[data-visual-set="bevel"] .workspace-slot.is-active {
+  background: var(--pick-bg) !important;
+  box-shadow: none !important;
+}
+
+/* ---------- Sliders and seek bars: a groove filled as far as it is ---------- */
+#app#app[data-visual-set="bevel"] .player-range-wrap::before {
+  background: var(--app-card-bg) !important;
+  box-shadow: var(--edge-picture) !important;
+}
+
+#app#app[data-visual-set="bevel"] .player-range-wrap::after {
+  background: var(--system-accent) !important;
+  box-shadow: none !important;
+}
+
+/* ---------- Instead of an aurora: the plain ground of a screen ---------- */
+#app[data-visual-set="bevel"] .on-aurora {
+  background: color-mix(in srgb, var(--lively-accent) 28%, #101418) !important;
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+/* ---------- Covers and people are plain pictures ---------- */
+#app[data-visual-set="bevel"] .mail-avatar {
+  background: color-mix(in srgb, var(--avatar) 72%, #000000) !important;
+}
+
+#app[data-visual-set="bevel"] .widget-files .widget-file-grid > * {
+  background: var(--system-accent) !important;
+}
+
+#app#app#app[data-visual-set="bevel"] :is(.mail-row, .music-card).is-active {
+  background: var(--pick-bg) !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .music-card.is-active :is(strong, span, small) {
+  color: var(--pick-ink) !important;
+}
+
+/* ---------- Control Center: plates on two larger plates ---------- */
+/* Its parts have a tint of their own in the dark theme. */
+#app#app#app[data-visual-set="bevel"]:not([data-theme="light"]) .popover-control :is(*, #app *) {
+  --lg-tint: 74 76 84 !important;
+}
+
+#app#app#app[data-visual-set="bevel"] :is(.control-main, .control-notifications) {
+  box-shadow: 0 0 0 10px rgb(var(--lg-tint)), 0 0 0 11px #000000 !important;
+}
+
+#app#app#app[data-visual-set="bevel"] :is(.control-toggle, .notification-row, .session-row, .level-slider, .palette-ai-button, .popover .push-button) {
+  border-color: transparent !important;
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window) !important;
+  color: var(--ink) !important;
+}
+
+/* Switched on it stays pressed in, and has the accent colour. */
+#app#app#app[data-visual-set="bevel"] .control-toggle.is-on {
+  background: var(--pick-bg) !important;
+  box-shadow: var(--app-card-shadow) !important;
+  color: var(--pick-ink) !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .control-toggle.is-on * {
+  color: inherit !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .level-slider {
+  background: var(--app-card-bg) !important;
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+#app#app[data-visual-set="bevel"] .level-fill {
+  background: color-mix(in srgb, var(--system-accent) 60%, rgb(var(--lg-tint))) !important;
+  box-shadow: none !important;
+}
+
+#app[data-visual-set="bevel"] .level-light {
+  display: none !important;
+}
+
+/* The power menu is a plate like any other menu. */
+#app#app#app[data-visual-set="bevel"] .popover-control .power-menu {
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: 0 0 0 1px #000000, var(--edge-window) !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .popover-control .power-item:is(:hover, :focus-visible) {
+  background: var(--pick-bg) !important;
+  color: var(--pick-ink) !important;
+}
+
+/* ---------- Shelves: every card is a plate of the same height ---------- */
+#app#app#app[data-visual-set="bevel"] .shelf-card {
+  box-shadow: 0 0 0 1px #000000 !important;
+  filter: none !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .shelf-card.shelf-card-clip:not(.has-image) {
+  background: rgb(var(--lg-tint)) !important;
+}
+
+/* ---------- Launcher and small parts ---------- */
+#app#app[data-visual-set="bevel"] :is(.palette-footer, .palette-view-toggle, :is(.palette-panel, .window, .popover) kbd, .notification-icon) {
+  background: rgb(var(--lg-tint)) !important;
+}
+
+#app#app[data-visual-set="bevel"] :is(.palette-panel, .window, .popover) kbd {
+  box-shadow: var(--edge-small) !important;
+}
+
+#app[data-visual-set="bevel"] .menu-separator {
+  height: 2px !important;
+  background: linear-gradient(#7a7a7a 50%, #ffffff 50%) !important;
+}
+
+/* ---------- Scroll bars: always there, beside the contents ---------- */
+/* Those of the browser, as they take room of their own and have arrows; the
+   bars of the system lie over the contents and come and go (scrollbar.js). */
+#app[data-visual-set="bevel"] scroll-bar:not(:is([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) *) {
+  display: none !important;
+}
+
+#app#app[data-visual-set="bevel"] *:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *, .shelf-scroll, .workspace-drop-bar) {
+  scrollbar-width: auto !important;
+}
+
+#app#app[data-visual-set="bevel"] *:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *, .shelf-scroll, .workspace-drop-bar)::-webkit-scrollbar {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+#app[data-visual-set="bevel"] ::-webkit-scrollbar-track {
+  background: repeating-conic-gradient(var(--lg-rim-strong) 0 25%, rgb(var(--lg-tint)) 0 50%) 0 0 / 2px 2px;
+}
+
+#app[data-visual-set="bevel"] ::-webkit-scrollbar-thumb,
+#app[data-visual-set="bevel"] ::-webkit-scrollbar-corner,
+#app[data-visual-set="bevel"] ::-webkit-scrollbar-button {
+  background-color: rgb(var(--lg-tint));
+}
+
+/* In the middle of the knob is a dimple to hold it by. */
+#app[data-visual-set="bevel"] ::-webkit-scrollbar-thumb {
+  min-width: 28px;
+  min-height: 28px;
+  background:
+    linear-gradient(rgb(var(--lg-tint)) 0 0) 50% / 4px 4px no-repeat,
+    linear-gradient(135deg, var(--lg-rim) 50%, var(--lg-rim-strong) 0) 50% / 6px 6px no-repeat,
+    rgb(var(--lg-tint));
+  box-shadow: var(--edge-window);
+}
+
+#app[data-visual-set="bevel"] ::-webkit-scrollbar-button {
+  display: block;
+  width: 16px;
+  height: 16px;
+  box-shadow: var(--edge-window);
+}
+
+/* Both arrows stand together at the end, so that the hand need not go from one end to the other. */
+#app[data-visual-set="bevel"] ::-webkit-scrollbar-button:start {
+  display: none;
+}
+
+#app[data-visual-set="bevel"] ::-webkit-scrollbar-button:end:is(:increment, :decrement) {
+  display: block;
+}
+
+#app[data-visual-set="bevel"] ::-webkit-scrollbar-button:active {
+  box-shadow: var(--app-card-shadow);
+}
+
+#app[data-visual-set="bevel"] ::-webkit-scrollbar-button:vertical:decrement {
+  background:
+    linear-gradient(var(--ink), var(--ink)) 50% 6px / 1px 1px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 50% 7px / 3px 1px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 50% 8px / 5px 1px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 50% 9px / 7px 1px no-repeat,
+    rgb(var(--lg-tint));
+}
+
+#app[data-visual-set="bevel"] ::-webkit-scrollbar-button:vertical:increment {
+  background:
+    linear-gradient(var(--ink), var(--ink)) 50% 6px / 7px 1px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 50% 7px / 5px 1px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 50% 8px / 3px 1px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 50% 9px / 1px 1px no-repeat,
+    rgb(var(--lg-tint));
+}
+
+#app[data-visual-set="bevel"] ::-webkit-scrollbar-button:horizontal:decrement {
+  background:
+    linear-gradient(var(--ink), var(--ink)) 6px 50% / 1px 1px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 7px 50% / 1px 3px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 8px 50% / 1px 5px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 9px 50% / 1px 7px no-repeat,
+    rgb(var(--lg-tint));
+}
+
+#app[data-visual-set="bevel"] ::-webkit-scrollbar-button:horizontal:increment {
+  background:
+    linear-gradient(var(--ink), var(--ink)) 6px 50% / 1px 7px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 7px 50% / 1px 5px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 8px 50% / 1px 3px no-repeat,
+    linear-gradient(var(--ink), var(--ink)) 9px 50% / 1px 1px no-repeat,
+    rgb(var(--lg-tint));
+}
+
+/* What a window is for has its bar even when all of it can be seen. */
+#app[data-visual-set="bevel"] .window :is(.browser-page, .code-editor, .notes-editor, .content-terminal, .mail-list:not(.message-page), .settings-pane, .help-pane, .files-icons, .files-list, .music-home, .music-tracks, .gallery-scroll, .message-list, .content-photos, .sidebar-list) {
+  overflow-y: scroll !important;
+}
+
+/* ---------- Nothing fades out at its edge ---------- */
+#app#app#app[data-visual-set="bevel"] :is(.shelf-scroll, .workspace-strip, .workspace-slot, .browser-tab-main) {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+#app#app#app[data-visual-set="bevel"] :is(.statusbar .icon, .statusbar .icon-slot, .app-glyph, .group-drag-handle .icon) {
+  filter: none !important;
+}
+
+/* ---------- Buttons show that they are buttons ---------- */
+/* Each has its plate at rest; the light changes sides while it is held or stays on. */
+#app#app#app#app[data-visual-set="bevel"] :is(.workspace-slot, .status-icon-btn, .tray-item, .tray-battery, .tool-button, .palette-view-btn, .player-btn, .menu-mode-option, .notices-clear, .notice-remove, .banner-close, .group-drag-handle, .statusbar .window-app-button):not(.browser-tab-close, [data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"], [data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  border-color: transparent !important;
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window) !important;
+  color: var(--ink) !important;
+  opacity: 1;
+}
+
+#app#app#app#app[data-visual-set="bevel"] :is(.workspace-slot, .status-icon-btn, .tray-item, .tray-battery, .tool-button, .palette-view-btn, .player-btn, .menu-mode-option, .notices-clear, .notice-remove, .banner-close):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"], [data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *, .browser-tab-close):not(:disabled):active {
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+#app#app#app#app[data-visual-set="bevel"] :is(.workspace-slot, .status-icon-btn, .tray-item, .tool-button, .palette-view-btn, .player-btn, .menu-mode-option):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"], [data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):is(.is-active, .is-pressed, [aria-pressed="true"]) {
+  background: var(--pick-bg) !important;
+  box-shadow: var(--app-card-shadow) !important;
+  color: var(--pick-ink) !important;
+}
+
+#app#app#app#app[data-visual-set="bevel"] .browser-tab-close:is(*, #app *, #app #app *) {
+  background: none !important;
+  box-shadow: none !important;
+  color: inherit !important;
+}
+
+/* A bar that holds tabs is of one tone, as the stripes would cross them. */
+#app#app[data-visual-set="bevel"] .window.is-csd.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar.titlebar {
+  background: color-mix(in srgb, var(--system-accent) 58%, #000000) !important;
+}
+
+#app#app#app#app[data-visual-set="bevel"] .browser-tab.browser-tab:not(.is-active) {
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window) !important;
+  color: var(--ink) !important;
+}
+
+#app#app#app#app[data-visual-set="bevel"] .browser-tab.browser-tab.is-active {
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+/* The pointer alone changes nothing. */
+#app#app[data-visual-set="bevel"] :is(.sidebar-row, .note-item, .result-row, .file-item, .music-card, .music-track, .monitor-row, .mail-row, .island-cal-cell, .cal-cell):not(.is-active, [aria-pressed="true"], [aria-selected="true"]):is(:hover, :focus-visible) {
+  background: none !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .dock-item:active {
+  transform: none;
+}
+
+/* The keyboard is where the dotted line is. */
+#app#app[data-visual-set="bevel"] button:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):focus-visible {
+  outline: 1px dotted currentColor !important;
+  outline-offset: -4px !important;
+}
+
+/* What cannot be pressed now is engraved: grey words with a light edge. */
+#app#app[data-visual-set="bevel"] :is(.push-button, .tool-button, .menu-item, .select-button):disabled {
+  opacity: 1 !important;
+  color: #7a7a7a !important;
+  text-shadow: 1px 1px 0 var(--lg-rim-strong) !important;
+}
+
+/* ---------- Menus: the bar is where the pointer is ---------- */
+#app#app#app[data-visual-set="bevel"] .menu-item:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):not(:disabled):is(:hover, :focus-visible) {
+  background: var(--pick-bg) !important;
+  box-shadow: none !important;
+  color: var(--pick-ink) !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .menu-item:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):not(:disabled):is(:hover, :focus-visible) :not(.app-icon *) {
+  color: inherit !important;
+}
+
+/* The chosen one keeps its tick, but not a second bar. */
+#app#app#app#app[data-visual-set="bevel"] :is(.select-menu, .option-list):has(.menu-item:hover:not(.is-active)) .menu-item.is-active,
+#app#app#app#app[data-visual-set="bevel"] :is(.select-menu, .option-list):has(.menu-item:hover:not(.is-active)) .menu-item.is-active * {
+  background: none !important;
+  color: var(--ink) !important;
+}
+
+#app#app[data-visual-set="bevel"] :is(.select-menu, .option-list):has(.menu-item:hover:not(.is-active)) glide-chip {
+  display: none !important;
+}
+
+/* ---------- Files: the picture gets darker and the name is inverted ---------- */
+#app#app#app#app[data-visual-set="bevel"] .files-icons .file-item.file-item.file-item.is-active:is(*, #app *) {
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+}
+
+#app#app[data-visual-set="bevel"] .files-icons glide-chip {
+  display: none !important;
+}
+
+#app#app[data-visual-set="bevel"] .files-icons .file-item.is-active .file-art {
+  filter: brightness(0.6) !important;
+}
+
+#app#app[data-visual-set="bevel"] .files-icons .file-item.is-active .file-name {
+  background: var(--pick-bg);
+  color: var(--pick-ink) !important;
+}
+
+/* ---------- Overview: a flat corner instead of a light in it ---------- */
+#app#app[data-visual-set="bevel"] .overview-corner.overview-corner {
+  width: 28px;
+  height: 28px;
+  background: var(--system-accent);
+  box-shadow: var(--edge-window);
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+#app#app[data-visual-set="bevel"] .overview-corner.overview-corner.is-hot {
+  width: 56px;
+  height: 56px;
+}
+
+/* ---------- Waiting: a barber's pole ---------- */
+#app#app#app#app[data-visual-set="bevel"] .wait-ring {
+  width: calc(var(--wait-size) * 1.8);
+  height: calc(var(--wait-size) * 0.45);
+  border: 1px solid currentColor;
+  animation: none !important;
+}
+
+#app#app[data-visual-set="bevel"] .wait-ring::before {
+  content: none;
+}
+
+#app#app[data-visual-set="bevel"] .wait-ring::after {
+  -webkit-mask: none;
+  mask: none;
+  background: repeating-linear-gradient(135deg, currentColor 0 4px, transparent 4px 8px) 0 0 / calc(100% + 12px) 100%;
+  animation: bevel-wait 0.48s steps(6) infinite;
+}
+
+/* The one thing that goes on by itself, although the design has no animations. */
+@media (prefers-reduced-motion: no-preference) {
+  #app#app#app#app[data-visual-set="bevel"] .wait-ring::after {
+    animation-duration: 0.48s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+@keyframes bevel-wait {
+  to {
+    background-position-x: -11.314px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app#app[data-visual-set="bevel"] .wait-ring::after {
+    animation: none;
+  }
+}
+
+/* ---------- What is carried has a hard edge as well ---------- */
+#app#app#app[data-visual-set="bevel"] :is(.drag-ghost, .drag-ghost-thumb, .drag-ghost *) {
+  filter: none !important;
+}
+
+#app#app[data-visual-set="bevel"] .overview-hint {
+  border-color: transparent;
+  background: rgb(var(--lg-tint));
+  box-shadow: var(--edge-window);
+}
+
+/* Tabs in a title bar are all alike and share the room there is, each with its name. In a
+   narrow window the sign and what closes the ones behind give way to it. */
+#app#app#app#app[data-visual-set="bevel"] .csd-header .browser-tabs {
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 2px;
+}
+
+#app#app#app#app[data-visual-set="bevel"] .csd-header .browser-tab.browser-tab {
+  flex: 0 1 168px !important;
+  min-width: 26px !important;
+  overflow: hidden;
+}
+
+@container window (max-width: 600px) {
+  #app#app#app#app[data-visual-set="bevel"] .csd-header .browser-tab:not(.is-active) .browser-tab-close,
+  #app#app#app#app[data-visual-set="bevel"] .csd-header .browser-tab-main > i {
+    display: none;
+  }
+
+  #app#app#app#app[data-visual-set="bevel"] .csd-header .browser-tab:not(.is-active) .browser-tab-main > span {
+    display: block !important;
+    text-overflow: clip;
+  }
+
+  #app#app#app#app[data-visual-set="bevel"] .csd-header .browser-tab:not(.is-active) .browser-tab-main.browser-tab-main.browser-tab-main {
+    justify-content: flex-start;
+    padding: 0 5px;
+  }
+
+  #app#app#app#app[data-visual-set="bevel"] .csd-header .browser-tab.is-active .browser-tab-main.browser-tab-main.browser-tab-main {
+    padding-left: 6px;
+  }
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] :is(.shelf-card, .shelf-card:not(.has-image) .clip-card) {
+  background-image: none !important;
+}
+
+/* ---------- Words and what is behind them ---------- */
+/* Code is written on paper, dark on light in the light theme. Elsewhere it stays on dark
+   ground in every theme, and so are the inks it is given. */
+#app#app[data-visual-set="bevel"]:is([data-theme="light"], [data-theme="system-dark"]) .window .content-code,
+#app#app[data-visual-set="bevel"][data-theme="light"] :is(.content-code, .mini-code) {
+  --ink-rgb: 0 0 0;
+  --ink-strong-rgb: 0 0 0;
+  --fill-rgb: 0 0 0;
+  --ink: #000000;
+  --ink-muted: #303030;
+  --ink-faint: #505050;
+}
+
+#app#app#app[data-visual-set="bevel"] .content-code .code-editor {
+  margin: 0 8px 8px;
+  background: var(--field-bg) !important;
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .code-gutter {
+  color: rgb(var(--ink-rgb));
+  opacity: 0.66;
+}
+
+#app#app#app[data-visual-set="bevel"] .terminal-input::placeholder {
+  color: #9a9a9a;
+}
+
+#app#app#app[data-visual-set="bevel"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines > span,
+#app#app#app[data-visual-set="bevel"][data-theme="light"] .code-lines > span {
+  color: #000000;
+}
+
+#app#app#app[data-visual-set="bevel"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines .kw,
+#app#app#app[data-visual-set="bevel"][data-theme="light"] .code-lines .kw {
+  color: #00008b;
+}
+
+#app#app#app[data-visual-set="bevel"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines .fn,
+#app#app#app[data-visual-set="bevel"][data-theme="light"] .code-lines .fn {
+  color: #7a0a5e;
+}
+
+#app#app#app[data-visual-set="bevel"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines .str,
+#app#app#app[data-visual-set="bevel"][data-theme="light"] .code-lines .str {
+  color: #006400;
+}
+
+#app#app#app[data-visual-set="bevel"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines .num,
+#app#app#app[data-visual-set="bevel"][data-theme="light"] .code-lines .num {
+  color: #a01010;
+}
+
+#app#app#app[data-visual-set="bevel"] .code-tabs .code-tab.code-tab:not(.is-active) {
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window) !important;
+  color: var(--ink) !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .code-tabs .code-tab.code-tab.is-active {
+  box-shadow: var(--app-card-shadow) !important;
+  color: var(--pick-ink) !important;
+}
+
+/* A terminal is a black screen in every theme. */
+#app#app#app[data-visual-set="bevel"] :is(.content-terminal, .mini-terminal) {
+  background: #000000 !important;
+  color: #e6e6e6;
+}
+
+/* The arrows of its bar lie on a plate all the same. */
+#app#app#app[data-visual-set="bevel"]:is([data-theme="light"], [data-theme="system-dark"]) .window .content-terminal {
+  --ink: #000000;
+}
+
+#app#app#app#app[data-visual-set="bevel"] .eyebrow {
+  color: color-mix(in srgb, var(--system-accent) 60%, var(--ink)) !important;
+}
+
+#app#app#app[data-visual-set="bevel"] :is(.message.is-own p, .group-clipboard-icon b, .cal-cell.is-today b) {
+  background: var(--pick-bg) !important;
+  color: var(--pick-ink) !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .window-body .cal-cell.is-muted > * {
+  opacity: 0.66;
+}
+
+#app#app#app[data-visual-set="bevel"] :is(.setting-note, .help-pane .setting-note) {
+  color: var(--ink-muted);
+}
+
+#app#app#app[data-visual-set="bevel"] .help-hero p {
+  color: var(--ink);
+}
+
+#app#app#app[data-visual-set="bevel"] .music-card.is-active b {
+  color: var(--pick-ink) !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .shelf-card:not(.has-image) .clip-source {
+  color: var(--ink-muted) !important;
+  opacity: 1;
+}
+
+#app#app#app[data-visual-set="bevel"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .window-app-button .window-menu-arrow .icon {
+  color: #ffffff !important;
+  opacity: 1;
+}
+
+#app#app#app[data-visual-set="bevel"] .shelf .group-footer .group-clipboard-icon .icon {
+  color: var(--ink) !important;
+}
+
+/* The name of a tab ends before its cross. */
+#app#app#app#app[data-visual-set="bevel"] .csd-header .browser-tab.is-active .browser-tab-main {
+  padding-right: 20px !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .select-button > .icon {
+  color: var(--ink) !important;
+}
+
+/* The logo of this design is a little wider than the plain one, for its shadow. */
+#app#app[data-visual-set="bevel"] :is(.about-row, .content-winver header) .shorthorn.is-classic {
+  width: 124px;
+}
+
+/* ---------- The status bar of the launcher ----------
+   Sunken cells in a raised bar, with words in the full ink: on the grey of the panel faint
+   ones could not be told from it. */
+#app#app#app[data-visual-set="bevel"] .palette-footer {
+  gap: 3px;
+  padding: 4px;
+  border-top: 0;
+  box-shadow: var(--edge-bar) !important;
+  color: var(--ink);
+}
+
+#app#app#app[data-visual-set="bevel"] .palette-footer > span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 10px;
+  box-shadow: var(--edge-picture);
+}
+
+#app#app#app[data-visual-set="bevel"] .palette-footer kbd {
+  border-color: transparent;
+  color: var(--ink);
+}
+
+/* What is no app has a sign in the full ink on a plate, as the apps have theirs. */
+#app#app#app[data-visual-set="bevel"] .launcher-palette .result-icon:not(.result-icon-app, .result-icon-image) {
+  border-color: transparent !important;
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window) !important;
+}
+
+#app#app#app#app[data-visual-set="bevel"] .launcher-palette .result-icon:not(.result-icon-app, .result-icon-image) .icon {
+  color: var(--ink) !important;
+  opacity: 1;
+}
+
+#app#app#app[data-visual-set="bevel"] .launcher-palette .result-row:not(.is-active) .result-type {
+  color: var(--ink-muted) !important;
+}
+
+/* The list stands inside the edge of the panel, so that its scroll bar does not lie over it. */
+#app#app#app[data-visual-set="bevel"] .palette-results {
+  margin: 3px 6px 3px 3px;
+}
+
+/* ---------- The title of a window is a button ----------
+   Its plate stays while the pointer is on it. Held down, or with its menu open, it is a
+   light one that is pushed in, with dark words, like the other buttons of the bar. */
+#app#app#app[data-visual-set="bevel"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button):is(:hover, :focus-visible) {
+  background: color-mix(in srgb, var(--system-accent) 58%, #000000) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--system-accent) 60%, #ffffff) !important;
+  color: #ffffff !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .window:not(.is-focused:not(.is-maximized)):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button):is(:hover, :focus-visible) {
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-small) !important;
+}
+
+#app#app#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button):is(:active, .is-menu-open) {
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--app-card-shadow) !important;
+  color: var(--ink) !important;
+}
+
+#app#app#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button):is(:active, .is-menu-open) .window-menu-arrow .icon {
+  color: var(--ink) !important;
+}
+
+/* Settings › Windows: buttons that are left out are plates too. */
+#app#app[data-visual-set="bevel"] .button-pool .win-control {
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window) !important;
+  color: var(--ink) !important;
+}
+
+/* ---------- Beside the page: a list in a well, and a bar that parts the two ----------
+   The nineties had no sidebar with a ground of its own. What lay beside the page was a
+   list on the same plate, sunken like every other list, with a raised bar between them. */
+#app#app#app#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside {
+  padding: 8px 14px 8px 8px !important;
+  background:
+    linear-gradient(90deg, #ffffff 0 1px, rgb(var(--lg-tint)) 1px 5px, #7a7a7a 5px 6px) 100% 0 / 6px 100% no-repeat,
+    rgb(var(--lg-tint)) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside {
+  background:
+    linear-gradient(90deg, #9699a4 0 1px, rgb(var(--lg-tint)) 1px 5px, #15161a 5px 6px) 100% 0 / 6px 100% no-repeat,
+    rgb(var(--lg-tint)) !important;
+}
+
+/* A border and not a shadow, which the scroll bar would lie on */
+#app#app#app#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside .sidebar-list {
+  margin: 0 !important;
+  padding: 4px !important;
+  border: 2px solid;
+  border-color: #7a7a7a #ffffff #ffffff #7a7a7a;
+  background: var(--app-card-bg) !important;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside .sidebar-list {
+  border-color: #15161a #9699a4 #9699a4 #15161a;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside .sidebar-label {
+  margin: 8px 4px 2px !important;
+  color: var(--ink) !important;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside .sidebar-label:first-child {
+  margin-top: 2px !important;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside .sidebar-row {
+  gap: 4px !important;
+  margin: 0 !important;
+  padding: 2px 4px !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+/* What belongs to a heading is set in, and a groove parts the groups. */
+#app#app#app#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside .sidebar-label ~ .sidebar-row {
+  padding-left: 16px !important;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside .sidebar-label:not(:first-child) {
+  padding-top: 7px;
+  background: linear-gradient(#7a7a7a, #7a7a7a) 0 0 / 100% 1px no-repeat;
+}
+
+/* The bar goes from edge to edge, as in the lists of all but one of the time. */
+#app#app#app#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside .sidebar-row.is-active {
+  background: var(--pick-bg) !important;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside .note-item {
+  margin: 0 !important;
+}
+
+/* What lies in a folder is in a well as well. */
+#app#app#app#app#app[data-visual-set="bevel"] .window .window-body .files-main > :is(.files-icons, .files-list) {
+  margin: 0 8px;
+  border: 2px solid;
+  border-color: #7a7a7a #ffffff #ffffff #7a7a7a;
+  background: var(--app-card-bg);
+}
+
+#app#app#app#app#app[data-visual-set="bevel"]:not([data-theme="light"], [data-theme="system-dark"]) .window .window-body .files-main > :is(.files-icons, .files-list) {
+  border-color: #15161a #9699a4 #9699a4 #15161a;
+}
+
+/* ---------- A field that opens a list has a small raised bar at its end ---------- */
+#app#app#app#app[data-visual-set="bevel"] .select-button > .icon {
+  width: 13px;
+  height: 8px;
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window) !important;
+}
+
+#app#app#app#app[data-visual-set="bevel"] .select-button > .icon > * {
+  display: none;
+}
+
+/* ---------- How long a banner stays: a sunken bar that loses block after block ---------- */
+#app[data-visual-set="bevel"] .banner-time i {
+  height: 16px;
+  box-sizing: border-box;
+  padding: 3px;
+  background: var(--app-card-bg);
+  box-shadow: var(--app-card-shadow);
+}
+
+#app[data-visual-set="bevel"] .banner-time b {
+  width: min(100%, round(up, calc(var(--time-left) * 100%), 10px));
+  background: repeating-linear-gradient(90deg, var(--pick-bg) 0 8px, transparent 8px 10px);
+}

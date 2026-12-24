@@ -4,24 +4,78 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
-    <title>Michealsoft™ Codename Shorthorn</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2358a6ff'/%3E%3Crect x='7' y='11' width='18' height='12' rx='3' fill='white'/%3E%3C/svg%3E" />
+    <title>Michealsoft Codename Shorthorn</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f5fc4'/%3E%3Cpath transform='translate(1.6 .9) scale(1.2)' fill='white' d='M12 3.9C10.7 3.9 9.8 4.5 8.7 5.2C7.3 6 5.3 6 3.9 4.9C3.3 4.5 2.7 4.8 2.8 5.5C3.1 7.7 4.9 9.1 7.3 9.3C5.3 9.4 3 10.3 1.9 12.2C1.7 12.6 1.9 13 2.4 13.1C4.3 13.6 6.2 13.2 7.5 12.2C7.8 14 8.3 15.3 8.4 16.6C7.6 17.3 7.2 18.1 7.3 19C7.5 20.8 9.6 21.6 12 21.6C14.4 21.6 16.5 20.8 16.7 19C16.8 18.1 16.4 17.3 15.6 16.6C15.7 15.3 16.2 14 16.5 12.2C17.8 13.2 19.7 13.6 21.6 13.1C22.1 13 22.3 12.6 22.1 12.2C21 10.3 18.7 9.4 16.7 9.3C19.1 9.1 20.9 7.7 21.2 5.5C21.3 4.8 20.7 4.5 20.1 4.9C18.7 6 16.7 6 15.3 5.2C14.2 4.5 13.3 3.9 12 3.9Z'/%3E%3C/svg%3E" />
+    <script>
+      // Loaded anew after logging out, shutting down or restarting: black until the
+      // next stage is there (session-view.js).
+      try {
+        if (sessionStorage.getItem("new-desktop-mockup/renewing")) document.documentElement.classList.add("is-covered");
+        sessionStorage.removeItem("new-desktop-mockup/renewing");
+      } catch {}
+    </script>
+    <!-- The face of the name in Bevel: there before the name is, so it never changes while one looks -->
+    <link rel="preload" href="./assets/fonts/InstrumentSerif-Regular.ttf" as="font" type="font/ttf" crossorigin />
+    <link id="visual-set" rel="stylesheet" href="./src/visual-sets/aurora.css" />
     <link rel="stylesheet" href="./src/styles.css" />
   </head>
   <body>
     <div id="app" class="app" data-statusbar-material="default">
       <div class="wallpaper" aria-hidden="true"></div>
+      <p class="watermark" aria-hidden="true"></p>
 
       <svg class="svg-filters" width="0" height="0" aria-hidden="true" focusable="false">
         <defs>
-          <!-- Liquid Glass lens: the backdrop is displaced toward the inside near
+          <!-- Transition Glass: clear at the edge, blurred inside. Its lens: the backdrop is displaced toward the inside near
                the edges (R = horizontal, G = vertical; 0.5 = no shift), like the
                rim of a convex glass slab. -->
-          <filter id="liquid-glass" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <filter id="transition-glass" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
             <feImage href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3ClinearGradient%20id%3D%22g%22%20%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff0000%22%2F%3E%3Cstop%20offset%3D%22.1%22%20stop-color%3D%22%23800000%22%2F%3E%3Cstop%20offset%3D%22.9%22%20stop-color%3D%22%23800000%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000000%22%2F%3E%3C%2FlinearGradient%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22url(%23g)%22%2F%3E%3C%2Fsvg%3E" preserveAspectRatio="none" x="0" y="0" width="100%" height="100%" result="lensX" />
             <feImage href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2300ff00%22%2F%3E%3Cstop%20offset%3D%22.16%22%20stop-color%3D%22%23008000%22%2F%3E%3Cstop%20offset%3D%22.84%22%20stop-color%3D%22%23008000%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000000%22%2F%3E%3C%2FlinearGradient%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22url(%23g)%22%2F%3E%3C%2Fsvg%3E" preserveAspectRatio="none" x="0" y="0" width="100%" height="100%" result="lensY" />
             <feComposite in="lensX" in2="lensY" operator="arithmetic" k2="1" k3="1" result="lens" />
-            <feDisplacementMap in="SourceGraphic" in2="lens" scale="34" xChannelSelector="R" yChannelSelector="G" />
+            <feDisplacementMap in="SourceGraphic" in2="lens" scale="34" xChannelSelector="R" yChannelSelector="G" result="bent" />
+            <!-- The blur grows evenly from the edge to 64px inside, whatever the size of the surface: over the slightly
+                 blurred backdrop lie a middle blur (comes in from 0 to 36px) and the strong one (10 to 64px). One
+                 mask serves both: a rectangle 32px inside, blurred, whose alpha says how deep a place lies; each
+                 table reads its own way in from that. Blurs are what costs, so there is no more than this. Only the
+                 strong one is bent: bent and unbent stripes would cancel each other out next to the clear edge. -->
+            <feFlood flood-color="#000" result="whole" />
+            <feOffset in="whole" dx="32" dy="32" result="topLeft" />
+            <feOffset in="whole" dx="-32" dy="-32" result="bottomRight" />
+            <feComposite in="topLeft" in2="bottomRight" operator="in" result="inner" />
+            <feGaussianBlur in="inner" stdDeviation="14.2" result="depth" />
+            <feMerge result="filled">
+              <feMergeNode in="SourceGraphic" />
+              <feMergeNode in="bent" />
+            </feMerge>
+            <feComponentTransfer in="depth" result="middleMask">
+              <feFuncA type="table" tableValues="0 0.059 0.164 0.277 0.384 0.482 0.569 0.644 0.709 0.764 0.811 0.85 0.882 0.908 0.929 0.946 0.96 0.971 0.979 0.985 0.99 0.993 0.996 0.997 0.998 0.999 1 1 1 1 1 1 1" />
+            </feComponentTransfer>
+            <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="middleBlur" />
+            <feComposite in="middleBlur" in2="middleMask" operator="in" result="middle" />
+            <feComponentTransfer in="depth" result="strongMask">
+              <feFuncA type="table" tableValues="0 0.004 0.013 0.024 0.038 0.053 0.071 0.091 0.112 0.135 0.16 0.186 0.214 0.243 0.273 0.305 0.338 0.373 0.409 0.446 0.484 0.524 0.565 0.606 0.649 0.693 0.737 0.782 0.828 0.874 0.919 0.963 1" />
+            </feComponentTransfer>
+            <feGaussianBlur in="filled" stdDeviation="17" result="strongBlur" />
+            <feComposite in="strongBlur" in2="strongMask" operator="in" result="strong" />
+            <feMerge>
+              <feMergeNode in="SourceGraphic" />
+              <feMergeNode in="middle" />
+              <feMergeNode in="strong" />
+            </feMerge>
+          </filter>
+          <!-- For small pieces (tiles, rows, banners), which have no room for 64px: the way in follows their size. -->
+          <filter id="transition-glass-small" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+            <feImage href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3ClinearGradient%20id%3D%22g%22%20%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ff0000%22%2F%3E%3Cstop%20offset%3D%22.1%22%20stop-color%3D%22%23800000%22%2F%3E%3Cstop%20offset%3D%22.9%22%20stop-color%3D%22%23800000%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000000%22%2F%3E%3C%2FlinearGradient%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22url(%23g)%22%2F%3E%3C%2Fsvg%3E" preserveAspectRatio="none" x="0" y="0" width="100%" height="100%" result="lensX" />
+            <feImage href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3ClinearGradient%20id%3D%22g%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%2300ff00%22%2F%3E%3Cstop%20offset%3D%22.16%22%20stop-color%3D%22%23008000%22%2F%3E%3Cstop%20offset%3D%22.84%22%20stop-color%3D%22%23008000%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23000000%22%2F%3E%3C%2FlinearGradient%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22url(%23g)%22%2F%3E%3C%2Fsvg%3E" preserveAspectRatio="none" x="0" y="0" width="100%" height="100%" result="lensY" />
+            <feComposite in="lensX" in2="lensY" operator="arithmetic" k2="1" k3="1" result="lens" />
+            <feDisplacementMap in="SourceGraphic" in2="lens" scale="34" xChannelSelector="R" yChannelSelector="G" result="bent" />
+            <!-- Clear at the edge, where the lens reaches out of the surface: there the slightly blurred backdrop stays. -->
+            <feGaussianBlur in="bent" stdDeviation="17" result="soft" />
+            <feMerge>
+              <feMergeNode in="SourceGraphic" />
+              <feMergeNode in="soft" />
+            </feMerge>
           </filter>
           <filter id="glass-refraction" x="-10%" y="-10%" width="120%" height="120%">
             <feTurbulence type="fractalNoise" baseFrequency="0.012 0.028" numOctaves="2" seed="7" result="noise" />
@@ -49,7 +103,7 @@
       </main>
 
       <header class="statusbar" id="statusbar" data-merged="false" data-material="default">
-        <button class="statusbar-show-desktop-edge" id="statusbar-show-desktop-edge" type="button" aria-label="Show Desktop" data-i18n-aria-label="Show Desktop" title="Show Desktop" data-i18n-title="Show Desktop"></button>
+        <button class="statusbar-show-desktop-edge" id="statusbar-show-desktop-edge" type="button" aria-label="Show Desktop" data-i18n-aria-label="Show Desktop" title="Show Desktop" data-i18n-title="Show Desktop"><span class="status-icon-btn" data-icon="desktop"></span></button>
         <div class="status-left" data-status-zone="left">
           <div class="workspace-strip" id="workspace-strip" data-status-part="workspaces" role="group" aria-label="Workspaces" data-i18n-aria-label="Workspaces"></div>
           <div class="focused-app" id="focused-app" data-status-part="app"></div>
@@ -64,15 +118,20 @@
           <button class="dynamic-island island-timer-pill" id="island-timer-pill" type="button" aria-label="Open media and timer details" data-i18n-aria-label="Open media and timer details" title="Media and timer" data-i18n-title="Media and timer">
             <span class="island-timer" id="island-timer">12s</span>
           </button>
-        </div></div>
+        </div><div class="status-center status-island" id="status-island" data-status-part="island" hidden></div></div>
         <div class="status-right" data-status-zone="right"><div class="status-system" data-status-part="tray">
           <div class="task-tray" id="task-tray" role="group" aria-label="Task tray" data-i18n-aria-label="Task tray"></div>
           <div class="status-permissions" id="status-permissions"></div>
-          <button class="status-icon-btn control-center-button" id="control-center-button" type="button" aria-label="Control center and notifications" data-i18n-aria-label="Control center and notifications" title="Control center and notifications" data-i18n-title="Control center and notifications">
+        </div>
+          <button class="status-icon-btn control-center-button" id="notices-button" data-status-part="notices" type="button" aria-label="Notification Center" data-i18n-aria-label="Notification Center" title="Notification Center" data-i18n-title="Notification Center" hidden>
+            <span class="icon-slot" data-icon="bell"></span>
+            <span class="control-notify-badge" aria-hidden="true"></span>
+          </button>
+          <button class="status-icon-btn control-center-button" id="control-center-button" data-status-part="control" type="button" aria-label="Control center and notifications" data-i18n-aria-label="Control center and notifications" title="Control center and notifications" data-i18n-title="Control center and notifications">
             <span class="icon-slot" data-icon="slidersVertical"></span>
             <span class="control-notify-badge" aria-hidden="true"></span>
           </button>
-        </div></div>
+        </div>
       </header>
 
       <div class="launcher-zone" id="launcher-zone">
@@ -92,17 +151,19 @@
         <div class="palette-panel" role="dialog" aria-modal="true" aria-label="Search applications, windows, clipboards and workspaces" data-i18n-aria-label="Search applications, windows, clipboards and workspaces">
           <div class="palette-search">
             <div class="palette-back-slot" id="launcher-back-slot"></div>
-            <span class="icon-slot palette-search-icon" data-icon="search"></span>
-            <input id="launcher-input" class="palette-input" type="text" placeholder="Search apps, windows, clipboards, workspaces…" data-i18n-placeholder="Search apps, windows, clipboards, workspaces…" autocomplete="off" spellcheck="false" />
+            <span class="search-field"><span class="icon-slot palette-search-icon" data-icon="search"></span><input id="launcher-input" class="palette-input" type="text" placeholder="Search apps, windows, clipboards, workspaces…" data-i18n-placeholder="Search apps, windows, clipboards, workspaces…" autocomplete="off" spellcheck="false" /></span>
             <div class="palette-search-tools" id="launcher-tools"></div>
-            <div class="palette-view-toggle" role="group" aria-label="View" data-i18n-aria-label="View">
-                <button class="palette-view-btn is-active" type="button" data-launcher-view="list" aria-label="List view" data-i18n-aria-label="List view" title="List view" data-i18n-title="List view"><span class="icon-slot" data-icon="list"></span></button>
-                <button class="palette-view-btn" type="button" data-launcher-view="grid" aria-label="Icon grid view" data-i18n-aria-label="Icon grid view" title="Icon grid view" data-i18n-title="Icon grid view"><span class="icon-slot" data-icon="grid"></span></button>
-              </div>
           </div>
           <div class="palette-ai" id="launcher-ai" hidden></div>
           <div class="palette-results" id="launcher-results" role="listbox" aria-label="Search results" data-i18n-aria-label="Search results"></div>
           <div class="palette-footer">
+            <div class="palette-view-tools">
+              <div class="palette-view-toggle" role="group" aria-label="View" data-i18n-aria-label="View">
+                  <button class="palette-view-btn is-active" type="button" data-launcher-view="list" aria-label="List view" data-i18n-aria-label="List view" title="List view" data-i18n-title="List view"><span class="icon-slot" data-icon="list"></span></button>
+                  <button class="palette-view-btn" type="button" data-launcher-view="grid" aria-label="Icon grid view" data-i18n-aria-label="Icon grid view" title="Icon grid view" data-i18n-title="Icon grid view"><span class="icon-slot" data-icon="grid"></span></button>
+              </div>
+              <div class="palette-order-slot" id="launcher-order"></div>
+            </div>
             <span><kbd>↑</kbd><kbd>↓</kbd> <span data-i18n="navigate">navigate</span></span>
             <span><kbd>↵</kbd> <span data-i18n="open">open</span></span>
             <span><kbd>Esc</kbd> <span data-i18n="close">close</span></span>

@@ -1,0 +1,38 @@
+// The Lock Set Bevel (docs/design/bevel/LOCK.md): as its sign-in, for the lock screen of the
+// shell. screen-sets.js puts a set to use.
+import { BEVEL_GROUND } from "../login-sets/bevel.js";
+
+export const BEVEL_LOCK = {
+  "screen-ground": BEVEL_GROUND,
+  "screen-ink": "255 255 255",
+  "screen-veil": "none",
+  "screen-veil-time": "0.01s",
+  "screen-clock-top": "28px",
+  "screen-clock-size": "4.4",
+  "screen-clock-weight": "700",
+  "screen-clock-spacing": "0",
+  "screen-date-size": "var(--text-large)",
+  "screen-pass-top": "47%",
+  "screen-portrait": "84px",
+  "screen-portrait-round": "0px",
+  "screen-portrait-shadow": "0 0 0 1px #000000",
+  "screen-portrait-moves": "0",
+  "screen-name-size": "var(--text-heading)",
+  "screen-name-weight": "700",
+  "screen-field-height": "32px",
+  "screen-field-round": "0px",
+  "screen-field-bg": "#ffffff",
+  "screen-field-ink": "#000000",
+  "screen-field-edge": "inset 1px 1px 0 #7a7a7a, inset -1px -1px 0 #ffffff, inset 2px 2px 0 #000000, inset -2px -2px 0 #dedede",
+  "screen-button-size": "44px",
+  "screen-button-round": "0px",
+  "screen-button-bg": "#c6c6c6",
+  "screen-button-ink": "#000000",
+  "screen-button-edge": "inset 1px 1px 0 #ffffff, inset -1px -1px 0 #000000, inset 2px 2px 0 #dedede, inset -2px -2px 0 #7a7a7a",
+  "screen-hint": "none",
+  "screen-hint-bottom": "48px",
+  "screen-enter": "0.01s",
+  "screen-leave": "0.01s",
+  "screen-rise": "0.01s",
+  "screen-exit": "0.01s",
+};

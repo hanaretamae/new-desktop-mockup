@@ -1,5 +1,6 @@
 import {
   AI_REPLIES,
+  APP_ABOUT,
   APPS,
   CLIPBOARD_DEFS,
   FAVORITE_APPS,
@@ -8,15 +9,27 @@ import {
   STATE_VERSION,
   WINDOWS_DEFS,
 } from "./data.js";
+import { categoryName } from "./app-categories.js";
 import { t } from "./i18n.js";
 
 const SIDES = ["left", "right"];
 
-function localizedWindowTitle(title) {
+// "App — what it shows", each part in the language of the system
+export function localizedWindowTitle(title) {
+  if (typeof title !== "string") return "";
   const exact = t(title);
   if (exact !== title) return exact;
-  const match = String(title || "").match(/^(.*) — New Window$/);
-  return match ? `${t(match[1])} — ${t("New Window")}` : title;
+  const [app, ...rest] = title.split(" — ");
+  const what = rest.join(" — ");
+  const [, month, year] = what.match(/^([A-Z][a-z]+) (\d{4})$/) || [];
+  return rest.length ? `${t(app)} — ${year ? t("{month} {year}", { month: t(month), year }) : t(what)}` : title;
+}
+
+// What a window shows has changed, and with it its title.
+export function renameWindow(state, windowId, title) {
+  const win = state.windows[windowId];
+  if (!win || win.title === title) return state;
+  return { ...state, windows: { ...state.windows, [windowId]: { ...win, title } } };
 }
 
 function localizedWorkspaceName(name) {
@@ -39,11 +52,33 @@ export const DEFAULT_CUSTOMIZATION = {
 };
 
 // Parts of the status bar and where they are, in order.
-export const STATUS_PARTS = ["workspaces", "app", "clock", "tray"];
+export const STATUS_PARTS = ["workspaces", "app", "clock", "island", "tray", "notices", "control"];
 export const STATUS_ZONES = ["left", "center", "right"];
-export const DEFAULT_STATUS_LAYOUT = { left: ["workspaces", "app"], center: ["clock"], right: ["tray"] };
+export const DEFAULT_STATUS_LAYOUT = { left: ["workspaces", "app"], center: ["clock", "island"], right: ["tray", "notices", "control"] };
 
-// Every part is in exactly one place; missing ones go where they belong.
+// Two parts that can be joined into one: the second then shows and opens
+// together with the first, and stays beside it in the layout.
+export const STATUS_LINKS = {
+  island: { lead: "clock", part: "island" },
+  center: { lead: "control", part: "notices", before: true },
+};
+
+export const normalizeStatusLinks = (value) => Object.fromEntries(Object.keys(STATUS_LINKS).map((id) => [id, value?.[id] !== false]));
+
+function putBeside(layout, part, lead, before = false) {
+  for (const zone of STATUS_ZONES) layout[zone] = layout[zone].filter((other) => other !== part);
+  const zone = STATUS_ZONES.find((name) => layout[name].includes(lead));
+  layout[zone].splice(layout[zone].indexOf(lead) + (before ? 0 : 1), 0, part);
+}
+
+export function joinStatusParts(layout, links) {
+  const next = normalizeStatusLayout(layout);
+  for (const [id, { lead, part, before }] of Object.entries(STATUS_LINKS)) if (links[id]) putBeside(next, part, lead, before);
+  return next;
+}
+
+// Every part is in exactly one place; missing ones go where they belong. Those
+// that were once inside another part appear beside it.
 export function normalizeStatusLayout(value) {
   const seen = new Set();
   const layout = {};
@@ -51,7 +86,10 @@ export function normalizeStatusLayout(value) {
     const parts = Array.isArray(value?.[zone]) ? value[zone] : [];
     layout[zone] = parts.filter((part) => STATUS_PARTS.includes(part) && !seen.has(part) && seen.add(part));
   }
-  for (const zone of STATUS_ZONES) layout[zone].push(...DEFAULT_STATUS_LAYOUT[zone].filter((part) => !seen.has(part)));
+  const once = ["control", "notices", "island"];
+  for (const zone of STATUS_ZONES) layout[zone].push(...DEFAULT_STATUS_LAYOUT[zone].filter((part) => !seen.has(part) && !once.includes(part)));
+  if (!seen.has("control")) putBeside(layout, "control", "tray");
+  for (const { lead, part, before } of Object.values(STATUS_LINKS)) if (!seen.has(part)) putBeside(layout, part, lead, before);
   return layout;
 }
 
@@ -83,11 +121,13 @@ function normalizeCustomizationScope(value, fallback) {
 
 export function normalizeCustomization(raw) {
   const source = raw && typeof raw === "object" ? raw : {};
+  const links = normalizeStatusLinks(source.links);
   return {
     tray: normalizeCustomizationScope(source.tray, DEFAULT_CUSTOMIZATION.tray),
     center: normalizeCustomizationScope(source.center, DEFAULT_CUSTOMIZATION.center),
     dock: normalizeDock(source.dock),
-    status: normalizeStatusLayout(source.status),
+    status: joinStatusParts(source.status, links),
+    links,
   };
 }
 
@@ -237,10 +277,31 @@ function detachItem(state, item) {
 // Place of a pinned window among the pinned windows of its workspace, counted
 // from the front (0 = frontmost): the one focused last is in front.
 export function getPinnedDepth(state, win) {
+  return depthAmong(state, win, (other) => other.pinned && !other.layer);
+}
+
+function depthAmong(state, win, belongs) {
   return Object.values(state.windows).filter(
-    (other) =>
-      other.open && other.pinned && other.workspaceId === win.workspaceId && (Number(other.z) || 0) > (Number(win.z) || 0),
+    (other) => other.open && belongs(other) && other.workspaceId === win.workspaceId && (Number(other.z) || 0) > (Number(win.z) || 0),
   ).length;
+}
+
+// A window can be told to stay in front of all others or behind them
+export const WINDOW_LAYERS = ["top", "bottom"];
+
+// The z-index of a window that is not maximized; a maximized one has 36, the
+// shelves 42 (styles.css). Behind: 7–10, tiles 11, stacked windows 11–30, one
+// gliding back from maximize 31, pinned ones 32–35, in front of all 37–41.
+export function getWindowZIndex(state, win, tiled = false) {
+  if (win.layer === "top") return 41 - Math.min(4, depthAmong(state, win, (other) => other.layer === "top"));
+  if (win.layer === "bottom") return 10 - Math.min(3, depthAmong(state, win, (other) => other.layer === "bottom"));
+  if (win.pinned) return 35 - Math.min(3, getPinnedDepth(state, win));
+  if (tiled) return 11;
+  const behind = Object.values(state.windows).filter(
+    (other) => other.open && !other.pinned && !other.layer && other.workspaceId === win.workspaceId && (Number(other.z) || 0) < (Number(win.z) || 0),
+  ).length;
+  // Details stay above the tiles, whichever has the focus.
+  return 11 + Math.min(19, Math.max(behind, liesOnTiles(win) ? 1 : 0));
 }
 
 function nextZ(state) {
@@ -404,12 +465,58 @@ function reconcileFocus(state) {
   }
 
   if (state.focusedWindowId && state.maximizedWindowId) {
-    if (state.focusedWindowId !== state.maximizedWindowId) {
+    if (state.focusedWindowId !== state.maximizedWindowId && state.windows[state.focusedWindowId]?.layer !== "top") {
       state.maximizedWindowId = null;
     }
   }
 
   return state;
+}
+
+// With only one shelf shown, all groups are on it. They remember where they
+// were and return when both are shown again.
+function gatherShelves(state) {
+  const only = SIDES.includes(state.shelves) ? state.shelves : null;
+  const moved = new Set();
+  for (const group of Object.values(state.groups)) {
+    const side = only || group.home || group.side;
+    if (!only) delete group.home;
+    if (side === group.side) continue;
+    if (only) group.home = group.side;
+    group.side = side;
+    group.order += 1000;
+    moved.add(group.workspaceId);
+  }
+  for (const workspaceId of moved) for (const side of SIDES) normalizeOrders(state, workspaceId, side);
+}
+
+// "both", "left", "right" or "none"
+export function setShelves(state, shelves) {
+  const next = cloneState(state);
+  next.shelves = ["left", "right", "none"].includes(shelves) ? shelves : "both";
+  return cleanupState(next);
+}
+
+export const hasShelf = (state, side) => !state.shelves || state.shelves === "both" || state.shelves === side;
+
+// All windows of the workspace for the window switcher, by group: first the
+// open ones, the one used last in front, then the groups on the shelves, also
+// after their last use. `place` counts the groups of a shelf from the top.
+export function getSwitcherGroups(state, workspaceId = state.activeWorkspaceId) {
+  const byUse = (a, b) => Number(b.id === state.focusedWindowId) - Number(a.id === state.focusedWindowId) || (Number(b.z) || 0) - (Number(a.z) || 0);
+  const open = Object.values(state.windows).filter((win) => win.open && win.workspaceId === workspaceId).sort(byUse);
+  const stored = SIDES.flatMap((side) => Object.values(state.groups)
+    .filter((group) => group.workspaceId === workspaceId && group.side === side && group.items.some((item) => item.type !== "window" || !state.windows[item.id]?.open))
+    .sort((a, b) => a.order - b.order)
+    .map((group, index) => ({
+      id: group.id,
+      side,
+      place: index + 1,
+      windows: group.items.filter((item) => item.type === "window").map((item) => state.windows[item.id]).filter((win) => win && !win.open).sort(byUse),
+    })))
+    .filter(({ windows }) => windows.length)
+    .sort((a, b) => byUse(a.windows[0], b.windows[0]));
+  return [...(open.length ? [{ id: null, windows: open }] : []), ...stored];
 }
 
 function cleanupState(state) {
@@ -420,6 +527,7 @@ function cleanupState(state) {
   }
 
   markPlacedGroups(state);
+  gatherShelves(state);
 
   const removedWorkspaceIds = [];
   for (const workspace of [...state.workspaces]) {
@@ -616,7 +724,8 @@ export function focusWindow(state, windowId) {
     next.focusedWindowId = null;
     next.maximizedWindowId = null;
   }
-  if (next.maximizedWindowId && next.maximizedWindowId !== windowId) {
+  // One that is always in front does not need the maximized one to give way.
+  if (next.maximizedWindowId && next.maximizedWindowId !== windowId && win.layer !== "top") {
     next.maximizedWindowId = null;
   }
   next.showDesktop = false;
@@ -643,6 +752,7 @@ export function openWindow(state, windowId) {
     win.workspaceId = next.activeWorkspaceId;
   }
   win.open = true;
+  // One that is always in front cannot be a tile.
   win.pinned = false;
   if (!win.tileOrder) {
     win.tileOrder = next.nextTileOrder || 1;
@@ -662,11 +772,60 @@ export function openWindow(state, windowId) {
   return next;
 }
 
+// A window with the details of an app belongs to that app, but it is none of
+// those the app itself is used in.
+export const isAbout = (win) => win?.content === "about";
+
+// The least they have; what is in them can ask for more (fitAbout)
+export const ABOUT_SIZE = { width: 380, height: 440 };
+
+// osver is to the system what details are to an app: one window, in the middle
+// and on the tiles, only larger.
+export const isSystemAbout = (win) => win?.appId === "winver" && !isAbout(win);
+export const liesOnTiles = (win) => isAbout(win) || isSystemAbout(win);
+
+// Gives osver, where it has just opened, its size and its place
+export function placeSystemAbout(previous, state, placeFor) {
+  const opened = Object.values(state.windows).find((win) => isSystemAbout(win) && win.open && !previous.windows[win.id]?.open && !previous.windows[win.id]?.workspaceId);
+  if (!opened) return state;
+  const { width, height } = WINDOWS_DEFS["win-winver"];
+  return { ...state, windows: { ...state.windows, [opened.id]: { ...opened, width, height, ...placeFor({ width, height }) } } };
+}
+
+// Details never take a tile: they lie on the others, at `place`, as in the
+// stacking layout.
+export function openAbout(state, appId, place = {}) {
+  const shown = Object.values(state.windows).find((win) => win.appId === appId && isAbout(win));
+  if (shown) return focusWindow(state, shown.id);
+  return openNewWindow(state, appId, { title: `${APPS[appId]?.name} — Details`, content: "about", ...ABOUT_SIZE, ...place });
+}
+
+// Details show everything without scrolling: those smaller than `sizeFor(win)` grow
+// around their middle, to where `placeFor(rect)` allows.
+export function fitAbout(state, sizeFor, placeFor = ({ x, y }) => ({ x, y })) {
+  const grown = Object.values(state.windows).filter(isAbout).flatMap((win) => {
+    const least = sizeFor(win);
+    const width = Math.max(win.width, least.width);
+    const height = Math.max(win.height, least.height);
+    if (width === win.width && height === win.height) return [];
+    const place = placeFor({ x: Math.round(win.x - (width - win.width) / 2), y: Math.round(win.y - (height - win.height) / 2), width, height });
+    return [[win.id, { ...win, width, height, ...place }]];
+  });
+  return grown.length ? { ...state, windows: { ...state.windows, ...Object.fromEntries(grown) } } : state;
+}
+
+// Shows an app: its open window, one in this workspace first, or else one that rests
+// here or was never opened. One that rests on a shelf of another workspace stays
+// there, as nobody asked to go there: the app then gets a new window here.
 export function launchApp(state, appId) {
   if (!APPS[appId]) return state;
-  const win = Object.values(state.windows).find((candidate) => candidate.appId === appId);
-  if (!win) return state;
-  return win.open ? focusWindow(state, win.id) : openWindow(state, win.id);
+  const own = Object.values(state.windows).filter((win) => win.appId === appId && !isAbout(win));
+  if (!own.length) return state;
+  const isHere = (win) => win.workspaceId === state.activeWorkspaceId;
+  const open = own.filter((win) => win.open);
+  if (open.length) return focusWindow(state, (open.find(isHere) || open[0]).id);
+  const resting = own.find(isHere) || own.find((win) => !win.workspaceId);
+  return resting ? openWindow(state, resting.id) : openNewWindow(state, appId);
 }
 
 // Launching an app always opens a new window (the standard launch action).
@@ -675,15 +834,17 @@ export function launchApp(state, appId) {
 export function launchAppWindow(state, appId) {
   if (!APPS[appId]) return state;
   const unused = Object.values(state.windows).find(
-    (win) => win.appId === appId && !win.open && !win.workspaceId,
+    (win) => win.appId === appId && !isAbout(win) && !win.open && !win.workspaceId,
   );
   return unused ? openWindow(state, unused.id) : openNewWindow(state, appId);
 }
 
-export function openNewWindow(state, appId) {
+export function openNewWindow(state, appId, own = {}) {
   if (!APPS[appId]) return state;
+  const system = appId === "winver" && !own.content && Object.values(state.windows).find(isSystemAbout);
+  if (system) return openWindow(state, system.id);
   const base =
-    Object.values(state.windows).find((candidate) => candidate.appId === appId) ||
+    Object.values(state.windows).find((candidate) => candidate.appId === appId && !isAbout(candidate)) ||
     Object.values(WINDOWS_DEFS).find((candidate) => candidate.appId === appId) ||
     null;
   if (!base) return state;
@@ -703,6 +864,7 @@ export function openNewWindow(state, appId) {
     y: (Number(base.y) || 0) + offset,
     width: base.width,
     height: base.height,
+    ...own,
     open: true,
     pinned: false,
     tileOrder,
@@ -751,7 +913,7 @@ export function assignIslandSides(previous, activeIds) {
 // starts the session and closing one ends it, unless another is open. Players
 // that only wait on a shelf do not keep it alive.
 export function nextMediaSession(previous, next, active) {
-  const players = (state) => Object.values(state.windows).filter((win) => win.appId === "music");
+  const players = (state) => Object.values(state.windows).filter((win) => win.appId === "music" && !isAbout(win));
   const open = players(next).filter((win) => win.open);
   if (open.some((win) => !previous.windows[win.id]?.open)) return true;
   const closed = players(previous).some((win) => {
@@ -763,7 +925,7 @@ export function nextMediaSession(previous, next, active) {
 
 export function hasMediaSession(state) {
   return Object.values(state.windows).some(
-    (win) => win.appId === "music" && (win.open || Boolean(win.workspaceId)),
+    (win) => win.appId === "music" && !isAbout(win) && (win.open || Boolean(win.workspaceId)),
   );
 }
 
@@ -1176,6 +1338,20 @@ export function setWindowPinned(state, windowId, pinned, position = null) {
   return cleanupState(next);
 }
 
+// `layer` is one of WINDOW_LAYERS or null. Only the order changes: a tile stays
+// in its place, and a floating window or PiP stays one.
+export function setWindowLayer(state, windowId, layer) {
+  const win = state.windows[windowId];
+  const target = WINDOW_LAYERS.includes(layer) ? layer : null;
+  if (!win || (win.layer || null) === target) return state;
+  const next = cloneState(state);
+  const changed = next.windows[windowId];
+  if (target) changed.layer = target;
+  else delete changed.layer;
+  changed.z = nextZ(next);
+  return cleanupState(next);
+}
+
 export function toggleWindowPinned(state, windowId) {
   const win = state.windows[windowId];
   if (!win) return state;
@@ -1218,7 +1394,8 @@ export function getTiledWindows(state) {
       (win) =>
         win.open &&
         win.workspaceId === state.activeWorkspaceId &&
-        !win.pinned,
+        !win.pinned &&
+        !liesOnTiles(win),
     )
     .sort(
       (a, b) =>
@@ -1393,7 +1570,7 @@ export function getWidgetWindowIds(state, group) {
     .filter(Boolean);
   if (!windowItems.length) return [];
   const appId = windowItems[0].appId;
-  if (!APPS[appId]?.widget || windowItems.some((win) => win.appId !== appId)) return [];
+  if (!APPS[appId]?.widget || windowItems.some((win) => win.appId !== appId || isAbout(win))) return [];
   return windowItems.map((win) => win.id);
 }
 
@@ -1414,7 +1591,7 @@ export function getOccludedWindowIds(state) {
   const occluded = [];
   for (let index = 0; index < stacked.length; index += 1) {
     const win = stacked[index];
-    if (win.id === state.focusedWindowId) continue;
+    if (win.id === state.focusedWindowId || win.layer) continue;
     if (state.maximizedWindowId && win.id !== state.maximizedWindowId) {
       occluded.push(win.id);
       continue;
@@ -1422,6 +1599,7 @@ export function getOccludedWindowIds(state) {
     if (!win.pinned) continue;
     const area = Math.max(1, (Number(win.width) || 0) * (Number(win.height) || 0));
     const hiddenByOverlap = stacked.slice(0, index).some((top) => {
+      if (top.layer) return false;
       const overlap = rectangleOverlapArea(win, top);
       return overlap / area >= 0.25;
     });
@@ -1465,7 +1643,7 @@ export function addDroppedEntries(state, entries, target = {}) {
       kind,
       preview: detail,
       detail,
-      source: "Dropped",
+      source: entry.source || "Dropped",
       color: kind === "folder" ? "#ffd166" : kind === "link" ? "#58a6ff" : "#8fc7ff",
       workspaceId: group.workspaceId,
     };
@@ -1509,6 +1687,37 @@ export function addClipboardToGroup(state, data, groupId = null) {
   return cleanupState(next);
 }
 
+// A notification becomes a card on a shelf. `place` is { groupId } or
+// { workspaceId, side, index }.
+export function shelveNotice(state, notice, place) {
+  const next = cloneState(state);
+  const group = next.groups[place.groupId];
+  if (!group && (!SIDES.includes(place.side) || !next.workspaces.some(({ id }) => id === place.workspaceId))) return state;
+  const id = `clip-notice-${next.nextClipboardNumber || 1}`;
+  next.nextClipboardNumber = (next.nextClipboardNumber || 1) + 1;
+  const { title, text, appId, icon, color, source, target } = notice;
+  next.clipboards[id] = { id, kind: "notice", title, preview: text, detail: text, source, color, appId, icon, target, workspaceId: group?.workspaceId };
+  if (group) group.items.push({ type: "clipboard", id });
+  else createGroup(next, place.workspaceId, place.side, [{ type: "clipboard", id }], place.index);
+  return cleanupState(next);
+}
+
+// The clipboard next to one in the list of its group, which is shown once that is gone;
+// null if it is the only one
+export function clipboardBeside(state, groupId, id) {
+  const ids = (state.groups[groupId]?.items || []).filter((item) => item.type === "clipboard").map((item) => item.id);
+  const at = ids.indexOf(id);
+  return ids[at + 1] ?? ids[at - 1] ?? null;
+}
+
+export function removeClipboard(state, id) {
+  if (!state.clipboards[id]) return state;
+  const next = cloneState(state);
+  detachItem(next, { type: "clipboard", id });
+  delete next.clipboards[id];
+  return cleanupState(next);
+}
+
 export function getAiReply(prompt) {
   const entry = AI_REPLIES.find((reply) => reply.match.test(prompt));
   if (entry) return entry.text;
@@ -1535,7 +1744,7 @@ export function searchState(state, rawQuery) {
 
   for (const app of Object.values(APPS)) {
     const appLabel = t(app.name);
-    const score = scoreText(appLabel, `${app.name} ${app.id} ${app.menu?.join(" ") || ""}`);
+    const score = scoreText(appLabel, `${app.name} ${app.id} ${app.kind ? t(app.kind) : ""} ${app.menu?.join(" ") || ""}`) || scoreText("", `${t(APP_ABOUT[app.id])} ${t(categoryName(app.id))}`) / 2;
     if (score > 0) {
       add(
         {
@@ -1543,7 +1752,7 @@ export function searchState(state, rawQuery) {
           type: "app",
           targetId: app.id,
           title: appLabel,
-          subtitle: t("Application"),
+          subtitle: t(APP_ABOUT[app.id]),
           icon: app.glyph,
           color: app.color,
           action: { type: "app", appId: app.id },
@@ -1617,7 +1826,7 @@ export function searchState(state, rawQuery) {
           targetId: workspace.id,
           title: workspaceLabel,
           subtitle: `${t("{count} groups", { count: getWorkspaceGroupCount(state, workspace.id) })}${workspace.dynamic ? ` · ${t("Dynamic")}` : ""}`,
-          icon: "grid",
+          icon: "spaces",
           color: "#8fb8ff",
           action: { type: "workspace", workspaceId: workspace.id },
         },
@@ -1631,7 +1840,7 @@ export function searchState(state, rawQuery) {
       id: "action:workspace-overview",
       title: t("Workspace overview"),
       subtitle: t("All workspaces with live previews"),
-      icon: "grid",
+      icon: "spaces",
       color: "#8fb8ff",
       action: { type: "workspace-overview" },
     },
@@ -1655,7 +1864,7 @@ export function searchState(state, rawQuery) {
       id: "action:reset",
       title: t("Reset mockup"),
       subtitle: t("Desktop action"),
-      icon: "shuffle",
+      icon: "reset",
       color: "#ff9270",
       action: { type: "reset" },
     },
@@ -1718,7 +1927,13 @@ export function deserializeState(raw) {
     }
     let maxTileOrder = 0;
     for (const win of Object.values(parsed.windows)) {
+      // The app that sent notifications has become a page of the gallery.
+      if (win.appId === "notifier") Object.assign(win, { appId: "gallery", title: APPS.gallery.name, ...(win.content === "notifier" && { content: "gallery" }) });
       if (typeof win.pinned !== "boolean") win.pinned = false;
+      if (!WINDOW_LAYERS.includes(win.layer)) delete win.layer;
+      // Windows in front floated for a while.
+      if (win.floated) win.pinned = false;
+      delete win.floated;
       if (!Number.isFinite(win.tileOrder)) win.tileOrder = 0;
       maxTileOrder = Math.max(maxTileOrder, win.tileOrder || 0);
     }
@@ -1759,7 +1974,7 @@ function isValidState(candidate) {
 
 // The permissions that open apps use right now, each with only those apps.
 export function permissionsInUse(state, permissions) {
-  const open = new Set(Object.values(state.windows).map((win) => win.appId));
+  const open = new Set(Object.values(state.windows).filter((win) => !isAbout(win)).map((win) => win.appId));
   return permissions
     .map((permission) => ({ ...permission, apps: permission.apps.filter((appId) => open.has(appId)) }))
     .filter((permission) => permission.apps.length);

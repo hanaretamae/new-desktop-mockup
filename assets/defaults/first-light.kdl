@@ -1,0 +1,6 @@
+/- kdl-version 2
+// Shorthorn: First Light Boot Screen, the defaults. What the file of the same name in
+// /etc/shorthorn says goes over them.
+// The boot screen. What shows while the system starts and while it ends.
+
+boot-set "aurora"

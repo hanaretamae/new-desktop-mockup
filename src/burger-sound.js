@@ -1,8 +1,9 @@
 // Music and sounds of Sloppy Burger: a picnic rag for a cartoon band,
 // and noises that overdo everything. audio.js plays the scores.
 import { playPiece, playPrepared, playScore, prepareScores } from "./audio.js";
-import { FINALE_AT, starAt } from "./burger.js";
-import { SCENES } from "./burger-scenes.js";
+import { LAOS_EFFECTS, LAOS_LEVELS, LAOS_TUNES, MARKET_SCORE, RIVER_SCORE } from "./burger-laos-sound.js";
+import { EPISODES, FINALE_AT, starAt } from "./burger.js";
+import { STORIES, storyLength } from "./burger-scenes.js";
 
 // Sixteen bars in C; a bar has eight eighths, 0 is a rest.
 const CHORDS = {
@@ -55,6 +56,41 @@ const SECRET = [
   ["E7", [68, 0, 71, 0, 74, 0, 76, 80]],
   ["Am", [81, 0, 0, 0, 69, 0, 0, 0]],
 ];
+// The big kitchen: a shuffle in F over a bass that walks up and down, one key for each beat
+const KITCHEN_CHORDS = {
+  F: [[41, 45, 48, 50], [57, 60, 65]], D7: [[38, 42, 45, 48], [57, 60, 66]], Gm: [[43, 46, 50, 46], [58, 62, 67]],
+  C7: [[48, 46, 43, 40], [58, 60, 64]], Bb: [[46, 50, 53, 50], [58, 62, 65]], Bbm: [[46, 49, 53, 49], [58, 61, 65]],
+};
+const KITCHEN = [
+  ["F", [72, 0, 69, 72, 0, 74, 72, 69]],
+  ["F", [65, 0, 0, 67, 69, 0, 0, 0]],
+  ["D7", [74, 0, 72, 69, 0, 66, 69, 0]],
+  ["Gm", [70, 0, 67, 0, 62, 0, 0, 0]],
+  ["Gm", [70, 0, 74, 70, 0, 77, 74, 70]],
+  ["C7", [72, 0, 76, 72, 0, 70, 67, 0]],
+  ["F", [69, 0, 72, 0, 77, 0, 76, 74]],
+  ["C7", [72, 0, 70, 0, 67, 64, 0, 0]],
+  ["Bb", [74, 0, 77, 74, 0, 82, 0, 77]],
+  ["Bbm", [73, 0, 77, 73, 0, 82, 0, 77]],
+  ["F", [72, 0, 77, 0, 81, 0, 77, 72]],
+  ["D7", [78, 0, 74, 72, 0, 69, 66, 0]],
+  ["Gm", [67, 70, 74, 0, 70, 74, 79, 0]],
+  ["C7", [76, 0, 74, 0, 72, 0, 70, 67]],
+  ["F", [69, 0, 0, 72, 77, 0, 0, 0]],
+  ["C7", [0, 0, 72, 0, 74, 0, 76, 0]],
+];
+// Its masters: a tango in E minor that bows before it bites
+const CHEF_CHORDS = { Em: [40, 47, [59, 64, 67]], Am: [45, 40, [60, 64, 69]], B7: [47, 42, [59, 63, 66]], C: [48, 43, [60, 64, 67]] };
+const CHEF = [
+  ["Em", [76, 0, 0, 75, 76, 0, 79, 0]],
+  ["Em", [83, 0, 82, 83, 0, 79, 76, 0]],
+  ["Am", [81, 0, 0, 80, 81, 0, 84, 0]],
+  ["B7", [78, 0, 75, 0, 71, 0, 0, 0]],
+  ["C", [79, 0, 0, 78, 79, 0, 84, 0]],
+  ["Am", [81, 0, 79, 0, 76, 0, 72, 0]],
+  ["B7", [75, 0, 78, 0, 81, 0, 83, 0]],
+  ["Em", [76, 0, 0, 71, 76, 0, 0, 0]],
+];
 // The title: a mambo in D minor, hot from the kitchen. The brass calls in one
 // bar, pans and glasses answer in the next.
 const TITLE_CHORDS = { Dm: [38, 45, [62, 65, 69]], Gm: [43, 38, [62, 67, 70]], A7: [45, 40, [61, 64, 67]], E7: [40, 47, [62, 64, 68]] };
@@ -77,8 +113,15 @@ const TITLE = [
   ["A7", [0, 0, 73, 0, 73, 0, 0, 0]],
 ];
 // The list of levels has the rag easier and on mallets, the levels with the whole band.
-export const TUNES = { title: { beat: 0.31, arrange: titleBar }, menu: { beat: 0.52, band: false }, play: { beat: 0.4, band: true }, boss: { beat: 0.35, arrange: bossBar }, secret: { beat: 0.5, arrange: secretBar } };
-export const levelTune = (level) => (level.secret ? "secret" : level.boss ? "boss" : "play");
+export const TUNES = { title: { beat: 0.31, arrange: titleBar }, menu: { beat: 0.52, band: false }, play: { beat: 0.4, band: true }, boss: { beat: 0.35, arrange: bossBar }, secret: { beat: 0.5, arrange: secretBar }, kitchen: { beat: 0.38, band: true, arrange: kitchenBar }, kitchenMenu: { beat: 0.5, band: false, arrange: kitchenBar }, chef: { beat: 0.46, arrange: chefBar }, ...LAOS_TUNES };
+// By the place of an episode: its levels, their list, its bosses
+const PLACE_TUNES = { picnic: ["play", "menu", "boss"], kitchen: ["kitchen", "kitchenMenu", "chef"], mekong: ["mekong", "mekongMenu", "laosBoss"], market: ["market", "marketMenu", "laosBoss"] };
+const tunesOf = (episode) => PLACE_TUNES[EPISODES[episode].place];
+export const levelTune = ({ secret, boss, episode }) => (secret ? (EPISODES[episode].game === "laos" ? "laosSecret" : "secret") : tunesOf(episode)[boss ? 2 : 0]);
+// While the levels of an episode are listed
+export const menuTune = (episode) => tunesOf(episode)[1];
+
+export const titleTune = (game) => (game === "laos" ? "laosTitle" : "menu");
 
 const note = (voice, at, key, len, gain, more) => ({ voice, at, key, len, gain, ...more });
 
@@ -139,6 +182,52 @@ function bossBar(beat, index) {
   return score;
 }
 
+function kitchenBar(beat, index, band) {
+  const bar = index % KITCHEN.length;
+  const [chord, melody] = KITCHEN[bar];
+  const [walk, stab] = KITCHEN_CHORDS[chord];
+  const at = (eighth) => (Math.floor(eighth / 2) + (eighth % 2 ? 0.64 : 0)) * beat;
+  const score = walk.map((key, step) => note("tuba", at(step * 2), key - 12, beat * 0.8, 0.23));
+  for (const step of [1, 3, 5, 7]) stab.forEach((key, voice) => score.push(note("banjo", at(step), key, beat * 0.35, 0.05, { pan: (voice - 1) * 0.5 })));
+  if (band) {
+    for (const step of [0, 4]) score.push(note("drum", at(step), 38, 0.22, 0.28, { to: 26 }));
+    // A whisk goes round, and a spoon plays the pans.
+    for (const step of [2, 6]) score.push(note("noise", at(step), 3000, beat * 0.7, 0.07, { to: 5200, pan: -0.35 }), note("noise", at(step), 2100, 0.1, 0.1));
+    for (const [step, key] of [[1, 86], [3, 86], [4, 81], [7, 86]]) score.push(note("glass", at(step), key, 0.12, 0.04, { pan: 0.45 }));
+    if (bar % 8 === 0) score.push(note("noise", 0, 7000, 1.3, 0.11, { pan: -0.3 }));
+    if (bar % 8 === 7) for (let hit = 0; hit < 6; hit += 1) score.push(note("drum", at(5) + (hit * beat) / 4, [55, 50, 55, 50, 45, 40][hit], 0.16, 0.15 + hit * 0.02, { to: 38 }));
+  }
+  // The brass begins, the mallets take over, and in the middle someone whistles at work.
+  const lead = !band ? "mallet" : bar >= 8 && bar < 12 ? "whistle" : bar % 8 >= 4 ? "mallet" : "brass";
+  melody.forEach((key, step) => {
+    if (!key) return;
+    if (lead === "brass") score.push(note("brass", at(step), key - 12, beat * 0.6, 0.12, { pan: -0.15 }), note("mallet", at(step), key + 12, beat * 0.6, 0.04, { pan: 0.25 }));
+    else if (lead === "whistle") score.push(note("whistle", at(step), key + 12, beat * 0.8, 0.07), note("brass", at(step), key - 12, beat * 0.5, 0.06, { pan: -0.3 }));
+    else score.push(note("mallet", at(step), key, beat * 0.9, 0.14, { pan: 0.2 }), ...(band ? [note("banjo", at(step), key, beat * 0.4, 0.06, { pan: -0.3 })] : []));
+  });
+  return score;
+}
+
+function chefBar(beat, index) {
+  const bar = index % CHEF.length;
+  const [chord, melody] = CHEF[bar];
+  const [root, fifth, stab] = CHEF_CHORDS[chord];
+  const at = (eighth) => (eighth * beat) / 2;
+  const score = [[0, root], [3, fifth], [4, root], [6, fifth]].map(([step, key]) => note("tuba", at(step), key - 12, beat * 0.5, 0.25));
+  for (const step of [0, 2, 4, 6, 7]) stab.forEach((key, voice) => score.push(note("banjo", at(step), key, beat * 0.25, step === 7 ? 0.08 : 0.06, { pan: (voice - 1) * 0.6 })));
+  for (const step of [0, 3, 4, 6]) score.push(note("drum", at(step), step ? 47 : 38, 0.2, step ? 0.16 : 0.32, { to: step ? 40 : 25 }));
+  // Knives are sharpened on the last beat of each second bar.
+  if (bar % 2) score.push(note("noise", at(6), 5200, beat * 0.45, 0.07, { to: 9500, pan: 0.4 }), note("noise", at(7), 9500, beat * 0.45, 0.07, { to: 5200, pan: 0.4 }));
+  if (bar % 4 === 0) score.push(note("noise", 0, 6000, 1.5, 0.12, { pan: -0.3 }));
+  if (bar === CHEF.length - 1) stab.forEach((key, voice) => score.push(note("brass", at(4), key, beat * 0.3, 0.09, { pan: (voice - 1) * 0.7 }), note("brass", at(6), key, beat * 0.3, 0.09, { pan: (voice - 1) * 0.7 })));
+  melody.forEach((key, step) => {
+    if (!key) return;
+    const len = melody[step + 1] ? 0.45 : 0.85;
+    score.push(note("brass", at(step), key - 12, beat * len, 0.14, { pan: -0.15 }), note("glass", at(step), key + 12, beat * len, 0.04, { pan: 0.3 }));
+  });
+  return score;
+}
+
 function secretBar(beat, index) {
   const bar = index % SECRET.length;
   const [chord, melody] = SECRET[bar];
@@ -158,7 +247,7 @@ function secretBar(beat, index) {
 
 export function barScore(tune, index) {
   const { beat, band, arrange } = TUNES[tune];
-  if (arrange) return arrange(beat, index);
+  if (arrange) return arrange(beat, index, band);
   const bar = index % RAG.length;
   const [chord, melody] = RAG[bar];
   const [root, fifth, stab] = CHORDS[chord];
@@ -226,44 +315,84 @@ const perfect = [
   ...run("mallet", [72, 76, 79, 84, 88, 91, 96, 100], 0.05, 0.4, 0.1, FINALE_AT),
 ];
 
+// The effects are played by the band that plays the music: the same banjo, mallets, brass, tuba,
+// whistle and skins, in keys that fit over its tunes (mostly C D E G A). So a flight, a hit or a
+// button is a lick between the bars and not a noise from elsewhere.
+const oom = (at, key, gain = 0.3, len = 0.3) => note("tuba", at, key, len, gain);
+const pah = (at, keys, gain = 0.1, len = 0.16) => chord("banjo", at, keys, len, gain);
+const tap = (at, key, gain, len = 0.2, to = key - 14) => note("drum", at, key, len, gain, { to });
+// And it is played in a burger kitchen: lettuce crunches, sauce squelches, the griddle sizzles, and
+// the bell on the counter says that an order is up. All of it low and soft enough to stay behind the notes.
+const crunch = (at, gain = 0.2) => [1500, 1050, 1750, 900, 1250].map((hz, grain) => note("noise", at + grain * 0.024 + (grain % 2) * 0.006, hz, 0.035, gain * (1 - grain * 0.14), { q: 1.4, pan: grain % 2 ? 0.2 : -0.2 }));
+const squelch = (at, gain = 0.3) => [note("noise", at, 950, 0.17, gain, { to: 260, q: 2.6 }), note("noise", at + 0.09, 380, 0.11, gain * 0.7, { to: 1100, q: 4 }), note("drum", at + 0.02, 41, 0.14, gain * 0.9, { to: 53 })];
+const sizzle = (at, len, gain = 0.07) => [note("noise", at, 4300, len, gain, { to: 3000, q: 0.7 }), ...Array.from({ length: Math.round(len * 14) }, (_, spit) => note("noise", at + (spit + ((spit * 5) % 3) / 3) / 14, 2600 + ((spit * 7) % 5) * 450, 0.03, gain * 1.3 * (1 - spit / (len * 14 + 1)), { q: 2, pan: spit % 2 ? 0.4 : -0.4 }))];
+const bell = (at, gain = 0.12) => [note("glass", at, 96, 1.1, gain), note("glass", at, 103, 0.6, gain * 0.4)];
+const swoop = (at, key, to, len, gain) => note("whistle", at, key, len, gain, { to });
+
 export const EFFECTS = {
   // The master of the level shows himself: steps, a gong and a laugh
   boss: [...[0, 0.32, 0.64].flatMap((at) => [note("drum", at, 36, 0.5, 0.45, { to: 21 }), note("noise", at, 240, 0.25, 0.3, { to: 80 })]), ...chord("brass", 1, [48, 54, 57, 60], 1.3, 0.16), note("noise", 1, 5200, 1.8, 0.2), ...[0, 0.15, 0.3, 0.45].map((late, index) => note("toon", 1.35 + late, 58 - index * 2, 0.13, 0.36, { to: 53 - index * 2 }))],
   // Up, bang, and a crackle
   firework: [note("whistle", 0, 76, 0.34, 0.07, { to: 100 }), note("noise", 0.34, 1300, 0.6, 0.34, { to: 120 }), note("drum", 0.34, 43, 0.5, 0.32, { to: 24 }), ...[0.5, 0.57, 0.62, 0.7, 0.76, 0.85, 0.93].map((at, index) => note("noise", at, 6500 + (index % 3) * 1100, 0.04, 0.12, { pan: index % 2 ? 0.7 : -0.7 }))],
-  press: [note("mallet", 0, 72, 0.16, 0.3), note("mallet", 0.05, 84, 0.28, 0.3), note("drum", 0, 50, 0.08, 0.3, { to: 62 })],
-  // Rubber under strain
-  stretch: [note("toon", 0, 41, 0.1, 0.24, { to: 46 }), note("noise", 0, 900, 0.06, 0.1, { q: 7 })],
-  // Boing! and off it goes, whistling
-  shoot: [spring(0, 40, 57, 0.55, 0.4), note("drum", 0, 52, 0.2, 0.45, { to: 33 }), note("noise", 0.02, 400, 0.7, 0.34, { to: 4200 }), note("whistle", 0.06, 64, 0.75, 0.2, { to: 90 })],
-  // Out comes the sauce, a lot of it
-  spill: [note("noise", 0, 1600, 0.22, 0.45, { to: 250 }), note("drum", 0, 60, 0.14, 0.4, { to: 38 }), ...run("whistle", [84, 79, 74], 0.07, 0.2, 0.2, 0.03), ...run("mallet", [88, 84, 79], 0.07, 0.3, 0.2, 0.03)],
-  splat: [note("noise", 0, 1100, 0.26, 0.5, { to: 140 }), note("drum", 0, 50, 0.24, 0.45, { to: 26 }), note("noise", 0.09, 500, 0.16, 0.3, { to: 1500, q: 4 }), note("noise", 0.22, 700, 0.08, 0.16, { to: 1900, q: 6 })],
-  wafer: [note("noise", 0, 4200, 0.07, 0.45, { to: 1700 }), note("noise", 0.05, 3000, 0.09, 0.38, { to: 900 }), note("noise", 0.12, 4800, 0.06, 0.28, { to: 2200 }), note("noise", 0.19, 3400, 0.05, 0.18), note("banjo", 0, 58, 0.1, 0.2, { to: 46 })],
-  cheese: [note("drum", 0, 48, 0.3, 0.5, { to: 27 }), note("noise", 0, 700, 0.22, 0.35, { to: 180 }), spring(0.04, 45, 38, 0.3, 0.18)],
-  // "Aah!" and gone
-  pickle: [note("toon", 0, 74, 0.12, 0.34, { to: 84 }), note("toon", 0.11, 84, 0.42, 0.36, { to: 60 }), note("noise", 0.02, 1500, 0.16, 0.3, { to: 300 }), note("drum", 0.5, 55, 0.08, 0.4, { to: 74 })],
-  // Stretchy, sticky, caught
-  string: [note("toon", 0, 48, 0.42, 0.36, { to: 79 }), note("noise", 0, 700, 0.3, 0.2, { to: 2600, q: 5 }), note("drum", 0.36, 50, 0.14, 0.42, { to: 72 }), spring(0.38, 62, 50, 0.4, 0.3)],
-  // Bawk! and two wings
-  flap: [note("toon", 0, 72, 0.07, 0.34, { to: 79 }), note("toon", 0.09, 76, 0.16, 0.36, { to: 84 }), note("noise", 0, 500, 0.12, 0.4, { to: 1700 }), note("noise", 0.14, 480, 0.12, 0.3, { to: 1500 })],
-  flop: [note("whistle", 0, 93, 0.4, 0.32, { to: 57 }), note("toon", 0, 62, 0.34, 0.3, { to: 43 })],
-  quake: [...boom(0, 1.15), note("tuba", 0, 31, 0.9, 0.4, { to: 24 }), ...chord("brass", 0, [43, 50, 55, 58, 61], 0.6, 0.14)],
-  // A find: the sky sparkles
-  prize: [...run("mallet", [67, 71, 74, 79, 83, 86, 91, 95], 0.06, 0.5, 0.18), ...chord("glass", 0.5, [79, 83, 86, 91], 1.6, 0.16), ...chord("brass", 0.5, [55, 62, 67, 71], 0.9, 0.12), note("noise", 0.5, 8500, 1.1, 0.13)],
-  logo: [spring(0, 48, 60, 0.3, 0.3), ...run("mallet", [72, 74, 76, 79, 81, 84], 0.045, 0.3, 0.2)],
+  // Oom-pah
+  press: [tap(0, 53, 0.26, 0.09, 45), oom(0, 48, 0.26, 0.2), ...pah(0.09, [64, 67, 72], 0.12), note("mallet", 0.09, 84, 0.25, 0.12)],
+  // The first beats of what is played there
+  episode1: [...bell(0.98), oom(0, 36), ...pah(0.2, [64, 67, 72]), oom(0.4, 43), ...pah(0.6, [64, 67, 72]), ...[[0, 76], [0.2, 79], [0.32, 76], [0.52, 72], [0.72, 79], [0.8, 84]].flatMap(([at, key]) => [note("brass", at, key - 12, 0.16, 0.14), note("mallet", at, key, 0.3, 0.1)])],
+  episode2: [...bell(0.95), ...[41, 45, 48, 50].map((key, step) => oom(step * 0.19, key - 12)), ...[0.12, 0.31, 0.5, 0.69].flatMap((at) => pah(at, [57, 60, 65], 0.08)), ...[[0, 72], [0.19, 69], [0.31, 72], [0.5, 74], [0.57, 72], [0.76, 77]].flatMap(([at, key]) => [note("brass", at, key - 12, 0.16, 0.14), note("mallet", at, key, 0.3, 0.1)])],
+  episode3: [...bell(1), oom(0, 33, 0.24, 0.16), oom(0.42, 40, 0.24, 0.16), ...[[0, 69], [0.25, 72], [0.5, 76], [0.66, 75], [0.75, 76]].flatMap(([at, key]) => [note("glass", at, key + 12, 0.6, 0.12), note("mallet", at, key, 0.3, 0.1)])],
+  // A string is wound up
+  stretch: [note("banjo", 0, 48, 0.09, 0.22, { to: 50 })],
+  // The band lets go: a twang, a run up the mallets and a whistle that flies along
+  shoot: [...squelch(0, 0.16), spring(0, 43, 55, 0.45, 0.34), tap(0, 48, 0.4), ...run("mallet", [60, 64, 67, 72, 76, 79], 0.04, 0.2, 0.12, 0.05), swoop(0.12, 72, 91, 0.5, 0.12)],
+  // Sauce runs down the mallets and lands in the tuba
+  spill: [note("noise", 0, 600, 0.36, 0.2, { to: 1900, q: 5 }), ...squelch(0.36, 0.3), ...run("mallet", [88, 84, 81, 79, 76, 72, 69, 67], 0.045, 0.2, 0.15), swoop(0, 86, 62, 0.4, 0.1), oom(0.38, 43, 0.3, 0.35), tap(0.38, 45, 0.34)],
+  // Flat on the big drum, and the tuba says so
+  splat: [...squelch(0, 0.4), tap(0, 43, 0.5, 0.26, 26), note("tuba", 0.02, 48, 0.26, 0.26, { to: 40 }), note("banjo", 0.02, 55, 0.12, 0.12, { to: 50 })],
+  // Wood on wood: a break on the high bars
+  wafer: [...crunch(0, 0.24), note("mallet", 0, 79, 0.1, 0.24), note("mallet", 0.045, 74, 0.1, 0.18, { pan: -0.4 }), note("mallet", 0.085, 76, 0.12, 0.14, { pan: 0.4 }), note("banjo", 0, 67, 0.07, 0.12)],
+  // Soft and heavy
+  cheese: [...squelch(0, 0.2), tap(0, 45, 0.4, 0.24, 30), note("tuba", 0.01, 43, 0.22, 0.24, { to: 41 }), spring(0.05, 52, 48, 0.24, 0.12)],
+  // Out it goes, with a wail and a rimshot
+  pickle: [...crunch(0, 0.3), note("toon", 0, 69, 0.24, 0.2, { to: 76 }), swoop(0.1, 88, 67, 0.34, 0.1), ...run("mallet", [79, 76, 72, 67], 0.07, 0.18, 0.13, 0.12), tap(0.42, 57, 0.3, 0.1, 50), tap(0.5, 45, 0.36, 0.16, 30)],
+  // Pulled out long, and back with a twang
+  string: [...squelch(0.36, 0.2), note("brass", 0, 48, 0.36, 0.14, { to: 60 }), swoop(0, 60, 79, 0.36, 0.12), spring(0.36, 67, 55, 0.4, 0.3), tap(0.36, 50, 0.34)],
+  // A whistle that gets smaller, and a last small bell
+  gone: [swoop(0, 86, 67, 0.55, 0.1), note("glass", 0.58, 91, 0.5, 0.08)],
+  // Two wings: banjo left, banjo right
+  flap: [...crunch(0, 0.09), note("banjo", 0, 67, 0.09, 0.2, { to: 72, pan: -0.4 }), note("banjo", 0.085, 72, 0.1, 0.2, { to: 79, pan: 0.4 }), note("mallet", 0.085, 84, 0.18, 0.1), tap(0, 55, 0.2, 0.08, 48), tap(0.085, 57, 0.2, 0.08, 50)],
+  // Down the whistle, into the tuba
+  flop: [...squelch(0.33, 0.4), swoop(0, 91, 55, 0.34, 0.16), ...run("banjo", [79, 76, 72, 69, 67, 64], 0.05, 0.09, 0.12), oom(0.33, 36, 0.3, 0.3)],
+  // The whole bottom of the band at once
+  quake: [...sizzle(0.2, 0.8, 0.09), ...boom(0, 0.9), oom(0, 31, 0.36, 0.7), ...run("drum", [43, 41, 40, 38, 36, 36], 0.09, 0.2, 0.26, 0.12), ...chord("brass", 0, [43, 50, 55], 0.4, 0.12)],
+  // A find: up the mallets into a chord of brass and bells
+  prize: [...bell(0.5, 0.14), ...run("mallet", [67, 72, 76, 79, 84, 88], 0.075, 0.3, 0.16), ...chord("brass", 0.5, [60, 64, 67, 72], 0.9, 0.12), ...chord("glass", 0.5, [84, 88, 91, 96], 1.5, 0.12), oom(0.5, 36, 0.28, 0.8), swoop(0.1, 72, 84, 0.38, 0.06)],
+  // Six layers, one upon the other, a good squeeze, and it springs back
+  stack: [...run("mallet", [60, 64, 67, 69, 72, 76], 0.0675, 0.16, 0.16, 0.18), ...run("drum", [45, 47, 48, 50, 52, 55], 0.0675, 0.09, 0.16, 0.18), ...crunch(0.52, 0.12), ...squelch(0.75, 0.42), note("tuba", 0.75, 43, 0.3, 0.28, { to: 36 }), spring(0.95, 48, 67, 0.36, 0.26), ...chord("brass", 1.36, [60, 64, 67, 72], 0.3, 0.1), ...bell(1.36, 0.1)],
+  logo: [...squelch(0, 0.16), spring(0, 48, 60, 0.3, 0.26), ...run("mallet", [67, 72, 76, 79], 0.05, 0.25, 0.16)],
   blast: boom(0, 1),
-  bounce: [spring(0, 45, 64, 0.6, 0.42), note("drum", 0, 45, 0.2, 0.4, { to: 62 }), note("whistle", 0.03, 62, 0.35, 0.16, { to: 81 })],
-  peel: [note("noise", 0, 1800, 0.3, 0.4, { to: 6500, q: 2 }), note("toon", 0.1, 79, 0.3, 0.26, { to: 74 })],
-  // Bursts into tears
-  onion: [note("toon", 0, 72, 0.22, 0.34, { to: 79 }), note("toon", 0.22, 79, 0.16, 0.32, { to: 72 }), note("toon", 0.38, 78, 0.16, 0.3, { to: 70 }), note("toon", 0.54, 76, 0.45, 0.32, { to: 57 }), note("noise", 0, 1700, 0.2, 0.26, { to: 400 })],
-  chili: [note("toon", 0, 69, 0.4, 0.34, { to: 93 }), note("whistle", 0.05, 76, 0.4, 0.14, { to: 100 }), note("noise", 0, 5200, 0.5, 0.2)],
+  // Down into the jelly and out again
+  bounce: [...squelch(0, 0.16), note("tuba", 0, 48, 0.1, 0.26, { to: 41 }), spring(0.06, 48, 67, 0.36, 0.28), swoop(0.08, 67, 84, 0.26, 0.1)],
+  peel: [...crunch(0, 0.16), ...run("banjo", [64, 67, 69, 72, 76, 79], 0.035, 0.08, 0.16), swoop(0.18, 84, 79, 0.18, 0.08)],
+  // Bursts into tears, three sobs of the muted brass
+  onion: [...crunch(0, 0.24), ...[[0, 72, 69], [0.2, 71, 67], [0.4, 69, 60]].flatMap(([at, key, to]) => [note("toon", at, key, 0.15 + at * 0.5, 0.24, { to, wobble: [8, 60] }), note("brass", at, key - 12, 0.15 + at * 0.5, 0.1, { to: to - 12 })])],
+  // A fuse of banjo, and off it goes
+  chili: [...sizzle(0, 0.6, 0.1), ...run("banjo", [60, 62, 64, 67, 69, 72, 74, 76, 79, 81], 0.03, 0.06, 0.15), tap(0.3, 50, 0.4, 0.26, 28), ...chord("brass", 0.3, [60, 64, 70], 0.2, 0.12)],
+  garlic: [...crunch(0, 0.26), tap(0, 52, 0.34, 0.12, 40), ...[[0, 79, 0], [0.08, 76, -0.6], [0.16, 72, 0.6], [0.24, 67, 0]].map(([at, key, pan]) => note("mallet", at, key, 0.2, 0.2, { pan })), note("toon", 0.02, 72, 0.2, 0.14, { to: 64 })],
+  pumpkin: [...crunch(0, 0.3), ...squelch(1.3, 0.4), ...[[0, 55], [0.14, 54], [0.28, 53]].map(([at, key]) => note("brass", at, key, 0.13, 0.24)), note("brass", 0.42, 52, 0.9, 0.26, { to: 43, wobble: [6, 70] }), oom(0.42, 40, 0.3, 0.8), note("toon", 0.5, 64, 0.9, 0.24, { to: 40 }), ...[91, 86, 88, 83, 84, 79, 81, 76].map((key, step) => note("glass", 0.62 + step * 0.075, key, 0.3, 0.13, { pan: step % 2 ? 0.6 : -0.6 })), ...boom(1.3, 0.9)],
+  // Up it floats, on glasses
+  bubble: [...run("glass", [72, 76, 79, 84, 88], 0.08, 0.5, 0.13), swoop(0, 67, 84, 0.5, 0.09)],
+  pop: [note("mallet", 0, 91, 0.12, 0.26), tap(0, 60, 0.3, 0.07, 72), note("glass", 0.02, 96, 0.3, 0.1)],
+  // A spring, and the toast is done
+  toast: [...sizzle(0, 0.3, 0.06), ...bell(0.12), spring(0, 48, 67, 0.3, 0.26), tap(0, 48, 0.32), ...chord("glass", 0.12, [84, 88, 91], 0.8, 0.12)],
+  // A string of the banjo goes
+  snap: [note("banjo", 0, 79, 0.1, 0.3, { to: 72 }), spring(0.05, 67, 48, 0.32, 0.16)],
   // The king falls, and the orchestra with him
   eggplant: [...chord("brass", 0, [48, 51, 54, 60], 0.35, 0.2), note("drum", 0, 41, 0.6, 0.5, { to: 29 }), note("toon", 0.12, 57, 0.25, 0.4, { to: 64 }), note("toon", 0.36, 64, 1.3, 0.42, { to: 33 }), note("whistle", 0.5, 84, 1.1, 0.16, { to: 48 }), ...run("drum", [38, 38, 38, 38], 0.09, 0.2, 0.3, 1.2), ...boom(1.6, 0.9)],
-  soda: [note("noise", 0, 7500, 0.9, 0.36, { to: 2600 }), note("drum", 0, 64, 0.08, 0.4, { to: 80 }), note("whistle", 0.03, 72, 0.4, 0.14, { to: 96 })],
+  // Shaken: up the glasses, and the lid is a cymbal
+  soda: [...sizzle(0.2, 0.6, 0.09), ...run("glass", [72, 76, 79, 84, 88, 91], 0.035, 0.24, 0.12), swoop(0, 67, 91, 0.26, 0.12), tap(0.2, 48, 0.36, 0.24, 28), note("noise", 0.2, 6500, 0.5, 0.12)],
   ...Object.fromEntries([1, 2, 3].map((stars) => [`won${stars}`, [...FANFARE, ...[0, 1, 2].slice(0, stars).flatMap(starHit), ...(stars === 3 ? perfect : [])]])),
   // Wah, wah, wah, waaah… and thud
-  lost: [
+  lost: [...sizzle(2.35, 0.6, 0.08), 
     ...[[57, 56], [56, 55], [55, 54]].map(([key, to], index) => note("brass", index * 0.36, key, 0.34, 0.3, { to, wobble: [6, 40] })),
     note("brass", 1.08, 53, 1.4, 0.32, { to: 46, wobble: [6, 90] }),
     note("tuba", 1.08, 41, 1.3, 0.26, { to: 34 }),
@@ -276,29 +405,35 @@ export const EFFECTS = {
 // Brings all of them to the front, with the music a step behind.
 const MUSIC_LEVEL = 0.6;
 const EFFECT_LEVEL = 2.4;
-export const LEVELS = { press: 2, stretch: 5, splat: 4, wafer: 3.5, cheese: 3.5, drop: 3, bounce: 3, peel: 3, chili: 3.5, soda: 3, quake: 1.7, blast: 2, eggplant: 1, boss: 1.1, firework: 1.5, won1: 0.75, won2: 0.75, won3: 0.75, lost: 1 };
-const GAPS = { bounce: 90, blast: 60, pickle: 60, splat: 70, wafer: 45, cheese: 45, stretch: 45 };
+export const LEVELS = { press: 2, stretch: 3, drop: 3, quake: 1.7, blast: 2, eggplant: 1, pumpkin: 1.1, boss: 1.1, episode1: 1.5, episode2: 1.5, episode3: 2, firework: 1.5, won1: 0.75, won2: 0.75, won3: 0.75, lost: 1 };
+const GAPS = { kheua: 60, lime: 50, phet: 50, spicy: 80, bamboo: 45, basket: 45, lantern: 60, gone: 120, pop: 50, garlic: 50, snap: 40, toast: 120, bounce: 90, blast: 60, pickle: 60, splat: 70, wafer: 45, cheese: 45, stretch: 45 };
 // How much the speed varies from one to the next, in sounds that repeat
-const SPREAD = { firework: 0.14, splat: 0.1, wafer: 0.12, cheese: 0.1, stretch: 0.06, pickle: 0.05, flap: 0.05, bounce: 0.05 };
+const SPREAD = { bamboo: 0.12, basket: 0.1, lantern: 0.08, kheua: 0.05, lime: 0.06, phet: 0.06, firework: 0.14, splat: 0.1, wafer: 0.12, cheese: 0.1, stretch: 0.06, pickle: 0.05, garlic: 0.06, pop: 0.08, flap: 0.05, bounce: 0.05 };
 const played = {};
 
 // Renders the effects ahead, so that many at once cost nothing.
-export const prepareBurgerSounds = () => prepareScores(Object.entries(EFFECTS).map(([name, score]) => [name, score, LEVELS[name] ?? EFFECT_LEVEL]));
+// The effects of a game: those of Laos have names of their own among what is prepared.
+const BANDS = { sloppy: { effects: EFFECTS, levels: LEVELS, prefix: "" }, laos: { effects: LAOS_EFFECTS, levels: LAOS_LEVELS, prefix: "laos-" } };
+export const prepareBurgerSounds = (game = "sloppy") => {
+  const { effects, levels, prefix } = BANDS[game];
+  return prepareScores(Object.entries(effects).map(([name, score]) => [prefix + name, score, levels[name] ?? EFFECT_LEVEL]));
+};
 
-export function playBurgerSound(name) {
+export function playBurgerSound(name, game = "sloppy") {
+  const { effects, levels, prefix } = BANDS[game];
   const now = performance.now();
   // Many crumbs at once make one sound.
   if (now - (played[name] ?? -Infinity) < (GAPS[name] || 0)) return;
   played[name] = now;
-  if (!playPrepared(name, SPREAD[name] || 0)) playScore(EFFECTS[name], LEVELS[name] ?? EFFECT_LEVEL);
+  if (!playPrepared(prefix + name, SPREAD[name] || 0)) playScore(effects[name], levels[name] ?? EFFECT_LEVEL);
 }
 
-// ---------- The opening ----------
+// ---------- The movies ----------
 
 const shift = (score, at, keep = () => true) => score.filter(keep).map((part) => ({ ...part, at: part.at + at }));
-const [NIGHT, MORNING, FORK, FLIGHT, CRASH] = SCENES;
+const [NIGHT, MORNING, FORK, FLIGHT, CRASH] = STORIES[0];
 // Follows the scenes of burger-story.js.
-export const STORY_SCORE = [
+const FIRST_SCORE = [
   // A sunny day
   ...[0, 1].flatMap((bar) => shift(barScore("menu", bar), 0.1 + bar * barLength("menu"))),
   // On tiptoe through the night
@@ -329,13 +464,66 @@ export const STORY_SCORE = [
   ...run("mallet", [72, 76, 79, 84, 88, 91], 0.05, 0.4, 0.14, CRASH + 0.55),
 ];
 
+const [RAID, STOVE, SHAKE, SODA, FOAM] = STORIES[1];
+const SECOND_SCORE = [
+  // A party, until a shadow falls on it
+  ...[0, 1].flatMap((bar) => shift(barScore("play", bar), 0.1 + bar * barLength("play"))),
+  note("tuba", 3.4, 40, 1.3, 0.3, { to: 38, wobble: [6, 40] }),
+  ...chord("brass", 3.4, [52, 58, 61], 0.35, 0.12),
+  ...run("drum", [36, 36, 36, 36, 36, 36, 36, 36], 0.15, 0.14, 0.2, 3.5),
+  // The count dives, both pull, and up it goes with a scream.
+  swoop(RAID + 0.2, 93, 62, 1.2, 0.14),
+  note("noise", RAID + 0.2, 3200, 1.2, 0.18, { to: 500 }),
+  note("drum", RAID + 1.4, 45, 0.3, 0.4, { to: 30 }),
+  ...run("banjo", [52, 53, 52, 53, 52, 53, 54, 55], 0.155, 0.14, 0.2, RAID + 1.45),
+  ...run("tuba", [40, 41, 40, 41], 0.31, 0.24, 0.26, RAID + 1.45),
+  note("toon", RAID + 2.75, 66, 1.7, 0.26, { to: 84, wobble: [9, 170] }),
+  ...Array.from({ length: 7 }, (_, beat) => note("noise", RAID + 2.75 + beat * 0.24, 480, 0.13, 0.26 - beat * 0.025, { to: 1300, q: 1.4 })),
+  // The chef's tango, and the glass comes down.
+  ...[0, 1].flatMap((bar) => shift(barScore("chef", bar), STOVE + 0.1 + bar * barLength("chef"))),
+  note("whistle", STOVE + 1.3, 84, 0.36, 0.13, { to: 60 }),
+  ...squelch(STOVE + 1.65, 0.3),
+  ...bell(STOVE + 2.4, 0.2),
+  note("drum", STOVE + 2.4, 48, 0.2, 0.34, { to: 38 }),
+  ...[0, 1, 2, 3, 4].map((laugh) => note("tuba", STOVE + 3.9 + laugh * 0.17, 50 - laugh * 2, 0.14, 0.3)),
+  // Enough of that. Shake, tip over, all aboard
+  ...[55, 54, 53].map((key, index) => note("brass", SHAKE + 0.05 + index * 0.27, key, 0.25, 0.18, { to: key - 1, wobble: [6, 50] })),
+  ...run("drum", [38, 38, 43, 38, 38, 43, 38, 38, 43, 45], 0.13, 0.12, 0.28, SHAKE + 1.1),
+  ...Array.from({ length: 10 }, (_, shake) => note("noise", SHAKE + 1.1 + shake * 0.13, 1500 + shake * 260, 0.09, 0.14 + shake * 0.012, { q: 1.6, pan: shake % 2 ? 0.4 : -0.4 })),
+  note("drum", SHAKE + 3, 40, 0.4, 0.44, { to: 24 }),
+  ...[0, 1, 2, 3].map((hop) => spring(SHAKE + 3.05 + hop * 0.17, 45 + hop * 4, 55 + hop * 4, 0.28, 0.26)),
+  note("noise", SHAKE + 3.7, 1200, 1.1, 0.2, { to: 6500, q: 1.2 }),
+  // Full foam: the kitchen's shuffle, in a hurry
+  spring(SODA, 40, 57, 0.5, 0.36),
+  note("noise", SODA, 5200, 3.4, 0.2, { to: 1800, q: 0.6 }),
+  ...[[60, 65, 69], [62, 65, 70], [60, 65, 69], [64, 67, 72], [65, 69, 74], [67, 70, 75], [69, 72, 77], [70, 74, 79]].flatMap((keys, beat) => [...chord("brass", SODA + 0.1 + beat * 0.4, keys, 0.3, 0.11), note("tuba", SODA + 0.1 + beat * 0.4, 41 + (beat % 2) * 7, 0.18, 0.26), note("drum", SODA + 0.1 + beat * 0.4, 40, 0.2, 0.34, { to: 28 }), ...run("banjo", [keys[0], keys[1], keys[2]], 0.133, 0.1, 0.13, SODA + 0.1 + beat * 0.4)]),
+  // Through the window, off with the glass, in with the fork, and who begins?
+  ...boom(FOAM, 0.9),
+  ...run("glass", [100, 91, 103, 88, 96, 84], 0.05, 0.5, 0.12, FOAM + 0.04),
+  ...sizzle(FOAM + 0.4, 0.9, 0.06),
+  note("drum", FOAM + 1.37, 38, 0.5, 0.5, { to: 22 }),
+  note("glass", FOAM + 1.37, 88, 1, 0.14),
+  spring(FOAM + 1.8, 48, 62, 0.4, 0.28),
+  ...[[2.3, [53, 60, 65]], [2.55, [53, 60, 65]], [2.8, [55, 61, 64, 70]]].flatMap(([at, keys]) => [...chord("brass", FOAM + at, keys, at > 2.7 ? 0.75 : 0.18, 0.16), note("drum", FOAM + at, 38, 0.3, 0.4, { to: 26 })]),
+];
+// By episode
+export const STORY_SCORES = [FIRST_SCORE, SECOND_SCORE, null, RIVER_SCORE, MARKET_SCORE, null];
+
+// The music of a movie in pieces of a second, each with the notes that begin in it; null after the end
+export function storyPart(story, index) {
+  if (index >= storyLength(story)) return null;
+  const score = STORY_SCORES[story].filter(({ at }) => at >= index && at < index + 1).map((part) => ({ ...part, at: part.at - index }));
+  return { score, length: 1 };
+}
+
 let music = null;
 
-// Plays one of TUNES, "story" (from a time on) or, with null, nothing.
+// Plays one of TUNES, "story1" and so on (the movie of that episode, from a time on) or, with null, nothing.
 export function setBurgerTune(tune, from = 0) {
   if ((music?.tune ?? null) === tune) return;
   music?.piece.stop();
-  const part = tune === "story" ? (index) => (index ? null : { score: STORY_SCORE, length: SCENES.at(-1) }) : (index) => ({ score: barScore(tune, index), length: barLength(tune) });
-  const piece = tune && playPiece(part, { from, amount: MUSIC_LEVEL * (tune === "story" ? 1.5 : 1) });
+  const story = Number(/^story(\d+)$/.exec(tune ?? "")?.[1] ?? 0) - 1;
+  const part = story >= 0 ? (index) => storyPart(story, index) : (index) => ({ score: barScore(tune, index), length: barLength(tune) });
+  const piece = tune && playPiece(part, { from, amount: MUSIC_LEVEL * (story >= 0 ? 1.5 : 1), ahead: true, waits: story < 0 });
   music = piece ? { tune, piece } : null;
 }

@@ -1,0 +1,7 @@
+/- kdl-version 2
+// Shorthorn: Long Login Manager, the defaults. What the file of the same name in
+// /etc/shorthorn says goes over them.
+// The login manager. What shows before anyone has signed in.
+
+login-set "aurora"
+wallpaper #null

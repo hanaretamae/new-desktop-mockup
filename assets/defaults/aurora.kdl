@@ -1,0 +1,41 @@
+/- kdl-version 2
+// Shorthorn: Aurora Workspace Manager, the defaults. What the file of the same name in
+// ~/.config/shorthorn says goes over them.
+// The window manager. Windows, their glass and movement, the pointer and the overview.
+
+input {
+    focus-follows-pointer #true
+}
+cursor {
+    look "black"
+    size "medium"
+    grow-when-shaken #true
+}
+layout {
+    gaps 8
+}
+window {
+    material "glass"
+    opaque-unfocused #true
+    titlebar {
+        shown #true
+        height 38
+        buttons "close minimize maximize |"
+        title "auto"
+    }
+    border {
+        shown #true
+        width 4
+        style "glass"
+        focused-color "#3d8bff"
+        other-color "#7d8799"
+    }
+}
+effects {
+    transparency #true
+    light #true
+    animations #true
+}
+overview {
+    backdrop "blur"
+}

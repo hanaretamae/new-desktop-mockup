@@ -30,5 +30,7 @@ npm run check  # JavaScript の構文チェック
 
 - [要件](docs/REQUIREMENTS.md): モックアップが満たすべきことと受け入れ基準。
 - [仕様](docs/SPEC.md): UI 構成、状態モデル、操作、保存の仕様。
+- [デザイン](docs/design/README.md): システムのデザイン一覧、共通の決まり、追加のしかた（英語）。既定の Aurora は[見た目](docs/design/aurora/LOOK.md)、[影](docs/design/aurora/SHADOWS.md)、[アイコン](docs/design/aurora/ICONS.md)、[音](docs/design/aurora/SOUNDS.md)に分かれています。
+- [デザインの参考資料](docs/design/REFERENCES.md): デザインの参考にしている講演、ガイドライン、システム（英語）。
 - [ADR 0001: 静的 Web モックアップ](docs/adr/0001-static-web-mockup.md): 依存のない静的サイトにした理由。
 - [AGENTS.md](AGENTS.md) と [AI 開発ポリシー](docs/AI_DEVELOPMENT.md): AI コーディングエージェント向けの指示。
