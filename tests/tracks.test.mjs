@@ -5,7 +5,7 @@ import { STORIES, isNewTo, storyLength } from "../src/burger-scenes.js";
 import { MELT_SECONDS, drip, stillTime } from "../src/burger-story.js";
 import ja from "../src/locales/ja.js";
 import { PLAYLISTS, TRACKS, stepTrack } from "../src/tracks.js";
-import { reach } from "../src/transitions.js";
+import { isCalm, reach } from "../src/transitions.js";
 
 test("playlists keep to themselves, and only the default one is silent", () => {
   TRACKS.forEach((track, index) => {
@@ -64,14 +64,17 @@ test("the scenes of the movies follow each other, and each has a still", async (
   });
 });
 
-test("the first two episodes of each game have a movie, seen once before the levels and again from there", async () => {
+test("every episode but the secret one has a movie, seen once before the levels and again from there", async () => {
   const { EPISODES } = await import("../src/burger.js");
-  assert.deepEqual(EPISODES.map((_, episode) => Boolean(STORIES[episode])), [true, true, false, true, true, false]);
+  assert.deepEqual(EPISODES.map((_, episode) => Boolean(STORIES[episode])), [true, true, false, true, true, false, true, true]);
   const { readFileSync } = await import("node:fs");
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   assert.match(read("../src/burger-view.js"), /STORIES\[episode\] && !progress\.seen\.includes\(episode\) \? "story" : "levels"/);
   assert.equal(read("../src/burger-hud.js").split('data-burger-screen="story"').length, 2, "only among the levels");
   assert.ok(ja["Watch the movie"]);
+  // All of them can be watched in Animees, one or all in a row, whether the levels are played or not.
+  assert.match(read("../src/burger-view.js"), /moviesOf = \(game\) => episodesOf\(game\)\.filter\(\(episode\) => STORIES\[episode\]\)/);
+  assert.match(read("../src/burger-hud.js"), /data-burger-screen="animees"/);
 });
 
 test("somebody new to a game begins with the movie and the first level", async () => {
@@ -86,6 +89,14 @@ test("somebody new to a game begins with the movie and the first level", async (
 test("what melts between the scenes fits into them and has no gaps", () => {
   for (const scenes of STORIES.filter(Boolean)) scenes.forEach((end, index) => assert.ok(end - (scenes[index - 1] || 0) > MELT_SECONDS * 2));
   for (let x = -900; x < 900; x += 7) assert.ok(drip(x) >= 0 && drip(x) <= 1);
+});
+
+test("the curtain of a new design stays until the screen keeps up again", () => {
+  assert.equal(isCalm([]), false);
+  assert.equal(isCalm([16, 17]), false);
+  assert.equal(isCalm([16, 900, 17]), false);
+  assert.equal(isCalm([900, 16, 17, 16]), true);
+  assert.ok(ja["Please wait"]);
 });
 
 test("the wave of a new theme reaches the furthest corner", () => {

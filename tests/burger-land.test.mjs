@@ -24,11 +24,11 @@ test("every level has land of its own, at both ends", () => {
 
 test("the hills far off are others in each level", () => {
   const { PLACES } = art;
-  for (const place of ["picnic", "mekong", "market"]) {
+  for (const place of ["picnic", "mekong", "market", "freezer", "hills"]) {
     const seen = SHAPES[place].map((_, turn) => {
       const lines = [];
       const gradient = { addColorStop() {} };
-      const ctx = new Proxy({}, { get: (_, name) => (/^create/.test(name) ? () => gradient : (...values) => { if (/^(lineTo|bezierCurveTo)$/.test(name)) lines.push(values.map((value) => Math.round(value))); }), set: () => true });
+      const ctx = new Proxy({}, { get: (_, name) => (name === "getTransform" ? () => ({}) : /^create/.test(name) ? () => gradient : (...values) => { if (/^(lineTo|bezierCurveTo)$/.test(name)) lines.push(values.map((value) => Math.round(value))); }), set: () => true });
       PLACES[place](ctx, 0, 0, 960, 540, "day", turn);
       return JSON.stringify(lines);
     });
@@ -48,6 +48,21 @@ test("the land only rises, from behind the last thing of a level", () => {
   }
 });
 
+// As far as this a foe on level ground can still be hit, with a pull of many an angle.
+const REACHED = 1045;
+test("the fork reaches a foe right before the land", () => {
+  const hits = [15, 24, 33, 57].filter((degrees) => {
+    const game = createGame(0);
+    const foe = game.bodies.find(({ kind }) => kind === "pickle");
+    game.bodies = [{ ...foe, x: REACHED, y: WORLD.ground - foe.r }];
+    const angle = (degrees * Math.PI) / 180;
+    launch(game, -Math.cos(angle) * SLING.reach, Math.sin(angle) * SLING.reach);
+    for (let frame = 0; frame < 700 && game.phase === "flying"; frame += 1) stepGame(game, 1 / 60);
+    return !game.bodies.some(({ kind }) => kind === "pickle");
+  });
+  assert.equal(hits.length, 4);
+});
+
 test("no foe gets away or stays where the fork cannot reach it", () => {
   LEVELS.forEach((level, index) => {
     for (const degrees of [0, 22.5, 45]) {
@@ -56,7 +71,7 @@ test("no foe gets away or stays where the fork cannot reach it", () => {
       launch(game, -Math.cos(angle) * SLING.reach, Math.sin(angle) * SLING.reach);
       for (let frame = 0; frame < 900 && (game.phase === "flying" || (game.phase === "aim" && game.awake)); frame += 1) stepGame(game, 1 / 60);
       assert.ok(!game.events.some(({ type, kind }) => type === "gone" && FOES.includes(kind)), level.name);
-      for (const { x, kind } of game.bodies) if (FOES.includes(kind)) assert.ok(x > 0 && x < WORLD.width + 10, level.name);
+      for (const { x, kind } of game.bodies) if (FOES.includes(kind)) assert.ok(x > 0 && x < REACHED, level.name);
     }
   });
 });

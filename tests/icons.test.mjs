@@ -283,3 +283,20 @@ test("the places in the sidebar of Files are in colour where the Icon Set draws 
     assert.doesNotMatch(placeIcon(id, icon, enamel), /NaN|undefined/, id);
   }
 });
+
+test("Bevel, Enamel and Aquarelle have small pictures in colour for all that stands on the status bar, the other sets their symbols", async () => {
+  const { barIcon, ICON_SETS, svgIcon } = await import("../src/icons.js");
+  const { PERMISSIONS_ITEMS } = await import("../src/data.js");
+  const [first, bevel] = ["aurora", "bevel"].map((name) => ICON_SETS.find(({ id }) => id === name));
+  for (const name of ["columns", "wifi", "volume", "volumeX", "battery", "moon", "sunset", "theme", "globe", "slidersVertical", "desktop", ...PERMISSIONS_ITEMS.map(({ icon }) => icon)]) {
+    const art = barIcon(name, bevel);
+    assert.match(art, /bar-sign.*currentColor/, name);
+    for (const id of ["enamel", "aquarelle"]) {
+      const own = barIcon(name, ICON_SETS.find((set) => set.id === id));
+      assert.match(own, /bar-sign.*fill="#/, `${id} ${name}`);
+      assert.doesNotMatch(own, /undefined|NaN/, `${id} ${name}`);
+    }
+    assert.doesNotMatch(art, /undefined|NaN/, name);
+    assert.equal(barIcon(name, first), svgIcon(name, "", first), name);
+  }
+});

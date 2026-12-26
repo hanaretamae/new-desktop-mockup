@@ -1,9 +1,10 @@
 // Signs and buttons over the stage of Sloppy Burger, as markup.
 import { LAOS_SASH, laosLetter } from "./burger-laos-word.js";
 import { burgerIcon, episodePicture } from "./burger-art.js";
-import { STORIES } from "./burger-scenes.js";
-import { BOSS_SECONDS, burgerBest, burgerEpisode, burgerGame, burgerSession, isEpisodeOpen, isLevelOpen, levelsOf, nextOpenLevel } from "./burger-view.js";
-import { EPISODES, FINALE_AT, LEVELS, episodesOf, foesLeft, knownBurgers, leftoverPoints, starsFor, waitingBurgers } from "./burger.js";
+import { burgerSign } from "./burger-signs.js";
+import { STORIES, storyLength } from "./burger-scenes.js";
+import { BOSS_SECONDS, FLIGHT_PACE, burgerBest, burgerEpisode, burgerGame, burgerSession, isEpisodeOpen, isLevelOpen, levelsOf, moviesOf, nestOf, nextOpenLevel } from "./burger-view.js";
+import { EPISODES, FINALE_AT, LEVELS, episodesOf, foesLeft, knownBurgers, leftoverPoints, nextEpisode, starsFor, waitingBurgers } from "./burger.js";
 import { t } from "./i18n.js";
 import { escapeText } from "./text.js";
 
@@ -17,14 +18,14 @@ const BURGER_NAMES = {
   fish: { name: "Fish burger", ability: "Click in flight: a bubble lifts the next foe and drops it" },
   laap: { name: "Laap burger", ability: "Click in flight: toasted rice powder makes everything near sneeze" },
   saioua: { name: "Sai oua burger", ability: "Click in flight: from then on it springs off what it hits" },
-  mok: { name: "Mok pa burger", ability: "Click in flight: wraps the next foe up in a banana leaf" },
+  mok: { name: "Mok pa burger", ability: "Click in flight: a banana leaf closes around the next foe" },
   jee: { name: "Khao jee burger", ability: "Click in flight: a wave of the river runs ahead of it" },
-  niao: { name: "Khao niao burger", ability: "Click in flight: sticky rice, and everything near clings to it" },
+  niao: { name: "Khao niao burger", ability: "Click in flight: strands of sticky rice draw in and press what is near" },
 };
 // What differs between the games: the words of the logo, where the secrets are hidden, what is said at the end
 const GAMES = {
-  sloppy: { words: ["Sloppy", "Burger"], hidden: "A bottle is hidden in each episode.", locked: "Locked. A bottle is hidden in each episode.", perfect: "Perfect!", lost: "Pickles win…" },
-  laos: { words: ["Sloppy", "Burger", "Laos"], hidden: "A clay pot is hidden in each episode.", locked: "Locked. A clay pot is hidden in each episode.", perfect: "Saep lai!", lost: "Eggplants win…" },
+  sloppy: { words: ["Sloppy", "Burger"], hidden: "A bottle is hidden in episodes 1 to 3.", locked: "Locked. A bottle is hidden in episodes 1 to 3.", perfect: "Perfect!", lost: "Pickles win…" },
+  laos: { words: ["Sloppy", "Burger", "Laos"], hidden: "A clay pot is hidden in episodes 1 to 3.", locked: "Locked. A clay pot is hidden in episodes 1 to 3.", perfect: "Saep lai!", lost: "Eggplants win…" },
 };
 
 const picture = (name, mood) => `<img class="burger-picture" src="${burgerIcon(name, typeof mood === "string" ? mood : "calm")}" alt="" draggable="false">`;
@@ -35,6 +36,8 @@ export function burgerStars(stars) {
   return `<span class="burger-stars" role="img" aria-label="${say("{count} of 3 stars", { count: stars })}">${[1, 2, 3].map((star) => `<i class="${star <= stars ? "is-lit" : ""}" style="--n:${star}" aria-hidden="true"></i>`).join("")}</span>`;
 }
 
+// An egg in a nest, for the walkthrough
+const NEST_SIGN = `<svg viewBox="0 0 32 24" width="30" height="22" aria-hidden="true" stroke="#3a1d12" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M10 13c0-6 3-10.500 6-10.500S22 7 22 13z" fill="#fff6df"/><path d="M13 8.500l2 1.500 2-1.500 2 1.500" fill="none" stroke="#e94f37"/><path d="M3 12c4 2.200 22 2.200 26 0-.5 7-5 10.500-13 10.500S3.500 19 3 12z" fill="#c98d4e"/><path d="M6 16l6 2M13 16.500l7 3M19 16l6 .5M10 20l5-.5" fill="none" stroke-width="1.300"/></svg>`;
 const FILM = `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3 6.5C3 5 4 4 5.500 4h13C20 4 21 5 21 6.500v11c0 1.500-1 2.500-2.500 2.500h-13C4 20 3 19 3 17.500zM5 7v2h2V7zm0 4v2h2v-2zm0 4v2h2v-2zm12-8v2h2V7zm0 4v2h2v-2zm0 4v2h2v-2zM10 8.500v7l5.500-3.500z" fill-rule="evenodd"/></svg>`;
 
 // The movies have no words, only a way out.
@@ -62,14 +65,49 @@ function episodesMarkup(sound, game) {
     const count = levelsOf(index).length;
     const stars = starsOf(index);
     const label = open ? `${t("Episode {number}", { number: episode.number })}: ${name}, ${stars}/${count * 3}` : t(locked);
-    return `<button class="burger-button burger-card burger-episode ${stars === count * 3 ? "is-done" : ""} ${episode.secret ? "is-secret" : ""} ${open ? "" : "is-locked"}" type="button" data-burger-episode="${index}" aria-label="${escapeText(label)}" ${open ? "" : "disabled"}>
+    return `<button class="burger-button burger-card burger-episode ${stars === count * 3 ? "is-done" : ""} ${episode.secret ? "is-secret" : ""} ${episode.hard ? "is-hard" : ""} ${open ? "" : "is-locked"}" type="button" data-burger-episode="${index}" aria-label="${escapeText(label)}" ${open ? "" : "disabled"}>
       <img src="${episodePicture(episode, open)}" alt="" draggable="false">
-      <small>${say("Episode {number}", { number: episode.number })}</small><span class="burger-card-name">${escapeText(name)}</span>
+      <small>${say("Episode {number}", { number: episode.number })}${episode.hard ? ` <em>${say("Hard")}</em>` : ""}</small><span class="burger-card-name">${escapeText(name)}</span>
       <span class="burger-episode-note">${open ? `<i class="burger-star" aria-hidden="true"></i>${stars}/${count * 3}` : say(hidden)}</span></button>`;
   }).join("");
   const open = own.filter(isEpisodeOpen);
   return `<div class="burger-top">${round('data-burger-screen="title"', "‹", "Back to the title")}<strong class="burger-plate is-menu">${say("Choose an episode")}</strong><span class="burger-gap"></span>${starPlate(open.reduce((sum, index) => sum + starsOf(index), 0), open.reduce((sum, index) => sum + levelsOf(index).length, 0))}${sound}</div>
-    <div class="burger-cards is-episodes">${cards}</div>`;
+    <div class="burger-cards is-episodes">${cards}</div>
+    <div class="burger-extras"><button class="burger-button is-wide is-animees" type="button" data-burger-screen="animees">${burgerSign("animees", game)}</button><button class="burger-button is-wide is-nest" type="button" data-burger-nest="${own[0]}">${burgerSign("nest", game)}</button></div>`;
+}
+
+// ---------- SloppyBurgerNest, the walkthrough ----------
+
+// One picture for each burger: how far to pull back, and when to click
+function shotMarkup(index, [degrees, frame], shot) {
+  const type = LEVELS[index].burgers[shot];
+  return `<li><burger-shot data-level="${index}" data-shot="${shot}" aria-hidden="true"></burger-shot><span>${picture(type)}<b>${`${degrees}°`.replace("-", "−")}</b><small>${say(frame ? "Click after {seconds} s" : "No click", { seconds: (frame / 60 / FLIGHT_PACE).toFixed(1) })}</small></span></li>`;
+}
+
+function nestMarkup(sound, game, episode) {
+  const tabs = episodesOf(game).map((index) => `<button class="burger-button is-wide ${index === episode ? "is-main" : ""}" type="button" data-burger-nest="${index}" aria-pressed="${index === episode}" title="${say(EPISODES[index].name)}">${EPISODES[index].secret ? "★" : EPISODES[index].number}</button>`).join("");
+  const rows = levelsOf(episode).map(({ level, index }) => {
+    const shots = nestOf(index);
+    return `<article class="burger-guide"><header><b>${level.secret ? "★" : level.number}</b><h3>${say(level.name)}</h3><span class="burger-guide-count">${say(shots.length === 1 ? "1 burger" : "{count} burgers", { count: shots.length })}${burgerStars(Math.min(3, level.burgers.length - shots.length + 1))}</span>${wide(`data-burger-demo="${index}"`, "Watch", "is-main")}</header>
+      <ol>${shots.map((shot, number) => shotMarkup(index, shot, number)).join("")}</ol>${isLevelOpen(index) ? "" : `<p>${say("Hidden in “{name}”", { name: t(EPISODES[level.from].name) })}</p>`}</article>`;
+  }).join("");
+  return `<div class="burger-top">${round('data-burger-screen="episodes"', "‹", "All episodes")}<strong class="burger-head">${burgerSign("nest", game)}</strong><span class="burger-gap"></span>${sound}</div>
+    <div class="burger-page is-nest" tabindex="0"><div class="burger-tabs" role="group" aria-label="${say("Choose an episode")}">${tabs}</div><h2>${say("Episode {number}", { number: EPISODES[episode].number })}: ${say(EPISODES[episode].name)}</h2><p>${say("Three stars in every level, with the fewest burgers. Switch the measuring fork on with the dial above: it shows the angle, and the level waits for your shot as it does here. Always pull the band back all the way, once everything stands still.")}</p>${rows}</div>`;
+}
+
+// ---------- Animees, the cinema ----------
+
+const minutes = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}`;
+function animeesMarkup(sound, game) {
+  const movies = moviesOf(game);
+  const cards = movies.map((index) => {
+    const name = t(EPISODES[index].name);
+    return `<button class="burger-button burger-card burger-episode is-movie" type="button" data-burger-movie="${index}" aria-label="${escapeText(`${t("Watch the movie")}: ${name}`)}">
+      <burger-poster data-episode="${index}"></burger-poster><small>${say("Episode {number}", { number: EPISODES[index].number })}</small><span class="burger-card-name">${escapeText(name)}</span><span class="burger-episode-note">${FILM}${minutes(storyLength(index))}</span></button>`;
+  }).join("");
+  return `<div class="burger-top">${round('data-burger-screen="episodes"', "‹", "All episodes")}<strong class="burger-head">${burgerSign("animees", game)}</strong><span class="burger-gap"></span>${sound}</div>
+    <div class="burger-cards is-episodes is-animees">${cards}</div>
+    <div class="burger-extras">${wide(`data-burger-movie="${movies[0]}" data-burger-all`, "Play all", "is-main")}</div>`;
 }
 
 function levelsMarkup(sound, episode) {
@@ -90,17 +128,25 @@ function levelsMarkup(sound, episode) {
     <div class="burger-cards">${cards}</div>`;
 }
 
+// After a level that has played itself
+function demoMarkup({ game, demo }) {
+  const index = game.levelIndex;
+  return `<div class="burger-veil"></div><div class="burger-result is-won is-demo" style="--finale:0s" role="status"><span class="burger-hero" aria-hidden="true">${picture(LEVELS[index].burgers[0], "cheer")}</span><div class="burger-paper"><strong class="burger-ribbon">${say("That is how!")}</strong><p>${say(demo.shots.length === 1 ? "1 burger" : "{count} burgers", { count: demo.shots.length })}</p>
+      <span class="burger-actions">${wide(`data-burger-demo="${index}"`, "Watch again")}${isLevelOpen(index) ? wide(`data-burger-level="${index}"`, "Try it yourself", "is-main") : ""}${wide(`data-burger-nest="${LEVELS[index].episode}"`, "Back to the Nest")}</span></div></div>`;
+}
+
 function resultMarkup({ game, record }) {
   const won = game.phase === "won";
   const next = nextOpenLevel(game.levelIndex);
   const last = next === null;
   const { episode } = LEVELS[game.levelIndex];
   const words = GAMES[EPISODES[episode].game];
-  const following = EPISODES[episode + 1]?.game === EPISODES[episode].game && isEpisodeOpen(episode + 1);
+  const after = nextEpisode(episode);
+  const following = after !== null && isEpisodeOpen(after);
   const stars = starsFor(game);
   const bonus = won ? leftoverPoints(game) : 0;
   const again = wide(`data-burger-level="${game.levelIndex}"`, "Try again", won ? "" : "is-main");
-  const onward = won && !last ? wide(`data-burger-level="${next}"`, "Next level", "is-main") : won && following ? wide(`data-burger-episode="${episode + 1}"`, "Next episode", "is-main") : wide('data-burger-screen="levels"', "All levels", won ? "is-main" : "");
+  const onward = won && !last ? wide(`data-burger-level="${next}"`, "Next level", "is-main") : won && following ? wide(`data-burger-episode="${after}"`, "Next episode", "is-main") : wide('data-burger-screen="levels"', "All levels", won ? "is-main" : "");
   const number = (value, late = "") => `<b data-count="${value}" ${late}>${value.toLocaleString("en-US")}</b>`;
   return `<div class="burger-veil ${stars === 3 ? "is-clear" : ""}"></div>${stars === 3 ? `<i class="burger-flash" style="--finale:${FINALE_AT}s" aria-hidden="true"></i>` : ""}<div class="burger-result ${won ? "is-won" : "is-lost"} ${stars === 3 ? "is-perfect" : ""}" style="--finale:${FINALE_AT}s" role="status">
     ${won ? `<i class="burger-rays" aria-hidden="true"></i>` : ""}
@@ -129,8 +175,9 @@ function bossMarkup({ clock, game }) {
 }
 
 function playMarkup(session, sound) {
-  const { game } = session;
-  const top = `<div class="burger-top">${round('data-burger-screen="levels"', "‹", "All levels")}<strong class="burger-plate is-menu"><b>${LEVELS[game.levelIndex].secret ? "★" : LEVELS[game.levelIndex].number}</b><span>${say(LEVELS[game.levelIndex].name)}</span></strong><span class="burger-gap"></span><span class="burger-plate burger-foes" role="img" aria-label="${say("{count} left", { count: foesLeft(game).length })}">${foesLeft(game).map(picture).join("") || "✓"}</span><span class="burger-plate burger-score">${game.score.toLocaleString("en-US")}</span>${sound}${round(`data-burger-level="${game.levelIndex}"`, "↻", "Try again")}</div>${foundMarkup(session)}${bossMarkup(session)}`;
+  const { game, demo } = session;
+  const top = `<div class="burger-top">${demo ? round(`data-burger-nest="${LEVELS[game.levelIndex].episode}"`, "‹", "Back to the Nest") : round('data-burger-screen="levels"', "‹", "All levels")}<strong class="burger-plate is-menu"><b>${LEVELS[game.levelIndex].secret ? "★" : LEVELS[game.levelIndex].number}</b><span>${say(LEVELS[game.levelIndex].name)}</span></strong><span class="burger-gap"></span><span class="burger-plate burger-foes" role="img" aria-label="${say("{count} left", { count: foesLeft(game).length })}">${foesLeft(game).map(picture).join("") || "✓"}</span><span class="burger-plate burger-score">${game.score.toLocaleString("en-US")}</span>${sound}${demo ? round(`data-burger-demo="${game.levelIndex}"`, "↻", "Watch again") : round(`data-burger-level="${game.levelIndex}"`, "↻", "Try again")}</div>${foundMarkup(session)}${bossMarkup(session)}`;
+  if (demo) return top + (game.phase === "won" ? demoMarkup(session) : `<p class="burger-order is-demo">${NEST_SIGN}<span><strong>SloppyBurgerNest</strong><small>${say("Burger {number} of {count}", { number: Math.min(demo.shot + 1, demo.shots.length), count: demo.shots.length })}</small></span></p>`);
   if (game.phase === "won" || game.phase === "lost") return top + resultMarkup(session);
   const flying = game.phase === "flying";
   const type = flying ? game.bodies.find((body) => body.kind === "burger")?.type : waitingBurgers(game)[0];
@@ -141,13 +188,19 @@ function playMarkup(session, sound) {
   return `${top}<p class="burger-order ${flying ? "is-ready" : ""}">${picture(type)}<span><strong>${say(name)}</strong><small>${say(first ? "Pull the burger back and let go." : ability)}</small></span></p>`;
 }
 
-export function burgerHudMarkup(windowId, soundOn) {
+// A dial, for the switch of the measuring fork
+const DIAL_SIGN = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0zM12 18l4-6M6.500 14.500l1 .6M9 11.500l.6 1"/></svg>`;
+
+export function burgerHudMarkup(windowId, soundOn, angleOn = false) {
   const session = burgerSession(windowId);
   const sound = `<button class="burger-button burger-sound ${soundOn ? "is-on" : ""}" type="button" role="switch" data-sound-option="gameSound" aria-checked="${soundOn}" aria-label="${say("Game sound")}" title="${say("Game sound")}">♪</button>`;
+  const angle = `<button class="burger-button burger-sound ${angleOn ? "is-on" : ""}" type="button" role="switch" data-sound-option="gameAngle" aria-checked="${angleOn}" aria-label="${say("Measuring fork: shows the angle")}" title="${say("Measuring fork: shows the angle")}">${DIAL_SIGN}</button>`;
   if (session.screen === "title") return titleMarkup(sound, burgerGame(windowId));
   if (session.screen === "story") return storyMarkup(sound);
+  if (session.screen === "nest") return nestMarkup(angle + sound, burgerGame(windowId), burgerEpisode(windowId));
+  if (session.screen === "animees") return animeesMarkup(sound, burgerGame(windowId));
   if (session.screen === "episodes") return episodesMarkup(sound, burgerGame(windowId));
-  return session.screen === "levels" ? levelsMarkup(sound, burgerEpisode(windowId)) : playMarkup(session, sound);
+  return session.screen === "levels" ? levelsMarkup(sound, burgerEpisode(windowId)) : playMarkup(session, (session.demo ? "" : angle) + sound);
 }
 
 // The points of a result run up, one row after the other.

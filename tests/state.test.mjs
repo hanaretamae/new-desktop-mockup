@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import * as State from "../src/state.js";
+import { twoWindows } from "./two-windows.mjs";
 import {
   APP_MENU_MODES,
   CUSTOMIZABLE_CONTROLS,
@@ -94,16 +95,15 @@ test("initial state has six fixed workspaces and deterministic focus", () => {
   );
   assert.equal(state.workspaces[0].dynamic, false);
   assert.equal(state.activeWorkspaceId, "ws-1");
-  assert.equal(state.focusedWindowId, "win-browser");
-  assert.equal(state.windows["win-browser"].open, true);
-  assert.equal(state.windows["win-notes"].open, true);
+  assert.equal(state.focusedWindowId, null);
   assert.equal(getShelfGroups(state, "ws-1", "left").length, 2);
   assert.equal(getShelfGroups(state, "ws-1", "right").length, 2);
-  assert.equal(getVisibleOpenWindows(state).length, 2);
+  assert.equal(Object.values(state.windows).filter(({ open }) => open).length, 0, "nothing is open, all of it is on the shelves");
+  assert.deepEqual(["win-browser", "win-notes"].map((id) => getItemGroup(state, { type: "window", id })?.id), ["grp-3", "grp-3"]);
 });
 
 test("workspace 6 is a dense demo whose shelves need scrolling", () => {
-  const state = createInitialState();
+  const state = twoWindows();
   const left = getShelfGroups(state, "ws-6", "left");
   const right = getShelfGroups(state, "ws-6", "right");
   assert.ok(left.length >= 6, "left shelf has many groups");
@@ -133,7 +133,7 @@ test("workspace 6 is a dense demo whose shelves need scrolling", () => {
 });
 
 test("window material and status bar material follow focus and maximize", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   assert.equal(getWindowMaterial(state, "win-browser"), "refracting");
   assert.equal(getWindowMaterial(state, "win-notes"), "opaque");
   assert.equal(isStatusBarMerged(state), false);
@@ -157,7 +157,7 @@ test("window material and status bar material follow focus and maximize", () => 
 });
 
 test("Show Desktop hides windows and restores the focused maximized window", () => {
-  let state = toggleMaximize(createInitialState(), "win-browser");
+  let state = toggleMaximize(twoWindows(), "win-browser");
   state = setShowDesktop(state, true);
   assert.equal(state.showDesktop, true);
   assert.deepEqual(getVisibleOpenWindows(state), []);
@@ -171,7 +171,7 @@ test("Show Desktop hides windows and restores the focused maximized window", () 
 });
 
 test("focusing another open window restores a maximized window", () => {
-  let state = toggleMaximize(createInitialState(), "win-browser");
+  let state = toggleMaximize(twoWindows(), "win-browser");
   state = focusWindow(state, "win-notes");
   assert.equal(state.maximizedWindowId, null);
   assert.equal(state.focusedWindowId, "win-notes");
@@ -180,7 +180,7 @@ test("focusing another open window restores a maximized window", () => {
 });
 
 test("open, minimize, close, and launch keep shelf groups consistent", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   state = openWindow(state, "win-files");
   assert.equal(state.windows["win-files"].open, true);
   assert.equal(state.focusedWindowId, "win-files");
@@ -214,7 +214,7 @@ test("open, minimize, close, and launch keep shelf groups consistent", () => {
 });
 
 test("showing an app never leads to another workspace for a window that rests there", () => {
-  const start = createInitialState();
+  const start = twoWindows();
   assert.equal(start.windows["win-settings"].workspaceId, "ws-4");
   const opened = launchApp(start, "settings");
   assert.equal(opened.activeWorkspaceId, start.activeWorkspaceId);
@@ -230,7 +230,7 @@ test("showing an app never leads to another workspace for a window that rests th
 });
 
 test("closing windows removes their empty group once no items remain", () => {
-  let state = openWindow(createInitialState(), "win-terminal");
+  let state = openWindow(twoWindows(), "win-terminal");
   assert.equal(state.activeWorkspaceId, "ws-2");
   assert.equal(state.focusedWindowId, "win-terminal");
   state = closeWindow(state, "win-terminal");
@@ -243,7 +243,7 @@ test("closing windows removes their empty group once no items remain", () => {
 });
 
 test("item grouping moves windows and clipboards between groups and sides", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   state = moveItemToGroup(state, { type: "clipboard", id: "clip-brief" }, "grp-4");
   assert.ok(state.groups["grp-4"].items.some((item) => item.id === "clip-brief"));
   assert.ok(!state.groups["grp-1"].items.some((item) => item.id === "clip-brief"));
@@ -267,7 +267,7 @@ test("item grouping moves windows and clipboards between groups and sides", () =
 });
 
 test("moving an open focused window to another workspace reconciles focus", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   state = moveItemToWorkspace(
     state,
     { type: "window", id: "win-browser" },
@@ -283,7 +283,7 @@ test("moving an open focused window to another workspace reconciles focus", () =
 });
 
 test("dynamic workspaces are created and cleaned up automatically", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   state = createDynamicWorkspace(state);
   assert.equal(state.workspaces.length, 7);
   assert.equal(state.workspaces.at(-1).dynamic, true);
@@ -319,7 +319,7 @@ test("dynamic workspaces are created and cleaned up automatically", () => {
 });
 
 test("moving a group updates item workspaces and group order", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   state = moveGroupTo(state, "grp-2", "ws-2", "right", 0);
   assert.equal(state.groups["grp-2"].workspaceId, "ws-2");
   assert.equal(state.groups["grp-2"].side, "right");
@@ -338,7 +338,7 @@ test("moving a group updates item workspaces and group order", () => {
 
 test("dragging a window to the desktop opens it as a pinned PiP window", () => {
   let state = moveItemToDesktop(
-    createInitialState(),
+    twoWindows(),
     { type: "window", id: "win-files" },
     "ws-1",
     260,
@@ -364,7 +364,7 @@ test("dragging a window to the desktop opens it as a pinned PiP window", () => {
 });
 
 test("workspace switching, cycling, selection, position, and clipboard view", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   state = setActiveWorkspace(state, "ws-2");
   assert.equal(state.activeWorkspaceId, "ws-2");
   assert.equal(state.selectedGroupId, "grp-5");
@@ -389,7 +389,7 @@ test("workspace switching, cycling, selection, position, and clipboard view", ()
 });
 
 test("search covers apps, windows, clipboards, workspaces and actions", () => {
-  const state = createInitialState();
+  const state = twoWindows();
 
   assert.deepEqual(searchState(state, "   "), []);
 
@@ -418,7 +418,7 @@ test("search covers apps, windows, clipboards, workspaces and actions", () => {
 });
 
 test("persistence round-trips and rejects invalid stored state", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   state = setActiveWorkspace(state, "ws-3");
   state = setWindowPosition(state, "win-mail", 100, 120);
   const raw = serializeState(state);
@@ -437,13 +437,13 @@ test("persistence round-trips and rejects invalid stored state", () => {
 });
 
 test("resetState returns the deterministic initial state", () => {
-  let state = toggleMaximize(createInitialState(), "win-browser");
+  let state = toggleMaximize(twoWindows(), "win-browser");
   state = moveItemToGroup(state, { type: "clipboard", id: "clip-brief" }, "grp-4");
   assert.deepEqual(resetState(), createInitialState());
 });
 
 test("app menu mode can be switched between LIM, dropdown, and disabled", () => {
-  const state = createInitialState();
+  const state = twoWindows();
   assert.deepEqual(APP_MENU_MODES, ["lim", "dropdown", "statusbar", "disabled"]);
   assert.equal(setAppMenuMode(state, "statusbar").appMenuMode, "statusbar");
   assert.equal(state.appMenuMode, "dropdown");
@@ -459,7 +459,7 @@ test("app menu mode can be switched between LIM, dropdown, and disabled", () => 
 });
 
 test("single-window widget-capable groups render as widgets", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   assert.equal(getWidgetWindowId(state, state.groups["grp-5"]), "win-music");
   assert.equal(getWidgetWindowId(state, state.groups["grp-3"]), null);
   assert.equal(getWidgetWindowId(state, state.groups["grp-1"]), "win-files");
@@ -488,7 +488,7 @@ test("single-window widget-capable groups render as widgets", () => {
 });
 
 test("overlapping pinned windows auto-hide while tiled windows never do", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   assert.deepEqual(getTiledWindows(state).map((win) => win.id), [
     "win-notes",
     "win-browser",
@@ -512,7 +512,7 @@ test("overlapping pinned windows auto-hide while tiled windows never do", () => 
 
   const bothPinned = toggleMaximize(
     setWindowPinned(
-      setWindowPinned(createInitialState(), "win-notes", true),
+      setWindowPinned(twoWindows(), "win-notes", true),
       "win-browser",
       true,
     ),
@@ -524,7 +524,7 @@ test("overlapping pinned windows auto-hide while tiled windows never do", () => 
 });
 
 test("pinning and unpinning changes tiled window membership and persists order", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   assert.deepEqual(getTiledWindows(state).map((win) => win.id), [
     "win-notes",
     "win-browser",
@@ -550,7 +550,7 @@ test("pinning and unpinning changes tiled window membership and persists order",
 });
 
 test("external items are added as clipboards to a target group or new shelf group", () => {
-  const state = createInitialState();
+  const state = twoWindows();
   const dropped = addDroppedEntries(
     state,
     [
@@ -590,7 +590,7 @@ test("external items are added as clipboards to a target group or new shelf grou
 });
 
 test("legacy saved state gains new default fields on deserialize", () => {
-  const state = createInitialState();
+  const state = twoWindows();
   const legacy = structuredClone(state);
   delete legacy.appMenuMode;
   delete legacy.nextClipboardNumber;
@@ -610,7 +610,7 @@ test("legacy saved state gains new default fields on deserialize", () => {
 });
 
 test("launching an app always opens a new window", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   const results = searchState(state, "porthole");
   assert.ok(!results.some((result) => result.type === "new-window"));
   assert.ok(results.some((result) => result.type === "app" && result.targetId === "browser"));
@@ -638,7 +638,7 @@ test("launching an app always opens a new window", () => {
 });
 
 test("the first launch of a never-opened app reuses its window, later launches add windows", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   state = launchAppWindow(state, "help");
   assert.equal(state.windows["win-help"].open, true);
   assert.equal(state.focusedWindowId, "win-help");
@@ -648,7 +648,7 @@ test("the first launch of a never-opened app reuses its window, later launches a
 });
 
 test("copying a snippet saves a clipboard into the current group", () => {
-  const state = createInitialState();
+  const state = twoWindows();
   const copied = addClipboardToGroup(
     state,
     {
@@ -710,7 +710,7 @@ test("controls are placed, moved and removed in one area without mutation", () =
 });
 
 test("workspace overview action is discoverable from search", () => {
-  const state = createInitialState();
+  const state = twoWindows();
   const results = searchState(state, "workspace overview");
   assert.ok(
     results.some(
@@ -721,7 +721,7 @@ test("workspace overview action is discoverable from search", () => {
 });
 
 test("tiled windows can be reordered like niri columns", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   assert.deepEqual(
     getTiledWindows(state).map((win) => win.id),
     ["win-notes", "win-browser"],
@@ -739,7 +739,7 @@ test("tiled windows can be reordered like niri columns", () => {
 });
 
 test("window bounds and tiled widths can be resized and persist in state", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   state = setWindowBounds(state, "win-notes", { x: 120, y: 140, width: 540, height: 420 });
   assert.equal(state.windows["win-notes"].x, 120);
   assert.equal(state.windows["win-notes"].y, 140);
@@ -772,13 +772,13 @@ test("i18n switches between English and Japanese with interpolation and fallback
 });
 
 test("open clipboard shelf action is removed from search", () => {
-  const state = createInitialState();
+  const state = twoWindows();
   const results = searchState(state, "open clipboard shelf");
   assert.ok(!results.some((result) => result.action?.type === "clipboard-view"));
 });
 
 test("tiled window rects store width, height, and top overrides without mutating state", () => {
-  const start = createInitialState();
+  const start = twoWindows();
   const resized = setTiledWindowRects(start, {
     "win-notes": { width: 610, height: 520, top: 96 },
     "win-browser": { width: 410 },
@@ -797,7 +797,7 @@ test("tiled window rects store width, height, and top overrides without mutating
 const columnIds = (state) => getTiledColumns(state).map((column) => column.windows.map((win) => win.id));
 
 test("tiled windows can be stacked into niri-style columns and expelled again", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   assert.deepEqual(columnIds(state), [["win-notes"], ["win-browser"]]);
 
   state = moveTiledWindow(state, "win-browser", { type: "stack", columnIndex: 0, position: 1 });
@@ -815,7 +815,7 @@ test("tiled windows can be stacked into niri-style columns and expelled again", 
 });
 
 test("consume-or-expel and consume follow niri semantics", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   state = consumeOrExpelWindow(state, "win-browser", -1);
   assert.deepEqual(columnIds(state), [["win-notes", "win-browser"]]);
   state = consumeOrExpelWindow(state, "win-browser", 1);
@@ -827,7 +827,7 @@ test("consume-or-expel and consume follow niri semantics", () => {
 });
 
 test("reordering moves a whole column and minimizing drops stack membership", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   state = moveTiledWindow(state, "win-browser", { type: "stack", columnIndex: 0, position: 0 });
   assert.deepEqual(columnIds(state), [["win-browser", "win-notes"]]);
 
@@ -837,7 +837,7 @@ test("reordering moves a whole column and minimizing drops stack membership", ()
 });
 
 test("tiling reset clears every width and height of a workspace", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   state = setTiledWindowWidths(state, { "win-notes": 380, "win-browser": 520 });
   state = setTiledWindowRects(state, { "win-notes": { height: 420, top: 120 }, "win-browser": { height: 300 } });
   const reset = clearTiledWindowSizes(state, "ws-1");
@@ -851,7 +851,7 @@ test("tiling reset clears every width and height of a workspace", () => {
 });
 
 test("ordered groups follow workspace, shelf side and shelf order", () => {
-  const state = createInitialState();
+  const state = twoWindows();
   const ordered = getOrderedGroups(state);
   assert.equal(ordered.length, Object.keys(state.groups).length);
   const workspaceOrder = state.workspaces.map((workspace) => workspace.id);
@@ -872,7 +872,7 @@ test("ordered groups follow workspace, shelf side and shelf order", () => {
 });
 
 test("list entries split into workspace and group sections", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   const windows = Object.values(state.windows).map((win) => ({ type: "window", id: win.id }));
   const clips = Object.values(state.clipboards).map((clip) => ({ type: "clipboard", id: clip.id }));
 
@@ -912,7 +912,7 @@ test("list entries split into workspace and group sections", () => {
 });
 
 test("a workspace can switch between tiling and stacking layouts", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   assert.equal(getWorkspaceLayout(state, "ws-1"), "tiling");
   const tiledIds = getTiledWindows(state).map((win) => win.id);
   assert.ok(tiledIds.length > 0);
@@ -957,7 +957,7 @@ test("dock favorites can be added and removed and an empty dock persists", () =>
 });
 
 test("several windows of one widget-capable app all render as widgets", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   state = openNewWindow(state, "notes");
   const second = state.focusedWindowId;
   assert.notEqual(second, "win-notes");
@@ -974,7 +974,7 @@ test("several windows of one widget-capable app all render as widgets", () => {
 });
 
 test("LIM and status-bar menus can show always or on hover, and the choice persists", () => {
-  const state = createInitialState();
+  const state = twoWindows();
   assert.deepEqual(APP_MENU_REVEALS, ["always", "hover"]);
   assert.equal(state.appMenuReveal, "always");
   const hover = setAppMenuReveal(state, "hover");
@@ -989,7 +989,7 @@ test("LIM and status-bar menus can show always or on hover, and the choice persi
 });
 
 test("the media session lasts while a Music window exists, minimized included", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   const musicId = Object.values(state.windows).find((win) => win.appId === "music").id;
   assert.equal(hasMediaSession(state), true);
   state = minimizeWindow(state, musicId);
@@ -1002,7 +1002,7 @@ const groupOfWindow = (state, id) => Object.values(state.groups).find((group) =>
 const shelfOrder = (state, side) => getShelfGroups(state, state.activeWorkspaceId, side).map((group) => group.id);
 
 test("a dropped card or group goes in front of the chosen group and the others keep their order", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   const ws = state.activeWorkspaceId;
   const before = shelfOrder(state, "left");
   const clip = Object.keys(state.clipboards).find((id) => {
@@ -1019,7 +1019,7 @@ test("a dropped card or group goes in front of the chosen group and the others k
 });
 
 test("a minimized new window lands on the requested side and place", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   const before = shelfOrder(state, "left");
   state = openNewWindow(state, "notes");
   const id = state.focusedWindowId;
@@ -1028,7 +1028,7 @@ test("a minimized new window lands on the requested side and place", () => {
 });
 
 test("a group that was on a shelf keeps its side and order while its window is on the desktop", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   const ids = [];
   for (let index = 0; index < 3; index += 1) {
     state = openNewWindow(state, "notes");
@@ -1043,7 +1043,7 @@ test("a group that was on a shelf keeps its side and order while its window is o
 });
 
 test("heights stored by earlier versions are dropped and the order is kept", () => {
-  const state = createInitialState();
+  const state = twoWindows();
   const order = shelfOrder(state, "left");
   state.groups[order[0]].y = 120;
   const restored = deserializeState(serializeState(state));
@@ -1061,7 +1061,7 @@ test("Dynamic Island pills appear left first, then on alternating sides", () => 
 });
 
 test("the pinned window focused last is in front of the other pinned windows", () => {
-  let state = createInitialState();
+  let state = twoWindows();
   const ids = [];
   for (let index = 0; index < 3; index += 1) {
     state = openNewWindow(state, "notes");
@@ -1077,7 +1077,7 @@ test("the pinned window focused last is in front of the other pinned windows", (
 });
 
 test("a new workspace can be inserted between two others", () => {
-  const state = createInitialState();
+  const state = twoWindows();
   const ids = state.workspaces.map((workspace) => workspace.id);
   const next = moveItemToNewWorkspace(state, { type: "window", id: "win-browser" }, null, 1);
   const created = next.activeWorkspaceId;
@@ -1089,7 +1089,7 @@ test("a new workspace can be inserted between two others", () => {
 });
 
 test("closing the player ends the media session although another waits on a shelf", () => {
-  const start = createInitialState();
+  const start = twoWindows();
   assert.equal(start.windows["win-music"].open, false, "the first player starts on a shelf");
   const opened = launchAppWindow(start, "music");
   const player = Object.values(opened.windows).find((win) => win.appId === "music" && win.open);
@@ -1103,7 +1103,7 @@ test("closing the player ends the media session although another waits on a shel
 });
 
 test("a notification becomes a card on a shelf and can be taken off again", () => {
-  const state = createInitialState();
+  const state = twoWindows();
   const notice = { title: "Copy finished", text: "24 items", appId: "files", source: "Files", color: "#ffffff" };
   const shelved = shelveNotice(state, notice, { workspaceId: "ws-1", side: "left", index: 0 });
   const [group] = getShelfGroups(shelved, "ws-1", "left");
@@ -1120,7 +1120,7 @@ test("a notification becomes a card on a shelf and can be taken off again", () =
 });
 
 test("a stored window of the former Notification Test app shows the gallery", () => {
-  const stored = launchApp(createInitialState(), "gallery");
+  const stored = launchApp(twoWindows(), "gallery");
   const win = Object.values(stored.windows).find(({ appId, open }) => appId === "gallery" && open);
   Object.assign(win, { appId: "notifier", content: "notifier", title: "Notification Test" });
   const restored = deserializeState(JSON.stringify(stored)).windows[win.id];
@@ -1129,7 +1129,7 @@ test("a stored window of the former Notification Test app shows the gallery", ()
 
 test("osver opens as the details of an app do: once, in the middle, on the tiles and larger", () => {
   const place = () => ({ x: 300, y: 90 });
-  const before = createInitialState();
+  const before = twoWindows();
   const opened = State.placeSystemAbout(before, State.launchAppWindow(before, "winver"), place);
   const shown = () => Object.values(opened.windows).filter(State.isSystemAbout);
   assert.equal(shown().length, 1);
@@ -1154,7 +1154,7 @@ test("when an item leaves the list of its group, the one beside it is next", () 
 });
 
 test("details of an app grow to what is in them and never shrink", () => {
-  const opened = State.openAbout(createInitialState(), "music", { x: 300, y: 200 });
+  const opened = State.openAbout(twoWindows(), "music", { x: 300, y: 200 });
   const id = opened.focusedWindowId;
   const { width, height } = State.ABOUT_SIZE;
   const grown = State.fitAbout(opened, () => ({ width, height: height + 60 }));
@@ -1176,4 +1176,58 @@ test("a window is renamed after what it shows, and both halves are translated", 
   setLanguage("ja");
   assert.deepEqual(["Settings — Pointer", "Calendar — January 2027", "Files — brief", "Notes — New Window", "Timer"].map(localizedWindowTitle), ["設定 — ポインター", "カレンダー — 2027年1月", "ファイル — brief", "ノート — 新しいウィンドウ", "タイマー"]);
   setLanguage("en");
+});
+
+test("an app opens in the same size again, whatever its window had before it was closed", () => {
+  let state = twoWindows();
+  const { width, height } = state.windows["win-browser"];
+  state = State.setTiledWindowRects(state, { "win-browser": { width: 700, height: 900, top: 60 } });
+  state = State.setWindowBounds(state, "win-browser", { x: 5, y: 400, width: 333, height: 777 });
+  const second = State.openNewWindow(state, "browser");
+  const made = second.windows[second.focusedWindowId];
+  assert.deepEqual([made.width, made.height], [width, height], "not that of the other window of the app");
+  const again = State.openWindow(State.closeWindow(state, "win-browser"), "win-browser").windows["win-browser"];
+  assert.deepEqual([again.tileWidth, again.tileHeight, again.tileTop, again.tileColumn], [undefined, undefined, undefined, undefined]);
+  assert.deepEqual([again.width, again.height], [width, height]);
+  // One that only rested on a shelf keeps what it was given.
+  const rested = State.openWindow(State.minimizeWindow(state, "win-browser"), "win-browser").windows["win-browser"];
+  assert.equal(rested.tileWidth, 700);
+});
+
+test("a new window takes the width all columns were given", () => {
+  let state = twoWindows();
+  const ids = State.getTiledWindows(state).map(({ id }) => id);
+  state = State.setTiledWindowWidths(state, Object.fromEntries(ids.map((id) => [id, 500])));
+  const same = State.launchAppWindow(state, "calendar");
+  assert.equal(same.windows[same.focusedWindowId].tileWidth, 500);
+  state = State.setTiledWindowWidths(state, { [ids[0]]: 640 });
+  const mixed = State.launchAppWindow(state, "calendar");
+  assert.equal(mixed.windows[mixed.focusedWindowId].tileWidth, undefined);
+});
+
+test("in the stacking layout a new window stays clear of the launcher pill", () => {
+  const before = State.setWorkspaceLayout(twoWindows(), twoWindows().activeWorkspaceId, "stacking");
+  const area = { left: 12, top: 46, right: 1268, bottom: 500 };
+  const opened = State.fitOpened(before, State.launchAppWindow(before, "calendar"), area);
+  const win = opened.windows[opened.focusedWindowId];
+  assert.ok(win.x >= 12 && win.y >= 46 && win.x + win.width <= 1268 && win.y + win.height <= 500);
+  assert.equal(State.fitOpened(opened, opened, area), opened, "only when it opens");
+});
+
+test("details of an app lie on its maximized window, which stays as it is", () => {
+  const start = twoWindows();
+  const id = Object.values(start.windows).find((win) => win.open && win.workspaceId === start.activeWorkspaceId).id;
+  const full = State.toggleMaximize(start, id);
+  assert.equal(full.maximizedWindowId, id);
+  const shown = State.openAbout(full, full.windows[id].appId);
+  const details = Object.values(shown.windows).find(State.isAbout);
+  assert.equal(shown.maximizedWindowId, id);
+  assert.equal(shown.focusedWindowId, details.id);
+  assert.ok(State.getWindowZIndex(shown, details) > 36, "above the maximized window");
+  const back = State.focusWindow(shown, id);
+  assert.ok(State.getWindowZIndex(back, back.windows[details.id]) < 36, "behind it once that is used again");
+  const again = State.focusWindow(back, details.id);
+  assert.equal(again.maximizedWindowId, id);
+  assert.ok(State.getWindowZIndex(again, again.windows[details.id]) > 36);
+  assert.equal(State.closeWindow(again, details.id).maximizedWindowId, id);
 });

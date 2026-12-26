@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { allStyles } from "./stylesheet.mjs";
 import test from "node:test";
 import ja from "../src/locales/ja.js";
+import { ICON_SETS, useIconSet } from "../src/icons.js";
 import { POINTER_KINDS, POINTER_LOOKS, POINTER_PIXELS, POINTER_SIZES, SHAKE_MS, cursorKind, cursorValue, defaultPointer, isShake, normalizePointer, pointerMarkup, shakeForce, springStep, withSample } from "../src/pointer.js";
 
 const css = allStyles();
@@ -9,7 +10,7 @@ const run = (places, step = 25) => places.map(([x, y], index) => ({ x, y, time: 
 
 test("only known looks and sizes are taken", () => {
   assert.deepEqual(normalizePointer(null), defaultPointer());
-  assert.deepEqual(normalizePointer({ look: "pink", size: "huge", shake: false }), { look: "black", size: "huge", shake: false });
+  assert.deepEqual(normalizePointer({ look: "pink", size: "huge", shake: false }), { look: "auto", size: "huge", shake: false });
 });
 
 test("the body is black in white by default, the other way round, or yellow", () => {
@@ -83,4 +84,19 @@ test("over a sample the pointer looks like it, and what it does not say stays as
   assert.deepEqual(withSample(chosen, { pointerSize: "small" }), { ...chosen, size: "small" });
   assert.deepEqual(withSample(chosen, { pointerLook: "system" }), { ...chosen, look: "system" });
   assert.deepEqual(withSample(chosen), chosen);
+});
+
+test("each design has a pointer of its own, in the look it asks for", () => {
+  const arrows = new Set();
+  for (const { id, pointers } of ICON_SETS) {
+    useIconSet(id);
+    for (const kind of POINTER_KINDS) assert.doesNotMatch(pointerMarkup(kind, "auto", 32), /undefined|NaN/, `${id} ${kind}`);
+    assert.equal(pointerMarkup("default", "auto", 32), pointerMarkup("default", pointers.line?.own ?? "black", 32), id);
+    arrows.add(pointers.shapes.default.strokes[0][0]);
+  }
+  assert.equal(arrows.size, ICON_SETS.length);
+  useIconSet("enamel");
+  assert.match(pointerMarkup("default", "auto", 32), /drop-shadow[\s\S]*fill="#c4d9f6"/);
+  assert.doesNotMatch(pointerMarkup("default", "contrast", 32), /#c4d9f6/, "high contrast has no shades");
+  useIconSet(ICON_SETS[0].id);
 });

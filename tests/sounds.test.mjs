@@ -450,3 +450,31 @@ test("a sound that is tried out is heard however long it takes, but only the las
   assert.match(read("../src/main.js"), /soundSample\.split\(":"\);\s*playSound\(name, set, \{ waits: true \}\);/);
   assert.match(read("../src/audio.js"), /waits \? mine === turn : performance\.now\(\) - asked < LATE_MS/);
 });
+
+test("the sounds of Enamel share a theme, and each large one has something warm and something clear", async () => {
+  const { SOUND_SETS, soundIn } = await import("../src/sounds.js");
+  const { sounds } = SOUND_SETS.find(({ id }) => id === "enamel");
+  // What the piano plays as the highest tone or the lead, one after the other
+  const lead = (name) => sounds[name].strokes.filter(([, , , { player }]) => !player).map(([, key]) => key);
+  const [Fs, B, A, E, D] = [66, 71, 69, 76, 74];
+  assert.deepEqual(lead("startup"), [Fs, B, A, E, D]);
+  assert.deepEqual(lead("signIn"), [A, E], "its last leap");
+  assert.deepEqual(lead("signOut"), [E, A], "and the same way back");
+  assert.deepEqual(lead("shutdown"), [E, D, A, D - 12], "home from the highest tone");
+  for (const name of ["startup", "signIn", "shutdown", "lock", "notify", "mail", "done"]) {
+    const { player, strokes, pads } = sounds[name];
+    const heard = new Set(strokes.map(([, , , more]) => more.player ?? player));
+    assert.ok(pads.length && ["grand", "harp"].some((who) => heard.has(who)), `${name} is warm`);
+    assert.ok(["crystal", "air"].some((who) => heard.has(who)), `${name} is clear`);
+  }
+  for (const [name, { kind, strokes }] of Object.entries(sounds)) if (kind === "brief") assert.ok(new Set(strokes.map(([at]) => at)).size <= 2, `${name} is one gesture`);
+  // Glass and air begin softly.
+  const beginning = (who) => {
+    const [left] = makeSystemSound({ harp: "message", crystal: "volume", air: "charging" }[who], RATE, "system-enamel");
+    const most = left.reduce((peak, value) => Math.max(peak, Math.abs(value)), 0);
+    return left.findIndex((value) => Math.abs(value) > most * 0.5) / RATE;
+  };
+  assert.ok(beginning("air") > 0.08, `${beginning("air")}`);
+  assert.ok(beginning("harp") < 0.06 && beginning("crystal") > 0.004, `${beginning("harp")} ${beginning("crystal")}`);
+  assert.equal(soundIn("system-enamel", "error").player, "grand");
+});

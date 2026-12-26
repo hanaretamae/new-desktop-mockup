@@ -122,6 +122,7 @@ export const ICONS = {
   sunset: '<path d="M3 18h18M7 21h10"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M12 6v3.5M4.8 10.3l1.7 1.7M19.2 10.3 17.5 12"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".7" fill="currentColor"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2.5"/>',
+  cloud: '<path d="M7.2 18.5a4.4 4.4 0 0 1-.7-8.7 5.8 5.8 0 0 1 11.2 1.1 3.9 3.9 0 0 1-.4 7.6z"/>',
   drive: '<path d="M6 5h12l3 8.5V17a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17v-3.5z"/><path d="M3 13.5h18M16.8 16.5h.6"/>',
   menubar: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M13.5 6.8h1M17 6.8h1"/>',
   dock: '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M7.5 16h9"/>',
@@ -632,4 +633,4 @@ const SHAPES = {
 };
 // While a pointer is large: colour and strength of the light on it, and its glow
 const SHINE = { black: ["#ffffff", 0.62, "#6f9dff"], white: ["#ffffff", 0.95, "#7fb2ff"], contrast: ["#ffffff", 0.85, "#ff9d00"] };
-export const POINTERS = { shapes: SHAPES, layers: LAYERS, shine: SHINE, line: { cap: "round", join: "round" } };
+export const POINTERS = { shapes: SHAPES, layers: LAYERS, shine: SHINE, facet: {}, line: { cap: "round", join: "round", own: "black" } };

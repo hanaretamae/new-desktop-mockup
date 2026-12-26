@@ -1,16 +1,16 @@
 // Rules and physics of the game Sloppy Burger, free of the DOM and of chance:
 // the same shots always end the same way. Lengths are in world units (the
 // stage is WORLD.width wide), y points down, times are in seconds.
-import { EPISODES, LEVELS, WORLD, episodesOf, landIndex, nextLevel, placeOf } from "./burger-levels.js";
+import { EPISODES, LEVELS, WORLD, episodesOf, landIndex, nextEpisode, nextLevel, placeOf } from "./burger-levels.js";
 import { landBoxes, landOf } from "./burger-land.js";
 
-export { EPISODES, LEVELS, WORLD, episodesOf, landIndex, nextLevel, placeOf };
+export { EPISODES, LEVELS, WORLD, episodesOf, landIndex, nextEpisode, nextLevel, placeOf };
 export const SLING = { x: 168, y: 352, reach: 104, power: 6.5 };
 // Beyond these edges things vanish, but not at once: what still moves there may come back down the
 // slope for `GRACE` seconds. Behind `end` there is no land any more. A foe that comes to rest out
 // of the reach of the fork has run away and is gone, too.
 // The edges for a burger are nearer, about where the camera sees the last of it.
-export const FAR = { left: -1500, right: 3000, reach: 1240, burger: 1700, back: -750, end: { left: -2300, right: 3200 } };
+export const FAR = { left: -1500, right: 3000, reach: 1310, burger: 1700, back: -750, end: { left: -2300, right: 3200 } };
 export const GRACE = 3;
 const GRAVITY = 900;
 // Burgers fall more slowly until they hit something, so they can be followed
@@ -22,12 +22,15 @@ const ITERATIONS = 14;
 const FLIGHT_LIMIT = 9;
 const LONGEST_FLIGHT = 14;
 // Before that the next burger does not wait until all is still: it is ready once nothing that counts has happened for
-// `QUIET` seconds (isStirring), or `TURN_LIMIT` after its first hit. What trembles or rolls slowly goes on meanwhile.
-const QUIET = 0.45;
-const TURN_LIMIT = 5;
+// `QUIET` seconds (isStirring), or `TURN_LIMIT` after its first hit. What trembles or rolls slowly goes on meanwhile;
+// only the burger itself is waited for until it has all but stopped, as it may still push something.
+const QUIET = 0.6;
+const TURN_LIMIT = 7;
 const SLOW = 75;
-// So long after its first hit a burger can be left behind by hand.
-const HURRY_AFTER = 0.35;
+// So long the end of a level can be looked at before the result: after the last foe, and after the last burger.
+const WON_PAUSE = 1.5;
+const LOST_PAUSE = 1.4;
+const SLOW_BURGER = 22;
 // How fast something has to be stopped or pushed before it hurts.
 const HURT_SPEED = 130;
 
@@ -69,6 +72,9 @@ const MATERIALS = {
   belt: { density: 1, health: Infinity, friction: 0.9, points: 0 },
   // Throws up whatever comes down on it, at this speed
   toaster: { density: 1, health: Infinity, friction: 0.6, points: 0, bounce: 1, pop: 560 },
+  // The deep freeze: blocks that break, shelves that hold nothing
+  ice: { density: 0.9, health: 330, friction: 0.03, points: 150 },
+  floe: { density: 1, health: Infinity, friction: 0.02, points: 0 },
   // Laos. A round eggplant, a lime that comes apart in halves, a chili whose heat makes others jump
   kheua: { density: 0.8, health: 150, friction: 0.7, points: 1000 },
   lime: { density: 0.8, health: 170, friction: 0.6, points: 1500 },
@@ -81,6 +87,7 @@ const MATERIALS = {
   lantern: { density: 0.5, health: 90, friction: 0.6, points: 150 },
   kataw: { density: 0.7, health: Infinity, friction: 0.7, points: 0, bounce: 0.7 },
   boule: { density: 2.6, health: Infinity, friction: 0.7, points: 0 },
+  gong: { density: 2.2, health: Infinity, friction: 0.5, points: 0, bounce: 0.9 },
   teak: { density: 1, health: Infinity, friction: 0.8, points: 0 },
   raft: { density: 1, health: Infinity, friction: 0.8, points: 0 },
   shuttle: { density: 1, health: Infinity, friction: 0.5, points: 0 },
@@ -92,7 +99,7 @@ const MATERIALS = {
   parasol: { density: 1, health: Infinity, friction: 0.3, points: 0, bounce: 0.8 },
   burger: { density: 2.8, health: Infinity, friction: 0.6, points: 0 },
 };
-const FIXED = ["jelly", "board", "spatula", "glass", "belt", "toaster", "teak", "raft", "shuttle", "pestle", "wheel", "stone", "river", "drum", "parasol"];
+const FIXED = ["jelly", "floe", "board", "spatula", "glass", "belt", "toaster", "teak", "raft", "shuttle", "pestle", "wheel", "stone", "river", "drum", "parasol"];
 // Abilities
 const SAUCE = { radius: 150, friction: 0.03, damage: 0.5 };
 const STRING = { reach: 260, force: 7000, seconds: 0.9 };
@@ -101,9 +108,11 @@ const FLOP = { speed: 900, radius: 300, power: 520 };
 const BUBBLE = { reach: 250, seconds: 1.5, speed: 190 };
 const SNEEZE = { radius: 190, power: 380 };
 const COIL = { times: 4, bounce: 0.95 };
-const LEAF = { reach: 260, damage: 0.5, speed: 420 };
+// The leaf closes for `seconds`; only then does it hurt.
+const LEAF = { reach: 260, damage: 0.5, speed: 420, seconds: 0.95 };
 const WAVE = { reach: 420, high: 120, power: 420 };
-const STICKY = { radius: 230, power: 460 };
+// Strands hold what is near for `seconds` and draw it in; then the rice is pressed together.
+export const STICKY = { radius: 230, power: 460, seconds: 0.95, damage: 138, most: 9 };
 const PEEL_POINTS = 500;
 
 
@@ -169,6 +178,8 @@ export function createGame(levelIndex = 0) {
     land: landBoxes(outlines),
     // Melted cheese between a burger and what it has caught
     string: null,
+    // Strands of sticky rice from a burger to what they hold
+    rice: null,
     flaps: 0,
     // For what moves by itself
     clock: 0,
@@ -222,7 +233,7 @@ export function launch(game, dx, dy) {
   game.calm = 0;
   game.quiet = 0;
   game.landed = 0;
-  game.hurried = false;
+  game.ending = 0;
   game.ready = true;
   game.flaps = FLAP.times;
   return true;
@@ -337,9 +348,8 @@ const ABILITIES = {
     const [caught] = loose(game, burger, LEAF.reach).filter((body) => FOES.includes(body.kind)).sort((one, other) => Math.hypot(one.x - burger.x, one.y - burger.y) - Math.hypot(other.x - burger.x, other.y - burger.y));
     if (!caught) return null;
     game.awake = true;
-    Object.assign(caught, { wrapped: true, hang: null, friction: 0.05, health: caught.health * (caught.boss ? 0.8 : LEAF.damage) });
-    caught.vy += LEAF.speed;
-    caught.vx += (Math.sign(caught.x - burger.x) || 1) * LEAF.speed * 0.4;
+    // `wrapped` is how far the leaf has closed, from 0 to 1.
+    Object.assign(caught, { wrapped: 0, thrownTo: Math.sign(caught.x - burger.x) || 1, hang: null, friction: 0.05 });
     game.ready = false;
     return { type: "wrap", x: caught.x, y: caught.y };
   },
@@ -358,16 +368,14 @@ const ABILITIES = {
     game.ready = false;
     return { type: "wave", y: WORLD.ground, radius: WAVE.reach };
   },
-  // Sticky rice: everything near clings to it.
+  // Sticky rice: it stays in the air, throws out strands, and everything near clings to it. Foes come first.
   niao(game, burger) {
+    const far = (body) => Math.hypot(body.x - burger.x, body.y - burger.y) - (FOES.includes(body.kind) ? STICKY.radius : 0);
+    const caught = loose(game, burger, STICKY.radius).sort((one, other) => far(one) - far(other)).slice(0, STICKY.most);
+    if (!caught.length) return null;
     game.awake = true;
-    for (const body of loose(game, burger, STICKY.radius)) {
-      const [dx, dy] = [burger.x - body.x, burger.y - body.y];
-      const far = Math.hypot(dx, dy) || 1;
-      body.vx += (dx / far) * STICKY.power;
-      body.vy += (dy / far) * STICKY.power;
-      body.health -= STICKY.power * 0.3;
-    }
+    for (const body of caught) Object.assign(body, { hang: null, riced: 0 });
+    game.rice = { from: burger.id, to: caught.map(({ id }) => id), done: 0 };
     game.ready = false;
     return { type: "stick", radius: STICKY.radius };
   },
@@ -412,6 +420,59 @@ function pullString(game) {
   to.vx -= nx * push * to.invMass;
   to.vy -= ny * push * to.invMass;
 }
+
+// Draws in what the strands hold, and presses it at the end.
+function pullRice(game) {
+  const { rice } = game;
+  if (!rice) return;
+  const from = game.bodies.find((body) => body.id === rice.from);
+  rice.done = Math.min(1, rice.done + STEP / STICKY.seconds);
+  const caught = game.bodies.filter((body) => rice.to.includes(body.id));
+  if (!from) {
+    game.rice = null;
+    return;
+  }
+  const hold = 1 - Math.exp(-STEP * 9);
+  from.vx -= from.vx * hold;
+  from.vy -= from.vy * hold + (from.airborne ? AIR_GRAVITY : GRAVITY) * STEP;
+  for (const body of caught) {
+    const [dx, dy] = [from.x - body.x, from.y - body.y];
+    const far = Math.hypot(dx, dy) || 1;
+    body.riced = rice.done;
+    // The strands have to get there first.
+    if (rice.done < 0.18) continue;
+    const speed = Math.min(STICKY.power, Math.max(0, far - from.r - (body.r || Math.min(body.hw, body.hh))) * 7);
+    const grip = hold * Math.min(1, Math.sqrt(1.4 * body.invMass));
+    body.vx += ((dx / far) * speed - body.vx) * grip;
+    body.vy += ((dy / far) * speed - body.vy) * grip - GRAVITY * STEP * Math.min(1, body.invMass);
+  }
+  if (rice.done < 1) return;
+  for (const body of caught) body.health -= STICKY.damage;
+  game.rice = null;
+  game.events.push({ type: "press", x: from.x, y: from.y, radius: STICKY.radius * 0.6 });
+}
+
+// The leaf closes around what floats in it. Then it is tied, falls like a stone, and only now can it break.
+const isBeingWrapped = (body) => body.wrapped < 1;
+
+function wrap(game, body) {
+  body.wrapped = Math.min(1, body.wrapped + STEP / LEAF.seconds);
+  const hold = 1 - Math.exp(-STEP * 10);
+  body.vx -= body.vx * hold;
+  body.vy += (-46 - body.vy) * hold;
+  body.w -= body.w * hold;
+  body.a -= Math.sin(body.a) * hold * 0.6;
+  if (body.wrapped < 1) return;
+  body.health *= body.boss ? 0.8 : LEAF.damage;
+  body.vy = LEAF.speed;
+  body.vx = body.thrownTo * LEAF.speed * 0.4;
+  game.events.push({ type: "tied", x: body.x, y: body.y });
+}
+
+// An ability that takes its time goes on: the turn waits for it.
+const isActing = (game) => Boolean(game.rice) || game.bodies.some(isBeingWrapped);
+// Nothing vanishes out of a leaf that still closes, or off the strands before the rice is pressed.
+const isHeld = (game, body) => isBeingWrapped(body) || Boolean(game.rice?.to.includes(body.id));
 
 function touchPrize(game) {
   const { prize } = game;
@@ -677,7 +738,7 @@ function hurt(game, contacts) {
       if (body.thrown && speed > 160) {
         const { x, y } = contact.points[0];
         const soft = contact.a.bounce || contact.b.bounce;
-        game.events.push({ type: contact.a.pop ? "toast" : soft ? "bounce" : "splat", x, y, speed });
+        game.events.push({ type: contact.a.pop ? "toast" : [contact.a, contact.b].some(({ kind }) => kind === "gong") ? "gong" : soft ? "bounce" : "splat", x, y, speed });
         // Too late after the first hit, but not after jelly.
         if (!soft) {
           game.ready = false;
@@ -692,12 +753,12 @@ function hurt(game, contacts) {
     }
   }
   for (const body of [...game.bodies]) {
-    if (body.health > 0) continue;
+    if (body.health > 0 || isHeld(game, body)) continue;
     const { blast, heat } = MATERIALS[body.kind];
     // An onion loses its skin first.
     const points = body.layers ? PEEL_POINTS : MATERIALS[body.kind].points;
     game.score += points;
-    game.events.push({ type: body.layers ? "peel" : "break", kind: body.kind, x: body.x, y: body.y, points });
+    game.events.push({ type: body.layers ? "peel" : "break", kind: body.kind, x: body.x, y: body.y, points, ...(body.wrapped && { wrapped: true }) });
     if (body.layers) game.bodies.push(makeBody(game.nextId++, { kind: body.kind, x: body.x, y: body.y, vx: body.vx * 0.4, vy: body.vy * 0.4, r: body.r * (body.boss ? 0.84 : 0.76), layers: body.layers - 1, ...(body.boss && { boss: true, health: body.maxHealth }) }));
     // Garlic falls apart, and so does a lime.
     for (let clove = 0; clove < body.cloves; clove += 1) {
@@ -707,7 +768,7 @@ function hurt(game, contacts) {
     if (blast) blastAt(game, body.x, body.y, blast, body);
     if (heat) heatAt(game, body, heat, body);
   }
-  game.bodies = game.bodies.filter((body) => body.health > 0 && !leaves(game, body, isLost(body)));
+  game.bodies = game.bodies.filter((body) => isHeld(game, body) || (body.health > 0 && !leaves(game, body, isLost(body))));
 }
 
 const isMoving = (body) => Math.hypot(body.vx, body.vy) >= 14 || Math.abs(body.w) >= 0.4;
@@ -774,6 +835,10 @@ function tick(game) {
       float(game, body);
       continue;
     }
+    if (isBeingWrapped(body)) {
+      wrap(game, body);
+      continue;
+    }
     body.vy += (body.airborne ? AIR_GRAVITY : GRAVITY) * STEP;
     if (!body.thrown) continue;
     for (const { x, w, top, lift } of game.steam) if (Math.abs(body.x - x) < w / 2 && body.y > top) body.vy -= (body.airborne ? lift * (AIR_GRAVITY / GRAVITY) : lift) * STEP;
@@ -784,6 +849,7 @@ function tick(game) {
     }
   }
   pullString(game);
+  pullRice(game);
   touchPrize(game);
   const contacts = findContacts(game.bodies, game.land);
   if (!game.awake && contacts.some(({ a, b }) => canMove(a) && canMove(b) && a.thrown !== b.thrown)) game.awake = true;
@@ -803,11 +869,11 @@ function tick(game) {
   const burger = game.bodies.find((body) => body.thrown);
   if (burger && !burger.airborne) game.landed += STEP;
   game.quiet = isStirring(game, before) ? 0 : game.quiet + STEP;
-  const calm = game.bodies.every((body) => !canMove(body) || !isMoving(body));
+  const calm = !isActing(game) && game.bodies.every((body) => !canMove(body) || !isMoving(body));
   game.calm = calm ? game.calm + STEP : 0;
   const foes = hasFoes(game);
   if (!foes) game.rest += STEP;
-  if (!foes && game.rest > 0.7) {
+  if (!foes && game.rest > WON_PAUSE) {
     game.phase = "won";
     game.score += leftoverPoints(game);
   } else if (foes && game.phase === "aim") {
@@ -817,9 +883,10 @@ function tick(game) {
       // If that was the last one, the time to the result goes on.
       if (hasFoes(game)) sleep(game);
     }
-  } else if (foes && (game.calm > 0.4 || (game.burgers > 0 ? isTurnOver(game) : game.flight > LONGEST_FLIGHT || (game.flight > FLIGHT_LIMIT && !isExciting(game))))) {
+  } else if (foes && !isActing(game) && (game.calm > 0.4 || (game.burgers > 0 ? isTurnOver(game) : game.flight > LONGEST_FLIGHT || (game.flight > FLIGHT_LIMIT && !isExciting(game))))) {
     // The next burger is ready. What still moves goes on; with the last burger
     // the level waits for it, as a foe may yet fall.
+    if (game.burgers === 0 && (game.ending += STEP) < LOST_PAUSE) return;
     const thrown = game.bodies.some((body) => body.thrown);
     if (game.calm > 0.4 || game.burgers === 0) dropRunaways(game);
     if (!hasFoes(game)) return;
@@ -835,18 +902,11 @@ function tick(game) {
 // The last burger is still on its way, or a foe is.
 const isExciting = (game) => game.bodies.some((body) => (body.thrown || FOES.includes(body.kind)) && isMoving(body));
 
-// Something that counts goes on: the burger flies, it or a foe is fast, floats or hangs on a string, or there were points.
-const isStirring = (game, before) => game.score !== before || Boolean(game.string) || game.bodies.some((body) => body.airborne
-  || ((body.thrown || FOES.includes(body.kind)) && (body.bubble > 0 || Math.hypot(body.vx, body.vy) >= SLOW)));
+// Something that counts goes on: the burger flies or rolls, a foe is fast, floats or hangs on a string, or there were points.
+const isStirring = (game, before) => game.score !== before || Boolean(game.string) || isActing(game) || game.bodies.some((body) => body.airborne
+  || ((body.thrown || FOES.includes(body.kind)) && (body.bubble > 0 || Math.hypot(body.vx, body.vy) >= (body.thrown ? SLOW_BURGER : SLOW))));
 
-const isTurnOver = (game) => game.hurried || game.quiet > QUIET || game.landed > TURN_LIMIT || game.flight > LONGEST_FLIGHT || !game.bodies.some((body) => body.thrown);
-
-// The player does not want to wait for a burger that has hit something and can do nothing more. Not with the last one.
-export function hurryOn(game) {
-  if (game.phase !== "flying" || game.ready || game.burgers === 0 || game.landed < HURRY_AFTER) return false;
-  game.hurried = true;
-  return true;
-}
+const isTurnOver = (game) => game.quiet > QUIET || game.landed > TURN_LIMIT || game.flight > LONGEST_FLIGHT || !game.bodies.some((body) => body.thrown);
 
 export const hasMovers = (game) => game.bodies.some((body) => body.move || body.spin);
 

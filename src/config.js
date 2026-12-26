@@ -13,7 +13,7 @@ export const COMPONENTS = [
   // An app keeps its own file and exports it itself. `app`: which one it is
   { id: "files", app: "files", label: "Files", path: "~/.config/shorthorn/apps/files.kdl", about: "The view, the preview and hidden files." },
   { id: "browser", app: "browser", label: "Browser", path: "~/.config/shorthorn/apps/browser.kdl", about: "Where the tabs are." },
-  { id: "sloppy-burger", app: "burger", label: "Sloppy Burger", path: "~/.config/sloppy-burger/sloppy-burger.kdl", about: "The sound of the game." },
+  { id: "sloppy-burger", app: "burger", label: "Sloppy Burger", path: "~/.config/sloppy-burger/sloppy-burger.kdl", about: "The sound of the game and its measuring fork." },
 ];
 export const appSettings = (appId) => COMPONENTS.find(({ app }) => app === appId) || null;
 export const EXPORT_NAME = "shorthorn.kdl";
@@ -36,7 +36,8 @@ const SETTINGS = [
   ["aurora", "window/titlebar/buttons", "layout/frame/buttons"],
   ["aurora", "window/titlebar/title", "layout/frame/titlePlace"],
   ["aurora", "window/border/shown", "layout/frame/border"],
-  ["aurora", "window/border/width", "layout/frame/borderWidth"],
+  ["aurora", "window/border/size", "layout/frame/borderSize"],
+  ["aurora", "window/border/width", "layout/frame/borderWidth"], // only read, from files of before (window-frame.js)
   ["aurora", "window/border/style", "layout/frame/borderStyle"],
   ["aurora", "window/border/focused-color", "layout/frame/focusedColor"],
   ["aurora", "window/border/other-color", "layout/frame/otherColor"],
@@ -54,6 +55,7 @@ const SETTINGS = [
   ["horness", "theme/accent-from", "appearance/accent/mode"],
   ["horness", "theme/accent-color", "appearance/accent/value"],
   ["horness", "theme/icon-tile", "appearance/iconTile"],
+  ["horness", "theme/icon-one-hue", "appearance/iconOneHue"],
   ["horness", "theme/bitmap-text", "appearance/bitmapText"],
   ["horness", "wallpaper/desktop", "appearance/wallpaper"],
   ["horness", "wallpaper/lock-screen", "appearance/screenWallpapers/lock"],
@@ -75,6 +77,7 @@ const SETTINGS = [
   ["horness", "shelf/side", "desktop/shelves"],
   ["horness", "shelf/width", "layout/bars/shelf"],
   ["horness", "shelf/tilt", "layout/shelfTilt"],
+  ["horness", "shelf/background", "layout/shelfGround"],
   ["horness", "notifications/position", "layout/bannerPlace"],
   ["horness", "notifications/badge", "appearance/display/notificationBadge"],
   ["horness", "notifications/group-in-center", "layout/noticeGroups/center"],
@@ -114,6 +117,7 @@ const SETTINGS = [
   ["files", "hidden-files", "layout/filesHidden"],
   ["browser", "tabs", "layout/browserTabs"],
   ["sloppy-burger", "sound", "layout/gameSound"],
+  ["sloppy-burger", "measuring-fork", "layout/gameAngle"],
 ];
 
 const get = (from, path) => path.split("/").reduce((value, key) => value?.[key], from);

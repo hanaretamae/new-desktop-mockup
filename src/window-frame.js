@@ -4,6 +4,8 @@
 
 export const TITLEBAR_SIZE = { min: 28, max: 56 };
 export const BORDER_WIDTH = { min: 1, max: 12 };
+// The width in a design that has none of its own (`borderWidth`, visual-sets.js)
+export const PLAIN_BORDER = 4;
 // "glass" is the glass of the window itself.
 export const BORDER_STYLES = [["glass", "Glass"], ["accent", "Accent color"], ["custom", "Own colors"]];
 
@@ -58,18 +60,42 @@ export function stepButton(layout, name, by) {
   return moveButton(layout, name, 1 - side, by > 0 ? 0 : groups[1 - side].length);
 }
 
-// "start", "center" or "end"
-export const titleAt = (frame, layout) => (frame.titlePlace !== "auto" ? frame.titlePlace : buttonGroups(layout).every((names) => names.length) ? "center" : "start");
+// "start", "center" or "end". `centered`: the design has it in the middle as long as the user has not decided.
+export const titleAt = (frame, layout, centered = false) => (frame.titlePlace !== "auto" ? frame.titlePlace : centered || buttonGroups(layout).every((names) => names.length) ? "center" : "start");
+
+// Where the left edge of a popup goes that opens at `anchor`: on its middle axis, or at the side of it that
+// is nearer to the edge of the screen; always 8px inside the screen.
+export function popupLeft(anchor, width, screen, centered) {
+  const left = centered ? (anchor.left + anchor.right - width) / 2 : anchor.left > screen / 2 ? anchor.right - width : anchor.left;
+  return Math.max(8, Math.min(screen - width - 8, left));
+}
 
 const TITLE_STEPS = ["start", "center", "end"];
 // Where the title goes that is held at `x`: each place has a third of the bar.
 export const dropTitle = (x, { left, width }) => TITLE_STEPS[Math.min(2, Math.max(0, Math.floor(((x - left) / width) * 3)))];
 export const stepTitle = (place, by) => TITLE_STEPS[Math.min(2, Math.max(0, TITLE_STEPS.indexOf(place) + by))];
 
-export const defaultFrame = () => ({ buttons: BUTTON_LAYOUTS[0][0], titlePlace: "auto", titlebar: true, titlebarSize: 38, border: true, borderWidth: 4, borderStyle: "glass", focusedColor: "#3d8bff", otherColor: "#7d8799" });
+// "auto" leaves it to the design in use.
+export const BORDERS = [["auto", "Automatic"], ["always", "Always"], ["never", "Never"]];
+// Whether windows have a border. `byDesign`: whether they have one as long as the user has not decided
+export const isBordered = (frame, byDesign = true) => (frame.border === "auto" ? byDesign : frame.border === "always");
+
+// How wide the border is where there is one: as in the design in use, or as the user set it
+export const borderWidth = (frame, design = PLAIN_BORDER) => (frame.borderSize === "auto" ? design : frame.borderSize);
+
+// The same width as in the design is no decision: the border then follows the design.
+export const borderSize = (width, design = PLAIN_BORDER) => (width === design ? "auto" : width);
+
+export const defaultFrame = () => ({ buttons: BUTTON_LAYOUTS[0][0], titlePlace: "auto", titlebar: true, titlebarSize: 38, border: "auto", borderSize: "auto", borderStyle: "glass", focusedColor: "#3d8bff", otherColor: "#7d8799" });
 
 const inRange = (value, { min, max }, fallback) => (Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback);
 const color = (value, fallback) => (/^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : fallback);
+
+// `borderWidth` is what was stored before designs had a width of their own; `PLAIN_BORDER` was what everyone had.
+function storedBorder({ borderSize: size, borderWidth: former }) {
+  if (Number.isFinite(size)) return inRange(size, BORDER_WIDTH, "auto");
+  return former === PLAIN_BORDER ? "auto" : inRange(former, BORDER_WIDTH, "auto");
+}
 
 export function normalizeFrame(stored) {
   const base = defaultFrame();
@@ -79,8 +105,9 @@ export function normalizeFrame(stored) {
     titlePlace: TITLE_PLACES.some(([id]) => id === from.titlePlace) ? from.titlePlace : base.titlePlace,
     titlebar: from.titlebar !== false,
     titlebarSize: inRange(from.titlebarSize, TITLEBAR_SIZE, base.titlebarSize),
-    border: from.border !== false,
-    borderWidth: inRange(from.borderWidth, BORDER_WIDTH, base.borderWidth),
+    // It was on or off before; on was what everyone had.
+    border: from.border === false ? "never" : BORDERS.some(([id]) => id === from.border) ? from.border : base.border,
+    borderSize: storedBorder(from),
     borderStyle: BORDER_STYLES.some(([id]) => id === from.borderStyle) ? from.borderStyle : base.borderStyle,
     focusedColor: color(from.focusedColor, base.focusedColor),
     otherColor: color(from.otherColor, base.otherColor),
@@ -88,20 +115,20 @@ export function normalizeFrame(stored) {
 }
 
 // Whether a setting has an effect with the others as they are
-export function frameSettingWorks(frame, name) {
+export function frameSettingWorks(frame, name, byDesign = true) {
   if (name === "titlebarSize" || name === "titlePlace") return frame.titlebar;
-  if (name === "borderWidth" || name === "borderStyle") return frame.border;
-  if (name === "focusedColor" || name === "otherColor") return frame.border && frame.borderStyle === "custom";
+  if (name === "borderSize" || name === "borderStyle") return isBordered(frame, byDesign);
+  if (name === "focusedColor" || name === "otherColor") return isBordered(frame, byDesign) && frame.borderStyle === "custom";
   return true;
 }
 
 // The custom properties the stylesheet draws the windows with
-export function frameProperties(frame) {
+export function frameProperties(frame, byDesign = true, design = PLAIN_BORDER) {
   const custom = frame.borderStyle === "custom";
   return {
     "--titlebar-size": `${frame.titlebarSize}px`,
-    "--window-border": `${frame.border ? frame.borderWidth : 0}px`,
-    "--border-focused": custom ? frame.focusedColor : "var(--system-accent)",
-    "--border-other": custom ? frame.otherColor : "color-mix(in srgb, var(--system-accent) 22%, #8b93a3)",
+    "--window-border": `${isBordered(frame, byDesign) ? borderWidth(frame, design) : 0}px`,
+    "--border-focused": custom ? frame.focusedColor : "var(--border-accent)",
+    "--border-other": custom ? frame.otherColor : "var(--border-rest)",
   };
 }

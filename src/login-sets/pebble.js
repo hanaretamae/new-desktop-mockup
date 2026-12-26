@@ -1,27 +1,26 @@
-// The Login Set Pebble (docs/design/pebble/LOGIN.md): a large clock, people as pictures in shapes that change
-// when they are pointed at, and buttons without an edge (`form` in screen-sets.js). screen-sets.js puts a set to use.
+// The Login Set Pebble (docs/design/pebble/LOGIN.md): the time on a large shape, and beside it a panel
+// with the people as rows, of which one grows into a card (`form` in screen-sets.js). screen-sets.js puts a set to use.
 export const PEBBLE_LOGIN = {
   "screen-ground": "none",
   "screen-ink": "var(--session-tone)",
-  // Where a word is asked for, the picture behind steps back.
-  "screen-veil": "blur(24px)",
+  // All that is asked stands on a panel, so the wallpaper stays as it is.
+  "screen-veil": "none",
   "screen-veil-time": "0.5s",
   "screen-clock-top": "8%",
-  // The clock is the largest shape on the screen.
-  "screen-clock-size": "15",
+  "screen-clock-size": "10",
   "screen-clock-weight": "800",
   "screen-clock-spacing": "-0.05em",
   "screen-date-size": "var(--text-title)",
   "screen-pass-top": "53%",
-  "screen-portrait": "176px",
+  "screen-portrait": "128px",
   "screen-portrait-round": "0px",
   "screen-portrait-shadow": "none",
   "screen-portrait-moves": "0",
-  "screen-name-size": "var(--text-display)",
-  "screen-name-weight": "700",
-  "screen-field-height": "56px",
-  "screen-field-round": "28px",
-  "screen-field-bg": "var(--opaque-bg)",
+  "screen-name-size": "var(--text-huge)",
+  "screen-name-weight": "800",
+  "screen-field-height": "60px",
+  "screen-field-round": "30px",
+  "screen-field-bg": "var(--app-card-bg)",
   "screen-field-ink": "var(--ink)",
   "screen-field-edge": "none",
   "screen-button-size": "56px",
@@ -31,7 +30,7 @@ export const PEBBLE_LOGIN = {
   "screen-button-edge": "none",
   "screen-users-bottom": "40px",
   "screen-users-gap": "18px",
-  "screen-users-size": "112px",
+  "screen-users-size": "64px",
   "screen-users-round": "0px",
   "screen-brand": "flex",
   "screen-busy-size": "var(--text-large)",

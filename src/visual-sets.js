@@ -16,11 +16,11 @@ import ENAMEL_TEXTS from "./design-texts/enamel.js";
 import PEBBLE_TEXTS from "./design-texts/pebble.js";
 
 export const VISUAL_SETS = [
-  { id: "aurora", label: "Aurora", stylesheet: "aurora.css", guide: "docs/design/aurora/LOOK.md", texts: AURORA_TEXTS },
-  { id: "pebble", label: "Pebble", stylesheet: "pebble.css", guide: "docs/design/pebble/LOOK.md", texts: PEBBLE_TEXTS, without: ["effects", "shelfTilt"] },
-  { id: "enamel", label: "Enamel", stylesheet: "enamel.css", guide: "docs/design/enamel/LOOK.md", texts: ENAMEL_TEXTS, without: ["transparency", "effects", "shelfTilt"], moves: ["fade"], countdown: "sand", logo: "glass" },
-  { id: "aquarelle", label: "Aquarelle", stylesheet: "aquarelle.css", guide: "docs/design/aquarelle/LOOK.md", texts: AQUARELLE_TEXTS, without: ["transparency", "effects", "shelfTilt"], moves: ["bar", "choice", "fade"], countdown: true, desktopButton: true, logo: "wash" },
-  { id: "bevel", label: "Bevel", stylesheet: "bevel.css", guide: "docs/design/bevel/LOOK.md", texts: BEVEL_TEXTS, without: ["transparency", "effects", "animations", "shelfTilt"], frames: true, countdown: true, pixelText: true, desktopButton: true, logo: "classic" },
+  { id: "aurora", label: "Aurora", waits: "ring", stylesheet: "aurora.css", guide: "docs/design/aurora/LOOK.md", texts: AURORA_TEXTS },
+  { id: "pebble", label: "Pebble", waits: "shape", blackBar: true, borderless: true, borderWidth: 1, logo: "shape", stylesheet: "pebble.css", guide: "docs/design/pebble/LOOK.md", texts: PEBBLE_TEXTS, without: ["effects", "shelfTilt"] },
+  { id: "enamel", label: "Enamel", borderWidth: 5, waits: "run", stylesheet: "enamel.css", guide: "docs/design/enamel/LOOK.md", texts: ENAMEL_TEXTS, without: ["transparency", "effects", "shelfTilt"], clearBars: true, shelfGround: true, centeredTitle: true, moves: ["fade"], countdown: "sand", logo: "glass" },
+  { id: "aquarelle", label: "Aquarelle", borderWidth: 6, waits: "stroke", stylesheet: "aquarelle.css", guide: "docs/design/aquarelle/LOOK.md", texts: AQUARELLE_TEXTS, without: ["transparency", "effects", "shelfTilt"], moves: ["bar", "choice", "fade"], countdown: true, desktopButton: true, logo: "wash" },
+  { id: "bevel", label: "Bevel", borderWidth: 6, centeredTitle: true, waits: "stripes", stylesheet: "bevel.css", guide: "docs/design/bevel/LOOK.md", texts: BEVEL_TEXTS, without: ["transparency", "effects", "animations", "shelfTilt"], frames: true, countdown: true, pixelText: true, desktopButton: true, shelfGround: true, logo: "classic" },
 ];
 
 // What a set decides, by the kind of thing: custom properties without their dashes
@@ -34,9 +34,11 @@ export const SET_PARTS = {
   "Light under the pointer": ["light-core", "light-rim", "light-size", "light-near", "light-in", "light-out", "light-spread", "light-back"],
   "Halos": ["glow", "sign-light"],
   "Picture cards": ["card-moves", "card-block", "card-lean", "card-round", "card-edge", "card-cast", "card-gloss"],
-  "Shelves": ["shelf-lean"],
-  "Aurora behind pictures": ["aurora-light", "aurora-top", "aurora-fold", "aurora-pace"],
+  "Shelves": ["shelf-lean", "shelf-round"],
+  "Aurora behind pictures": ["aurora-light", "aurora-top", "aurora-fold", "aurora-pace", "aurora-shafts"],
   "Typefaces": ["font-sans", "font-mono", "font-display"],
+  "Weight and manner of words": ["weight-label", "weight-button", "weight-chosen", "weight-strong", "weight-heading", "kicker-case", "kicker-wide"],
+  "Window borders": ["border-accent", "border-rest"],
   "Lit edges and blur of glass": ["edge-window", "edge-bar", "edge-panel", "edge-frame", "edge-solid", "edge-small", "edge-picture", "blur-chip", "blur-knob", "blur-panel"],
   "Switches and window buttons": ["switch-light", "switch-top", "switch-bottom", "switch-off-edge", "switch-on-edge", "window-button-size", "window-button-sign", "window-button-gap", "window-button-near", "window-button-under", "window-button-round", "window-button-fill", "window-button-line", "window-button-edge", "window-button-lit-line", "window-button-lit-edge", "window-button-lit-ink"],
   "Chosen options on a page": ["pick-shadow", "chip-bg", "chip-line", "chip-ink", "chip-shadow"],
@@ -44,6 +46,7 @@ export const SET_PARTS = {
   "Motion": ["time-change", "ease-change", "time-press", "time-short", "time-move", "time-long", "time-light", "ease-press", "ease-apple", "ease-spring", "enter-window", "enter-workspace", "enter-popup", "enter-menu", "enter-panel", "leave-window"],
   "Launcher, Dynamic Island and the edge to the desktop": ["dock-zoom", "grip", "grip-lit", "grip-glow", "grip-on-bright", "grip-on-bright-lit", "grip-on-bright-glow", "island-bg", "island-ink", "island-line", "island-line-lit", "island-edge", "island-panel", "island-panel-line", "desktop-edge"],
   "Tooltips and waiting rings": ["tooltip-top", "tooltip-bottom", "tooltip-light", "wait-thin", "wait-thick", "wait-top", "wait-bottom", "wait-time"],
+  "Screen while the design changes": ["curtain-ground", "curtain-ink", "curtain-sheet", "curtain-sheet-edge", "curtain-round", "curtain-groove", "curtain-groove-edge", "curtain-sign"],
 };
 
 let current = VISUAL_SETS[0];
@@ -56,9 +59,18 @@ export function useVisualSet(id, sets = VISUAL_SETS) {
   return changed;
 }
 
+// The sign on the screen that is shown while another design is drawn: "ring", "shape", "blocks", "stroke" or "stripes"
+export const waitsWith = () => current.waits ?? "ring";
+
 // Whether the set in use has something at all that can be switched off in the settings:
 // "transparency", "effects", "animations" or "shelfTilt" (`without` lists what it goes without)
 export const setHas = (option) => !current.without?.includes(option);
+
+// Whether a set without glass still lets the desktop through its status bar, what lies behind its shelves and its
+// launcher (`clearBars`). The switch for transparency in the settings is then for these.
+// Whether the status bar is black, with white ink, over a maximized window in every theme (`blackBar`)
+export const hasBlackBar = () => Boolean(current.blackBar);
+export const hasClearBars = () => Boolean(current.clearBars);
 
 // Whether windows come and go as a frame that jumps from size to size (`frames`, window-frames.js)
 export const hasFrames = () => Boolean(current.frames);
@@ -68,7 +80,7 @@ export const hasFrames = () => Boolean(current.frames);
 // where they are and do not grow out of their pill.
 export const setMoves = (name) => Boolean(current.moves?.includes(name));
 
-// The manner the logo and the name are drawn in (`logo`: "classic" or "wash", classic-logo.js), none for
+// The manner the logo and the name are drawn in (`logo`: "classic" or "wash", classic-logo.js; "glass" or "shape", brand.js), none for
 // that of today
 export const logoManner = () => current.logo;
 
@@ -83,6 +95,18 @@ export const hasPixelText = () => Boolean(current.pixelText);
 
 // Whether the button that shows the desktop has a picture as long as the user has not decided: `desktopButton`
 export const hasDesktopButton = () => Boolean(current.desktopButton);
+
+// Whether something lies behind the thumbnails of a shelf as long as the user has not decided: `shelfGround`
+export const hasShelfGround = () => Boolean(current.shelfGround);
+
+// Whether windows have a border as long as the user has not decided: not with `borderless`
+export const hasBorders = () => !current.borderless;
+
+// How wide it is as long as the user has not decided: `borderWidth`, or the plain one (window-frame.js)
+export const designBorder = () => current.borderWidth;
+
+// Whether the title stands in the middle of the title bar as long as the user has not decided: `centeredTitle`
+export const hasCenteredTitle = () => Boolean(current.centeredTitle);
 
 // What the Design Gallery says about the design in use
 export const designTexts = () => current.texts ?? VISUAL_SETS[0].texts;

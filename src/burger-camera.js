@@ -4,7 +4,7 @@
 import { FOES, WORLD } from "./burger.js";
 
 // All of a level, from the land behind the fork to that behind its last thing
-export const VIEW = { left: -96, right: 1034 };
+export const VIEW = { left: -112, right: 1082 };
 export const HOME = { left: VIEW.left, lift: 0, zoom: WORLD.width / (VIEW.right - VIEW.left), near: false };
 // The smallest things get before the camera leaves the fork, and how large the foe is then
 export const SMALLEST = 0.54;

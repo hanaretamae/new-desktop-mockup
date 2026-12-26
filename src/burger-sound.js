@@ -1,7 +1,7 @@
 // Music and sounds of Sloppy Burger: a picnic rag for a cartoon band,
 // and noises that overdo everything. audio.js plays the scores.
 import { playPiece, playPrepared, playScore, prepareScores } from "./audio.js";
-import { LAOS_EFFECTS, LAOS_LEVELS, LAOS_TUNES, MARKET_SCORE, RIVER_SCORE } from "./burger-laos-sound.js";
+import { HILLS_SCORE, LAOS_EFFECTS, LAOS_LEVELS, LAOS_TUNES, MARKET_SCORE, RIVER_SCORE } from "./burger-laos-sound.js";
 import { EPISODES, FINALE_AT, starAt } from "./burger.js";
 import { STORIES, storyLength } from "./burger-scenes.js";
 
@@ -91,6 +91,26 @@ const CHEF = [
   ["B7", [75, 0, 78, 0, 81, 0, 83, 0]],
   ["Em", [76, 0, 0, 71, 76, 0, 0, 0]],
 ];
+// The deep freeze: a music box in G minor that has been left in the cold, with sleigh bells
+const FREEZER_CHORDS = { Gm: [43, 50, [58, 62, 67]], Eb: [51, 46, [58, 63, 67]], Cm: [48, 43, [60, 63, 67]], D7: [50, 45, [60, 62, 66]], Bb: [46, 53, [58, 62, 65]] };
+const FREEZER = [
+  ["Gm", [79, 0, 74, 0, 82, 81, 79, 0]],
+  ["Gm", [74, 0, 70, 74, 79, 0, 0, 0]],
+  ["Eb", [82, 0, 79, 0, 87, 86, 82, 0]],
+  ["D7", [81, 0, 78, 81, 74, 0, 0, 0]],
+  ["Cm", [84, 0, 82, 84, 87, 0, 84, 0]],
+  ["Gm", [82, 0, 79, 82, 86, 0, 82, 0]],
+  ["D7", [81, 82, 81, 78, 74, 0, 78, 81]],
+  ["Gm", [79, 0, 0, 74, 67, 0, 0, 0]],
+  ["Bb", [77, 0, 82, 0, 86, 0, 82, 77]],
+  ["Eb", [79, 0, 82, 0, 87, 0, 82, 79]],
+  ["Cm", [75, 79, 84, 0, 82, 0, 79, 0]],
+  ["D7", [78, 0, 81, 0, 84, 0, 81, 78]],
+  ["Gm", [79, 78, 79, 0, 82, 0, 86, 0]],
+  ["Eb", [87, 0, 86, 0, 82, 0, 79, 0]],
+  ["D7", [81, 0, 86, 84, 82, 81, 78, 0]],
+  ["Gm", [79, 0, 0, 0, 79, 0, 0, 0]],
+];
 // The title: a mambo in D minor, hot from the kitchen. The brass calls in one
 // bar, pans and glasses answer in the next.
 const TITLE_CHORDS = { Dm: [38, 45, [62, 65, 69]], Gm: [43, 38, [62, 67, 70]], A7: [45, 40, [61, 64, 67]], E7: [40, 47, [62, 64, 68]] };
@@ -113,9 +133,9 @@ const TITLE = [
   ["A7", [0, 0, 73, 0, 73, 0, 0, 0]],
 ];
 // The list of levels has the rag easier and on mallets, the levels with the whole band.
-export const TUNES = { title: { beat: 0.31, arrange: titleBar }, menu: { beat: 0.52, band: false }, play: { beat: 0.4, band: true }, boss: { beat: 0.35, arrange: bossBar }, secret: { beat: 0.5, arrange: secretBar }, kitchen: { beat: 0.38, band: true, arrange: kitchenBar }, kitchenMenu: { beat: 0.5, band: false, arrange: kitchenBar }, chef: { beat: 0.46, arrange: chefBar }, ...LAOS_TUNES };
+export const TUNES = { title: { beat: 0.31, arrange: titleBar }, menu: { beat: 0.52, band: false }, play: { beat: 0.4, band: true }, boss: { beat: 0.35, arrange: bossBar }, secret: { beat: 0.5, arrange: secretBar }, kitchen: { beat: 0.38, band: true, arrange: kitchenBar }, kitchenMenu: { beat: 0.5, band: false, arrange: kitchenBar }, chef: { beat: 0.46, arrange: chefBar }, freezer: { beat: 0.36, band: true, arrange: freezerBar }, freezerMenu: { beat: 0.48, band: false, arrange: freezerBar }, ...LAOS_TUNES };
 // By the place of an episode: its levels, their list, its bosses
-const PLACE_TUNES = { picnic: ["play", "menu", "boss"], kitchen: ["kitchen", "kitchenMenu", "chef"], mekong: ["mekong", "mekongMenu", "laosBoss"], market: ["market", "marketMenu", "laosBoss"] };
+const PLACE_TUNES = { picnic: ["play", "menu", "boss"], kitchen: ["kitchen", "kitchenMenu", "chef"], mekong: ["mekong", "mekongMenu", "laosBoss"], market: ["market", "marketMenu", "laosBoss"], freezer: ["freezer", "freezerMenu", "boss"], hills: ["hills", "hillsMenu", "laosBoss"] };
 const tunesOf = (episode) => PLACE_TUNES[EPISODES[episode].place];
 export const levelTune = ({ secret, boss, episode }) => (secret ? (EPISODES[episode].game === "laos" ? "laosSecret" : "secret") : tunesOf(episode)[boss ? 2 : 0]);
 // While the levels of an episode are listed
@@ -204,6 +224,31 @@ function kitchenBar(beat, index, band) {
     if (lead === "brass") score.push(note("brass", at(step), key - 12, beat * 0.6, 0.12, { pan: -0.15 }), note("mallet", at(step), key + 12, beat * 0.6, 0.04, { pan: 0.25 }));
     else if (lead === "whistle") score.push(note("whistle", at(step), key + 12, beat * 0.8, 0.07), note("brass", at(step), key - 12, beat * 0.5, 0.06, { pan: -0.3 }));
     else score.push(note("mallet", at(step), key, beat * 0.9, 0.14, { pan: 0.2 }), ...(band ? [note("banjo", at(step), key, beat * 0.4, 0.06, { pan: -0.3 })] : []));
+  });
+  return score;
+}
+
+function freezerBar(beat, index, band) {
+  const bar = index % FREEZER.length;
+  const [chord, melody] = FREEZER[bar];
+  const [root, fifth, stab] = FREEZER_CHORDS[chord];
+  const at = (eighth) => (eighth * beat) / 2;
+  const score = [];
+  // Broken chords go round in the box, and sleigh bells keep the time.
+  [0, 1, 2, 1, 0, 1, 2, 1].forEach((voice, step) => score.push(note("glass", at(step), stab[voice] + 12, beat * 0.7, 0.035, { pan: (voice - 1) * 0.5 })));
+  for (let step = 0; step < 8; step += band ? 1 : 2) score.push(note("noise", at(step), 7600, 0.05, step % 2 ? 0.03 : 0.055, { q: 3, pan: 0.35 }));
+  for (const [step, key] of band ? [[0, root], [3, fifth], [4, root], [7, fifth]] : [[0, root], [4, fifth]]) score.push(note("tuba", at(step), key - 12, beat * 0.55, 0.23));
+  if (band) {
+    for (const step of [0, 4]) score.push(note("drum", at(step), 38, 0.22, 0.3, { to: 26 }));
+    for (const step of [2, 6]) score.push(note("noise", at(step), 2300, 0.12, 0.13), note("banjo", at(step), stab[1], beat * 0.35, 0.07, { pan: -0.4 }), note("banjo", at(step), stab[2], beat * 0.35, 0.06, { pan: 0.2 }));
+    // A gust through the door
+    if (bar % 4 === 3) score.push(note("noise", at(2), 900, beat * 2.6, 0.05, { to: 3400, q: 2, pan: -0.5 }));
+    if (bar % 8 === 0) score.push(note("noise", 0, 7000, 1.3, 0.1, { pan: -0.3 }));
+  }
+  melody.forEach((key, step) => {
+    if (!key) return;
+    score.push(note("glass", at(step), key + 12, beat * 1.3, 0.1, { pan: 0.2 }), note("mallet", at(step), key, beat * 0.8, 0.1));
+    if (band && bar >= 8) score.push(note("brass", at(step), key - 12, beat * 0.5, 0.11, { pan: -0.2 }));
   });
   return score;
 }
@@ -345,7 +390,9 @@ export const EFFECTS = {
   // The first beats of what is played there
   episode1: [...bell(0.98), oom(0, 36), ...pah(0.2, [64, 67, 72]), oom(0.4, 43), ...pah(0.6, [64, 67, 72]), ...[[0, 76], [0.2, 79], [0.32, 76], [0.52, 72], [0.72, 79], [0.8, 84]].flatMap(([at, key]) => [note("brass", at, key - 12, 0.16, 0.14), note("mallet", at, key, 0.3, 0.1)])],
   episode2: [...bell(0.95), ...[41, 45, 48, 50].map((key, step) => oom(step * 0.19, key - 12)), ...[0.12, 0.31, 0.5, 0.69].flatMap((at) => pah(at, [57, 60, 65], 0.08)), ...[[0, 72], [0.19, 69], [0.31, 72], [0.5, 74], [0.57, 72], [0.76, 77]].flatMap(([at, key]) => [note("brass", at, key - 12, 0.16, 0.14), note("mallet", at, key, 0.3, 0.1)])],
-  episode3: [...bell(1), oom(0, 33, 0.24, 0.16), oom(0.42, 40, 0.24, 0.16), ...[[0, 69], [0.25, 72], [0.5, 76], [0.66, 75], [0.75, 76]].flatMap(([at, key]) => [note("glass", at, key + 12, 0.6, 0.12), note("mallet", at, key, 0.3, 0.1)])],
+  episode3: [note("noise", 0, 900, 0.9, 0.12, { to: 4200, q: 2 }), oom(0.1, 31), oom(0.7, 38), ...[[0.1, 79], [0.28, 74], [0.46, 82], [0.55, 81], [0.7, 79], [0.95, 91]].flatMap(([at, key]) => [note("glass", at, key + 12, 0.7, 0.12), note("mallet", at, key, 0.3, 0.1)])],
+  // The secret one comes last.
+  episode4: [...bell(1), oom(0, 33, 0.24, 0.16), oom(0.42, 40, 0.24, 0.16), ...[[0, 69], [0.25, 72], [0.5, 76], [0.66, 75], [0.75, 76]].flatMap(([at, key]) => [note("glass", at, key + 12, 0.6, 0.12), note("mallet", at, key, 0.3, 0.1)])],
   // A string is wound up
   stretch: [note("banjo", 0, 48, 0.09, 0.22, { to: 50 })],
   // The band lets go: a twang, a run up the mallets and a whistle that flies along
@@ -377,6 +424,8 @@ export const EFFECTS = {
   logo: [...squelch(0, 0.16), spring(0, 48, 60, 0.3, 0.26), ...run("mallet", [67, 72, 76, 79], 0.05, 0.25, 0.16)],
   blast: boom(0, 1),
   // Down into the jelly and out again
+  // Splinters that ring as they fall
+  ice: [note("noise", 0, 5200, 0.1, 0.24, { q: 1.4 }), ...[[0, 100], [0.04, 107], [0.09, 95], [0.15, 103], [0.24, 98]].map(([at, key]) => note("glass", at, key, 0.24, 0.12))],
   bounce: [...squelch(0, 0.16), note("tuba", 0, 48, 0.1, 0.26, { to: 41 }), spring(0.06, 48, 67, 0.36, 0.28), swoop(0.08, 67, 84, 0.26, 0.1)],
   peel: [...crunch(0, 0.16), ...run("banjo", [64, 67, 69, 72, 76, 79], 0.035, 0.08, 0.16), swoop(0.18, 84, 79, 0.18, 0.08)],
   // Bursts into tears, three sobs of the muted brass
@@ -411,10 +460,10 @@ export const EFFECTS = {
 // Brings all of them to the front, with the music a step behind.
 const MUSIC_LEVEL = 0.6;
 const EFFECT_LEVEL = 2.4;
-export const LEVELS = { press: 2, stretch: 3, drop: 3, quake: 1.7, blast: 2, eggplant: 1, pumpkin: 1.1, boss: 1.1, episode1: 1.5, episode2: 1.5, episode3: 2, firework: 1.5, won1: 0.75, won2: 0.75, won3: 0.75, lost: 1 };
-const GAPS = { kheua: 60, lime: 50, phet: 50, spicy: 80, bamboo: 45, basket: 45, lantern: 60, gone: 120, pop: 50, garlic: 50, snap: 40, toast: 120, bounce: 90, blast: 60, pickle: 60, splat: 70, wafer: 45, cheese: 45, stretch: 45 };
+export const LEVELS = { press: 2, stretch: 3, drop: 3, quake: 1.7, blast: 2, eggplant: 1, pumpkin: 1.1, boss: 1.1, episode1: 1.5, episode2: 1.5, episode3: 1.8, episode4: 2, firework: 1.5, won1: 0.75, won2: 0.75, won3: 0.75, lost: 1 };
+const GAPS = { ice: 45, gong: 90, kheua: 60, lime: 50, phet: 50, spicy: 80, bamboo: 45, basket: 45, lantern: 60, gone: 120, pop: 50, garlic: 50, snap: 40, toast: 120, bounce: 90, blast: 60, pickle: 60, splat: 70, wafer: 45, cheese: 45, stretch: 45 };
 // How much the speed varies from one to the next, in sounds that repeat
-const SPREAD = { bamboo: 0.12, basket: 0.1, lantern: 0.08, kheua: 0.05, lime: 0.06, phet: 0.06, firework: 0.14, splat: 0.1, wafer: 0.12, cheese: 0.1, stretch: 0.06, pickle: 0.05, garlic: 0.06, pop: 0.08, flap: 0.05, bounce: 0.05 };
+const SPREAD = { ice: 0.1, gong: 0.03, bamboo: 0.12, basket: 0.1, lantern: 0.08, kheua: 0.05, lime: 0.06, phet: 0.06, firework: 0.14, splat: 0.1, wafer: 0.12, cheese: 0.1, stretch: 0.06, pickle: 0.05, garlic: 0.06, pop: 0.08, flap: 0.05, bounce: 0.05 };
 const played = {};
 
 // Renders the effects ahead, so that many at once cost nothing.
@@ -512,8 +561,43 @@ const SECOND_SCORE = [
   spring(FOAM + 1.8, 48, 62, 0.4, 0.28),
   ...[[2.3, [53, 60, 65]], [2.55, [53, 60, 65]], [2.8, [55, 61, 64, 70]]].flatMap(([at, keys]) => [...chord("brass", FOAM + at, keys, at > 2.7 ? 0.75 : 0.18, 0.16), note("drum", FOAM + at, 38, 0.3, 0.4, { to: 26 })]),
 ];
+const [THAW, DOOR, FORK_OF_ICE, AISLE, HAIL] = STORIES[6];
+const FREEZER_SCORE = [
+  // Too hot for the rag: it drags. The door falls shut.
+  ...[0, 1].flatMap((bar) => shift(barScore("menu", bar), 0.1 + bar * barLength("menu"))),
+  swoop(1.2, 74, 62, 1.5, 0.08),
+  ...boom(3.95, 0.4),
+  ...bell(4.1, 0.16),
+  // Drops, and somebody opens an eye
+  ...Array.from({ length: 11 }, (_, drop) => note("glass", THAW + 0.3 + drop * (0.32 - drop * 0.007), 91 - ((drop * 5) % 12), 0.3, 0.09, { pan: drop % 2 ? 0.5 : -0.5 })),
+  ...[43, 0, 46, 0, 49, 48, 0, 42].flatMap((key, step) => (key ? [note("tuba", THAW + 1.5 + step * 0.24, key, 0.16, 0.28)] : [])),
+  ...boom(THAW + 3.5, 0.8),
+  ...run("glass", [103, 98, 100, 91, 95, 86], 0.05, 0.5, 0.12, THAW + 3.5),
+  ...[0, 1, 2, 3].map((laugh) => note("toon", THAW + 4.1 + laugh * 0.17, 57 - laugh * 2, 0.14, 0.3, { to: 52 - laugh * 2 })),
+  // The door creaks. Wind, eyes, teeth that chatter
+  note("banjo", DOOR + 0.6, 45, 0.8, 0.16, { to: 57, wobble: [23, 160] }),
+  note("noise", DOOR + 1.2, 500, 2.2, 0.16, { to: 2800, q: 3 }),
+  ...chord("brass", DOOR + 1.4, [55, 61, 64, 70], 0.5, 0.14),
+  ...run("mallet", Array.from({ length: 12 }, (_, tooth) => 91 + (tooth % 2)), 0.1, 0.06, 0.12, DOOR + 1.7),
+  ...run("drum", [38, 38, 38, 38, 41, 43, 45, 47], 0.13, 0.18, 0.28, DOOR + 3.05),
+  // The fork goes into the ice, the band is pulled
+  note("drum", FORK_OF_ICE + 0.45, 38, 0.5, 0.5, { to: 22 }),
+  ...run("glass", [88, 95, 100], 0.05, 0.9, 0.12, FORK_OF_ICE + 0.45),
+  spring(FORK_OF_ICE + 0.95, 45, 57, 0.4, 0.3),
+  note("whistle", FORK_OF_ICE + 1.3, 67, 0.8, 0.15, { to: 84 }),
+  ...run("banjo", [40, 42, 44, 46, 48, 50, 52, 54, 56, 58], 0.18, 0.12, 0.2, FORK_OF_ICE + 2.3),
+  // Down the aisle with the whole box
+  spring(AISLE, 40, 57, 0.6, 0.4),
+  note("noise", AISLE, 400, 3.3, 0.24, { to: 5600 }),
+  ...[0, 1].flatMap((bar) => shift(barScore("freezer", bar), AISLE + 0.1 + bar * barLength("freezer"))),
+  note("whistle", AISLE + 0.1, 67, 3, 0.1, { to: 96 }),
+  // Crash. And then a chord that asks who begins
+  ...boom(HAIL, 1.1),
+  ...run("glass", [103, 91, 100, 88, 98, 86, 95, 84, 91], 0.07, 0.4, 0.1, HAIL + 0.05),
+  ...[[1.5, [55, 62, 67]], [1.8, [55, 62, 67]], [2.1, [57, 60, 66, 72]]].flatMap(([at, keys]) => [...chord("brass", HAIL + at, keys, at > 2 ? 0.95 : 0.2, 0.16), note("drum", HAIL + at, 38, 0.3, 0.4, { to: 26 })]),
+];
 // By episode
-export const STORY_SCORES = [FIRST_SCORE, SECOND_SCORE, null, RIVER_SCORE, MARKET_SCORE, null];
+export const STORY_SCORES = [FIRST_SCORE, SECOND_SCORE, null, RIVER_SCORE, MARKET_SCORE, null, FREEZER_SCORE, HILLS_SCORE];
 
 // The music of a movie in pieces of a second, each with the notes that begin in it; null after the end
 export function storyPart(story, index) {

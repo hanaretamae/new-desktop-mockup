@@ -21,10 +21,20 @@
   --font-sans: "Nimbus Sans", Helvetica, Arial, "Liberation Sans", "Noto Sans CJK JP", sans-serif;
   --font-mono: "Nimbus Mono PS", Courier, "Courier New", "Liberation Mono", monospace;
   --font-display: var(--font-sans);
+  /* Two weights: plain, and bold for titles. */
+  --weight-label: 400;
+  --weight-button: 400;
+  --weight-chosen: 400;
+  --weight-strong: 700;
+  --weight-heading: 700;
+  --kicker-case: none;
+  --kicker-wide: 0;
 }
 
 /* ---------- The dark plates ---------- */
 #app {
+  --border-accent: var(--system-accent);
+  --border-rest: color-mix(in srgb, var(--system-accent) 22%, #8b93a3);
   --lg-tint: 74 76 84;
   --lg-alpha: 1;
   --lg-rim: #15161a;
@@ -142,6 +152,7 @@
   --card-block: 0;
   --card-lean: 0;
   --shelf-lean: 0;
+  --shelf-round: 0px;
   --card-round: 0px;
   --card-edge: 0 0 0 1px #000000;
   --card-cast: var(--cast-lift);
@@ -192,6 +203,7 @@
   --aurora-top: 1;
   --aurora-fold: 1;
   --aurora-pace: 0;
+  --aurora-shafts: 0;
   --grip: #c6c6c6;
   --grip-lit: #ffffff;
   --grip-glow: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #000000;
@@ -212,6 +224,29 @@
   --wait-top: 30%;
   --wait-bottom: 30%;
   --wait-time: 1.6s;
+}
+
+/* ---------- The screen while another design is drawn (transitions.js) ---------- */
+#app {
+  --curtain-ground: #23262e;
+  --curtain-ink: #f4f4f4;
+  --curtain-sheet: #4a4c54;
+  --curtain-sheet-edge: inset 1px 1px 0 #9699a4, inset -1px -1px 0 #15161a, inset 2px 2px 0 #6a6c77, inset -2px -2px 0 #2f3036;
+  --curtain-round: 0px;
+  --curtain-groove: #2b2d33;
+  --curtain-groove-edge: inset 1px 1px 0 #15161a, inset -1px -1px 0 #9699a4;
+  --curtain-sign: #c8cad2;
+}
+
+#app[data-theme="light"] {
+  --curtain-ground: #5d7f86;
+  --curtain-ink: #000000;
+  --curtain-sheet: #c6c6c6;
+  --curtain-sheet-edge: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #000000, inset 2px 2px 0 #dedede, inset -2px -2px 0 #7a7a7a;
+  --curtain-round: 0px;
+  --curtain-groove: #ffffff;
+  --curtain-groove-edge: inset 1px 1px 0 #7a7a7a, inset -1px -1px 0 #ffffff;
+  --curtain-sign: color-mix(in srgb, var(--system-accent) 60%, #000000);
 }
 
 /* Things are where they are at once, as before there was time to spare for the way. */
@@ -295,10 +330,22 @@
   box-shadow: var(--app-card-shadow) !important;
 }
 
+/* The bar is low, as those of the time were (LOOK.md, rule 4). */
+#app#app[data-visual-set="bevel"] .window:not(.is-csd, .is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) > .titlebar {
+  flex-basis: var(--bar-size);
+  height: var(--bar-size);
+}
+
 /* They keep their share of a bar whose height was changed. */
 #app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar {
   --window-button-size: round(calc(var(--bar-size) * 0.74), 2px);
   --window-button-sign: round(calc(var(--bar-size) * 0.42), 2px);
+}
+
+/* In the high header of an app they are as large as in every other window. */
+#app#app[data-visual-set="bevel"] .window.is-csd:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar > .window-controls {
+  --window-button-size: round(calc((var(--titlebar-size) - 10px) * 0.74), 2px);
+  --window-button-sign: round(calc((var(--titlebar-size) - 10px) * 0.42), 2px);
 }
 
 #app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button) {
@@ -326,6 +373,39 @@
   opacity: 1 !important;
 }
 
+/* The signs are dots on a grid of 12, one pixel each, and no line in them is thinner than two (LOOK.md, rule 5): a cross, a bar, a window
+   with a thicker upper edge, and two such windows. */
+#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control svg.icon,
+#app#app[data-visual-set="bevel"] .statusbar .statusbar-window-controls .win-control svg.icon {
+  background: currentColor;
+}
+
+#app#app[data-visual-set="bevel"] .statusbar .statusbar-window-controls {
+  --window-button-sign: 12px;
+}
+
+:is(#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar, #app#app[data-visual-set="bevel"] .statusbar .statusbar-window-controls) .win-control svg.icon > * {
+  display: none;
+}
+
+#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-close svg.icon,
+#app#app[data-visual-set="bevel"] .statusbar .statusbar-window-controls .win-close svg.icon {
+  clip-path: polygon(evenodd, 91.667% 16.667%, 91.667% 25%, 83.333% 25%, 83.333% 33.333%, 75% 33.333%, 75% 41.667%, 66.667% 41.667%, 66.667% 50%, 66.667% 50%, 66.667% 58.333%, 75% 58.333%, 75% 66.667%, 83.333% 66.667%, 83.333% 75%, 91.667% 75%, 91.667% 83.333%, 66.667% 83.333%, 66.667% 75%, 58.333% 75%, 58.333% 66.667%, 41.667% 66.667%, 41.667% 75%, 33.333% 75%, 33.333% 83.333%, 8.333% 83.333%, 8.333% 75%, 16.667% 75%, 16.667% 66.667%, 25% 66.667%, 25% 58.333%, 33.333% 58.333%, 33.333% 50%, 33.333% 50%, 33.333% 41.667%, 25% 41.667%, 25% 33.333%, 16.667% 33.333%, 16.667% 25%, 8.333% 25%, 8.333% 16.667%, 33.333% 16.667%, 33.333% 25%, 41.667% 25%, 41.667% 33.333%, 58.333% 33.333%, 58.333% 25%, 66.667% 25%, 66.667% 16.667%);
+}
+
+#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-minimize svg.icon,
+#app#app[data-visual-set="bevel"] .statusbar .statusbar-window-controls .win-minimize svg.icon {
+  clip-path: polygon(evenodd, 8.333% 66.667%, 83.333% 66.667%, 83.333% 91.667%, 8.333% 91.667%, 8.333% 66.667%);
+}
+
+#app#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-maximize svg.icon {
+  clip-path: polygon(evenodd, 8.333% 8.333%, 91.667% 8.333%, 91.667% 91.667%, 8.333% 91.667%, 8.333% 8.333%, 25% 33.333%, 75% 33.333%, 75% 75%, 25% 75%, 25% 33.333%, 8.333% 8.333%);
+}
+
+#app#app[data-visual-set="bevel"] .statusbar .statusbar-window-controls .win-maximize svg.icon {
+  clip-path: polygon(evenodd, 33.333% 0%, 100% 0%, 100% 66.667%, 75% 66.667%, 75% 50%, 83.333% 50%, 83.333% 25%, 50% 25%, 50% 33.333%, 33.333% 33.333%, 33.333% 0%, 0% 33.333%, 66.667% 33.333%, 66.667% 100%, 0% 100%, 0% 33.333%, 16.667% 58.333%, 50% 58.333%, 50% 83.333%, 16.667% 83.333%, 16.667% 58.333%, 0% 33.333%, 33.333% 0%);
+}
+
 /* ---------- Bars ---------- */
 #app[data-visual-set="bevel"] .statusbar {
   background: rgb(var(--lg-tint)) !important;
@@ -345,21 +425,54 @@
   --lg-tint: 198 198 198 !important;
 }
 
-/* The clock and what lives beside it are a sunken display: dark in both themes, as their
-   panel, which has light words. */
-#app[data-visual-set="bevel"] :is(.dynamic-island, .island-clock-button) {
-  box-shadow: var(--island-edge) !important;
+/* The clock lies in a hollow of the bar with one thin edge, a tone darker than the bar, as in the Deskbar of BeOS,
+   also when nothing plays beside it. What does has a plate, as everything that can be pressed. */
+#app#app#app#app#app[data-visual-set="bevel"] .statusbar :is(.dynamic-island, .island-clock-button) {
+  --ink: inherit;
+  --ink-rgb: inherit;
+  --ink-strong-rgb: inherit;
+  --fill-rgb: inherit;
 }
 
-/* The clock is one also when nothing plays beside it. */
-#app#app#app[data-visual-set="bevel"] .status-center .island-clock-button.island-clock-button {
-  color: var(--island-ink) !important;
+#app#app#app#app#app[data-visual-set="bevel"] .statusbar .island-clock-button.island-clock-button {
+  border-color: transparent !important;
+  background: color-mix(in srgb, rgb(var(--lg-tint)) 88%, #000000) !important;
+  box-shadow: var(--edge-picture) !important;
+  color: var(--ink) !important;
 }
 
-#app#app#app[data-visual-set="bevel"] .status-center .island-clock-button::before {
-  opacity: 1;
-  scale: 1;
-  filter: none;
+#app#app#app#app#app[data-visual-set="bevel"] .statusbar .island-clock-button::before {
+  content: none;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .statusbar .dynamic-island.dynamic-island {
+  border-color: transparent !important;
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window) !important;
+  color: var(--ink) !important;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .statusbar .dynamic-island.dynamic-island:active {
+  box-shadow: var(--app-card-shadow) !important;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .status-center .island-clock-button {
+  height: 26px;
+  padding: 0 10px;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .status-center .dynamic-island {
+  height: 32px;
+  padding: 0 9px;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .statusbar .island-timer {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none !important;
+  color: inherit;
+  font-size: var(--text-note);
 }
 
 /* The days of the other months and the names of the days can be read on it. */
@@ -598,6 +711,35 @@
   background: rgb(var(--lg-tint)) !important;
 }
 
+/* What was copied: a flat strip in the colour of its kind, parted by a black line, and its sign in black on a small raised plate of that colour. */
+#app#app#app[data-visual-set="bevel"] .shelf .shelf-card-clip:not(.has-image) .clip-card {
+  padding-left: 15px;
+  background: linear-gradient(90deg, var(--clip-color) 6px, #000000 6px 7px, transparent 7px) !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .shelf .shelf-clipboard-item {
+  padding-left: 18px;
+  border: 0;
+  background: linear-gradient(90deg, var(--clip-color) 6px, #000000 6px 7px, transparent 7px) 2px 2px / calc(100% - 4px) calc(100% - 4px) no-repeat, rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window) !important;
+  transform: none;
+}
+
+#app#app#app[data-visual-set="bevel"] .shelf .shelf-clipboard-item.is-focused {
+  outline: 2px solid var(--pick-bg);
+  outline-offset: 0;
+}
+
+#app#app#app[data-visual-set="bevel"] .clip-kind-icon:not(.clip-app-icon) {
+  border-radius: 0;
+  background: var(--clip-color);
+  box-shadow: 0 0 0 1px #000000, inset 1px 1px 0 color-mix(in srgb, var(--clip-color) 35%, #ffffff), inset -1px -1px 0 color-mix(in srgb, var(--clip-color) 60%, #000000);
+}
+
+#app#app#app[data-visual-set="bevel"] .clip-kind-icon:not(.clip-app-icon) > svg.icon {
+  color: #000000 !important;
+}
+
 /* ---------- Launcher and small parts ---------- */
 #app#app[data-visual-set="bevel"] :is(.palette-footer, .palette-view-toggle, :is(.palette-panel, .window, .popover) kbd, .notification-icon) {
   background: rgb(var(--lg-tint)) !important;
@@ -735,7 +877,7 @@
   box-shadow: var(--app-card-shadow) !important;
 }
 
-#app#app#app#app[data-visual-set="bevel"] :is(.workspace-slot, .status-icon-btn, .tray-item, .tool-button, .palette-view-btn, .player-btn, .menu-mode-option):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"], [data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):is(.is-active, .is-pressed, [aria-pressed="true"]) {
+#app#app#app#app[data-visual-set="bevel"] :is(.workspace-slot, .status-icon-btn, .tool-button, .palette-view-btn, .player-btn, .menu-mode-option):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"], [data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):is(.is-active, .is-pressed, [aria-pressed="true"]) {
   background: var(--pick-bg) !important;
   box-shadow: var(--app-card-shadow) !important;
   color: var(--pick-ink) !important;
@@ -745,6 +887,108 @@
   background: none !important;
   box-shadow: none !important;
   color: inherit !important;
+}
+
+/* What stands on the bar has no plates of its own, as on the systems of the time: the task tray and the permissions in use lie bare in a hollow like
+   that of the clock (Windows, BeOS), the Control Center and Show Desktop on the bar itself (Mac OS, CDE). The one whose popup is open is inverted.
+   While they are being arranged each has a plate. */
+#app#app#app#app#app[data-visual-set="bevel"] .statusbar .task-tray:not(.is-editing, :empty),
+#app#app#app#app#app[data-visual-set="bevel"] .status-permissions .permission-summary {
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 4px;
+  gap: 0;
+  border: 0;
+  background: color-mix(in srgb, rgb(var(--lg-tint)) 88%, #000000) !important;
+  box-shadow: var(--edge-picture) !important;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .statusbar :is(.task-tray:not(.is-editing) .tray-item, .control-center-button, .statusbar-show-desktop-edge > .status-icon-btn) {
+  width: 28px;
+  height: 24px;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+/* The Control Center stands behind a groove, with the small arrow of a panel that opens below and the mark for news above it. */
+#app#app#app#app#app[data-visual-set="bevel"] .statusbar .control-center-button.control-center-button.control-center-button {
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  width: 42px;
+  height: 26px;
+  margin-left: 8px;
+  padding: 0 0 0 5px;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .statusbar .control-center-button::before {
+  content: "";
+  position: absolute;
+  inset: 2px auto 2px -7px;
+  width: 2px;
+  background: linear-gradient(90deg, color-mix(in srgb, rgb(var(--lg-tint)) 58%, #000000) 50%, color-mix(in srgb, rgb(var(--lg-tint)) 40%, #ffffff) 50%);
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .statusbar .control-center-button :is(.icon, .icon-slot) {
+  width: var(--icon-medium);
+  height: var(--icon-medium);
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .statusbar .control-center-button::after {
+  content: "";
+  position: absolute;
+  inset: auto 7px 7px auto;
+  width: 7px;
+  height: 4px;
+  background: currentColor;
+  clip-path: polygon(0 0, 100% 0, 100% 25%, 86% 25%, 86% 50%, 72% 50%, 72% 75%, 58% 75%, 58% 100%, 42% 100%, 42% 75%, 28% 75%, 28% 50%, 14% 50%, 14% 25%, 0 25%);
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .statusbar .control-center-button .control-notify-badge {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  margin: 0;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .statusbar :is(.task-tray:not(.is-editing) .tray-item, .control-center-button):is([aria-expanded="true"], :active) {
+  background: var(--pick-bg) !important;
+  color: var(--pick-ink) !important;
+}
+
+/* The permissions in use have a line in the accent colour below each. Their card is a plate. */
+#app#app#app#app#app[data-visual-set="bevel"] .status-permissions :is(button, .permission-popup, .permission-summary i) {
+  color: var(--ink);
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .status-permissions .permission-summary i {
+  justify-items: center;
+  width: 28px;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .status-permissions .permission-summary i::after {
+  content: "";
+  width: 14px;
+  height: 2px;
+  margin-top: 1px;
+  background: var(--system-accent);
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .permission-shell {
+  background: rgb(var(--lg-tint));
+  box-shadow: var(--edge-window), var(--cast-top);
+}
+
+/* The headings of the Control Center lie on its plate, not on the wallpaper. */
+#app#app#app[data-visual-set="bevel"] .popover-control :is(.control-notifications, .control-main, .popover-head, .permission-title) {
+  --ink: inherit;
+  --ink-rgb: inherit;
+  --ink-strong-rgb: inherit;
+  --ink-muted: inherit;
+  --ink-faint: inherit;
+  --fill-rgb: inherit;
 }
 
 /* A bar that holds tabs is of one tone, as the stripes would cross them. */
@@ -928,7 +1172,7 @@
   }
 }
 
-#app#app#app#app#app[data-visual-set="bevel"] :is(.shelf-card, .shelf-card:not(.has-image) .clip-card) {
+#app#app#app#app#app[data-visual-set="bevel"] .shelf-card {
   background-image: none !important;
 }
 
@@ -1102,8 +1346,12 @@
 }
 
 /* The list stands inside the edge of the panel, so that its scroll bar does not lie over it. */
-#app#app#app[data-visual-set="bevel"] .palette-results {
+#app#app#app[data-visual-set="bevel"] .palette-page {
   margin: 3px 6px 3px 3px;
+}
+
+#app#app#app[data-visual-set="bevel"] .palette-results {
+  padding-right: 6px;
 }
 
 /* ---------- The title of a window is a button ----------
@@ -1269,4 +1517,35 @@
 
 #app#app#app#app#app[data-visual-set="bevel"] .shelf-workspace-switch .shelf-ws-arrow:active {
   box-shadow: var(--app-card-shadow) !important;
+}
+
+/* ---------- Behind the shelves: the dock of NeXTSTEP ----------
+   One raised tile for each group, a tone darker than the windows, stacked at the edge of the screen without a gap. No panel lies
+   under them: where there is no group, the desktop begins. A list of clips has one tile for itself. */
+#app#app#app[data-visual-set="bevel"].has-shelf-ground .shelf-group::before {
+  content: "";
+  background: color-mix(in srgb, rgb(var(--lg-tint)) 84%, #000000);
+  box-shadow: var(--edge-window);
+}
+
+#app#app#app[data-visual-set="bevel"] .shelf-ground {
+  visibility: hidden;
+  top: var(--statusbar-height);
+  bottom: 0;
+  width: calc(var(--shelf-extent) + 18px);
+  border-radius: 0;
+  background: color-mix(in srgb, rgb(var(--lg-tint)) 84%, #000000);
+  box-shadow: var(--edge-window);
+}
+
+#app#app#app[data-visual-set="bevel"].has-shelf-ground .shelf:has(.shelf-clipboard-view) + .shelf-ground {
+  visibility: visible;
+}
+
+#app#app#app[data-visual-set="bevel"] .shelf-ground-left {
+  left: 0;
+}
+
+#app#app#app[data-visual-set="bevel"] .shelf-ground-right {
+  right: 0;
 }

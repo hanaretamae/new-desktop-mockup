@@ -13,6 +13,7 @@ theme {
     accent-from "wallpaper"
     accent-color "#1f7ae0"
     icon-tile "light"
+    icon-one-hue #false
     bitmap-text #false
 }
 wallpaper {
@@ -51,6 +52,7 @@ shelf {
     side "both"
     width 246
     tilt 26
+    background "auto"
 }
 notifications {
     position "top-right"

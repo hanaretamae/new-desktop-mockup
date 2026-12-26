@@ -2,12 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { allStyles } from "./stylesheet.mjs";
 
-import { createInitialState, focusWindow, getOccludedWindowIds, getSwitcherGroups, getTiledWindows, getWindowZIndex, hasShelf, minimizeWindow, openWindow, setShelves, setWindowLayer, setWindowPinned, toggleMaximize } from "../src/state.js";
+import { focusWindow, getOccludedWindowIds, getSwitcherGroups, getTiledWindows, getWindowZIndex, hasShelf, minimizeWindow, openWindow, setShelves, setWindowLayer, setWindowPinned, toggleMaximize } from "../src/state.js";
+import { twoWindows } from "./two-windows.mjs";
 
 const z = (state, id) => getWindowZIndex(state, state.windows[id], getTiledWindows(state).some((win) => win.id === id));
 
 test("a window in front of all others keeps its tile, also above a maximized one", () => {
-  const first = createInitialState();
+  const first = twoWindows();
   let state = setWindowLayer(first, "win-notes", "top");
   assert.equal(Boolean(state.windows["win-notes"].pinned), false, "not PiP");
   assert.deepEqual(getTiledWindows(state).map((win) => win.id), getTiledWindows(first).map((win) => win.id));
@@ -16,12 +17,12 @@ test("a window in front of all others keeps its tile, also above a maximized one
   assert.ok(z(state, "win-notes") > 36, "36 is the maximized one");
   state = focusWindow(state, "win-notes");
   assert.equal(state.maximizedWindowId, "win-browser", "nothing has to give way");
-  assert.equal(focusWindow(createInitialState(), "win-notes").maximizedWindowId, null);
+  assert.equal(focusWindow(twoWindows(), "win-notes").maximizedWindowId, null);
   assert.equal("layer" in setWindowLayer(state, "win-notes", null).windows["win-notes"], false);
 });
 
 test("being in front and being PiP do not touch each other", () => {
-  let state = setWindowPinned(createInitialState(), "win-notes", true);
+  let state = setWindowPinned(twoWindows(), "win-notes", true);
   state = setWindowPinned(setWindowLayer(state, "win-notes", "top"), "win-browser", true);
   assert.ok(z(state, "win-notes") > z(state, "win-browser"));
   assert.equal(setWindowLayer(state, "win-notes", null).windows["win-notes"].pinned, true);
@@ -29,13 +30,13 @@ test("being in front and being PiP do not touch each other", () => {
 });
 
 test("a window behind all others stays there with the focus", () => {
-  let state = setWindowPinned(createInitialState(), "win-notes", true);
+  let state = setWindowPinned(twoWindows(), "win-notes", true);
   state = focusWindow(setWindowLayer(state, "win-notes", "bottom"), "win-notes");
   assert.ok(z(state, "win-notes") < z(state, "win-browser"));
 });
 
 test("a window keeps its layer while it is on a shelf", () => {
-  let state = minimizeWindow(setWindowLayer(createInitialState(), "win-notes", "top"), "win-notes");
+  let state = minimizeWindow(setWindowLayer(twoWindows(), "win-notes", "top"), "win-notes");
   state = openWindow(state, "win-notes");
   assert.equal(state.windows["win-notes"].layer, "top");
   assert.equal(state.windows["win-notes"].pinned, false);
@@ -47,7 +48,7 @@ test("the stylesheet and the state agree on the maximized window", () => {
 });
 
 test("with one shelf all groups are on it, and return afterwards", () => {
-  const first = createInitialState();
+  const first = twoWindows();
   const sides = (state) => Object.fromEntries(Object.values(state.groups).map((group) => [group.id, group.side]));
   const left = setShelves(first, "left");
   assert.ok(Object.values(left.groups).every((group) => group.side === "left"));
@@ -61,7 +62,7 @@ test("with one shelf all groups are on it, and return afterwards", () => {
 });
 
 test("the switcher lists every window of the workspace by group, the one in use first", () => {
-  const state = focusWindow(createInitialState(), "win-notes");
+  const state = focusWindow(twoWindows(), "win-notes");
   const [open, ...stored] = getSwitcherGroups(state);
   assert.deepEqual([open.id, open.windows[0].id, open.windows[1].id], [null, "win-notes", "win-browser"]);
   const shelved = Object.values(state.groups).filter((group) => group.workspaceId === "ws-1").flatMap((group) => group.items.filter((item) => item.type === "window" && !state.windows[item.id].open).map((item) => `${group.id} ${item.id}`));
@@ -71,7 +72,7 @@ test("the switcher lists every window of the workspace by group, the one in use 
 });
 
 test("the group used last comes first after the open windows", () => {
-  let state = minimizeWindow(createInitialState(), "win-browser");
+  let state = minimizeWindow(twoWindows(), "win-browser");
   state = minimizeWindow(focusWindow(state, "win-notes"), "win-notes");
   const groups = getSwitcherGroups(state);
   assert.ok(groups.every(({ id }) => id), "nothing is open");

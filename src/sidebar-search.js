@@ -56,7 +56,7 @@ export function partName(part) {
 const MOST = 6;
 export function hitsMarkup(pages) {
   return pages.map(({ id, label, hits }) => {
-    const row = ({ name, place }, className = "") => `<button class="sidebar-row sidebar-hit ${className}" type="button" data-sidebar-hit="${id}" data-hit-place="${place}" title="${escapeText(name)}"><span>${escapeText(name)}</span></button>`;
+    const row = ({ name, place }, className = "") => `<button class="sidebar-row sidebar-hit ${className}" type="button" data-sidebar-hit="${escapeText(id)}" data-hit-place="${place}" title="${escapeText(name)}"><span>${escapeText(name)}</span></button>`;
     const shown = hits.slice(0, MOST).map((hit) => row(hit));
     if (hits.length > MOST) shown.push(row({ name: t("{count} more", { count: hits.length - MOST }), place: hits[MOST].place }, "is-more"));
     return `<div role="group" aria-label="${escapeText(label)}">${heading(label)}${shown.join("")}</div>`;
@@ -72,6 +72,7 @@ export function filterSidebar(aside, query, pageOf) {
   for (const row of rows) row.hidden = !hasWords(row.textContent, words);
   // The headings of the groups make way for those of the search.
   for (const label of aside.querySelectorAll(".sidebar-label")) label.hidden = words.length > 0;
+  for (const form of aside.querySelectorAll(".tag-form")) form.hidden = words.length > 0;
   if (!words.length) return;
   const pages = rows.map((row) => {
     const label = nameOf(row);

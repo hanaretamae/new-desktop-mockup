@@ -7,7 +7,7 @@ input {
     focus-follows-pointer #true
 }
 cursor {
-    look "black"
+    look "auto"
     size "medium"
     grow-when-shaken #true
 }
@@ -24,8 +24,8 @@ window {
         title "auto"
     }
     border {
-        shown #true
-        width 4
+        shown "auto"
+        size "auto"
         style "glass"
         focused-color "#3d8bff"
         other-color "#7d8799"

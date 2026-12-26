@@ -1,6 +1,6 @@
 // Paths and what is at them. The disk itself is in file-tree.js.
 import { FILES } from "./data.js";
-import { DRIVES, File, HOME, ROOT } from "./file-tree.js";
+import { CLOUDS, DRIVES, File, HOME, ROOT } from "./file-tree.js";
 import { USERS } from "./session.js";
 
 // Symbols of files by the end of their name; any other counts as text
@@ -127,6 +127,8 @@ export const driveItems = (options) => DRIVES.map((drive) => ({ name: drive.name
 
 // The drive that something is on
 export const driveOf = (path) => DRIVES.filter((drive) => `${fullPath(path)}/`.startsWith(`${drive.path.replace(/\/$/, "")}/`)).toSorted((a, b) => b.path.length - a.path.length)[0];
+// The cloud that something is in
+export const cloudOf = (path) => CLOUDS.find((cloud) => `${fullPath(path)}/`.startsWith(`${cloud.path}/`));
 export const freeSpace = ({ used, size }) => Number((size - used).toFixed(1));
 
 export const isFolderItem = (file) => file?.count !== undefined;

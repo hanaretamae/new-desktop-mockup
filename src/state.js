@@ -222,20 +222,13 @@ export function createInitialState() {
     };
   }
 
-  windows["win-notes"].open = true;
-  windows["win-notes"].workspaceId = "ws-1";
-  windows["win-notes"].z = 1;
-  windows["win-browser"].open = true;
-  windows["win-browser"].workspaceId = "ws-1";
-  windows["win-browser"].z = 2;
-
   return {
     version: STATE_VERSION,
     appMenuMode: "dropdown",
     appMenuReveal: "always",
     nextClipboardNumber: 1,
     activeWorkspaceId: "ws-1",
-    focusedWindowId: "win-browser",
+    focusedWindowId: null, // nothing is open yet, only the shelves have something on them
     maximizedWindowId: null,
     showDesktop: false,
     clipboardViewOpen: false,
@@ -293,6 +286,7 @@ export const WINDOW_LAYERS = ["top", "bottom"];
 // shelves 42 (styles.css). Behind: 7–10, tiles 11, stacked windows 11–30, one
 // gliding back from maximize 31, pinned ones 32–35, in front of all 37–41.
 export function getWindowZIndex(state, win, tiled = false) {
+  if (win.id !== state.maximizedWindowId && isOverMaximized(state, win)) return win.id === state.focusedWindowId ? 38 : 37;
   if (win.layer === "top") return 41 - Math.min(4, depthAmong(state, win, (other) => other.layer === "top"));
   if (win.layer === "bottom") return 10 - Math.min(3, depthAmong(state, win, (other) => other.layer === "bottom"));
   if (win.pinned) return 35 - Math.min(3, getPinnedDepth(state, win));
@@ -465,7 +459,7 @@ function reconcileFocus(state) {
   }
 
   if (state.focusedWindowId && state.maximizedWindowId) {
-    if (state.focusedWindowId !== state.maximizedWindowId && state.windows[state.focusedWindowId]?.layer !== "top") {
+    if (state.focusedWindowId !== state.maximizedWindowId && !leavesMaximized(state.windows[state.focusedWindowId])) {
       state.maximizedWindowId = null;
     }
   }
@@ -724,8 +718,7 @@ export function focusWindow(state, windowId) {
     next.focusedWindowId = null;
     next.maximizedWindowId = null;
   }
-  // One that is always in front does not need the maximized one to give way.
-  if (next.maximizedWindowId && next.maximizedWindowId !== windowId && win.layer !== "top") {
+  if (next.maximizedWindowId && next.maximizedWindowId !== windowId && !leavesMaximized(win)) {
     next.maximizedWindowId = null;
   }
   next.showDesktop = false;
@@ -737,6 +730,33 @@ export function focusWindow(state, windowId) {
   return next;
 }
 
+// The size an app opens with: always that of its definition, not one another of its windows was given
+const sizeOfApp = (appId, id = null) => WINDOWS_DEFS[id] ?? Object.values(WINDOWS_DEFS).find((candidate) => candidate.appId === appId) ?? {};
+
+// A window that opens anew forgets the sizes and the column it had before it was closed. Where all
+// columns beside it have been given one width, it takes that as well.
+function sizeAnew(state, win) {
+  for (const key of [...TILE_SIZE_KEYS, "tileColumn"]) delete win[key];
+  if (getWorkspaceLayout(state, win.workspaceId) === "stacking" || liesOnTiles(win)) return;
+  const widths = Object.values(state.windows)
+    .filter((other) => other.id !== win.id && other.open && other.workspaceId === win.workspaceId && !other.pinned && !liesOnTiles(other))
+    .map((other) => other.tileWidth);
+  if (widths[0] > 0 && widths.every((width) => width === widths[0])) win.tileWidth = widths[0];
+}
+
+// In the stacking layout a window that has just opened lies within `area`, clear of the launcher pill.
+export function fitOpened(previous, state, { left, top, right, bottom }) {
+  const fitted = Object.values(state.windows).flatMap((win) => {
+    if (!win.open || win.pinned || liesOnTiles(win) || previous.windows[win.id]?.workspaceId || getWorkspaceLayout(state, win.workspaceId) !== "stacking") return [];
+    const width = Math.min(win.width, right - left);
+    const height = Math.min(win.height, bottom - top);
+    const x = Math.max(left, Math.min(win.x, right - width));
+    const y = Math.max(top, Math.min(win.y, bottom - height));
+    return x === win.x && y === win.y && width === win.width && height === win.height ? [] : [[win.id, { ...win, x, y, width, height }]];
+  });
+  return fitted.length ? { ...state, windows: { ...state.windows, ...Object.fromEntries(fitted) } } : state;
+}
+
 export function openWindow(state, windowId) {
   const existing = state.windows[windowId];
   if (!existing) return state;
@@ -745,6 +765,7 @@ export function openWindow(state, windowId) {
   const next = cloneState(state);
   markPlacedGroups(next);
   const win = next.windows[windowId];
+  const anew = !win.workspaceId; // closed or never opened, not resting on a shelf
   if (
     !win.workspaceId ||
     !next.workspaces.some((workspace) => workspace.id === win.workspaceId)
@@ -754,13 +775,20 @@ export function openWindow(state, windowId) {
   win.open = true;
   // One that is always in front cannot be a tile.
   win.pinned = false;
+  if (anew) {
+    sizeAnew(next, win);
+    if (!isAbout(win)) {
+      const { x, y, width, height } = sizeOfApp(win.appId, windowId);
+      Object.assign(win, { x: x ?? win.x, y: y ?? win.y, width: width ?? win.width, height: height ?? win.height });
+    }
+  }
   if (!win.tileOrder) {
     win.tileOrder = next.nextTileOrder || 1;
     next.nextTileOrder = (next.nextTileOrder || 1) + 1;
   }
   ensureWindowInShelf(next, win);
   next.activeWorkspaceId = win.workspaceId;
-  if (next.maximizedWindowId && next.maximizedWindowId !== windowId) {
+  if (next.maximizedWindowId && next.maximizedWindowId !== windowId && !(win.workspaceId === state.activeWorkspaceId && leavesMaximized(win))) {
     next.maximizedWindowId = null;
   }
   next.showDesktop = false;
@@ -783,6 +811,14 @@ export const ABOUT_SIZE = { width: 380, height: 440 };
 // and on the tiles, only larger.
 export const isSystemAbout = (win) => win?.appId === "winver" && !isAbout(win);
 export const liesOnTiles = (win) => isAbout(win) || isSystemAbout(win);
+
+// A maximized window need not give way to one that is always in front, nor to details.
+const leavesMaximized = (win) => win?.layer === "top" || liesOnTiles(win);
+// Details lie on it as long as they were used after it.
+const isOverMaximized = (state, win) => {
+  const maximized = state.windows[state.maximizedWindowId];
+  return Boolean(maximized) && !win.layer && liesOnTiles(win) && win.workspaceId === maximized.workspaceId && (Number(win.z) || 0) > (Number(maximized.z) || 0);
+};
 
 // Gives osver, where it has just opened, its size and its place
 export function placeSystemAbout(previous, state, placeFor) {
@@ -862,8 +898,8 @@ export function openNewWindow(state, appId, own = {}) {
     content: base.content,
     x: (Number(base.x) || 0) + offset,
     y: (Number(base.y) || 0) + offset,
-    width: base.width,
-    height: base.height,
+    width: sizeOfApp(appId).width ?? base.width,
+    height: sizeOfApp(appId).height ?? base.height,
     ...own,
     open: true,
     pinned: false,
@@ -871,7 +907,8 @@ export function openNewWindow(state, appId, own = {}) {
     workspaceId: next.activeWorkspaceId,
     z: nextZ(next),
   };
-  if (next.maximizedWindowId) next.maximizedWindowId = null;
+  sizeAnew(next, next.windows[id]);
+  if (!leavesMaximized(next.windows[id])) next.maximizedWindowId = null;
   next.showDesktop = false;
   next.clipboardViewOpen = false;
   next.focusedWindowId = id;

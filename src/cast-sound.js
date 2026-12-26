@@ -114,6 +114,10 @@ const THINGS = {
   string: { rise: 0.003, tones: harmonics(12, (n) => Math.abs(Math.sin(n * 0.7)) / n, (n) => 1.5 / (0.5 + n * 0.5)) },
   brass: { rise: 0.016, late: 0.007, tones: harmonics(12, (n) => 1 / n ** 0.9, () => 2.5) },
   drop: { rise: 0.008, tones: [[1, 1, 0.45], [2, 0.12, 0.2]] },
+  // A finger on a long string, thin glass that begins softly, and a string that is drawn and hangs in the air
+  harp: { rise: 0.005, tones: harmonics(10, (n) => Math.abs(Math.sin(n * 1.1)) / n ** 1.35, (n) => 1.1 / (0.45 + n * 0.4)) },
+  crystal: { rise: 0.014, tones: [[1, 1, 0.9], [2.004, 0.3, 0.6], [3.01, 0.12, 0.35], [5.42, 0.05, 0.16]] },
+  air: { rise: 0.16, late: 0.05, tones: harmonics(6, (n) => 1 / n ** 1.7, () => 3) },
 };
 const APART = 5; // cents
 const isVoice = (player) => Object.hasOwn(VOICES, player) || Object.hasOwn(THINGS, player) || isFound(player);

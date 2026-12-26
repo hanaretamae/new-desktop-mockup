@@ -6,6 +6,7 @@ import { ICONS } from "../src/icons.js";
 import ja from "../src/locales/ja.js";
 import { MEMORY, MONITOR_SECTIONS, SAMPLES, addSample, appLoad, latest, monitorMarkup, plotMarkup, plotPoints, plotTable, sampleAt, sampleOf } from "../src/monitor.js";
 import * as State from "../src/state.js";
+import { twoWindows } from "./two-windows.mjs";
 
 const app = (id, open = 1, stored = 0) => ({ id, name: id, open, stored, csd: false, docked: true, permissions: ["Files"] });
 
@@ -57,7 +58,7 @@ test("every app has a version, a sentence and links", () => {
 });
 
 test("details are a window of their own that the app itself does not count", () => {
-  const start = State.createInitialState();
+  const start = twoWindows();
   const shown = State.openAbout(start, "music");
   const about = Object.values(shown.windows).find(State.isAbout);
   assert.equal(about.appId, "music");

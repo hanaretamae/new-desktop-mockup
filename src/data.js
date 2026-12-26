@@ -284,7 +284,7 @@ export const BROWSER_PAGES = {
     title: "Future desktop notes",
     url: "future.desktop/shelf-notes",
     color: "#58a6ff",
-    eyebrow: "FIELD NOTES · 04",
+    eyebrow: "Field notes · 04",
     heading: "The desktop as a shelf",
     text: "Windows and clipboard fragments live together on a shelf you can tilt, scroll and rearrange. The status bar stays quiet until you need it.",
     action: "Read the note",
@@ -298,7 +298,7 @@ export const BROWSER_PAGES = {
     title: "Scrolling tiles",
     url: "future.desktop/scrolling-tiles",
     color: "#3fb68b",
-    eyebrow: "FIELD NOTES · 05",
+    eyebrow: "Field notes · 05",
     heading: "An endless strip of windows",
     text: "Opening a window never shrinks the others. Columns line up side by side and the strip scrolls to the one you need.",
     action: "Read the note",
@@ -311,7 +311,7 @@ export const BROWSER_PAGES = {
     title: "Glass checklist",
     url: "future.desktop/glass-checklist",
     color: "#f27aa5",
-    eyebrow: "CHECKLIST",
+    eyebrow: "Checklist",
     heading: "Where glass belongs",
     text: "Glass is for the system and window frames. App pages stay on one plain colour so that text comes first.",
     action: "Open checklist",
@@ -324,7 +324,7 @@ export const BROWSER_PAGES = {
     title: "New Tab",
     url: "",
     color: "#8a94a8",
-    eyebrow: "START PAGE",
+    eyebrow: "Start page",
     heading: "Where to?",
     text: "",
     action: "",
@@ -354,7 +354,7 @@ export const WALLPAPERS = [
 // Contents behind the sidebars of the Files, Notes and Mail apps. The first
 // entry of each list is what a new window shows. In Files, `views` and `tags`
 // name the sidebar entries an item is listed under.
-// Places with a `path` are folders of the disk (file-tree.js), the others collections, except for `drives`.
+// Places with a `path` are folders of the disk (file-tree.js); `recents` lists FILES, `drives` the drives.
 export const FILE_VIEWS = [
   { id: "recents", group: "Favorites", label: "Recents", icon: "timer" },
   { id: "home", group: "Favorites", label: "Home folder", icon: "home", path: "~" },
@@ -364,13 +364,11 @@ export const FILE_VIEWS = [
   { id: "music", group: "Favorites", label: "Music", icon: "music", path: "~/Music" },
   { id: "pictures", group: "Favorites", label: "Pictures", icon: "photos", path: "~/Pictures" },
   { id: "videos", group: "Favorites", label: "Videos", icon: "play", path: "~/Videos" },
-  { id: "apps", group: "System", label: "Applications", icon: "grid", path: "/usr/share/applications" },
   { id: "computer", group: "System", label: "Computer", icon: "monitor", path: "/" },
   { id: "drives", group: "System", label: "Drives", icon: "drive" },
   { id: "trash", group: "System", label: "Trash", icon: "trash", path: "~/.local/share/Trash/files" },
-  { id: "projects", group: "Collections", label: "Projects", icon: "window" },
-  { id: "shelves", group: "Collections", label: "Shelves", icon: "clipboard" },
-  { id: "reference", group: "Collections", label: "Reference", icon: "image" },
+  { id: "onedrove", group: "Cloud storage", label: "OneDrove", icon: "cloud", path: "/media/OneDrove" },
+  { id: "haybox", group: "Cloud storage", label: "Haybox", icon: "cloud", path: "/media/Haybox" },
 ];
 
 export const FILE_TAGS = [
@@ -380,15 +378,15 @@ export const FILE_TAGS = [
 ];
 
 export const FILES = [
-  { name: "Desktop study", kind: "Folder", modified: "Today", count: 12, views: ["recents", "projects"], tags: ["concept"] },
-  { name: "Shelf layouts", kind: "Folder", modified: "Yesterday", count: 8, views: ["recents", "projects", "shelves"], tags: ["glass"] },
-  { name: "Motion tests", kind: "Folder", modified: "Dec 18", count: 5, views: ["recents", "projects"], tags: ["motion"] },
-  { name: "brief.md", kind: "Markdown", modified: "Today", icon: "note", meta: "4 KB", views: ["recents", "projects"], tags: ["concept"] },
-  { name: "sketch.webp", kind: "Image", modified: "Yesterday", icon: "image", meta: "1280 × 800", views: ["recents", "reference"], tags: ["concept"] },
-  { name: "layout.tsx", kind: "TypeScript", modified: "Today", icon: "code", meta: "18 KB", views: ["recents", "shelves"], tags: ["glass"] },
-  { name: "tilt-notes.md", kind: "Markdown", modified: "Dec 18", icon: "note", meta: "2 KB", views: ["shelves"], tags: ["motion"] },
-  { name: "rim-light.png", kind: "Image", modified: "Dec 19", icon: "image", meta: "1920 × 1080", views: ["reference"], tags: ["glass"] },
-  { name: "easing-curves.svg", kind: "Image", modified: "Dec 16", icon: "image", meta: "6 KB", views: ["reference"], tags: ["motion"] },
+  { name: "Desktop study", kind: "Folder", modified: "Today", count: 12, views: ["recents"], tags: ["concept"] },
+  { name: "Shelf layouts", kind: "Folder", modified: "Yesterday", count: 8, views: ["recents"], tags: ["glass"] },
+  { name: "Motion tests", kind: "Folder", modified: "Dec 18", count: 5, views: ["recents"], tags: ["motion"] },
+  { name: "brief.md", kind: "Markdown", modified: "Today", icon: "note", meta: "4 KB", views: ["recents"], tags: ["concept"] },
+  { name: "sketch.webp", kind: "Image", modified: "Yesterday", icon: "image", meta: "1280 × 800", views: ["recents"], tags: ["concept"] },
+  { name: "layout.tsx", kind: "TypeScript", modified: "Today", icon: "code", meta: "18 KB", views: ["recents"], tags: ["glass"] },
+  { name: "tilt-notes.md", kind: "Markdown", modified: "Dec 18", icon: "note", meta: "2 KB", views: [], tags: ["motion"] },
+  { name: "rim-light.png", kind: "Image", modified: "Dec 19", icon: "image", meta: "1920 × 1080", views: [], tags: ["glass"] },
+  { name: "easing-curves.svg", kind: "Image", modified: "Dec 16", icon: "image", meta: "6 KB", views: [], tags: ["motion"] },
 ];
 
 export const NOTES = [

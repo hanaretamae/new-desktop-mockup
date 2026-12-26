@@ -38,7 +38,7 @@ export default {
   ],
   statusbar: [
     ["window", "A gray plate", "Everything on it that can be pressed is a plate of its own. What is on is pushed in."],
-    ["timer", "The clock is a display", "Dark and sunken in both themes, with light words, whether something goes on beside it or not."],
+    ["timer", "The clock lies in a hollow", "A field of the bar with one thin edge, a tone darker. What goes on beside it has a plate, as it can be pressed."],
   ],
   wallpaper: [
     ["stack", "One color, one stamp", "Most desktops of the time were one plain color. Some had their mark pressed into it, tile by tile, in tones of the same color."],

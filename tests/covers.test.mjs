@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { SHORTHORN_HEAD, glassMark } from "../src/brand.js";
 import { coverUrl } from "../src/covers.js";
 import { PLAYLISTS, TRACKS, stepTrack } from "../src/tracks.js";
 
@@ -32,4 +33,12 @@ test("next and previous stay within the playlist", () => {
   assert.equal(stepTrack(last, 1), first);
   assert.equal(stepTrack(first, -1), last);
   assert.equal(stepTrack(0, 1), 1);
+});
+
+test("the sounds of Enamel show the head in the glass of its logo, each name in the picture once", () => {
+  const picture = decodeURIComponent(coverUrl("Shorthorn System Sounds (Enamel)"));
+  assert.ok(picture.includes(SHORTHORN_HEAD) && picture.includes(glassMark("x").split("<defs>")[1]));
+  const names = [...picture.matchAll(/ id="([^"]+)"/g)].map(([, name]) => name);
+  assert.equal(new Set(names).size, names.length);
+  for (const [, name] of picture.matchAll(/url\(#([^)]+)\)/g)) assert.ok(names.includes(name), name);
 });

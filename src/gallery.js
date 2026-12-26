@@ -1,17 +1,17 @@
 // Design Gallery: the design language of the apps and the shared parts, shown
 // with the parts themselves (components.js), so it cannot differ from them.
 import { avatarUrl } from "./avatars.js";
-import { SYSTEM_LIGHT, glassMark, osName, shorthornMark } from "./brand.js";
+import { SYSTEM_LIGHT, glassMark, osName, shapeMark, shorthornMark } from "./brand.js";
 import { classicMark, washMark } from "./classic-logo.js";
 import { pictureCard } from "./picture-card.js";
 import { coverUrl } from "./covers.js";
 import { APPS, WALLPAPERS } from "./data.js";
 import COMMON from "./design-texts/common.js";
-import { appIcon, backButton, bannerCountdown, bannerOptions, closeButton, waitRing, colorField, controlTile, iconTileChoice, infoCard, keyCaps, levelSlider, lightAndDark, menuHead, menuItem, menuItems, menuSeparator, optionList, pageHead, popupCard, popupRow, popupTitle, pushButton, searchField, seekBar, segment, selectButton, settingRow, sidebarRow, slider, stepButton, switchButton, textField, toolButton, trayItem, usageBar } from "./components.js";
+import { appIcon, backButton, bannerCountdown, bannerOptions, barClock, closeButton, waitRing, colorField, controlTile, iconTileChoice, infoCard, keyCaps, levelSlider, lightAndDark, menuHead, menuItem, menuItems, menuSeparator, optionList, pageHead, popupCard, popupRow, popupTitle, pushButton, searchField, seekBar, segment, selectButton, settingRow, sidebarRow, slider, stepButton, switchButton, textField, toolButton, trayItem, usageBar } from "./components.js";
 import { t } from "./i18n.js";
 import { FILE_ART, ICONS, ICON_SETS, fileArtwork, svgIcon } from "./icons.js";
 import { pace, styleValue } from "./pace.js";
-import { POINTER_KINDS, POINTER_LOOKS, POINTER_PIXELS, POINTER_SIZES, pointerMarkup } from "./pointer.js";
+import { DRAWN_LOOKS, POINTER_KINDS, POINTER_PIXELS, POINTER_SIZES, pointerMarkup } from "./pointer.js";
 import { NOTICE_SAMPLES, RANDOM_SENDER } from "./notices.js";
 import { noticeMore, noticeOlder, noticeTools, noticeWords } from "./notice-view.js";
 import { grouped, hitsMarkup, sidebar } from "./sidebar-search.js";
@@ -189,7 +189,7 @@ const titleBarSample = (open) => `<div class="titlebar button-board" data-title-
 
 // The status bar as it is, with one thing or several beside the clock
 const statusBarSample = (playing) => `<div class="statusbar" inert><div class="status-left" data-status-zone="left"><div class="gallery-workspaces">${[1, 2, 3].map((number) => `<button class="workspace-slot${number === 1 ? " is-active" : ""}" type="button"><span>${number}</span></button>`).join("")}</div></div>
-  <div class="status-middle" data-status-zone="center"><div class="status-center${playing ? " has-dynamic" : ""}">${playing ? `<button class="dynamic-island island-media-pill" data-island-side="left" type="button"><span class="island-media island-media-thumb" style="background-image:url('${coverUrl("Tidal Drift")}')"></span></button>` : ""}<button class="island-clock-button" type="button"><span class="island-clock">12/25 12:34</span></button>${playing ? '<button class="dynamic-island island-timer-pill" data-island-side="right" type="button"><span class="island-timer">12s</span></button>' : ""}</div></div>
+  <div class="status-middle" data-status-zone="center"><div class="status-center${playing ? " has-dynamic" : ""}">${playing ? `<button class="dynamic-island island-media-pill" data-island-side="left" type="button"><span class="island-media island-media-thumb" style="background-image:url('${coverUrl("Tidal Drift")}')"></span></button>` : ""}<button class="island-clock-button" type="button"><span class="island-clock">${barClock({ date: "12/25", hours: "12", minutes: "34" })}</span></button>${playing ? '<button class="dynamic-island island-timer-pill" data-island-side="right" type="button"><span class="island-timer">12s</span></button>' : ""}</div></div>
   <div class="status-right" data-status-zone="right">${["wifi", "volume"].map((icon) => `<button class="status-icon-btn" type="button">${svgIcon(icon)}</button>`).join("")}</div></div>`;
 
 const WALLPAPER_NOTES = {
@@ -426,15 +426,15 @@ export const GALLERY_SECTIONS = [
     ${rules(COMMON.sidebars, own("sidebars"))}
     <div><div class="gallery-menus">${sidebarSamples().map(([title, part, sample]) => `<figure><div class="gallery-stage gallery-sidebar">${sample}</div><figcaption>${text(title)}<code>${part}</code></figcaption></figure>`).join("")}</div></div>` },
   { id: "pointer", group: "Symbols and pointer", label: "Pointer", icon: "pointer", title: "Shapes, looks and sizes", body: () => `
-    ${POINTER_LOOKS.filter(([id]) => id !== "system").map(([look, label]) => `${heading(label)}${grid("pointers", POINTER_KINDS.map((kind) => `<figure data-sample-look="${look}" style="cursor:var(--cursor-${kind}, ${kind})"><i>${pointerMarkup(kind, look, 48)}</i><figcaption>${text(POINTER_NAMES[kind])}</figcaption></figure>`))}`).join("")}
+    ${DRAWN_LOOKS.map(([look, label]) => `${heading(label)}${grid("pointers", POINTER_KINDS.map((kind) => `<figure data-sample-look="${look}" style="cursor:var(--cursor-${kind}, ${kind})"><i>${pointerMarkup(kind, look, 48)}</i><figcaption>${text(POINTER_NAMES[kind])}</figcaption></figure>`))}`).join("")}
     ${heading("Size")}
-    ${grid("pointers", POINTER_SIZES.map(([id, label]) => `<figure data-sample-look="black" data-sample-size="${id}"><i>${pointerMarkup("default", "black", POINTER_PIXELS[id])}</i><figcaption>${text(label)}<code>${POINTER_PIXELS[id]}px</code></figcaption></figure>`))}
+    ${grid("pointers", POINTER_SIZES.map(([id, label]) => `<figure data-sample-look="auto" data-sample-size="${id}"><i>${pointerMarkup("default", "auto", POINTER_PIXELS[id])}</i><figcaption>${text(label)}<code>${POINTER_PIXELS[id]}px</code></figcaption></figure>`))}
     ${heading("While shaken")}
-    ${grid("pointers", POINTER_LOOKS.filter(([id]) => id !== "system").map(([look, label]) => `<figure data-sample-look="${look}" data-sample-size="huge"><i>${pointerMarkup("default", look, 68, `shaken-${look}`)}</i><figcaption>${text(label)}</figcaption></figure>`))}
+    ${grid("pointers", DRAWN_LOOKS.map(([look, label]) => `<figure data-sample-look="${look}" data-sample-size="huge"><i>${pointerMarkup("default", look, 68, `shaken-${look}`)}</i><figcaption>${text(label)}</figcaption></figure>`))}
     <p class="setting-note">${text("Over a shape the pointer takes it on. Shake the mouse to see it swell; its look is chosen in Settings.")}</p>` },
   { id: "icons", group: "Symbols and pointer", label: "Icons", icon: "grid", title: "Symbols and app icons", body: ({ iconTile }) => `
     ${heading("Logo")}
-    <div><div class="gallery-logo">${({ classic: classicMark, wash: washMark, glass: () => glassMark("ox-gallery") })[logoManner()]?.() ?? shorthornMark()}<p>${osName({ manner: logoManner() })}</p></div></div>
+    <div><div class="gallery-logo">${({ classic: classicMark, wash: washMark, glass: () => glassMark("ox-gallery"), shape: shapeMark })[logoManner()]?.() ?? shorthornMark()}<p>${osName({ manner: logoManner() })}</p></div></div>
     <p class="setting-note">${text(note("logo"))}</p>
     ${heading("Background of app icons")}
     ${sheet(settingRow({ title: t("Pictures to choose from"), note: t("Split in two where the dark theme looks different. This is the setting itself."), className: "setting-row-wide gallery-sample", control: `<span class="gallery-part">${iconTileChoice(iconTile)}<code>pictureChoice · iconTileChoice</code></span>` }))}

@@ -37,7 +37,7 @@ export default {
   ],
   statusbar: [
     ["file", "A strip of ivory paper", "Dark words and signs without plates. What is on has the pale blue."],
-    ["timer", "The clock lies on blue", "White figures on the deep color, whether something goes on beside it or not."],
+    ["timer", "The clock lies in a shallow field", "Dark figures in a field with one thin line. What goes on beside it is a white sheet."],
   ],
   wallpaper: [
     ["brush", "Light on wet paper", "A soft, pale picture: the horns of the logo as large sweeps of one blue, which run into each other around a bright middle. At the upper right goes the ox of the title bar. If it moves, the wet paint runs slowly."],

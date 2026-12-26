@@ -3,6 +3,7 @@
 // takes the sauce and a friend along to the big kitchen, and a can of soda goes after them.
 import { drawBody, drawBottle, drawBurger, drawKitchen, drawPlace, line, shape } from "./burger-art.js";
 import { faceFor } from "./burger-faces.js";
+import { hardMovies } from "./burger-hard-story.js";
 import { laosMovies } from "./burger-laos-story.js";
 import { STORIES } from "./burger-scenes.js";
 import { WORLD } from "./burger.js";
@@ -447,18 +448,21 @@ const RESCUE = [
 
 // The movies, by episode: what happens in each scene and where. From the third to the last all
 // have the same cuts: melt, melt, then off and crash.
+const HELPERS = { FLOOR, clamp, ease, hop, burger, foe, puffs, drawBigFork, tear };
 const MOVIES = [
   { acts: ACTS, places: [[drawPlace, "day"], [drawPlace, "night"], [drawPlace, "day"], [drawPlace, "day"], [drawPlace, "day"], [drawPlace, "day"]] },
   { acts: RESCUE, places: [[drawPlace, "dusk"], [drawPlace, "dusk"], [drawKitchen, "dusk"], [drawPlace, "dusk"], [drawPlace, "night"], [drawKitchen, "dusk"]] },
   null,
-  ...laosMovies({ FLOOR, clamp, ease, hop, burger, foe, puffs, drawBigFork, tear }),
+  ...laosMovies(HELPERS),
+  null,
+  ...hardMovies(HELPERS),
 ];
 
 // Between scenes something thick runs down over the picture and off again, so
 // the eye always has something that moves on. `part` goes from 0 (above the
 // picture) over 1 (covers it) to 2 (gone at the bottom).
 export const MELT_SECONDS = 0.62;
-const MELTS = { cheese: ["#ffc53a", "#ffe08a", "#e39a16"], sauce: ["#d8321f", "#ff7a5c", "#a81f12"], river: ["#3fb6b8", "#c9f5f0", "#1c7d86"], jaew: ["#8f2414", "#d8603a", "#5a120a"] };
+const MELTS = { cheese: ["#ffc53a", "#ffe08a", "#e39a16"], sauce: ["#d8321f", "#ff7a5c", "#a81f12"], river: ["#3fb6b8", "#c9f5f0", "#1c7d86"], jaew: ["#8f2414", "#d8603a", "#5a120a"], frost: ["#c4e9f7", "#ffffff", "#6fb4d6"] };
 
 // How far it hangs down at a place, 0 to 1: round drips of unlike length
 const DRIP = 74;

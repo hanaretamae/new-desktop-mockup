@@ -22,3 +22,4 @@ Small models on a table, seen from above at an angle and set in dots on a grid o
 12. Brands stay as they are and come from Aurora.
 13. **Chosen, a picture gets darker** as a whole. It gets no glow and no box.
 14. **People have pictures in dots** (`users`), which fill their frame.
+15. **What stands on the status bar is a small thing in colour** (`signs`), 16 by 16 dots at one pixel each: a mast that sends, a loudspeaker, a battery, a mixing desk. The line around it is in the ink of the bar, black by day and white by night, and its fills are from the same eleven colours.

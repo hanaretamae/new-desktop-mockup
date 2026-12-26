@@ -1,5 +1,6 @@
 // The marks of the operating system and of the made-up computer it runs on.
 import { OS_LINES } from "./session.js";
+import { shapePath } from "./shapes.js";
 
 // The head of a Shorthorn from the front, in a box of 24 by 24: the left half, from
 // the poll down to the chin. As its breeders want it (docs/design/REFERENCES.md),
@@ -20,26 +21,33 @@ export const SHORTHORN_HEAD = `M${HALF[0].join(" ")}${HALF.slice(1).map((curve) 
 // gaps between horns, ears and muzzle alone show the head.
 export const shorthornMark = (className = "") => `<svg class="shorthorn ${className}" viewBox="1.4 2.1 21.2 21.2" fill="currentColor" aria-hidden="true" focusable="false"><path d="${SHORTHORN_HEAD}"/></svg>`;
 
-// The logo of the design Enamel: the head cast from thick clear glass. Light falls in at the brow and gathers in the
-// muzzle; between them the glass is deep blue along its wall, and a fine line runs where the wall ends within. No ball
-// and no gloss with an edge.
+// The logo of the design Enamel: the head cast from thick white glass. It is white at the brow and in the muzzle, where
+// the light gathers; between them a pale blue shade lies along its wall, and a fine line runs where the wall ends within.
+// No ball and no gloss with an edge.
 // `id` goes before the names within it: a page may show several, and a hidden one must not lend its own.
 const HEAD = `<path d="${SHORTHORN_HEAD}" stroke-linejoin="round"`;
 const stops = (list) => list.map(([offset, color, opacity = 1]) => `<stop offset="${offset}" stop-color="${color}" stop-opacity="${opacity}"/>`).join("");
 const GLASS = {
-  body: [[0, "#a9d4fb", 0.85], [0.4, "#5ea4ee", 0.7], [0.72, "#4a93e6", 0.72], [1, "#b8efff", 0.95]],
-  wall: [[0, "#1c50ae", 0.95], [0.55, "#123f98", 0.9], [0.85, "#2a78d2", 0.6], [1, "#58c2f0", 0.3]],
-  line: [[0, "#fff"], [0.3, "#fff", 0.75], [0.6, "#fff", 0.2], [1, "#fff", 0.75]],
+  body: [[0, "#ffffff"], [0.34, "#f1f7ff"], [0.66, "#c3dafa"], [0.84, "#dcecff"], [1, "#ffffff"]],
+  wall: [[0, "#c9defb", 0.75], [0.5, "#7fabe8", 0.85], [0.8, "#8fbcf2", 0.7], [1, "#c4e6ff", 0.4]],
+  line: [[0, "#fff"], [0.3, "#fff", 0.95], [0.6, "#fff", 0.6], [1, "#fff", 0.9]],
 };
 export const glassMark = (id = "ox") => `<svg class="shorthorn is-glass" viewBox="1.1 1.8 21.8 21.8" aria-hidden="true" focusable="false"><defs>
   ${Object.entries(GLASS).map(([name, list]) => `<linearGradient id="${id}-${name}" x2="0" y2="1">${stops(list)}</linearGradient>`).join("")}
-  <radialGradient id="${id}-pool" cx=".5" cy="1" r=".62">${stops([[0, "#e2fcff", 0.95], [0.45, "#8fe0fb", 0.55], [1, "#8fe0fb", 0]])}</radialGradient>
+  <radialGradient id="${id}-pool" cx=".5" cy="1" r=".62">${stops([[0, "#ffffff", 0.95], [0.45, "#eaf6ff", 0.6], [1, "#eaf6ff", 0]])}</radialGradient>
   <radialGradient id="${id}-brow" cx=".5" cy=".02" r=".5" gradientTransform="scale(1 .62)">${stops([[0, "#fff", 0.6], [1, "#fff", 0]])}</radialGradient>
   <filter id="${id}-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".34"/></filter>
   <mask id="${id}-within" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">${HEAD} fill="none" stroke="#fff" stroke-width="2.3"/>${HEAD} fill="none" stroke="#000" stroke-width="1.7"/></mask>
   <clipPath id="${id}-shape">${HEAD}/></clipPath></defs>
   <g clip-path="url(#${id}-shape)">${HEAD} fill="url(#${id}-body)"/>${HEAD} fill="url(#${id}-pool)"/>${HEAD} fill="none" stroke="url(#${id}-wall)" stroke-width="2" filter="url(#${id}-soft)"/>${HEAD} fill="url(#${id}-brow)"/>${HEAD} fill="url(#${id}-line)" mask="url(#${id}-within)"/>${HEAD} fill="none" stroke="#d6f0ff" stroke-opacity=".9" stroke-width=".7"/></g>
-  ${HEAD} fill="none" stroke="#1b50a6" stroke-opacity=".8" stroke-width=".3"/></svg>`;
+  ${HEAD} fill="none" stroke="#4a7ccb" stroke-opacity=".9" stroke-width=".3"/></svg>`;
+
+// The logo of the design Pebble: the same head put together from few round shapes, in flat tones. One bow for both horns,
+// two pills for the ears, a face and a broad muzzle. The colours are given, or come from the stylesheet.
+export const roundHead = (head = "var(--mark-head)", nose = "var(--mark-nose)", hole = "var(--mark-hole)") => `<path d="M4.2 5.4C5.6 8.6 8.6 8.9 12 8.9s6.4-.3 7.8-3.5M6.8 12.4l-2.9 1.2M17.2 12.4l2.9 1.2" fill="none" stroke="${head}" stroke-width="3.3" stroke-linecap="round"/><rect x="7.1" y="7.3" width="9.8" height="12.6" rx="4.9" fill="${head}"/><rect x="6.7" y="15.2" width="10.6" height="6.2" rx="3.1" fill="${nose}"/><path d="M9.9 18.3h.01M14.1 18.3h.01" stroke="${hole}" stroke-width="1.7" stroke-linecap="round"/>`;
+export const roundMark = () => `<svg class="shorthorn is-round" viewBox="1.4 2.1 21.2 21.2" aria-hidden="true" focusable="false">${roundHead()}</svg>`;
+// On a shape of its own, where it stands beside the name
+export const shapeMark = () => `<svg class="shorthorn is-shape" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="mark-ground" d="${shapePath("cookie9", 12, 12, 12)}"/><g transform="translate(12 12) scale(.62) translate(-12 -12.6)">${roundHead()}</g></svg>`;
 
 // The name as set in the logo: the lines end together, the n of Shorthorn under
 // the last e of Codename (styles.css).

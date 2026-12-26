@@ -10,6 +10,9 @@
   --room-near: 8px;
   --room-apart: 12px;
   --room-part: 24px;
+  /* The popups of the island and of the Control Center have parts of one width in every design. */
+  --popup-part: 330px;
+  --popup-gap: 22px;
   /* Sizes of text and symbols: see scale.js for what each is for. */
   --text-caption: 11px;
   --text-note: 12px;
@@ -144,6 +147,15 @@ input:focus-visible {
   position: relative;
   z-index: 1;
   filter: drop-shadow(0 -0.45px 0 rgba(255, 255, 255, 0.5)) var(--cast-shape);
+}
+
+/* An icon that is the tile itself (`whole` of an Icon Set) covers all of it, its edge too. */
+#app .app-icon.app-icon > .app-glyph.is-whole {
+  flex: none;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  margin: -1px;
+  filter: none;
 }
 
 /* Wallpaper */
@@ -306,7 +318,7 @@ input:focus-visible {
   background: rgb(var(--fill-rgb) / 0.055);
   color: var(--ink-muted);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -413,7 +425,7 @@ input:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-note);
-  font-weight: 500;
+  font-weight: var(--weight-label);
   letter-spacing: 0.1px;
 }
 
@@ -485,7 +497,7 @@ input:focus-visible {
 }
 
 .island-clock {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.2px;
   white-space: nowrap;
 }
@@ -816,7 +828,7 @@ input:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.1px;
 }
 
@@ -912,17 +924,18 @@ input:focus-visible {
   display: block;
   font-size: var(--text-caption);
   line-height: 1.2;
-  font-weight: 750;
-  letter-spacing: 1.4px;
+  font-weight: var(--weight-heading);
+  letter-spacing: calc(1.4px * var(--kicker-wide));
+  text-transform: var(--kicker-case);
   color: rgba(190, 220, 255, 0.72);
 }
 
 .sidebar-label {
   margin: 12px 8px 5px;
   font-size: var(--text-caption);
-  font-weight: 750;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
+  font-weight: var(--weight-heading);
+  letter-spacing: calc(1.2px * var(--kicker-wide));
+  text-transform: var(--kicker-case);
   color: var(--ink-faint);
 }
 
@@ -967,7 +980,7 @@ input:focus-visible {
 .sidebar-row b {
   margin-left: auto;
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--ink-faint);
 }
 
@@ -979,6 +992,72 @@ input:focus-visible {
   box-shadow: 0 0 calc(6px * var(--glow)) var(--tag, var(--warn));
   margin: 0 2.5px;
   flex: 0 0 8px;
+}
+
+.tag-form {
+  display: grid;
+  gap: 8px;
+  padding: 6px 8px 10px;
+}
+
+.tag-form > .text-field {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.tag-form > div {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  justify-items: center;
+}
+
+.tag-form > .tag-form-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.tag-color {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+.tag-color > .tag-dot {
+  width: 10px;
+  height: 10px;
+  margin: 0;
+}
+
+.tag-color[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--system-accent);
+}
+
+/* The tags of a file: at the upper end of its icon, or at the end of its row */
+#app .content-files .file-item {
+  position: relative;
+}
+
+.file-tags {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+}
+
+.file-tags > .tag-dot {
+  margin: 0 0 0 -3px;
+}
+
+.files-list .file-tags {
+  top: calc(50% - 4px);
 }
 
 .content-files,
@@ -1021,7 +1100,7 @@ input:focus-visible {
 
 .toolbar-title {
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-heading);
 }
 
 .toolbar-actions {
@@ -1134,7 +1213,7 @@ input:focus-visible {
   margin: 7px 0 6px;
   font-size: var(--text-title);
   line-height: 1.1;
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   letter-spacing: -0.5px;
 }
 
@@ -1164,7 +1243,7 @@ input:focus-visible {
   display: block;
   margin: 6px 0 2px;
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .browser-card p {
@@ -1271,7 +1350,7 @@ input:focus-visible {
 
 .note-item strong {
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1538,7 +1617,7 @@ input:focus-visible {
 
 .mail-text strong {
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1615,7 +1694,7 @@ input:focus-visible {
 }
 
 .cal-cell b {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--ink-muted);
 }
 
@@ -1749,7 +1828,7 @@ input:focus-visible {
   display: block;
   margin-bottom: 2px;
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .setting-row small {
@@ -1822,8 +1901,8 @@ input:focus-visible {
   padding: 0 10px;
   color: rgb(var(--ink-rgb) / 0.48);
   font-size: 8.5px;
-  font-weight: 750;
-  letter-spacing: 1.6px;
+  font-weight: var(--weight-heading);
+  letter-spacing: calc(1.6px * var(--kicker-wide));
   user-select: none;
 }
 
@@ -2108,7 +2187,6 @@ input:focus-visible {
   flex-direction: column;
   gap: 4px;
   padding: 8px 9px;
-  border-left: 3px solid var(--clip-color, var(--warn));
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.16));
 }
 
@@ -2119,9 +2197,43 @@ input:focus-visible {
   gap: 5px;
 }
 
+/* The sign of a kind lies on a ground in the colour of the clip; the icon of an app has a tile of its own. */
 .clip-kind-icon {
-  display: flex;
+  display: grid;
+  flex: none;
+  place-items: center;
   color: var(--clip-color, var(--warn));
+}
+
+.clip-kind-icon:not(.clip-app-icon) {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--round-small);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--clip-color, var(--warn)) 46%, transparent), color-mix(in srgb, var(--clip-color, var(--warn)) 24%, transparent));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 0 0 1px color-mix(in srgb, var(--clip-color, var(--warn)) 40%, transparent);
+}
+
+.shelf-clipboard-item .clip-kind-icon:not(.clip-app-icon) {
+  width: 32px;
+  height: 32px;
+}
+
+/* The way back has a ground as well: it lies on the wallpaper, which can be light or dark. */
+#app#app#app[data-visual-set]:not([data-visual-set="bevel"]) .shelf .shelf-clipboard-back {
+  background: var(--opaque-bg);
+  color: var(--ink);
+  text-shadow: none;
+}
+
+/* On a picture the ground is dark, so that the sign stays white. */
+#app#app#app#app#app .shelf-card-clip.has-image .clip-kind-icon:not(.clip-app-icon) {
+  border: 0;
+  background: rgb(8 12 22 / 0.5) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app#app#app .shelf-card-clip.has-image .clip-kind-icon:not(.clip-app-icon) > svg.icon {
+  color: #ffffff !important;
 }
 
 .clip-kind-icon .icon {
@@ -2135,9 +2247,9 @@ input:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 7px;
-  font-weight: 600;
-  letter-spacing: 0.7px;
-  text-transform: uppercase;
+  font-weight: var(--weight-heading);
+  letter-spacing: calc(0.7px * var(--kicker-wide));
+  text-transform: var(--kicker-case);
   color: rgb(var(--ink-rgb) / 0.55);
 }
 
@@ -2407,6 +2519,13 @@ input:focus-visible {
   box-shadow: var(--edge-small), var(--cast-lie);
 }
 
+/* Over the thumbnails every icon has a ground, also one whose set has no tile. */
+#app#app .shelf .group-app-icon .app-icon {
+  border-color: var(--icon-tile-seat-edge) !important;
+  border-radius: var(--tile-seat-round);
+  background: var(--icon-tile-seat) !important;
+}
+
 .group-app-icon .icon {
   width: 68%;
   height: 68%;
@@ -2607,7 +2726,7 @@ input:focus-visible {
 
 .clipboard-card strong {
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .clipboard-card p {
@@ -2897,7 +3016,7 @@ input:focus-visible {
   gap: 6px;
   color: #dbeafe;
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.2px;
 }
 
@@ -2972,7 +3091,7 @@ input:focus-visible {
   gap: 5px;
   margin-right: 4px;
   color: #d8ccff;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .ai-suggestions-label .icon {
@@ -2995,7 +3114,7 @@ input:focus-visible {
   gap: 6px;
   color: #e8e0ff;
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .ai-answer-head .icon {
@@ -3008,7 +3127,7 @@ input:focus-visible {
 .ai-answer-head small {
   margin-left: auto;
   font-size: var(--text-caption);
-  font-weight: 500;
+  font-weight: var(--weight-label);
   color: var(--ink-faint);
 }
 
@@ -3079,7 +3198,7 @@ input:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .result-text span {
@@ -3344,7 +3463,7 @@ input:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .workspace-badge {
@@ -3437,7 +3556,7 @@ input:focus-visible {
 
 .workspace-new-title {
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .workspace-new-sub {
@@ -3515,7 +3634,7 @@ input:focus-visible {
 
 .notification-row strong {
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .notification-row small {
@@ -3630,7 +3749,7 @@ input:focus-visible {
 
 .island-popover strong {
   font-size: var(--text-lead);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .island-popover-time {
@@ -3743,7 +3862,7 @@ input:focus-visible {
   padding: 6px 8px 8px;
   color: var(--ink-muted);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .popover-menu-head .app-icon {
@@ -3855,7 +3974,7 @@ input:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .drag-ghost small {
@@ -4055,8 +4174,8 @@ input:focus-visible {
 
 .widget-kicker {
   font-size: 6.5px;
-  font-weight: 750;
-  letter-spacing: 0.9px;
+  font-weight: var(--weight-heading);
+  letter-spacing: calc(0.9px * var(--kicker-wide));
   line-height: 1.1;
   color: rgb(var(--ink-rgb) / 0.7);
 }
@@ -4064,7 +4183,7 @@ input:focus-visible {
 .widget-face strong {
   font-size: 10.5px;
   line-height: 1.15;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: rgb(var(--ink-strong-rgb));
 }
 
@@ -4375,7 +4494,7 @@ input:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .workspace-peek-meta {
@@ -4708,7 +4827,7 @@ input:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .island-track small {
@@ -4813,7 +4932,6 @@ input:focus-visible {
   padding: 10px;
   border-radius: var(--round-card);
   border: 1px solid rgb(var(--fill-rgb) / 0.22);
-  border-left: 3px solid var(--clip-color, var(--warn));
   background: linear-gradient(150deg, #33405c 0%, #1b2438 100%);
   color: var(--ink);
   text-align: left;
@@ -4823,13 +4941,7 @@ input:focus-visible {
 
 .shelf-clipboard-item.is-focused {
   border-color: var(--clip-color, var(--warn));
-  border-left-color: var(--clip-color, var(--warn));
   box-shadow: 0 0 0 1px var(--clip-color, var(--warn)), var(--cast-lift);
-}
-
-.shelf-clipboard-item .clip-kind-icon {
-  margin-top: 2px;
-  color: var(--clip-color, var(--warn));
 }
 
 .shelf-clipboard-item .clip-kind-icon .icon {
@@ -4847,7 +4959,7 @@ input:focus-visible {
 
 .shelf-clipboard-item-body strong {
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -5061,7 +5173,7 @@ input:focus-visible {
 
 .tray-item.tray-timer span {
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -5525,7 +5637,7 @@ input:focus-visible {
 
 /* Control Center and Notifications float without a surrounding panel */
 .popover.popover-control {
-  width: 680px;
+  width: calc(var(--popup-part) * 2 + var(--popup-gap));
   max-width: calc(100vw - 20px);
   padding: 0;
   border: none;
@@ -5538,8 +5650,8 @@ input:focus-visible {
 
 .popover-control .control-center-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
-  gap: 22px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--popup-gap);
   align-items: start;
 }
 
@@ -5560,7 +5672,7 @@ input:focus-visible {
 
 .popover-control .popover-head strong {
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .popover-control .popover-head span {
@@ -5808,7 +5920,7 @@ input:focus-visible {
 }
 
 .island-clock-button .island-clock {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.2px;
   white-space: nowrap;
 }
@@ -5869,7 +5981,7 @@ input:focus-visible {
   background: transparent;
   color: rgb(var(--ink-rgb) / 0.72);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.1px;
   text-shadow: var(--shadow-light-ink);
   white-space: nowrap;
@@ -5967,7 +6079,7 @@ input:focus-visible {
   height: 20px;
   border-radius: var(--round-small);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .workspace-slot .dynamic-dot {
@@ -6179,7 +6291,7 @@ input:focus-visible {
 }
 
 .status-center .island-clock {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.2px;
   white-space: nowrap;
 }
@@ -6235,7 +6347,7 @@ input:focus-visible {
 
 .shelf-ws-current {
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.1px;
   color: rgb(var(--ink-rgb) / 0.9);
   text-shadow: var(--shadow-light-ink);
@@ -6872,9 +6984,9 @@ input:focus-visible {
 
 .popover-island .island-popover {
   display: grid;
-  grid-template-columns: 280px 340px;
-  gap: 12px;
-  width: 632px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--popup-gap);
+  width: calc(var(--popup-part) * 2 + var(--popup-gap));
   max-width: calc(100vw - 24px);
   padding: 0;
   align-items: stretch;
@@ -6883,8 +6995,8 @@ input:focus-visible {
 }
 
 .popover-island .island-popover.is-clock-only {
-  grid-template-columns: 280px;
-  width: 280px;
+  grid-template-columns: minmax(0, 1fr);
+  width: var(--popup-part);
 }
 
 .island-clock-panel,
@@ -6947,7 +7059,7 @@ input:focus-visible {
 
 .island-cal-head strong {
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .island-cal-head span {
@@ -7008,9 +7120,9 @@ input:focus-visible {
   gap: 6px;
   padding: 1px 3px 2px;
   font-size: var(--text-caption);
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
+  font-weight: var(--weight-heading);
+  letter-spacing: calc(0.8px * var(--kicker-wide));
+  text-transform: var(--kicker-case);
   color: rgb(var(--ink-rgb) / 0.52);
 }
 
@@ -7561,7 +7673,7 @@ input:focus-visible {
 
 .popup-head strong {
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .popup-head small {
@@ -8478,7 +8590,6 @@ input:focus-visible {
   width: 100%;
   border-radius: var(--round-card);
   border: 1px solid rgb(var(--fill-rgb) / 0.22);
-  border-left: 3px solid var(--clip-color, var(--warn));
   background: linear-gradient(150deg, #33405c 0%, #1b2438 100%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), var(--cast-lie);
 }
@@ -8544,7 +8655,7 @@ input:focus-visible {
 
 .shortcut-head strong {
   font-size: var(--text-heading);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: -0.2px;
 }
 
@@ -8573,9 +8684,9 @@ input:focus-visible {
 .shortcut-group h3 {
   margin: 0 0 2px;
   font-size: var(--text-caption);
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
+  font-weight: var(--weight-heading);
+  letter-spacing: calc(0.8px * var(--kicker-wide));
+  text-transform: var(--kicker-case);
   color: rgba(180, 225, 255, 0.76);
 }
 
@@ -9604,8 +9715,18 @@ body {
 
 /* Every other rounded container: 16px (pills, circles and small controls
    keep their own radii) */
-#app :is(.popover:not(.popover-control, .popover-app-menu, .popover-window-menu), .palette-panel, .workspace-peek, .popup-card, .shortcut-panel, .clipboard-panel, .popover-control .notification-row, .workspace-panel, .browser-card, .window-body .note-callout, .window-body .setting-row, .shelf .shelf-card, .widget-face, .island-popover) {
+#app :is(.popover:not(.popover-control, .popover-app-menu, .popover-window-menu), .palette-panel, .workspace-peek, .popup-card, .shortcut-panel, .clipboard-panel, .popover-control .notification-row, .workspace-panel, .browser-card, .window-body .note-callout, .window-body .setting-row, .widget-face, .island-popover) {
   border-radius: var(--radius-surface) !important;
+}
+
+/* What lies on a shelf has corners of its own in each design, as they are on the screen: thumbnails are
+   drawn larger than they are. */
+#app :is(.shelf, .drag-ghost-thumb) :is(.shelf-card, .shelf-card .widget-face) {
+  border-radius: calc(var(--shelf-round) / var(--shelf-thumb-scale)) !important;
+}
+
+#app .shelf .shelf-clipboard-item {
+  border-radius: var(--shelf-round) !important;
 }
 
 /* Light theme: inner tiles and secondary panels of system surfaces become
@@ -9837,11 +9958,21 @@ body {
   flex-shrink: 0;
 }
 
-#app .palette-panel > .palette-results {
+/* The page is the frame: its ground, line and corners, by which the scroll bar is cut as well. What
+   scrolls lies in it and keeps the room for its bar, so that rows stay where they are when it comes. */
+#app .palette-panel > .palette-page {
+  display: flex;
   flex: 1 1 0;
   min-height: 0;
+  overflow: hidden;
+}
+
+#app .palette-page > .palette-results {
+  flex: 1 1 0;
+  min-width: 0;
   max-height: none !important;
   overflow-y: auto;
+  scrollbar-gutter: stable;
 }
 
 #app .palette-panel > .palette-ai {
@@ -10541,7 +10672,7 @@ body {
 #app .palette-grouping button.is-active {
   background: rgb(var(--fill-rgb) / 0.16);
   color: rgb(var(--ink-strong-rgb));
-  font-weight: 600;
+  font-weight: var(--weight-chosen);
 }
 
 #app .palette-section {
@@ -10552,7 +10683,7 @@ body {
   padding: 10px 6px 4px;
   color: var(--ink-muted);
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.02em;
 }
 
@@ -10565,7 +10696,7 @@ body {
 
 #app .palette-section small {
   color: var(--ink-faint);
-  font-weight: 500;
+  font-weight: var(--weight-label);
 }
 
 /* Task tray icons carry no colour of their own: on/off controls (Wi-Fi,
@@ -11072,24 +11203,25 @@ body {
 /* Page header */
 #app .window-body .eyebrow {
   font-size: var(--text-caption);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: var(--weight-heading);
+  letter-spacing: calc(0.08em * var(--kicker-wide));
+  text-transform: var(--kicker-case);
   color: var(--system-accent);
 }
 
 #app .window-body :is(.calendar-head, .photos-head, .notes-editor, .settings-pane, .browser-hero) h2,
 #app .window-body .help-pane h2 {
   margin: 2px 0 0;
+  font-family: var(--font-display);
   font-size: var(--text-title);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   letter-spacing: -0.01em;
   color: rgb(var(--ink-strong-rgb));
 }
 
 #app .window-body :is(.toolbar-title, .mail-list-head strong) {
   font-size: var(--text-lead);
-  font-weight: 700;
+  font-weight: var(--weight-heading);
   letter-spacing: -0.005em;
   color: rgb(var(--ink-strong-rgb));
 }
@@ -11484,7 +11616,7 @@ body {
 
 .overview-workspace.is-active .overview-label {
   color: rgb(var(--ink-strong-rgb));
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .overview-content {
@@ -11739,7 +11871,7 @@ body {
   color: inherit;
   font: inherit;
   font-size: var(--text-note);
-  font-weight: 500;
+  font-weight: var(--weight-label);
   text-align: left;
 }
 
@@ -11776,6 +11908,11 @@ body {
 
 #app .browser-tab:is(.is-active, :hover, :focus-within) .browser-tab-close {
   display: grid;
+}
+
+/* As strong as the rules for all tool buttons, which would show it on every tab. */
+#app#app .browser-tab:not(.is-active, :hover, :focus-within) .browser-tab-close {
+  display: none;
 }
 
 /* The title fades out before the close button. */
@@ -12051,11 +12188,11 @@ body {
 
 #app .popover.is-expanded-island .island-popover.has-dynamic-content {
   position: relative;
-  grid-template-columns: 270px 340px;
-  gap: 22px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--popup-gap);
   box-sizing: border-box;
-  width: 676px;
-  padding: 18px 22px 40px;
+  width: calc(var(--popup-part) * 2 + var(--popup-gap) * 3);
+  padding: 18px var(--popup-gap) 40px;
 }
 
 .island-shell {
@@ -12359,7 +12496,7 @@ body {
   box-shadow: none !important;
   color: var(--system-accent) !important;
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   white-space: nowrap;
 }
 
@@ -13124,47 +13261,42 @@ body {
   z-index: 43;
 }
 
-/* ---------- Maximizing (prepareMaximize in main.js) ----------
-   --max-p leads from the window in its place (0) to the full screen (1). */
-@property --max-p {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 1;
+/* ---------- Maximizing and restoring (prepareGrowth in main.js) ----------
+   The place on the way. These are not handed down: only the window is worked out anew in each frame, not all that is in it. */
+@property --now-x {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
 }
 
-#app .window.is-maximized.is-maximizing {
-  --rest: calc(1 - var(--max-p));
+@property --now-y {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --now-width {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --now-height {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+#app .window.is-maximizing.is-maximizing {
   inset: auto !important;
-  left: calc(var(--from-x) * var(--rest)) !important;
-  top: calc(var(--from-y) * var(--rest)) !important;
-  width: calc(var(--from-w) * var(--rest) + 100vw * var(--max-p)) !important;
-  height: calc(var(--from-h) * var(--rest) + 100vh * var(--max-p)) !important;
-  border-radius: calc(var(--radius-window) * var(--rest));
-  box-shadow: 0 24px 60px rgb(0 0 0 / calc(0.3 * var(--rest))) !important;
+  left: var(--now-x) !important;
+  top: var(--now-y) !important;
+  width: var(--now-width) !important;
+  height: var(--now-height) !important;
 }
 
-#app .window.is-maximized.is-maximizing .window-glass {
-  border-radius: calc(var(--radius-window) * var(--rest));
-}
-
-#app .window.is-maximized.is-maximizing > .is-growing.is-growing {
-  position: absolute;
-  inset: auto;
-  left: calc(var(--from-x) * var(--rest) + var(--to-x) * var(--max-p));
-  top: calc(var(--from-y) * var(--rest) + var(--to-y) * var(--max-p));
-  width: calc(var(--from-w) * var(--rest) + var(--to-w) * var(--max-p));
-  height: calc(var(--from-h) * var(--rest) + var(--to-h) * var(--max-p));
+#app .window.is-maximizing.is-maximizing > :is(.titlebar, .window-menubar, .window-body) {
   box-sizing: border-box;
-}
-
-#app .window.is-maximized.is-maximizing > .window-body.is-growing {
-  border-radius: 0 0 calc((var(--radius-window) - var(--window-border)) * var(--rest)) calc((var(--radius-window) - var(--window-border)) * var(--rest)) !important;
-}
-
-#app .window.is-maximized.is-maximizing > .is-fading.is-fading {
-  display: flex;
-  opacity: calc(1 - var(--max-p) * 2.2);
-  pointer-events: none;
 }
 
 /* ---------- Notifications and Control Center ----------
@@ -13330,7 +13462,7 @@ body {
   border-radius: 50%;
   color: rgb(var(--ink-rgb) / 0.88);
   font-size: var(--text-note);
-  font-weight: 500;
+  font-weight: var(--weight-label);
   transform: none;
 }
 
@@ -13397,7 +13529,7 @@ body {
 #app .island-cal-day strong {
   flex: 1;
   overflow: hidden;
-  font-weight: 500;
+  font-weight: var(--weight-label);
   text-align: right;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -13405,7 +13537,7 @@ body {
 
 #app .island-cal-day.has-event strong {
   color: rgb(var(--ink-strong-rgb));
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 #app .island-cal-day.has-event::before {
@@ -14040,7 +14172,7 @@ body {
   max-width: 100%;
   overflow: hidden;
   font-size: var(--text-note);
-  font-weight: 500;
+  font-weight: var(--weight-label);
   line-height: 1.3;
   text-align: center;
   overflow-wrap: anywhere;
@@ -14077,7 +14209,7 @@ body {
 }
 
 .files-list .file-name {
-  font-weight: 500;
+  font-weight: var(--weight-label);
 }
 
 .files-list .file-item > span:not(.file-name) {
@@ -14089,7 +14221,7 @@ body {
   padding: 10px 21px 6px;
   color: var(--ink-muted);
   font-size: var(--text-caption);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .file-columns span:first-child {
@@ -14271,7 +14403,7 @@ body {
   margin: 0;
   color: rgb(var(--ink-strong-rgb));
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--weight-heading);
   line-height: 1.3;
 }
 
@@ -15167,7 +15299,7 @@ glide-chip {
 
 .banner-main strong {
   overflow: hidden;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -15405,13 +15537,13 @@ glide-chip {
 
 /* The third word of the game set in Laos is drawn (burger-laos-word.js). */
 .burger-title h2.is-laos {
-  font-size: min(12.5cqw, 13.5cqh);
+  font-size: min(15cqw, 15.5cqh);
 }
 
 .burger-title h2.is-laos span:nth-child(3) {
   position: relative;
-  margin-top: 0.1em;
-  font-size: 0.98em;
+  margin-top: 0.14em;
+  font-size: 0.68em;
   letter-spacing: 0;
   line-height: 1;
   rotate: 1deg;
@@ -15664,11 +15796,11 @@ glide-chip {
 
 @media (prefers-reduced-motion: no-preference) {
   .session-stage:is(.session-stage-shutdown, .session-stage-restart) .session-busy {
-    animation: session-out 0.7s ease var(--shown, 5.3s) forwards;
+    animation: session-out 0.01s var(--shown, 5.3s) forwards;
   }
 }
 
-.session:has(> .is-first)::after {
+.session:has(> .is-first:not(.is-leaving))::after {
   transition: none;
 }
 
@@ -16082,6 +16214,11 @@ glide-chip {
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--screen-clock-spacing);
   line-height: 1;
+}
+
+/* The colon is an element of its own, for the designs that place or leave it out. It stands as upright as the figures. */
+.session-clock strong i {
+  font-style: normal;
 }
 
 .session-clock span {
@@ -16797,7 +16934,245 @@ glide-chip {
 
 /* An episode is a larger card with a picture of its place. */
 .burger-hud .burger-cards.is-episodes {
-  grid-template-columns: repeat(3, minmax(0, 270px));
+  bottom: 86px;
+  grid-template-columns: repeat(4, minmax(0, 250px));
+  padding-bottom: 8px;
+}
+
+#app .content-burger .burger-card.burger-card.is-hard small em {
+  margin-left: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #b3203a;
+  color: #ffffff;
+  font-style: normal;
+}
+
+/* Below the episodes: the cinema and the walkthrough */
+.burger-extras {
+  position: absolute;
+  inset: auto 0 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+#app .content-burger .burger-extras .burger-button.burger-button.burger-button:is(.is-nest, .is-animees) {
+  height: 66px;
+  padding: 0 14px;
+  border-radius: 20px;
+}
+
+#app .content-burger .burger-extras .burger-button.burger-button.burger-button.is-nest {
+  background: linear-gradient(#a6dc6a, #5fae3f) !important;
+}
+
+#app .content-burger .burger-extras .burger-button.burger-button.burger-button.is-animees {
+  background: linear-gradient(#8fdcf4, #4db4dc) !important;
+}
+
+#app .content-burger.is-laos .burger-extras .burger-button.burger-button.burger-button.is-nest,
+#app .content-burger .is-laos .burger-extras .burger-button.burger-button.burger-button.is-nest {
+  background: linear-gradient(#3f9a86, #1f6a5c) !important;
+}
+
+#app .content-burger.is-laos .burger-extras .burger-button.burger-button.burger-button.is-animees,
+#app .content-burger .is-laos .burger-extras .burger-button.burger-button.burger-button.is-animees {
+  background: linear-gradient(#4a5fb4, #2a3a82) !important;
+}
+
+/* The logos of the two, which stir when the pointer is over them */
+.burger-sign {
+  display: block;
+  width: auto;
+  height: 54px;
+  overflow: visible;
+}
+
+.burger-head .burger-sign {
+  height: 48px;
+}
+
+.burger-sign-moves {
+  transition: transform 260ms ease;
+}
+
+.burger-button:hover .burger-sign.is-nest .burger-sign-moves {
+  transform: translateY(-4px);
+}
+
+.burger-button:hover .burger-sign.is-animees .burger-sign-moves {
+  transform: rotate(-4deg);
+  transform-origin: 36px 72px;
+}
+
+.burger-hud .burger-cards.is-animees {
+  grid-template-columns: repeat(3, minmax(0, 300px));
+}
+
+burger-poster,
+burger-shot {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  background: #bfe3ee;
+}
+
+burger-poster {
+  align-self: stretch;
+  margin: 0 -6px;
+  border-bottom: 3px solid #3a1d12;
+}
+
+:is(burger-poster, burger-shot) canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* SloppyBurgerNest: a page of paper that scrolls */
+.burger-page {
+  position: absolute;
+  inset: 72px 16px 16px;
+  box-sizing: border-box;
+  padding: 16px 20px 24px;
+  overflow-y: auto;
+  border: 3px solid #3a1d12;
+  border-radius: 20px;
+  outline: 0;
+  background: linear-gradient(#fffaf0, #fdeecb);
+  color: #3a1d12;
+  pointer-events: auto;
+}
+
+.burger-page:focus-visible {
+  outline: 3px solid #ffffff;
+}
+
+.burger-page h2 {
+  margin: 14px 0 4px;
+  font-size: 22px;
+}
+
+.burger-page > p,
+.burger-guide > p {
+  margin: 0;
+  color: #8a5636;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.burger-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.burger-guide {
+  margin-top: 16px;
+  padding: 12px 14px 14px;
+  border: 2px solid #3a1d12;
+  border-radius: 16px;
+  background: #ffffff;
+}
+
+.burger-guide header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.burger-guide header b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #ffcf3f;
+}
+
+.burger-guide h3 {
+  flex: 1 1 150px;
+  min-width: 0;
+  margin: 0;
+  font-size: 17px;
+}
+
+.burger-guide-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #8a5636;
+  font-size: 13px;
+}
+
+.burger-guide ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.burger-guide li {
+  overflow: hidden;
+  border: 2px solid #3a1d12;
+  border-radius: 12px;
+}
+
+.burger-guide li > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-top: 2px solid #3a1d12;
+  background: #fde9c2;
+}
+
+.burger-guide li b {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+
+.burger-guide li small {
+  color: #8a5636;
+  font-size: 12.5px;
+}
+
+.burger-guide > p {
+  margin-top: 8px;
+}
+
+.burger-plate.is-menu svg {
+  flex: none;
+}
+
+.burger-order.is-demo {
+  padding-left: 16px;
+}
+
+.is-laos .burger-page {
+  border-radius: 10px;
+  background: var(--laos-weave) 50% 0 / 16px 14px repeat-x, linear-gradient(#1f7a6c 14px, var(--laos-gold) 14px 16px, transparent 16px), linear-gradient(#fffaf0, #f7e3ad);
+  background-attachment: local;
+  padding-top: 30px;
+}
+
+.is-laos .burger-guide,
+.is-laos .burger-guide li {
+  border-radius: 8px;
+}
+
+.is-laos .burger-guide header b {
+  background: #cf2f4a;
+  color: #fff6df;
+}
+
+.is-laos .burger-guide li > span {
+  background: linear-gradient(#fdf4d2, #efd38c);
 }
 
 #app .content-burger .burger-card.burger-card.burger-episode {
@@ -17027,6 +17402,28 @@ glide-chip {
 @container (max-width: 360px) {
   #app .burger-top .is-menu ~ .burger-plate {
     display: none;
+  }
+}
+
+@container (max-width: 520px) {
+  #app .content-burger .burger-extras .burger-button.burger-button.burger-button:is(.is-nest, .is-animees) {
+    padding: 0 8px;
+    height: 56px;
+  }
+
+  .burger-extras .burger-sign {
+    height: 44px;
+  }
+}
+
+@container (max-width: 940px) {
+  .burger-hud .burger-cards.is-episodes {
+    grid-template-columns: repeat(2, minmax(0, 210px));
+    align-content: safe center;
+    max-height: calc(100% - 146px);
+    overflow-y: auto;
+    pointer-events: auto;
+    scrollbar-width: none;
   }
 }
 
@@ -17903,7 +18300,7 @@ picture-card.is-block .slab-back {
 }
 
 .music-track.is-active strong {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .music-track time {
@@ -18139,7 +18536,7 @@ picture-card.is-block .slab-back {
 
 .file-pane > strong {
   font-size: var(--text-lead);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 
@@ -18176,7 +18573,7 @@ picture-card.is-block .slab-back {
 }
 
 #app :is(.window-body, .shelf-live-content) .sidebar-row.is-active {
-  font-weight: 600;
+  font-weight: var(--weight-chosen);
 }
 
 #app :is(.window-body, .shelf-live-content) .sidebar-row > span {
@@ -18194,7 +18591,7 @@ picture-card.is-block .slab-back {
 #app :is(.window-body, .shelf-live-content) .sidebar-label {
   color: rgb(var(--ink-rgb) / 0.72);
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-heading);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -18450,7 +18847,7 @@ sloppy-burger.is-on-figure {
   box-shadow: none;
   color: inherit;
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .permission-head .icon {
@@ -18515,16 +18912,23 @@ sloppy-burger.is-on-figure {
   transition: none !important;
 }
 
-/* Power screen: language and theme */
+/* Power screen: language, theme and Theme Set */
 .session-options {
   position: absolute;
-  right: 24px;
-  bottom: 22px;
+  inset: auto 24px 22px;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 6px;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
-#app .session .session-options button {
+.session-options > * {
+  pointer-events: auto;
+}
+
+#app .session .session-options > button {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -18536,10 +18940,41 @@ sloppy-burger.is-on-figure {
   font-size: var(--text-body);
 }
 
-.session-options .icon {
+.session-options > button > .icon,
+.session-design > .icon {
   width: var(--icon-medium);
   height: var(--icon-medium);
   stroke-width: var(--line-medium);
+}
+
+/* A pull-down menu that looks like the buttons beside it, in every design */
+.session-design {
+  position: relative;
+  display: flex;
+  color: rgb(255 255 255 / 0.72);
+}
+
+.session-design > .icon {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+#app#app#app#app#app#app .session-design .select-button {
+  height: 38px;
+  padding: 0 14px 0 calc(22px + var(--icon-medium));
+  border-radius: var(--round-full);
+  background: transparent !important;
+  box-shadow: none !important;
+  color: inherit;
+  font-size: var(--text-body);
+  font-weight: inherit;
+}
+
+#app#app#app#app#app#app .session-design .select-button > .icon {
+  color: inherit;
 }
 
 /* Music keeps its playlists in a narrow window; the cover gives way. */
@@ -18894,7 +19329,7 @@ sloppy-burger.is-on-figure {
   -webkit-background-clip: text;
   color: transparent;
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   text-shadow: none;
   opacity: 1;
@@ -19395,7 +19830,7 @@ sloppy-burger.is-on-figure {
 .shelf-folder-path strong {
   padding: 3px 4px;
   color: rgb(var(--ink-strong-rgb));
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .shelf-folder-path button {
@@ -19486,8 +19921,8 @@ sloppy-burger.is-on-figure {
 }
 
 #app .popover.is-expanded-island .island-popover.has-dynamic-content.is-island-only {
-  grid-template-columns: 340px;
-  width: 384px;
+  grid-template-columns: minmax(0, 1fr);
+  width: calc(var(--popup-part) + var(--popup-gap) * 2);
   padding-bottom: 22px;
 }
 
@@ -19501,7 +19936,7 @@ sloppy-burger.is-on-figure {
 }
 
 #app .popover.popover-control.is-single {
-  width: 342px;
+  width: var(--popup-part);
 }
 
 #app .popover-control.is-single .control-center-layout {
@@ -19545,7 +19980,7 @@ sloppy-burger.is-on-figure {
   border-radius: var(--round-full);
   color: var(--ink);
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--weight-button);
   white-space: nowrap;
 }
 
@@ -19618,7 +20053,7 @@ sloppy-burger.is-on-figure {
   margin: var(--room-part) 0 0;
   color: rgb(var(--ink-strong-rgb));
   font-size: var(--text-body);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .gallery-grid {
@@ -19910,7 +20345,7 @@ sloppy-burger.is-on-figure {
 }
 
 .gallery-type {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   line-height: 1.2;
 }
 
@@ -20049,7 +20484,7 @@ sloppy-burger.is-on-figure {
   padding: 0 12px 0 6px;
   border-radius: var(--round-full);
   font-size: var(--text-body);
-  font-weight: 500;
+  font-weight: var(--weight-label);
 }
 
 #app .popover-detail .tool-button.is-named:is(*, #app *) {
@@ -20112,7 +20547,7 @@ sloppy-burger.is-on-figure {
 
 .files-trail > strong {
   flex: 0 1 auto;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 #app .files-trail > button {
@@ -20184,7 +20619,7 @@ sloppy-burger.is-on-figure {
   margin: var(--room-part) 0 var(--room-near);
   color: var(--ink-muted);
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 h2 + .sheet-heading {
@@ -20212,7 +20647,7 @@ h2 + .sheet-heading {
   color: var(--ink);
   font: inherit;
   font-size: var(--text-note);
-  font-weight: 500;
+  font-weight: var(--weight-label);
   white-space: nowrap;
   transition: scale var(--time-long) var(--ease-press);
 }
@@ -20267,20 +20702,32 @@ h2 + .sheet-heading {
 #app {
   --icon-tile-bg: var(--tile-light-bg);
   --icon-tile-edge: var(--tile-light-edge);
+  --icon-tile-seat: var(--tile-light-seat);
+  --icon-tile-seat-edge: var(--tile-light-seat-edge);
   --icon-tile-ink: var(--tile-light-ink);
+  --icon-one-ground: oklch(from var(--system-accent) 0.91 min(c, 0.06) h);
+  --icon-one-sign: oklch(from var(--system-accent) 0.4 min(c, 0.13) h);
 }
 
 #app[data-icon-tile="dark"],
 #app[data-icon-tile="auto"]:not([data-theme="light"]) {
   --icon-tile-bg: var(--tile-dark-bg);
   --icon-tile-edge: var(--tile-dark-edge);
+  --icon-tile-seat: var(--tile-dark-seat);
+  --icon-tile-seat-edge: var(--tile-dark-seat-edge);
   --icon-tile-ink: var(--tile-dark-ink);
+  --icon-one-ground: oklch(from var(--system-accent) 0.31 min(c, 0.06) h);
+  --icon-one-sign: oklch(from var(--system-accent) 0.87 min(c, 0.09) h);
 }
 
 #app[data-icon-tile="auto"][data-theme="system-dark"] .window {
   --icon-tile-bg: var(--tile-light-bg);
   --icon-tile-edge: var(--tile-light-edge);
+  --icon-tile-seat: var(--tile-light-seat);
+  --icon-tile-seat-edge: var(--tile-light-seat-edge);
   --icon-tile-ink: var(--tile-light-ink);
+  --icon-one-ground: oklch(from var(--system-accent) 0.91 min(c, 0.06) h);
+  --icon-one-sign: oklch(from var(--system-accent) 0.4 min(c, 0.13) h);
 }
 
 #app:is([data-icon-tile="dark"], [data-icon-tile="auto"]:not([data-theme="light"])) :is(.app-icon, .shelf .group-footer .group-clipboard-icon.group-clipboard-icon) {
@@ -20291,6 +20738,8 @@ h2 + .sheet-heading {
 
 /* Yellow on the dark tile, as brown would not show */
 #app:is([data-icon-tile="dark"], [data-icon-tile="auto"]:not([data-theme="light"])) .shelf .group-footer .group-clipboard-icon.group-clipboard-icon {
+  border-color: var(--icon-tile-seat-edge) !important;
+  background: var(--icon-tile-seat) !important;
   color: #ffd166 !important;
 }
 
@@ -20326,7 +20775,7 @@ h2 + .sheet-heading {
 
 #app#app .picture-option.is-active:is(*, #app *) {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-chosen);
 }
 
 .picture {
@@ -20376,17 +20825,26 @@ h2 + .sheet-heading {
   background: var(--wallpaper-dark, linear-gradient(#0c2f6b, #1b2350)) center / cover no-repeat;
 }
 
-/* Files in front of the small window of a Theme Set */
-.theme-sample {
+/* A Theme Set brings its wallpaper, and with it the accent colour, unless the user has chosen one. */
+.theme-picture {
   position: absolute;
-  inset: auto 6% 6% auto;
+  inset: 0;
+}
+
+#app[data-accent-mode="wallpaper"] .theme-picture {
+  --system-accent: var(--design-accent);
+  --lively-accent: var(--design-accent);
+}
+
+/* Files on the page of its small window, in the size of that drawing (set-previews.js) */
+.theme-sample {
   display: flex;
-  gap: 2cqw;
+  justify-content: space-around;
 }
 
 .theme-sample .file-art {
-  width: 20cqw;
-  height: 20cqw;
+  width: 52px;
+  height: 52px;
 }
 
 .icon-tile-sample {
@@ -20451,6 +20909,8 @@ h2 + .sheet-heading {
 }
 
 #app#app .icon-tile-sample .app-icon {
+  --icon-one-ground: oklch(from var(--system-accent) 0.91 min(c, 0.06) h);
+  --icon-one-sign: oklch(from var(--system-accent) 0.4 min(c, 0.13) h);
   width: 38px;
   height: 38px;
   border-color: var(--tile-light-edge) !important;
@@ -20464,6 +20924,8 @@ h2 + .sheet-heading {
 }
 
 #app#app .icon-tile-sample[data-tile="dark"] .app-icon {
+  --icon-one-ground: oklch(from var(--system-accent) 0.31 min(c, 0.06) h);
+  --icon-one-sign: oklch(from var(--system-accent) 0.87 min(c, 0.09) h);
   border-color: var(--tile-dark-edge) !important;
   background: var(--tile-dark-bg) !important;
 }
@@ -20488,7 +20950,7 @@ h2 + .sheet-heading {
 
 /* The chosen option of a pull-down menu */
 .select-menu .menu-item.is-active .menu-label {
-  font-weight: 650;
+  font-weight: var(--weight-strong);
 }
 
 #app .select-menu .menu-item.is-active .menu-icon {
@@ -20774,7 +21236,7 @@ scroll-bar.is-x:is(.is-over, .is-dragged) > i {
 }
 
 .option-list .menu-item.is-active .menu-label {
-  font-weight: 650;
+  font-weight: var(--weight-strong);
 }
 
 #app .option-list .menu-item.is-active .menu-icon {
@@ -20944,6 +21406,26 @@ scroll-bar.is-x:is(.is-over, .is-dragged) > i {
 
 #app .window.is-csd {
   --bar-size: max(44px, var(--titlebar-size));
+  --bar-border: var(--window-border);
+}
+
+/* Those of Bevel and Aquarelle are low too, that of Pebble is a little higher (rules on the title bar in the LOOK.md of each).
+   In Aquarelle the frame above belongs to the bar as in Enamel. */
+#app[data-visual-set="bevel"] .window:not(.is-csd, .is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) {
+  --bar-size: calc(var(--titlebar-size) - 10px);
+}
+
+#app[data-visual-set="aquarelle"] .window:not(.is-csd, .is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) {
+  --bar-size: calc(var(--titlebar-size) - 10px + var(--window-border));
+}
+
+#app[data-visual-set="pebble"] .window:not(.is-csd, .is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) {
+  --bar-size: calc(var(--titlebar-size) + 2px);
+}
+
+/* The bar of Enamel is low, and the frame above it is part of it (docs/design/enamel/LOOK.md, rule 7). */
+#app[data-visual-set="enamel"] .window:not(.is-csd, .is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) {
+  --bar-size: calc(var(--titlebar-size) - 8px);
   --bar-border: var(--window-border);
 }
 
@@ -21292,13 +21774,111 @@ scroll-bar.is-x:is(.is-over, .is-dragged) > i {
 }
 
 .window.is-maximized.is-maximizing > .window-glass > .window-scenery > i {
-  --scenery-move: translate(calc(-1 * var(--from-x) * var(--rest)), calc(-1 * var(--from-y) * var(--rest)));
+  --scenery-move: translate(calc(-1 * var(--at-x, 0px)), calc(-1 * var(--at-y, 0px)));
 }
 
 /* ---------- Shelves that are not shown (Settings › Desktop) ---------- */
-#app:is([data-shelves="left"], [data-shelves="none"]) :is(.shelf-right, .shelf-peek-right),
-#app:is([data-shelves="right"], [data-shelves="none"]) :is(.shelf-left, .shelf-peek-left) {
+#app:is([data-shelves="left"], [data-shelves="none"]) :is(.shelf-right, .shelf-ground-right, .shelf-peek-right),
+#app:is([data-shelves="right"], [data-shelves="none"]) :is(.shelf-left, .shelf-ground-left, .shelf-peek-left) {
   display: none !important;
+}
+
+/* ---------- What lies behind the thumbnails of a shelf (Settings › Desktop) ----------
+   A part of its own beside the shelf: the wallpaper would not show blurred through one inside it.
+   It comes and goes with its shelf. A Visual Set may put a tile behind each group instead
+   (.shelf-group::before), as high as what the group draws, so that the tiles touch. */
+.shelf-ground {
+  position: absolute;
+  z-index: -1;
+  top: calc(var(--statusbar-height) + 6px);
+  bottom: 6px;
+  display: none;
+  width: calc(var(--shelf-extent) + 10px);
+  border-radius: var(--round-sheet);
+  background: rgb(var(--lg-tint) / calc(var(--lg-alpha) * 0.7));
+  box-shadow: inset 0 0 0 1px rgb(var(--fill-rgb) / 0.1);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+  backdrop-filter: blur(20px) saturate(1.3);
+  pointer-events: none;
+  transition:
+    translate var(--time-long) var(--ease-apple),
+    opacity var(--time-move) var(--ease-apple);
+}
+
+.shelf-ground-left {
+  left: 6px;
+  --ground-away: -100%;
+}
+
+.shelf-ground-right {
+  right: 6px;
+  --ground-away: 100%;
+}
+
+.has-shelf-ground .shelf-ground {
+  display: block;
+}
+
+#app.no-transparency .shelf-ground {
+  background: var(--opaque-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+#app .shelf.is-obscured + .shelf-ground {
+  opacity: 0;
+  translate: var(--ground-away) 0; /* not a transform, which would turn round where a set mirrors it */
+}
+
+#app.has-maximized.is-shelf-peeking .shelf.is-obscured + .shelf-ground,
+#app.is-shelf-peeking .shelf.is-obscured.is-peeking + .shelf-ground {
+  opacity: 1;
+  translate: none;
+}
+
+#app .shelf-ground.overview-shelf {
+  z-index: 49;
+}
+
+.has-shelf-ground .shelf-group::before {
+  position: absolute;
+  --tile-pad: calc(var(--group-gap, 24px) / 2);
+  z-index: 0;
+  top: calc(0px - var(--drawn-above, 0px) - var(--tile-pad));
+  bottom: calc(0px - var(--drawn-below, 0px) - var(--tile-pad));
+  width: calc(var(--shelf-extent) + 18px);
+  pointer-events: none;
+}
+
+/* The thumbnails stand in its middle, with more room between the groups; the inner edge of the shelf stays. */
+#app.has-shelf-ground {
+  --shelf-edge-inset: 10px;
+}
+
+#app.has-shelf-ground .shelf {
+  width: calc(var(--shelf-extent) + 6px);
+}
+
+#app.has-shelf-ground .shelf-groups {
+  gap: 24px;
+}
+
+#app.has-shelf-ground .shelf-clipboard-view {
+  width: calc(var(--shelf-extent) - 10px);
+  padding-inline: 0;
+}
+
+.shelf-left .shelf-group::before {
+  left: calc(-4px - var(--shelf-edge-inset));
+}
+
+.shelf-right .shelf-group::before {
+  right: calc(-4px - var(--shelf-edge-inset));
+}
+
+/* The lines in the corner stand beside it, as they did beside the sidebar of that time. */
+#app.has-shelf-ground:not([data-shelves="left"], [data-shelves="none"]) .watermark {
+  right: calc(var(--shelf-extent) + 32px);
 }
 
 /* ---------- Window switcher (switcher.js) ---------- */
@@ -21347,7 +21927,7 @@ scroll-bar.is-x:is(.is-over, .is-dragged) > i {
   padding: 0 12px 6px;
   color: var(--ink-muted);
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .switcher-card {
@@ -21388,7 +21968,7 @@ scroll-bar.is-x:is(.is-over, .is-dragged) > i {
   gap: 7px;
   min-width: 0;
   font-size: var(--text-note);
-  font-weight: 550;
+  font-weight: var(--weight-label);
 }
 
 .switcher-name > span:last-child {
@@ -22399,7 +22979,7 @@ span.file-art {
 
 .music-card b {
   font-size: var(--text-note);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .music-card small {
@@ -22648,7 +23228,7 @@ middle-name {
   box-shadow: inset 0 0 0 0.75px var(--lg-rim), var(--cast-lift);
   color: var(--ink);
   font-size: var(--text-caption);
-  font-weight: 500;
+  font-weight: var(--weight-label);
   line-height: 1.45;
   overflow-wrap: anywhere;
   pointer-events: none;
@@ -23135,6 +23715,179 @@ middle-name {
   display: none;
 }
 
+/* Over everything while another design is drawn (transitions.js), in the look of the one that is left: it brings its
+   --curtain-* values with it. Its sign moves only by a transform, which goes on while the page is busy. */
+.change-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: grid;
+  place-items: center;
+  background: var(--curtain-ground);
+  color: var(--curtain-ink);
+  font-size: var(--text-title);
+  cursor: var(--cursor-default, default);
+}
+
+.change-curtain > div {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  min-width: 260px;
+  padding: 30px 36px;
+  border-radius: var(--curtain-round);
+  background: var(--curtain-sheet);
+  box-shadow: var(--curtain-sheet-edge);
+}
+
+.change-curtain i {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 132px;
+  height: 14px;
+  border-radius: var(--curtain-round);
+  background: var(--curtain-groove);
+  box-shadow: var(--curtain-groove-edge);
+}
+
+.change-curtain b {
+  --wait-time: 1.7s;
+  position: absolute;
+  inset: 2px;
+  background: var(--curtain-sign);
+  will-change: transform;
+  animation: curtain-pass var(--wait-time) linear infinite;
+}
+
+.change-curtain:is([data-sign="ring"], [data-sign="shape"]) i {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.change-curtain:is([data-sign="ring"], [data-sign="shape"]) b {
+  inset: 0;
+}
+
+/* The groove of .wait-ring, and in it a light with a trail that is quickest at the bottom */
+.change-curtain[data-sign="ring"] i {
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5.5px), #000 calc(100% - 5px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 5.5px), #000 calc(100% - 5px));
+}
+
+.change-curtain[data-sign="ring"] b {
+  --wait-time: 1.5s;
+  background: conic-gradient(from 60deg, transparent, color-mix(in srgb, var(--curtain-sign) 42%, transparent) 74deg, var(--curtain-sign) 114deg, transparent 129deg);
+  animation-name: curtain-fall;
+}
+
+/* It turns by itself, so that it goes on turning when the page is too busy for its next shape. */
+.change-curtain[data-sign="shape"] i {
+  --wait-time: 2.275s;
+  overflow: visible;
+  animation: curtain-turn var(--wait-time) linear infinite;
+}
+
+.change-curtain[data-sign="shape"] b {
+  --wait-time: 4.55s;
+  rotate: none !important;
+  animation: shape-wait var(--wait-time) cubic-bezier(0.38, 1.21, 0.22, 1) infinite;
+}
+
+/* The light in the rod of .run-bar */
+.change-curtain[data-sign="run"] i {
+  width: min(460px, 63vw);
+  height: 10px;
+}
+
+.change-curtain[data-sign="run"] b {
+  --wait-time: 2.7s;
+  inset: 0;
+  -webkit-mask: linear-gradient(90deg, transparent, #000000 45%, #000000 90%, transparent);
+  mask: linear-gradient(90deg, transparent, #000000 45%, #000000 90%, transparent);
+  animation: curtain-run var(--wait-time) cubic-bezier(0.45, 0.2, 0.55, 0.8) infinite;
+}
+
+.change-curtain[data-sign="stroke"] i {
+  width: 220px;
+  height: 10px;
+}
+
+.change-curtain[data-sign="stroke"] b {
+  --wait-time: 1.8s;
+  right: 50%;
+  background: linear-gradient(90deg, transparent, var(--curtain-sign));
+}
+
+/* A barber's pole below the line, as in the box of the start */
+.change-curtain[data-sign="stripes"] i {
+  order: 1;
+  width: 220px;
+}
+
+.change-curtain[data-sign="stripes"] b {
+  --wait-time: 0.5s;
+  inset: 2px -20px 2px -36px;
+  background: repeating-linear-gradient(90deg, var(--curtain-sign) 0 8px, transparent 8px 16px);
+  animation: curtain-pole var(--wait-time) steps(8) infinite;
+}
+
+.change-curtain.is-still.is-still :is(i, b) {
+  animation: none;
+}
+
+@keyframes curtain-fall {
+  from {
+    animation-timing-function: cubic-bezier(0.45, 0.2, 0.7, 0.6);
+  }
+
+  50% {
+    transform: rotate(180deg);
+    animation-timing-function: cubic-bezier(0.3, 0.4, 0.55, 0.8);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes curtain-run {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes curtain-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes curtain-pass {
+  from {
+    transform: translateX(-110%);
+  }
+
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes curtain-pole {
+  from {
+    transform: skewX(-40deg);
+  }
+
+  to {
+    transform: translateX(16px) skewX(-40deg);
+  }
+}
+
 /* Black over everything while the page is loaded anew (session-view.js) */
 html::after {
   position: fixed;
@@ -23616,13 +24369,15 @@ html.is-covered::after {
 #app#app .csd-header .browser-tabs {
   flex: 0 1 auto;
   min-width: 0;
-  margin-block: -6px;
-  padding-block: 6px;
+  /* Room for the edge and the light around the tab in use, which would be cut off */
+  margin: -10px;
+  padding: 10px;
   overflow: hidden;
 }
 
 #app .csd-header .browser-tab.is-active {
   position: sticky;
+  /* The padding of the row counts already; more would push it over the tab beside it. */
   right: 0;
   left: 0;
   z-index: 2;
@@ -23715,6 +24470,16 @@ html.is-covered::after {
   max-width: calc(100% - 260px);
 }
 
+/* In a narrow window little would be left of it: there it has the middle of what the buttons leave. */
+@container window (max-width: 480px) {
+  #app#app[data-title-place="center"]:not([data-app-menu-mode="lim"]) .window > .titlebar:has(> .window-controls) > .window-app-button {
+    position: relative;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
+}
+
 #app .window .button-board.titlebar {
   display: flex;
   flex: none;
@@ -23791,7 +24556,7 @@ html.is-covered::after {
   display: block;
   color: var(--ink);
   font-size: var(--text-caption);
-  font-weight: 500;
+  font-weight: var(--weight-label);
   line-height: 1.3;
   white-space: nowrap;
   translate: -50% 0;
@@ -23991,12 +24756,12 @@ html.is-covered::after {
 }
 
 .is-ending .bands > i {
-  animation: session-out 0.5s calc(var(--shown) * (0.77 - 0.16 * var(--at))) ease both;
+  animation: session-out 0.01s calc(var(--shown) * (0.77 - 0.16 * var(--at))) both;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .session-stage .bands-screen.is-ending {
-    animation: session-out 0.7s ease var(--shown, 5.3s) forwards;
+    animation: session-out 0.01s var(--shown, 5.3s) forwards;
   }
 }
 
@@ -24779,8 +25544,21 @@ html.is-covered::after {
   text-align: center;
 }
 
-/* The logo on a shape that becomes the next one */
+/* The logo on a shape that becomes the next one, on black */
+@keyframes shape-in {
+  from {
+    opacity: 0;
+    rotate: -90deg;
+    scale: 0.2;
+  }
+}
+
+.shape-screen .shape-mark {
+  animation: shape-in 0.8s cubic-bezier(0.38, 1.21, 0.22, 1) backwards;
+}
+
 .shape-plate {
+  position: relative;
   display: grid;
   justify-items: center;
   color: var(--screen-boot-ink);
@@ -24804,14 +25582,21 @@ html.is-covered::after {
   animation: shape-wait 4.55s cubic-bezier(0.38, 1.21, 0.22, 1) infinite;
 }
 
-.shape-mark > .shorthorn {
+.shape-mark > .shorthorn.shorthorn.shorthorn {
   position: relative;
-  width: 54%;
-  color: oklch(from var(--system-accent) 0.27 min(c, 0.1) h);
+  --mark-head: oklch(from var(--system-accent) 0.31 min(c, 0.11) h);
+  --mark-nose: oklch(from var(--system-accent) 0.95 min(c, 0.035) h);
+  --mark-hole: var(--mark-head);
+  width: 46%;
 }
 
 .shape-plate > .os-name {
   margin-top: var(--screen-boot-gap);
+}
+
+#app .shape-plate .os-name.os-name {
+  display: grid;
+  justify-items: center;
 }
 
 #app .shape-plate .os-name.os-name small {
@@ -24821,6 +25606,7 @@ html.is-covered::after {
 }
 
 #app .shape-plate .shorthorn-word.shorthorn-word {
+  justify-self: center;
   font-size: var(--screen-boot-name);
   font-weight: 800;
   letter-spacing: -0.04em;
@@ -24835,7 +25621,7 @@ html.is-covered::after {
 
 @media (prefers-reduced-motion: no-preference) {
   .session-stage .is-ending:is(.run-screen, .shape-screen) {
-    animation: session-out 0.7s ease var(--shown, 5.3s) forwards;
+    animation: session-out 0.01s var(--shown, 5.3s) forwards;
   }
 }
 
@@ -25086,11 +25872,37 @@ html.is-covered::after {
   filter: drop-shadow(0 1px 3px oklch(from var(--system-accent) 0.3 min(c, 0.1) h / 0.45));
 }
 
+/* Covers in a list: a plate of clear glass in the bent shape, and in it the whole picture with its four straight
+   sides, so that nothing of the picture is cut off or darkened. */
 #app[data-visual-set="enamel"] .music-card > i::before {
   position: absolute;
   inset: 0;
-  background: var(--cover) center / cover;
+  background:
+    radial-gradient(closest-side, transparent 84%, rgb(255 255 255 / 0.75)),
+    linear-gradient(180deg, oklch(from var(--system-accent) 0.95 min(c, 0.03) h), oklch(from var(--system-accent) 0.76 min(c, 0.09) h) 48%, oklch(from var(--system-accent) 0.88 min(c, 0.06) h));
   content: "";
+}
+
+#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .music-card > i::before {
+  background:
+    radial-gradient(closest-side, transparent 84%, rgb(255 255 255 / 0.3)),
+    linear-gradient(180deg, oklch(from var(--system-accent) 0.62 min(c, 0.09) h), oklch(from var(--system-accent) 0.38 min(c, 0.1) h) 48%, oklch(from var(--system-accent) 0.5 min(c, 0.1) h));
+}
+
+#app[data-visual-set="enamel"] .music-card > i::after {
+  position: absolute;
+  inset: 7%;
+  border-radius: var(--round-small);
+  background: var(--cover) center / cover;
+  box-shadow: 0 0 0 1px oklch(from var(--system-accent) 0.3 min(c, 0.1) h / 0.55);
+  content: "";
+}
+
+#app[data-visual-set="enamel"] .music-card .glass-cover {
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 80% 30% at 50% 0%, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.12) 55%, transparent),
+    radial-gradient(ellipse 60% 8% at 50% 100%, rgb(255 255 255 / 0.35), transparent);
 }
 
 #app#app#app .session .is-ledge .session-user-name.session-user-name {
@@ -25132,7 +25944,8 @@ html.is-covered::after {
   filter: brightness(1.18);
 }
 
-/* A small box of glass with a bright end on each side */
+/* A small pane of glass, lit from above as the balls for power are: a soft arch of light that runs out before the
+   middle, a paler foot, and sides that catch a little of it. No light in it has an edge. */
 #app#app#app .session .is-ledge > .session-clock {
   top: auto;
   right: 40px;
@@ -25154,8 +25967,8 @@ html.is-covered::after {
   margin-left: auto;
   padding: 9px 40px 9px 38px;
   border-radius: var(--round-chip);
-  background: linear-gradient(74deg, transparent 6px, rgb(255 255 255 / 0.5) 7px, rgb(255 255 255 / 0.1) 26px, transparent 27px), linear-gradient(90deg, transparent calc(100% - 22px), rgb(255 255 255 / 0.26) calc(100% - 21px), rgb(255 255 255 / 0.6)), rgb(255 255 255 / 0.13);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16);
+  background: radial-gradient(74% 78% at 50% -14%, rgb(255 255 255 / 0.42), rgb(255 255 255 / 0.2) 52%, transparent), radial-gradient(60% 46% at 50% 112%, rgb(255 255 255 / 0.26), transparent), linear-gradient(90deg, rgb(255 255 255 / 0.2), transparent 16%, transparent 84%, rgb(255 255 255 / 0.2)), rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.2);
   color: oklch(from var(--system-accent) 0.96 min(c, 0.03) h / 0.92);
   font-size: var(--text-large);
   line-height: 36px;
@@ -25182,6 +25995,54 @@ html.is-covered::after {
 
 #app#app#app .content-winver .os-name.is-glass.is-glass.is-glass .shorthorn-word {
   font-size: var(--text-poster);
+}
+
+/* The logo of round shapes, and the name beside it in large heavy letters whose corners are rounded a little by a line
+   in their own ink. Both lines begin together. */
+.shorthorn:is(.is-round, .is-shape) {
+  --mark-head: oklch(from var(--aurora-ground, var(--system-accent)) 0.93 min(c, 0.05) h);
+  --mark-nose: oklch(from var(--aurora-ground, var(--system-accent)) 0.76 min(c, 0.12) h);
+  --mark-hole: oklch(from var(--aurora-ground, var(--system-accent)) 0.31 min(c, 0.1) h);
+}
+
+.mark-ground {
+  fill: oklch(from var(--system-accent) 0.45 min(c, 0.15) h);
+}
+
+#app#app#app .os-name.is-shape.is-shape.is-shape :is(small, .shorthorn-word) {
+  justify-self: start;
+}
+
+#app#app#app .os-name.is-shape.is-shape.is-shape .shorthorn-word {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  -webkit-text-stroke: 0.035em currentColor;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+
+#app#app#app .os-name.is-shape.is-shape.is-shape small {
+  font-weight: 500;
+  word-spacing: 0;
+  opacity: 1;
+}
+
+#app#app#app :is(.about-row, .content-winver) .os-name.is-shape.is-shape.is-shape .shorthorn-word {
+  font-size: var(--text-huge);
+}
+
+#app#app#app .content-winver .os-name.is-shape.is-shape.is-shape small {
+  font-size: var(--text-lead);
+}
+
+#app#app#app .shape-plate .os-name.is-shape.is-shape.is-shape :is(small, .shorthorn-word) {
+  justify-self: center;
+}
+
+#app .about-row .shorthorn.is-shape {
+  width: 72px;
+  height: 72px;
 }
 
 /* The logo above the name at the upper right, set as while the system starts (.run-plate) */
@@ -25382,34 +26243,309 @@ html.is-covered::after {
   }
 }
 
-/* People in shapes, and a clock as large as one */
-.is-shapes .session-clock strong {
-  color: color-mix(in oklab, rgb(var(--session-tone)) 86%, var(--system-accent));
+/* The clock on a shape, and beside it a panel with all there is to do. The shape lies in the middle while the computer is
+   locked, and moves aside for the panel. It covers the wallpaper, so that the time can be read on every one. */
+.session-stage.is-shapes {
+  --panel: clamp(400px, 40vw, 560px);
+  --dial: min(66vh, 86vw);
+  --aside: calc((100vw - var(--panel) - 24px) / 2);
+}
+
+#app#app#app .session .is-shapes > .session-clock {
+  top: 50%;
+  left: 50%;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  box-sizing: border-box;
+  width: 1em;
+  height: 1em;
+  margin: 0;
+  color: oklch(from var(--system-accent) 0.27 min(c, 0.09) h);
+  font-size: var(--dial);
+  text-shadow: none;
+  zoom: 1;
+  translate: -50% -50%;
+  transition: left var(--time-long) var(--ease-spring), font-size var(--time-long) var(--ease-spring);
+}
+
+#app#app#app[data-desktop-tone="light"] .session .is-shapes > .session-clock {
+  color: oklch(from var(--system-accent) 0.957 min(c, 0.03) h);
+}
+
+#app#app#app .session :is(.session-stage-login, .session-stage-welcome, .was-revealed).is-shapes > .session-clock,
+#app#app#app .session.is-revealed .is-shapes > .session-clock {
+  left: var(--aside);
+  font-size: min(var(--dial), 100vw - var(--panel) - 72px);
+}
+
+.is-shapes > .session-clock::before {
+  --wait-time: 90s;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: oklch(from var(--system-accent) 0.914 min(c, 0.05) h);
+  clip-path: var(--clock-shape);
+  content: "";
+  animation: clock-turn var(--wait-time) linear infinite;
+}
+
+#app[data-desktop-tone="light"] .is-shapes > .session-clock::before {
+  background: oklch(from var(--system-accent) 0.31 min(c, 0.1) h);
+}
+
+@keyframes clock-turn {
+  to { rotate: 1turn; }
+}
+
+#app#app .session .is-shapes > .session-clock strong {
+  color: inherit;
   font-family: var(--font-display);
-}
-
-.is-shapes .session-clock strong i {
-  font-style: normal;
-}
-
-.is-shapes .session-clock span {
-  font-weight: 600;
-}
-
-/* The hours above the minutes, until someone comes */
-.session:not(.is-revealed) .session-stage-lock.is-shapes:not(.was-revealed, .is-flying) .session-clock strong {
-  font-size: clamp(120px, 31vh, 340px);
+  font-size: 0.36em;
   line-height: 0.84;
 }
 
-.session:not(.is-revealed) .session-stage-lock.is-shapes:not(.was-revealed, .is-flying) .session-clock strong i {
+.is-shapes > .session-clock strong i {
   display: block;
   height: 0;
   overflow: hidden;
 }
 
-.session:not(.is-revealed) .session-stage-lock.is-shapes:not(.was-revealed, .is-flying) .session-clock span {
-  margin-top: 28px;
+#app#app .session .is-shapes > .session-clock span {
+  margin-top: 1.4em;
+  font-size: max(13px, 0.038em);
+  font-weight: 600;
+}
+
+#app .session .is-shapes > .session-hint {
+  right: auto;
+  left: 50%;
+  width: max-content;
+  translate: -50% 0;
+  padding: 12px 20px;
+  border-radius: var(--round-full);
+  background: var(--opaque-bg);
+  color: var(--ink);
+  font-weight: 600;
+  text-shadow: none;
+}
+
+/* ---------- The panel ---------- */
+.shape-panel {
+  --session-ink: var(--ink-rgb);
+  position: absolute;
+  inset: 24px 24px 24px auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  box-sizing: border-box;
+  width: var(--panel);
+  padding: 32px;
+  overflow: hidden auto;
+  border-radius: calc(var(--round-sheet) * 1.5);
+  background: var(--opaque-bg);
+  color: var(--ink);
+  transition: translate var(--time-long) var(--ease-spring);
+}
+
+#app#app .session .shape-panel :is(h1, .session-brand, .session-name, .session-name *, .session-note, .session-user-name, .session-power, .session-power *) {
+  color: var(--ink);
+  text-shadow: none;
+}
+
+.session:not(.is-revealed) .session-stage-lock:not(.was-revealed) .shape-panel {
+  translate: calc(100% + 24px) 0;
+}
+
+.session-stage-lock.is-shapes > .session-unlock {
+  overflow: hidden;
+  transition: visibility var(--time-long);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.session-stage-login, .session-stage-welcome).is-shapes:not(.is-flying) > .shape-panel {
+    animation: panel-in 0.7s cubic-bezier(0.38, 1.21, 0.22, 1) backwards;
+  }
+
+  .session-stage.is-shapes:not(.is-flying) > .session-clock {
+    animation: shape-in 0.8s cubic-bezier(0.38, 1.21, 0.22, 1) backwards;
+  }
+}
+
+@keyframes panel-in {
+  from { translate: calc(100% + 24px) 0; }
+}
+
+/* Into the desktop: the panel leaves the way it came, and the shape shrinks away. */
+.session-stage.is-shapes.is-flying .shape-panel {
+  animation: panel-out 0.45s cubic-bezier(0.5, 0, 0.8, 0.4) both;
+}
+
+.session-stage.is-shapes.is-flying > .session-clock {
+  animation: dial-out 0.45s cubic-bezier(0.5, 0, 0.8, 0.4) both;
+}
+
+.session-stage.is-shapes.is-flying .shape-panel :is(.session-power, .session-brand) {
+  animation: none;
+}
+
+@keyframes panel-out {
+  to { translate: calc(100% + 24px) 0; }
+}
+
+@keyframes dial-out {
+  to {
+    rotate: 60deg;
+    scale: 0;
+  }
+}
+
+#app#app .session .shape-panel > .session-brand {
+  position: static !important;
+  display: flex;
+  flex: none;
+  margin: 0;
+}
+
+#app .session .shape-panel > .session-brand .os-name.os-name {
+  display: grid;
+  justify-items: start;
+}
+
+#app .session .shape-panel > .session-brand .shorthorn-word.shorthorn-word {
+  justify-self: start;
+}
+
+.shape-ask > h1 {
+  margin: 0 0 24px;
+  font-family: var(--font-display);
+  font-size: var(--text-poster);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+/* Rows that belong together: round at the ends, nearly square where they meet */
+.shape-ask > .session-shelf {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  width: auto;
+}
+
+.shape-ask .session-divider {
+  display: none;
+}
+
+#app .session .shape-panel .session-user.session-user.session-user {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: start;
+  gap: 18px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 88px;
+  padding: 0 18px;
+  overflow: clip;
+  border-radius: var(--round-small);
+  background: var(--app-card-bg) !important;
+  transition: border-radius var(--time-short) var(--ease-spring), background-color var(--time-short);
+}
+
+#app .session .shape-panel .session-user.session-user.session-user.is-away {
+  display: none;
+}
+
+#app .session .shape-panel .session-shelf > .session-user.session-user.session-user:first-child {
+  border-radius: var(--round-sheet) var(--round-sheet) var(--round-small) var(--round-small);
+}
+
+#app .session .shape-panel .session-shelf > .session-user.session-user.session-user:last-child {
+  border-radius: var(--round-small) var(--round-small) var(--round-sheet) var(--round-sheet);
+}
+
+#app .session .shape-panel .session-shelf > .session-user.session-user.session-user:is(:hover, :focus-visible, :active) {
+  border-radius: var(--round-sheet);
+  background: color-mix(in oklab, var(--system-accent) 14%, var(--app-card-bg)) !important;
+}
+
+.shape-panel .session-user .shelf-face.shelf-face {
+  flex: none;
+  transform: none;
+}
+
+.shape-panel .session-user-name.session-user-name {
+  font-size: var(--text-title);
+  font-weight: 700;
+  text-align: left;
+}
+
+.shape-panel .session-user-name > small {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--text-body);
+  font-weight: 500;
+  opacity: 0.76;
+}
+
+/* The one who is asked: the card in a tone of the accent colour */
+.shape-panel .session-pass {
+  position: relative;
+  top: auto;
+  left: auto;
+  flex: none;
+  align-items: center;
+  gap: 24px;
+  box-sizing: border-box;
+  height: auto;
+  padding: 24px;
+  overflow: clip;
+  border-radius: var(--round-sheet);
+  background: color-mix(in oklab, var(--system-accent) 24%, var(--opaque-bg));
+  translate: 0 0;
+}
+
+.shape-panel .session-who.session-who {
+  flex: 1;
+  gap: 14px;
+  width: auto;
+  min-width: 0;
+}
+
+#app .session .shape-panel .session-pass.session-pass .session-name.session-name {
+  translate: 0 0;
+}
+
+.shape-panel .session-pass .session-name p:not(:empty) {
+  position: static;
+  margin: 2px 0 0;
+}
+
+.shape-panel .session-who .session-form {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+#app .session .shape-panel .session-password.session-password {
+  box-shadow: none;
+}
+
+#app .session .shape-panel .session-password.session-password:focus {
+  box-shadow: inset 0 0 0 3px var(--system-accent);
+}
+
+.shape-panel .session-who .session-note {
+  position: static;
+  flex: 1 1 100%;
+  min-width: 0;
+  line-height: 1.4;
+  text-wrap: balance;
+  white-space: normal;
+  word-break: auto-phrase;
 }
 
 #app .session .is-shapes .session-user .user-avatar.user-avatar,
@@ -25424,22 +26560,131 @@ html.is-covered::after {
   clip-path: var(--face-lit);
 }
 
-.is-shapes .session-power i,
+/* While one is let in, the shape that waits goes on behind the picture. */
+.shape-panel .session-pass.is-welcome .session-slab::before {
+  position: absolute;
+  inset: -12%;
+  background: var(--system-accent);
+  content: "";
+  animation: shape-wait 4.55s cubic-bezier(0.38, 1.21, 0.22, 1) infinite;
+}
+
+/* The buttons for power are one group, with the words on them. */
+.shape-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+#app#app .session .shape-tools .session-power.session-power {
+  position: static !important;
+  display: flex;
+  gap: 3px;
+  width: auto;
+  margin: 0;
+}
+
+#app#app#app#app .session .shape-tools .session-power button.session-round {
+  flex-direction: row;
+  gap: 10px;
+  height: var(--screen-button-size);
+  padding: 0 24px 0 20px;
+  border-radius: var(--round-small);
+  background: var(--screen-button-bg) !important;
+  color: var(--screen-button-ink);
+  font-size: var(--text-lead);
+  font-weight: 600;
+  transition: border-radius var(--time-press) var(--ease-press);
+}
+
+#app#app#app#app .session .shape-tools .session-power button.session-round:first-child {
+  border-start-start-radius: var(--screen-button-round);
+  border-end-start-radius: var(--screen-button-round);
+}
+
+#app#app#app#app .session .shape-tools .session-power button.session-round:last-child {
+  border-start-end-radius: var(--screen-button-round);
+  border-end-end-radius: var(--screen-button-round);
+}
+
+#app#app#app#app .session .shape-tools .session-power button.session-round:is(:hover, :focus-visible, :active) {
+  border-radius: var(--round-chip);
+}
+
+#app#app#app#app .session .shape-tools .session-power button.session-round i {
+  width: auto;
+  height: auto;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
 #app .session .is-shapes .session-enter.session-enter.session-enter {
   transition: border-radius var(--time-press) var(--ease-press);
 }
 
-.is-shapes .session-power i {
-  box-shadow: none;
-}
-
-.is-shapes .session-power button:is(:hover, :focus-visible) i {
-  border-radius: var(--round-chip);
-}
-
-.is-shapes .session-power button:active i,
 #app .session .is-shapes .session-enter.session-enter.session-enter:active {
   border-radius: var(--round-small);
+}
+
+@media (max-height: 760px) {
+  .shape-panel {
+    padding: 22px 24px;
+  }
+
+  #app#app .session .shape-panel > .session-brand {
+    display: none;
+  }
+
+  .shape-ask > h1 {
+    margin-bottom: 14px;
+    font-size: var(--text-huge);
+  }
+
+  .shape-panel .session-pass {
+    --slab: 84px;
+    gap: 16px;
+    padding: 18px;
+  }
+
+  #app .session .shape-panel .session-user.session-user.session-user {
+    height: 76px;
+  }
+
+  .shape-panel .shelf-face.shelf-face {
+    zoom: 1;
+  }
+}
+
+/* On a narrow screen the panel comes up from below, and the shape lies above it. */
+@media (max-width: 720px) {
+  .session-stage.is-shapes {
+    --panel: calc(100vw - 24px);
+  }
+
+  .shape-panel {
+    inset: auto 12px 12px;
+    max-height: 68vh;
+    padding: 22px 18px;
+  }
+
+  #app#app .session .shape-panel > .session-brand {
+    display: none;
+  }
+
+  .shape-panel .session-pass {
+    --slab: 84px;
+    gap: 16px;
+    padding: 16px;
+  }
+
+  #app#app#app .session :is(.session-stage-login, .session-stage-welcome, .was-revealed).is-shapes > .session-clock,
+  #app#app#app .session.is-revealed .is-shapes > .session-clock {
+    top: 15vh;
+    left: 50%;
+    font-size: min(27vh, 60vw);
+  }
 }
 
 /* In the pictures of the sets */
@@ -25533,10 +26778,57 @@ html.is-covered::after {
   clip-path: var(--face);
 }
 
-.screen-sample.is-shapes > b:has(br) {
-  top: 22%;
-  font-size: 34cqh;
+.screen-sample.is-shapes > b {
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-content: center;
+  width: 74cqh;
+  height: 74cqh;
+  background: oklch(from var(--system-accent) 0.31 min(c, 0.1) h);
+  clip-path: var(--clock-shape);
+  color: oklch(from var(--system-accent) 0.957 min(c, 0.03) h);
+  font-size: 27cqh;
   line-height: 0.82;
+  translate: -50% -50%;
+}
+
+.screen-sample.is-shapes[data-tone="dark"] > b {
+  background: oklch(from var(--system-accent) 0.914 min(c, 0.05) h);
+  color: oklch(from var(--system-accent) 0.27 min(c, 0.09) h);
+}
+
+.screen-sample.is-shapes > b:has(+ .shape-panel) {
+  left: 28%;
+  width: 52cqh;
+  height: 52cqh;
+  font-size: 19cqh;
+}
+
+.screen-sample > .shape-panel {
+  position: absolute;
+  inset: 5cqh 3cqw 5cqh auto;
+  display: grid;
+  align-content: center;
+  gap: 2cqh;
+  width: 40cqw;
+  padding: 0 4cqw;
+  box-sizing: border-box;
+  border-radius: 8cqh;
+  background: var(--opaque-bg);
+}
+
+.screen-sample > .shape-panel > i {
+  display: flex;
+  align-items: center;
+  height: 17cqh;
+  padding: 0 2cqw;
+  border-radius: 3cqh;
+  background: var(--app-card-bg);
+}
+
+.screen-sample > .shape-panel .screen-face {
+  width: 12cqh;
 }
 
 /* ============================================================
@@ -25746,4 +27038,10 @@ html.is-covered::after {
 
 .files-main[data-home="videos"] {
   --home-tone: oklch(0.6 0.15 25);
+}
+
+/* ---------- Small pictures on the status bar (barIcon): one step of their grid is one pixel ---------- */
+#app#app :is(.statusbar, .gallery-tray) .icon.bar-sign {
+  width: var(--icon-medium);
+  height: var(--icon-medium);
 }

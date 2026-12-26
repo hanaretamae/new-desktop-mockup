@@ -57,6 +57,9 @@ test("tabs in a title bar never reach over the buttons beside them", async () =>
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
   assert.match(css, /\.csd-header \.browser-tabs \{\s*flex: 0 1 auto;\s*min-width: 0;[^}]*overflow: hidden;/);
+  // Its padding counts for what sticks in it: any inset on top moves the tab in use over the next one.
+  assert.match(css, /\.csd-header \.browser-tab\.is-active \{\s*position: sticky;[^}]*right: 0;\s*left: 0;/);
+  assert.match(css, /#app#app \.browser-tab:not\(\.is-active, :hover, :focus-within\) \.browser-tab-close \{\s*display: none;/);
 });
 
 test("code can be read in both themes of Bevel, and a reset draws the icons anew", async () => {
@@ -69,5 +72,5 @@ test("code can be read in both themes of Bevel, and a reset draws the icons anew
   assert.match(css, /:is\(\.content-terminal, \.mini-terminal\) \{\s*background: #000000/);
   for (const line of css.split("\n").filter((one) => /^#app.*\.window[^ ]* .*\.titlebar/.test(one))) assert.ok(line.includes('[data-app-id="tally"]'), line);
   const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
-  assert.match(main.slice(main.indexOf("function resetMockup")), /if \(ui\.iconSet !== iconsBefore\) redrawIcons\(\);/);
+  assert.match(main.slice(main.indexOf("function resetMockup")), /if \(ui\.iconSet !== iconsBefore \|\| ui\.iconOneHue !== oneHueBefore\) redrawIcons\(\);/);
 });

@@ -51,8 +51,8 @@ async function look(wallpaper, drawn) {
 // Sets `data-ink` on the three zones of `statusbar` and on `launcher`. `usual()` is
 // the ink that suits the theme and the wallpaper as a whole: it is taken until the
 // picture has been looked at, and in the overview, which veils it. `covered()` is the
-// ink for the pill while a window lies behind it. Returns the ink for any other area that shows the wallpaper.
-export function installBackdropInk({ app, wallpaper, statusbar, launcher, usual, covered }) {
+// ink for the pill while a window lies behind it, and `merged()` that of the bar over a maximized window, if it is not that of the theme. Returns the ink for any other area that shows the wallpaper.
+export function installBackdropInk({ app, wallpaper, statusbar, launcher, usual, covered, merged = () => null }) {
   const known = new Map();
   let inks = null; // { at(area), left, center, right, pill }
   let shown = "";
@@ -62,9 +62,10 @@ export function installBackdropInk({ app, wallpaper, statusbar, launcher, usual,
   };
   const show = () => {
     // A maximized window or, without transparency, the bar itself is the ground.
-    const solid = statusbar.dataset.merged === "true" || app.classList.contains("no-transparency");
+    const over = statusbar.dataset.merged === "true";
+    const solid = over || app.classList.contains("no-transparency");
     const seen = app.classList.contains("is-overview") ? null : inks;
-    const themed = app.dataset.theme === "light" ? "dark" : "light";
+    const themed = (over && merged()) || (app.dataset.theme === "light" ? "dark" : "light");
     for (const zone of statusbar.querySelectorAll("[data-status-zone]")) set(zone, solid ? themed : seen?.[zone.dataset.statusZone] || usual());
     // The button that shows the desktop stands beside the zone at the right.
     const end = statusbar.querySelector(".statusbar-show-desktop-edge");

@@ -20,10 +20,20 @@
   --font-sans: Tahoma, "DejaVu Sans Condensed", Verdana, "Noto Sans", "Noto Sans CJK JP", sans-serif;
   --font-mono: "Lucida Console", "DejaVu Sans Mono", "Liberation Mono", monospace;
   --font-display: "Franklin Gothic Medium", "Trebuchet MS", "Noto Sans", "Noto Sans CJK JP", var(--font-sans);
+  /* Two weights, and headings in the medium of their own typeface. */
+  --weight-label: 400;
+  --weight-button: 400;
+  --weight-chosen: 700;
+  --weight-strong: 700;
+  --weight-heading: 500;
+  --kicker-case: none;
+  --kicker-wide: 0;
 }
 
 /* ---------- The night: the same paper in the dark ---------- */
 #app {
+  --border-accent: var(--system-accent);
+  --border-rest: color-mix(in srgb, var(--system-accent) 22%, #8b93a3);
   --lg-tint: 38 42 51;
   --lg-alpha: 1;
   --lg-rim: #4d5464;
@@ -144,6 +154,7 @@
   --card-block: 0;
   --card-lean: 0;
   --shelf-lean: 0;
+  --shelf-round: 0px;
   --card-round: 2px;
   --card-edge: 0 0 0 1px rgb(10 20 45 / 0.4);
   --card-cast: var(--cast-lift);
@@ -194,6 +205,7 @@
   --aurora-top: 0.42;
   --aurora-fold: 1;
   --aurora-pace: 0;
+  --aurora-shafts: 0;
   --grip: #ffffff;
   --grip-lit: #ffffff;
   --grip-glow: 0 0 0 1px rgb(10 20 45 / 0.5);
@@ -214,6 +226,29 @@
   --wait-top: 20%;
   --wait-bottom: 20%;
   --wait-time: 1.8s;
+}
+
+/* ---------- The screen while another design is drawn (transitions.js) ---------- */
+#app {
+  --curtain-ground: linear-gradient(180deg, #12264d 0 14%, #5a6478 14% calc(14% + 1px), #22262e calc(14% + 1px) 86%, #5a6478 86% calc(86% + 1px), #12264d calc(86% + 1px));
+  --curtain-ink: #f1f3f8;
+  --curtain-sheet: none;
+  --curtain-sheet-edge: none;
+  --curtain-round: 2px;
+  --curtain-groove: #181b21;
+  --curtain-groove-edge: inset 0 0 0 1px #5a6478;
+  --curtain-sign: color-mix(in srgb, var(--system-accent) 60%, #ffffff);
+}
+
+#app[data-theme="light"] {
+  --curtain-ground: linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 45%, #12264d) 0 14%, #aab2c0 14% calc(14% + 1px), #f4f4ee calc(14% + 1px) 86%, #aab2c0 86% calc(86% + 1px), color-mix(in srgb, var(--system-accent) 45%, #12264d) calc(86% + 1px));
+  --curtain-ink: #101318;
+  --curtain-sheet: none;
+  --curtain-sheet-edge: none;
+  --curtain-round: 2px;
+  --curtain-groove: #ffffff;
+  --curtain-groove-edge: inset 0 0 0 1px #7d8aa2;
+  --curtain-sign: color-mix(in srgb, var(--system-accent) 80%, #12264d);
 }
 
 /* ---------- Movement: menus fade in, windows are there at once ---------- */
@@ -370,8 +405,10 @@
 }
 
 #app#app[data-visual-set="aquarelle"] .window:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]):not(.is-csd) > .titlebar {
-  flex-basis: calc(var(--titlebar-size) - 8px);
-  padding: 0 6px 0 4px;
+  box-sizing: border-box;
+  flex-basis: calc(var(--bar-size) - var(--window-border));
+  height: calc(var(--bar-size) - var(--window-border));
+  padding: 0 6px var(--window-border) 4px; /* in the middle of bar and frame together */
 }
 
 /* Without buttons at the left the picture and the title begin the bar. */
@@ -527,9 +564,57 @@
   color: var(--ink) !important;
 }
 
-/* The clock lies on the deep colour, also when nothing goes on beside it. */
-#app#app#app[data-visual-set="aquarelle"] .statusbar .status-center:not(.has-dynamic) .island-clock-button.island-clock-button {
-  color: var(--island-ink) !important;
+/* The clock lies in a shallow field of the bar with one thin line, as in build 2257, also when nothing goes on
+   beside it. What does is a flat white sheet, as the entries of windows were. */
+#app#app#app#app#app[data-visual-set="aquarelle"] .statusbar :is(.dynamic-island, .island-clock-button) {
+  --ink: inherit;
+  --ink-rgb: inherit;
+  --ink-strong-rgb: inherit;
+  --fill-rgb: inherit;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .statusbar .island-clock-button.island-clock-button {
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  background: color-mix(in srgb, var(--opaque-bg) 94%, var(--ink)) !important;
+  box-shadow: inset 1px 1px 0 rgb(var(--ink-rgb) / 0.42), inset -1px -1px 0 var(--app-card-bg) !important;
+  color: var(--ink) !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .statusbar .island-clock-button::before {
+  content: none;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .statusbar .island-clock-button .island-clock {
+  font-weight: 400;
+  text-shadow: none;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .statusbar .dynamic-island.dynamic-island {
+  border-color: transparent !important;
+  border-radius: 0 !important;
+  background: var(--app-card-bg) !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .statusbar :is(.dynamic-island.dynamic-island, .island-clock-button.island-clock-button):hover {
+  background: color-mix(in srgb, #f5b75a 22%, var(--opaque-bg)) !important;
+  box-shadow: inset 0 0 0 1px #d98a1c !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .status-center :is(.dynamic-island, .island-clock-button) {
+  height: 28px;
+  padding: 0 10px;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .statusbar .island-timer {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--text-note);
+  font-weight: 400;
 }
 
 /* The buttons of a window that fills the screen are the outlines of its title bar, in ink as they lie on paper.
@@ -598,7 +683,7 @@
 }
 
 /* The one that is on is held down, in the pale colour of the wash. */
-#app#app#app[data-visual-set="aquarelle"] .statusbar :is(.workspace-slot, .status-icon-btn, .tray-item):is(.is-active, .is-pressed, [aria-pressed="true"]) {
+#app#app#app[data-visual-set="aquarelle"] .statusbar :is(.workspace-slot, .status-icon-btn):is(.is-active, .is-pressed, [aria-pressed="true"]) {
   background: linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 46%, var(--opaque-bg)), color-mix(in srgb, var(--system-accent) 30%, var(--opaque-bg))) !important;
   box-shadow: inset 0 0 0 1px var(--pick-bg) !important;
 }
@@ -613,13 +698,40 @@
   background: var(--app-card-bg) !important;
 }
 
+/* What was copied: the colour of its kind is a wash down the left edge, as on the frame of a window, and its sign stands on a pale ground. */
+#app#app#app[data-visual-set="aquarelle"] .shelf .shelf-card-clip:not(.has-image) .clip-card {
+  padding-left: 13px;
+  background: linear-gradient(180deg, var(--clip-color), color-mix(in srgb, var(--clip-color) 30%, transparent)) 0 0 / 5px 100% no-repeat !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .shelf .shelf-clipboard-item {
+  padding-left: 15px;
+  border: 0;
+  background: linear-gradient(180deg, var(--clip-color), color-mix(in srgb, var(--clip-color) 30%, transparent)) 0 0 / 5px 100% no-repeat, var(--app-card-bg) !important;
+  box-shadow: 0 0 0 1px var(--opaque-border), var(--cast-lift) !important;
+}
+
+#app#app#app#app[data-visual-set="aquarelle"] .shelf .shelf-clipboard-back {
+  border-radius: var(--round-small);
+}
+
+#app#app#app[data-visual-set="aquarelle"] .shelf .shelf-clipboard-item.is-focused {
+  box-shadow: 0 0 0 2px var(--system-accent), var(--cast-lift) !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .clip-kind-icon:not(.clip-app-icon) {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--clip-color) 26%, var(--app-card-bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clip-color) 62%, var(--app-card-bg));
+}
+
 /* ---------- Beside the page: the same paper ----------
    In the builds of 2000 the tasks at the side lie on the page itself. Blue headings with
    a line that fades away order them, and one band goes across both, with the name of
    the place. No ground and no line parts them. */
 #app#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside {
   border-right: 0 !important;
-  background: var(--opaque-bg) !important;
+  background: var(--window-content-bg) !important;
   box-shadow: none !important;
 }
 
@@ -672,7 +784,7 @@
 
 /* The band, over the search and over the head of the page */
 #app#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body :is(.content-files, .content-mail) > aside {
-  background: linear-gradient(color-mix(in srgb, var(--system-accent) 58%, #6f7480), color-mix(in srgb, var(--system-accent) 58%, #6f7480)) 0 0 / 100% 48px no-repeat, var(--opaque-bg) !important;
+  background: linear-gradient(color-mix(in srgb, var(--system-accent) 58%, #6f7480), color-mix(in srgb, var(--system-accent) 58%, #6f7480)) 0 0 / 100% 48px no-repeat, var(--window-content-bg) !important;
 }
 
 #app#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body :is(.content-files .content-toolbar, .content-mail .mail-list-head) {
@@ -715,7 +827,7 @@
   box-shadow: inset 0 0 0 1px var(--pick-bg) !important;
 }
 
-#app#app#app[data-visual-set="aquarelle"] :is(.statusbar :is(.workspace-slot, .status-icon-btn, .tray-item, .window-app-button), .palette-view-btn, .player-btn):not(.is-active, .is-pressed, [aria-pressed="true"]):hover {
+#app#app#app[data-visual-set="aquarelle"] :is(.statusbar :is(.workspace-slot, .status-icon-btn, .tray-item, .window-app-button), .palette-view-btn, .player-btn):not(:is(.is-active, .is-pressed, [aria-pressed="true"]):not(.tray-item)):hover {
   background: color-mix(in srgb, #f5b75a 22%, var(--opaque-bg)) !important;
   box-shadow: inset 0 0 0 1px #d98a1c !important;
 }
@@ -776,10 +888,14 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--system-accent) 40%, #0b1f4c), var(--cast-top) !important;
 }
 
-#app#app#app[data-visual-set="aquarelle"] .palette-results {
+#app#app#app[data-visual-set="aquarelle"] .palette-page {
   margin: 0 5px;
   border-radius: 6px;
   background: var(--app-card-bg) !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .palette-results {
+  padding-right: 6px;
 }
 
 #app#app#app[data-visual-set="aquarelle"] .palette-footer {
@@ -1041,18 +1157,61 @@
   color: var(--ink) !important;
 }
 
-/* In use: the pill is a note of the time, blue as the bar of a window. */
 #app#app#app#app#app[data-visual-set="aquarelle"] .permission-popup {
   color: var(--ink) !important;
 }
 
+/* The task tray and the permissions in use lie in a shallow field with one thin line, like the clock, without lines of
+   their own (build 2257). The Control Center and Show Desktop stand on the bar behind a groove, like the one beside its
+   Start button. The one whose popup is open is held down. */
+#app#app#app#app#app[data-visual-set="aquarelle"] .statusbar .task-tray:not(.is-editing, :empty),
 #app#app#app#app#app[data-visual-set="aquarelle"] .status-permissions .permission-summary {
-  height: 26px;
-  border: 1px solid color-mix(in srgb, var(--system-accent) 60%, #12264d) !important;
-  border-radius: 3px;
-  background: linear-gradient(#ffffff, #dce7fa) !important;
-  box-shadow: none !important;
-  color: #1d3f80 !important;
+  box-sizing: border-box;
+  gap: 0;
+  height: 28px;
+  padding: 0 4px;
+  border: 0 !important;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--opaque-bg) 94%, var(--ink)) !important;
+  box-shadow: inset 1px 1px 0 rgb(var(--ink-rgb) / 0.42), inset -1px -1px 0 var(--app-card-bg) !important;
+  color: var(--ink) !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .status-permissions .permission-summary i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .status-permissions .permission-summary:hover {
+  background: color-mix(in srgb, #f5b75a 22%, var(--opaque-bg)) !important;
+  box-shadow: inset 0 0 0 1px #d98a1c !important;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .statusbar :is(.task-tray:not(.is-editing) .tray-item, .control-center-button, .statusbar-show-desktop-edge > .status-icon-btn) {
+  width: 28px;
+  height: 24px;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .statusbar .control-center-button.control-center-button.control-center-button {
+  position: relative;
+  width: 38px;
+  height: 28px;
+  margin-left: 8px;
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .statusbar .control-center-button::before {
+  content: "";
+  position: absolute;
+  inset: 1px auto 1px -7px;
+  width: 2px;
+  background: linear-gradient(90deg, rgb(var(--ink-rgb) / 0.42) 50%, var(--app-card-bg) 50%);
+}
+
+#app#app#app#app#app[data-visual-set="aquarelle"] .statusbar :is(.task-tray:not(.is-editing) .tray-item, .control-center-button):is([aria-expanded="true"], :active) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 46%, var(--opaque-bg)), color-mix(in srgb, var(--system-accent) 30%, var(--opaque-bg))) !important;
+  box-shadow: inset 0 0 0 1px var(--pick-bg) !important;
 }
 
 #app#app#app#app#app[data-visual-set="aquarelle"] .status-permissions .permission-head {
@@ -1144,10 +1303,27 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath fill='%232458ae' d='M3.5 2 7 5l-3.5 3z'/%3E%3C/svg%3E");
 }
 
-/* The pills of the island in the bar have the corners of its other notes. */
-#app#app#app#app#app[data-visual-set="aquarelle"] .statusbar :is(.dynamic-island.dynamic-island, .island-clock-button) {
-  border-radius: 3px !important;
-  background: linear-gradient(#3a72cf, #2355ab) !important;
+/* Dark blue arrows cannot be seen on the dark buttons. */
+#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) ::-webkit-scrollbar-button:single-button:vertical:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath fill='%23ffffff' d='M2 6.5 5 3l3 3.5z'/%3E%3C/svg%3E");
+}
+
+#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) ::-webkit-scrollbar-button:single-button:vertical:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath fill='%23ffffff' d='M2 3.5 5 7l3-3.5z'/%3E%3C/svg%3E");
+}
+
+#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) ::-webkit-scrollbar-button:single-button:horizontal:decrement {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath fill='%23ffffff' d='M6.5 2 3 5l3.5 3z'/%3E%3C/svg%3E");
+}
+
+#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) ::-webkit-scrollbar-button:single-button:horizontal:increment {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Cpath fill='%23ffffff' d='M3.5 2 7 5l-3.5 3z'/%3E%3C/svg%3E");
+}
+
+#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) ::-webkit-scrollbar-button:single-button:active,
+#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) ::-webkit-scrollbar-thumb:active {
+  background-color: #2f5fae;
+  box-shadow: inset 0 0 0 1px #b9cdf0;
 }
 
 /* A window is there at once, and so is what is in it. */
@@ -1194,11 +1370,6 @@
 #app#app#app#app#app[data-visual-set="aquarelle"] .shelf-workspace-switch .shelf-ws-arrow:active {
   background: var(--pick-bg) !important;
   box-shadow: inset 0 0 0 1px #12264d !important;
-  color: #ffffff !important;
-}
-
-#app#app#app#app#app[data-visual-set="aquarelle"]:not([data-theme="light"]) .status-permissions .permission-summary {
-  background: linear-gradient(#3b5588, #2a3d66) !important;
   color: #ffffff !important;
 }
 

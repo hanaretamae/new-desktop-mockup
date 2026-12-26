@@ -7,7 +7,7 @@ export default {
     ["theme", "Tones of one color", "Every surface is a tone of the accent color, light or dark. Which one lies on which can be seen without a line."],
     ["text", "Dark on pale, pale on dark", "A ground and its words are always two tones far enough apart, whichever color you choose."],
     ["maximize", "One thing is large", "The main button, the clock and what is playing are larger or fuller in color than all that is around them."],
-    ["photos", "Shapes of their own", "Apps and people have outlines that differ: a flower, a biscuit, a pill. One finds them without reading."],
+    ["photos", "Signs on circles", "Every app lies on the same circle, in a hue of its own. The sign and the hue tell them apart."],
     ["copy", "Things that belong together touch", "The rows of a list and the buttons of a group stand two dots apart, and only the outer corners are fully round."],
     ["timer", "On a spring", "What moves goes a little too far and swings back. Colors only fade."],
   ],
@@ -27,8 +27,8 @@ export default {
     ["grid", "The larger, the rounder", "A large picture has larger corners than a small one."],
   ],
   aurora: [
-    ["brush", "One flat color", "Where others have curtains of light there is one tone of the color, with dark or pale words on it."],
-    ["text", "It stands still", "Nothing drifts behind what one reads."],
+    ["brush", "A card in its color", "Where others have curtains of light there is one tone of the color of the picture, on a card with large corners and room around it."],
+    ["text", "It stands still", "Nothing drifts behind what one reads. What moves is what plays or what is pressed."],
   ],
   titlebars: [
     ["window", "No bar of its own", "The title stands on the same ground as the page, so that the window is one piece."],
@@ -55,6 +55,6 @@ export default {
     window: "It grows a little beyond its size and settles.",
     change: "The new picture opens from the middle.",
     tooltip: "The title of an element is all it takes. Light on dark in the light theme, dark on light in the dark one.",
-    smallAurora: "A low strip has the same flat tone.",
+    smallAurora: "A low strip is a card of the same kind.",
   },
 };

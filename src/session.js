@@ -33,6 +33,9 @@ export const STAGES = {
 // that the next stage begins with the code as it is now. Logging out goes on without.
 export const isRenewal = (stage) => ["shutdown", "restart"].includes(stage);
 
+// The screens of the computer itself, before a system runs. From and to them the picture changes at once.
+export const isMachine = (stage) => ["off", "firmware", "setup", "menu"].includes(stage);
+
 // How long the screen of an end is `shown` and when the stage is over (`after`), in ms: the screen
 // stays for as long as its sound lasts. `hasLast`: a last line follows on black, which has to be read.
 export function endTimes(stage, { sound = 0, hasLast = false } = {}) {
@@ -122,7 +125,7 @@ export function restoreSession(stored) {
 // Keeps in mind since when the system runs, for its uptime.
 export function timed(session, now) {
   const { since, ...rest } = session;
-  return ["off", "firmware", "setup", "menu"].includes(session.stage) ? rest : { ...rest, since: since ?? now };
+  return isMachine(session.stage) ? rest : { ...rest, since: since ?? now };
 }
 
 // Before the first of the users has signed in, the desktop begins from the start.

@@ -3,26 +3,37 @@ import assert from "node:assert/strict";
 import { allStyles } from "./stylesheet.mjs";
 
 import ja from "../src/locales/ja.js";
-import { BORDER_STYLES, BUTTON_LAYOUTS, buttonGroups, defaultFrame, dropButton, dropTitle, frameProperties, frameSettingWorks, moveButton, normalizeFrame, layoutGroups, readLayout, removeButton, stepButton, stepTitle, TITLE_PLACES, titleAt } from "../src/window-frame.js";
+import { BORDER_STYLES, BORDERS, borderSize, borderWidth, PLAIN_BORDER, BUTTON_LAYOUTS, buttonGroups, defaultFrame, dropButton, dropTitle, frameProperties, frameSettingWorks, isBordered, moveButton, normalizeFrame, popupLeft, layoutGroups, readLayout, removeButton, stepButton, stepTitle, TITLE_PLACES, titleAt } from "../src/window-frame.js";
 
 test("stored frames are repaired", () => {
   assert.deepEqual(normalizeFrame(undefined), defaultFrame());
-  assert.deepEqual(normalizeFrame({ titlebarSize: 900, borderWidth: -3, borderStyle: "x", focusedColor: "red;}", otherColor: "#ABCDEF" }), { ...defaultFrame(), titlebarSize: 56, borderWidth: 1, otherColor: "#abcdef" });
+  assert.deepEqual(normalizeFrame({ titlebarSize: 900, borderWidth: -3, borderStyle: "x", focusedColor: "red;}", otherColor: "#ABCDEF" }), { ...defaultFrame(), titlebarSize: 56, borderSize: 1, otherColor: "#abcdef" });
   assert.equal(normalizeFrame({ titlebar: false }).titlebar, false);
-  assert.deepEqual(normalizeFrame(normalizeFrame({ border: false })), { ...defaultFrame(), border: false });
+  assert.deepEqual(normalizeFrame(normalizeFrame({ border: false })), { ...defaultFrame(), border: "never" });
+  assert.equal(normalizeFrame({ border: true }).border, "auto", "what everyone had before");
+  assert.equal(normalizeFrame({ border: "always" }).border, "always");
+});
+
+test("a design can go without borders until the user wants them", () => {
+  const frame = defaultFrame();
+  assert.equal(frameProperties(frame, false)["--window-border"], "0px");
+  assert.equal(frameSettingWorks(frame, "borderSize", false), false);
+  assert.equal(frameProperties({ ...frame, border: "always" }, false)["--window-border"], "4px");
+  assert.equal(isBordered({ ...frame, border: "never" }), false);
+  for (const [, label] of BORDERS) assert.ok(ja[label], label);
 });
 
 test("a border that is off takes no room but keeps its width for later", () => {
-  const frame = { ...defaultFrame(), borderWidth: 7 };
+  const frame = { ...defaultFrame(), borderSize: 7 };
   assert.equal(frameProperties(frame)["--window-border"], "7px");
-  assert.equal(frameProperties({ ...frame, border: false })["--window-border"], "0px");
+  assert.equal(frameProperties({ ...frame, border: "never" })["--window-border"], "0px");
 });
 
 test("own colours are used only when chosen", () => {
   const own = { ...defaultFrame(), focusedColor: "#ff0000", otherColor: "#00ff00" };
   assert.equal(frameProperties({ ...own, borderStyle: "custom" })["--border-focused"], "#ff0000");
   assert.equal(frameProperties({ ...own, borderStyle: "custom" })["--border-other"], "#00ff00");
-  assert.equal(frameProperties({ ...own, borderStyle: "accent" })["--border-focused"], "var(--system-accent)");
+  assert.equal(frameProperties({ ...own, borderStyle: "accent" })["--border-focused"], "var(--border-accent)");
 });
 
 test("settings without effect are known", () => {
@@ -31,12 +42,12 @@ test("settings without effect are known", () => {
   assert.equal(frameSettingWorks({ ...frame, titlebar: false }, "titlebarSize"), false);
   assert.equal(frameSettingWorks(frame, "focusedColor"), false);
   assert.equal(frameSettingWorks({ ...frame, borderStyle: "custom" }, "focusedColor"), true);
-  assert.equal(frameSettingWorks({ ...frame, borderStyle: "custom", border: false }, "focusedColor"), false);
+  assert.equal(frameSettingWorks({ ...frame, borderStyle: "custom", border: "never" }, "focusedColor"), false);
 });
 
 test("the default frame is that of the stylesheet, its names are translated", () => {
   const css = allStyles();
-  assert.match(css, new RegExp(`--window-border: ${defaultFrame().borderWidth}px;`));
+  assert.match(css, new RegExp(`--window-border: ${PLAIN_BORDER}px;`));
   assert.match(css, new RegExp(`--titlebar-size: ${defaultFrame().titlebarSize}px;`));
   for (const [, label] of BORDER_STYLES) assert.ok(ja[label], label);
 });
@@ -83,6 +94,17 @@ test("the title is in the middle on its own when there are buttons at both ends"
   assert.equal(titleAt(defaultFrame(), "| minimize maximize close"), "start");
   assert.equal(titleAt({ ...defaultFrame(), titlePlace: "center" }, "| minimize maximize close"), "center");
   assert.equal(titleAt({ ...defaultFrame(), titlePlace: "end" }, "close | maximize minimize"), "end");
+  // A design can have it in the middle until the user decides.
+  assert.equal(titleAt(defaultFrame(), "close minimize maximize |", true), "center");
+  assert.equal(titleAt({ ...defaultFrame(), titlePlace: "start" }, "close minimize maximize |", true), "start");
+});
+
+test("a menu opens on the axis of a title in the middle, else at its side, and stays on the screen", () => {
+  assert.equal(popupLeft({ left: 400, right: 500 }, 240, 1280, true), 330);
+  assert.equal(popupLeft({ left: 400, right: 500 }, 240, 1280, false), 400);
+  assert.equal(popupLeft({ left: 900, right: 1000 }, 240, 1280, false), 760);
+  assert.equal(popupLeft({ left: 20, right: 60 }, 240, 1280, true), 8);
+  assert.equal(popupLeft({ left: 1200, right: 1270 }, 240, 1280, true), 1032);
 });
 
 test("the title goes to the third of the bar it is held over, and by steps with the keys", () => {
@@ -151,4 +173,27 @@ test("a long title ends before the squares", async () => {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../src/visual-sets/aquarelle.css", import.meta.url), "utf8");
   assert.match(css, /> \.window-app-button \{\s*margin-inline-end: calc\(var\(--wash-at\) \+ 7 \* round\(down, \(var\(--bar-size\) - 4px\) \/ 4, 1px\)/);
+});
+
+test("each design has a width of its own for borders, which gives way to that of the user", async () => {
+  const frame = normalizeFrame(undefined);
+  assert.equal(borderWidth(frame, 6), 6);
+  assert.equal(frameProperties(frame, true, 6)["--window-border"], "6px");
+  assert.equal(frameProperties(normalizeFrame({ borderSize: 4 }), true, 6)["--window-border"], "4px", "4px can be chosen");
+  assert.equal(normalizeFrame({ borderWidth: 4 }).borderSize, "auto", "what everyone had before");
+  assert.equal(normalizeFrame({ borderWidth: 7, borderSize: "auto" }).borderSize, 7, "what somebody had chosen before");
+  assert.deepEqual([borderSize(6, 6), borderSize(3, 6)], ["auto", 3]);
+  const { VISUAL_SETS } = await import("../src/visual-sets.js");
+  const widths = Object.fromEntries(VISUAL_SETS.map((set) => [set.id, set.borderWidth ?? PLAIN_BORDER]));
+  assert.deepEqual(widths, { aurora: 4, pebble: 1, enamel: 5, aquarelle: 6, bevel: 6 });
+});
+
+test("the title bars have the heights of their designs, and nothing in them is higher", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  const css = read("../src/styles.css");
+  for (const [id, height] of [["bevel", "- 10px"], ["aquarelle", "- 10px + var(--window-border)"], ["pebble", "+ 2px"]]) {
+    assert.ok(css.includes(`--bar-size: calc(var(--titlebar-size) ${height});`), id);
+    assert.match(read(`../src/visual-sets/${id}.css`), /> \.titlebar \{\s*(box-sizing: border-box;\s*)?flex-basis: (var|calc\(var)\(--bar-size\)/, id);
+  }
 });

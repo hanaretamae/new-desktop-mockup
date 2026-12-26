@@ -538,6 +538,35 @@ const USERS = {
 // ---------- Symbols: those of Aurora with square corners, on whole dots ----------
 const SYMBOLS = Object.fromEntries(Object.entries(ICONS).map(([name, markup]) => [name, markup.replace(/ rx="[\d.]+"(?! ry)/g, "")]));
 
+// ---------- Signs: what stands on the status bar, small things in colour on a grid of 16 ----------
+// "#" is the ink of the bar, so that the line around them can be told from it in both themes.
+const SIGN_INKS = { "#": "currentColor", w: DOTS.paper0, g: DOTS.grey1, b: DOTS.blue1, B: DOTS.blue2, n: DOTS.green1, y: DOTS.yellow1, Y: DOTS.yellow2, o: DOTS.orange1, r: DOTS.red1 };
+const rows = (count, row) => Array(count).fill(row);
+const SIGN_DOTS = {
+  columns: [...rows(2, ""), "#######.#######.", ...rows(2, "#bbbbb#.#ggggg#."), "#######.#######.", ...rows(7, "#wwwww#.#wwwww#."), "#######.#######."],
+  wifi: ["", "..#..........#..", ".#..#......#..#.", "#..#..####..#..#", ...rows(2, "#.#..#yyyy#..#.#"), "#..#..####..#..#", ".#..#.#bb#.#..#.", "..#...#bb#...#..", ...rows(2, "......#bb#......"), ...rows(2, ".....#bbbb#....."), "...##########...", "...#gggggggg#...", "...##########..."],
+  battery: [...rows(4, ""), "##############..", "#wwwwwwwwwwww#..", "#wnnwnnwnnwgg###", ...rows(2, "#wnnwnnwnnwgg#y#"), "#wnnwnnwnnwgg###", "#wwwwwwwwwwww#..", "##############.."],
+  volume: ["", ".......##.......", "......#g#....#..", ".....#gg#.....#.", "#####ggg#..#..#.", ...rows(5, "#yyy#ggg#...#..#"), "#####ggg#..#..#.", ".....#gg#.....#.", "......#g#....#..", ".......##......."],
+  volumeX: ["", ".......##.......", "......#g#.......", ".....#gg#.......", "#####ggg#.......", "#yyy#ggg#.##..##", "#yyy#ggg#..####.", "#yyy#ggg#...##..", "#yyy#ggg#..####.", "#yyy#ggg#.##..##", "#####ggg#.......", ".....#gg#.......", "......#g#.......", ".......##......."],
+  moon: ["", ".....####.......", "...##yy#........", "..#yyy#.........", ...rows(2, ".#yyy#.........."), ...rows(2, "#yyyy#.........."), "#yyyyy#.........", "#yyyyyy##....##.", ".#yyyyyy####y#..", ".#yyyyyyyyyyy#..", "..#yyyyyyyyy#...", "...##yyyyy##....", ".....#####......"],
+  sunset: [...rows(2, ""), ".......##.......", "..#....##....#..", "...#........#...", ".....######.....", "....#oooooo#....", "...#oooooooo#...", "##.#oooooooo#.##", "...#oooooooo#...", "################", "bbbbbbbbbbbbbbbb", "################", "..bbbbbbbbbbbb..", "..############.."],
+  theme: ["", ".....######.....", "...##BBByyy##...", "..#BBBBByyyyy#..", ...rows(2, ".#BBBBBByyyyyy#."), ...rows(4, "#BBBBBBByyyyyyy#"), ...rows(2, ".#BBBBBByyyyyy#."), "..#BBBBByyyyy#..", "...##BBByyy##...", ".....######....."],
+  globe: ["", ".....######.....", "...##bbnnbb##...", "..#bbnnnnbbbb#..", ".#bnnnnnnbbnnb#.", ".#bnnnnnbbbnnb#.", "#bbnnnnbbbnnnnb#", "#bbbnnbbbbnnnnb#", "#bbbbnnbbbbnnnb#", "#bbbbnnnnbbnnbb#", ".#bbbnnnnbbnbb#.", ".#bbbnnnbbbbbb#.", "..#bbnnbbbbbb#..", "...##bnbbbb##...", ".....######....."],
+  clipboard: ["......####......", "..####gggg####..", "..#oo######oo#..", "..#owwwwwwwwo#..", "..#ow######wo#..", "..#owwwwwwwwo#..", "..#ow######wo#..", "..#owwwwwwwwo#..", "..#ow####wwwo#..", ...rows(3, "..#owwwwwwwwo#.."), "..#oooooooooo#..", "..############.."],
+  folder: [...rows(2, ""), ".#####..........", "#yyyyy#.........", "#yyyyyy########.", ...rows(7, "#yyyyyyyyyyyyy#."), "#YYYYYYYYYYYYY#.", "###############."],
+  bell: ["", ".......##.......", "......#yy#......", ".....#yyyy#.....", ...rows(5, "....#yyyyyy#...."), "...#yyyyyyyy#...", "..#yyyyyyyyyy#..", "..#YYYYYYYYYY#..", "..############..", "......#rr#......", ".......##......."],
+  slidersVertical: ["", ...rows(2, "..##...##...##.."), ".####..##...##..", ".#bb#..##...##..", ".#bb#..##..####.", ".####..##..#nn#.", "..##...##..#nn#.", "..##..####.####.", ...rows(2, "..##..#rr#..##.."), "..##..####..##..", ...rows(3, "..##...##...##..")],
+  desktop: ["", ".##############.", ".#gggggggggggg#.", ".#g##########g#.", ...rows(5, ".#g#bbbbbbbb#g#."), ".#g##########g#.", ".#gggggggggrgg#.", ".##############.", ".....#gggg#.....", "...##########..."],
+};
+const sign = (lines) => {
+  const runs = {};
+  lines.forEach((line, y) => {
+    for (const { 0: { length }, 1: dot, index } of line.matchAll(/([^.])\1*/g)) runs[dot] = `${runs[dot] ?? ""}M${index} ${y}h${length}v1h-${length}z`;
+  });
+  return Object.entries(runs).map(([dot, d]) => `<path d="${d}" fill="${SIGN_INKS[dot]}"/>`).join("");
+};
+const BAR_SIGNS = Object.fromEntries(Object.entries(SIGN_DOTS).map(([name, lines]) => [name, sign(lines)]));
+
 const TILE = {
   round: "0px",
   light: { bg: "#c6c6c6", edge: "#000000", ink: "#000000" },
@@ -566,4 +595,4 @@ const SHAPES = {
 // A large one is only larger: there is no light on it.
 const POINTERS = { shapes: SHAPES, layers: LAYERS, shine: { black: [], white: [], contrast: [] }, line: { cap: "butt", join: "miter", rendering: "crispEdges" } };
 
-export const BEVEL_ICONS = { symbols: SYMBOLS, line: { width: 2, cap: "butt", join: "miter", rendering: "crispEdges" }, apps: APP_ICON_ART, seats: SEATS, files: FILES, users: USERS, tile: TILE, pointers: POINTERS };
+export const BEVEL_ICONS = { symbols: SYMBOLS, signs: BAR_SIGNS, line: { width: 2, cap: "butt", join: "miter", rendering: "crispEdges" }, apps: APP_ICON_ART, seats: SEATS, files: FILES, users: USERS, tile: TILE, pointers: POINTERS };

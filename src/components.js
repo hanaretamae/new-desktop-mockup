@@ -3,7 +3,7 @@
 // "Shared parts". Texts come in translated and are escaped here.
 import { APPS } from "./data.js";
 import { t } from "./i18n.js";
-import { appIconArtwork, svgIcon } from "./icons.js";
+import { appIconArtwork, barIcon, svgIcon } from "./icons.js";
 import { escapeText } from "./text.js";
 
 // { "data-x": "1", disabled: true, title: null } → ` data-x="1" disabled`
@@ -220,8 +220,11 @@ export function popupTitle({ title, actions = [], className, attrs }) {
 
 // A symbol in the status bar. `on` is left out where there is nothing to
 // switch; what is off is pale.
+// The time in the status bar. Its parts have names, as a Visual Set may set them differently.
+export const barClock = ({ date, hours, minutes }) => `<span class="clock-date">${escapeText(date)}</span> <span class="clock-time"><span class="clock-hours">${hours}</span><span class="clock-colon">:</span><span class="clock-minutes">${minutes}</span></span>`;
+
 export function trayItem({ icon, label, title = label, on, attrs }) {
-  return `<button class="${classes("tray-item", on === true && "is-active", on === false && "is-off")}" type="button"${attributes({ ...attrs, "aria-pressed": on === undefined ? null : String(on), "aria-label": label, title })}>${svgIcon(icon)}</button>`;
+  return `<button class="${classes("tray-item", on === true && "is-active", on === false && "is-off")}" type="button"${attributes({ ...attrs, "aria-pressed": on === undefined ? null : String(on), "aria-label": label, title })}>${barIcon(icon)}</button>`;
 }
 
 // ---------- Rows, cards, headings ----------
@@ -234,12 +237,12 @@ export function settingRow({ title, note, control = "", className, unavailable =
 
 // An entry of the list at the side of a window. `content` is markup.
 export function sidebarButton(className, id, active, content) {
-  return `<button class="${className} ${active ? "is-active" : ""}" type="button" data-sidebar-entry="${id}" ${active ? 'aria-current="true"' : ""}>${content}</button>`;
+  return `<button class="${className} ${active ? "is-active" : ""}" type="button" data-sidebar-entry="${escapeText(id)}" ${active ? 'aria-current="true"' : ""}>${content}</button>`;
 }
 
 export const sidebarRow = ({ id, label, icon, active }) => sidebarButton("sidebar-row", id, active, `${svgIcon(icon)}<span>${escapeText(label)}</span>`);
 
-export const pageHead = (section, title) => `<span class="eyebrow">${escapeText(section.toUpperCase())}</span><h2>${escapeText(title)}</h2>`;
+export const pageHead = (section, title) => `<span class="eyebrow">${escapeText(section)}</span><h2>${escapeText(title)}</h2>`;
 
 // `text` is markup, so that it can hold keys and emphasis.
 export const infoCard = ({ icon, title, text }) => `<article class="help-card"><span class="help-card-icon">${svgIcon(icon)}</span><h3>${escapeText(title)}</h3><p>${text}</p></article>`;

@@ -4,6 +4,8 @@
 // icons.js puts a set to use.
 import { washShapes } from "../classic-logo.js";
 import { ICONS } from "./aurora.js";
+import { barSigns } from "./bar-signs.js";
+import { bothWays, closedHand, linkHand, openHand } from "./pointer-shapes.js";
 
 // [light, full, line] of each paint
 export const PAINTS = {
@@ -167,6 +169,31 @@ const USERS = {
 const SYMBOLS = Object.fromEntries(Object.entries(ICONS).map(([name, markup]) => [name, markup.replace(/ rx="[\d.]+"(?! ry)/g, ' rx="1"')]));
 
 // An app stands by itself, on the ground there is.
-const TILE = { round: "0px", light: { bg: "transparent", edge: "transparent", ink: "#17418c" }, dark: { bg: "transparent", edge: "transparent", ink: "#e8eefb" } };
+const TILE = {
+  round: "0px",
+  seatRound: "var(--round-chip)",
+  light: { bg: "transparent", edge: "transparent", ink: "#17418c", seat: "#ffffff", "seat-edge": "#b9c0cc" },
+  dark: { bg: "transparent", edge: "transparent", ink: "#e8eefb", seat: "#2d323d", "seat-edge": "#4d5464" },
+};
 
-export const AQUARELLE_ICONS = { symbols: SYMBOLS, line: { width: 1.6, cap: "round", join: "round" }, apps: APPS, seats: SEATS, files: FILES, users: USERS, tile: TILE };
+// A flat arrow with a tail, white in a line of the one blue: no light on it and no shadow below it
+const POINTERS = {
+  shapes: {
+    default: { spot: [8, 4], strokes: [["M8.700 5v18l4.500-3.900 3.300 7.100 2.600-1.200-3.200-7h5.700z", 0.8, true]] },
+    pointer: linkHand(0.8, false),
+    text: { spot: [16, 16], strokes: [["M12.500 6h7M12.500 26h7M16 6v20", 1.7]] },
+    grab: openHand(3.300),
+    grabbing: closedHand(3.300),
+    ...bothWays([["M6.500 16h19M11 11.300 6.300 16l4.700 4.700M21 11.300l4.700 4.700-4.700 4.700", 2.1]]),
+  },
+  layers: { black: [["#ffffff", 3.2], ["#1d4c9c", 0]], white: [["#1d4c9c", 3.2], ["#ffffff", 0]], contrast: [["#ffffff", 5.6], ["#000000", 2.8], ["#ffe500", 0]] },
+  line: { cap: "round", join: "miter", own: "white" },
+};
+
+// On the status bar: flat colours in a thin line of the ink, with the yellow loudspeaker of build 2257
+const SIGNS = barSigns({
+  edge: "currentColor",
+  colours: { paper: "#ffffff", sheet: "#ffffff", print: "#6d83ad", box: "#f0c53a", cone: "#ffe27a", light: "#fff6cf", steel: "#c9ccd2", blue: "#5b8fe0", wave: "#5b8fe0", green: "#5fb35a", red: "#d8483a", yellow: "#ffd75c", orange: "#f0964a", wood: "#d9a262" },
+});
+
+export const AQUARELLE_ICONS = { symbols: SYMBOLS, signs: SIGNS, line: { width: 1.6, cap: "round", join: "round" }, apps: APPS, seats: SEATS, files: FILES, users: USERS, tile: TILE, pointers: POINTERS };

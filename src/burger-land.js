@@ -45,6 +45,32 @@ export const SHAPES = {
     [[12, 30], [20, 118], [44, 140], [52, 212], [130, 248]], // a cliff
     [[30, 22], [40, 74], [78, 92], [110, 150], [150, 176]], // behind grandmother's garden
   ],
+  freezer: [
+    [[10, 40], [30, 118], [70, 140], [82, 190], [150, 219]], // snow against the wall
+    [[6, 60], [18, 74], [26, 140], [60, 156], [66, 206], [140, 238]], // blocks of ice
+    [[50, 21], [84, 55], [104, 111], [112, 179], [160, 205]], // a drift
+    [[4, 100], [50, 120], [58, 168], [112, 191], [150, 223]], // two boxes with lids
+    [[12, 18], [20, 96], [32, 110], [40, 188], [120, 222]], // icicles that grew together
+    [[26, 60], [60, 78], [70, 130], [104, 146], [114, 194], [160, 214]], // heaps, one on the other
+    [[8, 26], [34, 37], [42, 91], [76, 106], [86, 158], [130, 177], [150, 213]], // steps, blown over with snow
+    [[90, 70], [104, 150], [150, 186]], // a long slide
+    [[5, 130], [28, 142], [34, 200], [120, 237]], // the edge of a glacier
+    [[18, 60], [28, 66], [44, 124], [58, 132], [76, 186], [150, 222]], // jagged
+    [[20, 32], [32, 86], [56, 104], [68, 162], [108, 184], [150, 211]], // three scoops
+  ],
+  hills: [
+    [[10, 30], [40, 43], [50, 81], [84, 96], [94, 138], [130, 154], [142, 200], [180, 216]], // terraces
+    [[4, 54], [16, 130], [36, 168], [62, 190], [120, 215]], // a tower of limestone
+    [[34, 26], [60, 37], [80, 91], [116, 107], [138, 167], [180, 185]], // wide fields
+    [[8, 70], [48, 87], [56, 145], [90, 160], [98, 224], [150, 246]], // high dams
+    [[16, 60], [30, 112], [70, 129], [84, 191], [130, 211], [150, 231]], // rock, field, rock
+    [[60, 40], [100, 88], [124, 142], [160, 170]], // a soft shoulder
+    [[4, 24], [26, 34], [32, 66], [58, 77], [64, 111], [90, 122], [98, 158], [126, 170], [134, 208], [170, 224]], // many narrow fields
+    [[6, 150], [36, 172], [48, 224], [120, 255]], // a needle in the mist
+    [[24, 80], [44, 90], [52, 116], [96, 135], [110, 191], [150, 211]], // a landing
+    [[12, 90], [22, 160], [58, 176], [70, 228], [140, 258]], // the summit
+    [[26, 20], [38, 74], [74, 92], [86, 148], [122, 166], [150, 206]], // grandmother's field
+  ],
   market: [
     [[5, 42], [40, 58], [45, 100], [80, 116], [85, 158], [120, 174], [125, 216]], // stairs
     [[4, 28], [44, 46], [48, 76], [88, 94], [92, 124], [132, 142], [136, 172], [176, 190]], // broad, low steps
@@ -69,11 +95,11 @@ const OTHER_END = 4;
 const THICK = 120;
 // Between the last thing of the level and the slope, and behind the last burger that waits: enough to see both apart,
 // and for a foe to roll
-const GAP = 84;
-const LEFT = -76;
+const GAP = 154;
+const LEFT = -104;
 
 // Where the land begins at the right: behind what stands or lies there
-export const footOf = (bodies) => Math.min(1006, Math.max(950, ...bodies.map(({ x, r = 0, w = 0, a = 0, move }) => x + (r || (w / 2) * Math.cos(a)) + (move?.dx ?? 0)).map((end) => end + GAP)));
+export const footOf = (bodies) => Math.min(1076, Math.max(1020, ...bodies.map(({ x, r = 0, w = 0, a = 0, move }) => x + (r || (w / 2) * Math.cos(a)) + (move?.dx ?? 0)).map((end) => end + GAP)));
 
 // The shape at one end of a level, from its foot on; `index` counts the levels of the place
 export function shapeOf(place, index) {

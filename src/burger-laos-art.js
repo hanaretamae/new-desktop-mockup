@@ -1,6 +1,7 @@
 // Pictures of Sloppy Burger Laos: its burgers, the runaways from the market, the things of the
-// levels and the two places. burger-art.js hands over its brushes and puts them among its own.
-import { WORLD } from "./burger-parts.js";
+// levels and what their abilities look like; the places are in burger-laos-places.js. burger-art.js hands over its
+// brushes and puts them among its own.
+import { laosPlaces } from "./burger-laos-places.js";
 
 const TURN = Math.PI * 2;
 const INK = "#3a1d12";
@@ -25,7 +26,21 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
       ctx.lineTo(12, top - 14.5);
     });
   }
-  const riceBase = (ctx, y = 10) => shape(ctx, "#f4e3b2", () => ctx.roundRect(-19, y, 38, 10, [3, 3, 9, 9]));
+  // A silk ribbon with diamonds woven in, as on the hem of a sinh
+  function ribbon(ctx, y, color, half = 19, high = 5) {
+    shape(ctx, color, () => ctx.roundRect(-half, y, half * 2, high, 1.5), "#35103c", 0.9);
+    for (let x = -half + 4; x < half - 2; x += 6) shape(ctx, "#f1c766", () => {
+      ctx.moveTo(x - 2.4, y + high / 2);
+      ctx.lineTo(x, y + 0.8);
+      ctx.lineTo(x + 2.4, y + high / 2);
+      ctx.lineTo(x, y + high - 0.8);
+      ctx.closePath();
+    }, null);
+  }
+  function riceBase(ctx, y = 10, color = "#b3263c") {
+    shape(ctx, "#f4e3b2", () => ctx.roundRect(-19, y, 38, 10, [3, 3, 9, 9]));
+    ribbon(ctx, y + 2.6, color, 18.4);
+  }
   // Folded over and pinned with a sliver of bamboo
   const LEAF = ["#5fae3f", "#3b8030", "#2a5c22"];
   function leafRibs(ctx, y, h) {
@@ -56,7 +71,7 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
     },
     // Sai oua: the coiled sausage of Luang Prabang, with lemongrass in it
     saioua(ctx) {
-      riceBase(ctx, 11);
+      riceBase(ctx, 11, "#27599c");
       const coil = () => {
         for (let step = 0; step <= 60; step += 1) {
           const turn = step / 60;
@@ -479,6 +494,13 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
       }
       ctx.restore();
     },
+    // Of bronze, with its boss in the middle. The hem of a cloth is wound round its rim.
+    gong(ctx) {
+      dot(ctx, glow(ctx, 0, 0, 20, "#ffe9a0", "#a86a1c"), 0, 0, 19.4, 19.4, 0, "#4a2a0a", 2);
+      for (const [r, color] of [[15.6, "rgb(110 60 10 / 0.6)"], [12, "rgb(255 244 190 / 0.8)"], [9.4, "rgb(110 60 10 / 0.45)"]]) line(ctx, color, 1.3, () => ctx.arc(0, 0, r, 0, TURN));
+      for (let mark = 0; mark < 16; mark += 1) dot(ctx, mark % 2 ? "#b3203a" : "#fff0b8", Math.cos((mark / 16) * TURN) * 17.6, Math.sin((mark / 16) * TURN) * 17.6, 1.7);
+      dot(ctx, glow(ctx, 0, 0, 6, "#fffbe0", "#c98a2c"), 0, 0, 5.4, 5.4, 0, "#6e4312", 1.3);
+    },
     boule(ctx) {
       dot(ctx, glow(ctx, 0, 0, 19, "#f4f8fb", "#6f7f8c"), 0, 0, 19, 19, 0, "#2b343c", 2);
       line(ctx, "rgb(40 55 65 / 0.5)", 1.8, () => {
@@ -489,18 +511,126 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
     },
   };
 
-  // Tied up in a leaf by a mok burger
-  function parcel(ctx) {
-    shape(ctx, "rgb(74 150 52 / 0.92)", () => {
-      ctx.moveTo(-21, -2);
-      ctx.quadraticCurveTo(0, 9, 21, -2);
-      ctx.quadraticCurveTo(22, 19, 0, 22);
-      ctx.quadraticCurveTo(-22, 19, -21, -2);
-    }, LEAF[2]);
-    line(ctx, "#e6cf8a", 2.6, () => {
-      ctx.moveTo(-20, 8);
-      ctx.quadraticCurveTo(0, 17, 20, 8);
+  // ---------- What the burgers do ----------
+
+  const part = (value, from, to) => {
+    const way = Math.min(1, Math.max(0, (value - from) / (to - from)));
+    return way * way * (3 - 2 * way);
+  };
+
+  // A banana leaf closes around a foe, `done` from 0 to 1: it opens below it, four flaps fold over one after the
+  // other, and a strip of bamboo is tied around them. Drawn in two parts, behind the foe and in `front` of it.
+  function leaf(ctx, done, front) {
+    const open = part(done, 0, 0.18);
+    if (!front) dot(ctx, LEAF[1], 0, 0, 22 * open, 22 * open, 0, LEAF[2], 1.8);
+    ctx.save();
+    if (front) {
+      // The eyes still look out.
+      ctx.beginPath();
+      ctx.rect(-60, -60, 120, 120);
+      ctx.ellipse(0, -3.5, 12.5, 6.6, 0, 0, TURN, true);
+      ctx.clip();
+    }
+    for (const [turn, from, to] of [[0, 0.14, 0.34], [Math.PI, 0.27, 0.47], [TURN / 4, 0.38, 0.58], [-TURN / 4, 0.5, 0.7]]) {
+      const fold = -Math.cos(part(done, from, to) * Math.PI);
+      if (fold > 0 !== front) continue;
+      ctx.save();
+      ctx.rotate(turn);
+      ctx.translate(0, 21 * open);
+      ctx.scale(open, open * (Math.abs(fold) < 0.04 ? 0.04 : fold));
+      // Pale on its lower side, which is seen until it has turned over
+      shape(ctx, fold > 0 ? glow(ctx, 0, -10, 24, "#86cc58", LEAF[1]) : "#a9d480", () => {
+        ctx.moveTo(-21, 0);
+        ctx.quadraticCurveTo(-19, -19, 0, -28);
+        ctx.quadraticCurveTo(19, -19, 21, 0);
+        ctx.quadraticCurveTo(0, 7, -21, 0);
+      }, LEAF[2], 1.8);
+      line(ctx, "rgb(226 246 176 / 0.7)", 1.1, () => {
+        ctx.moveTo(0, 2);
+        ctx.lineTo(0, -25);
+        for (const y of [-2, -8, -14]) for (const side of [-1, 1]) {
+          ctx.moveTo(0, y);
+          ctx.lineTo(side * (15 + y * 0.45), y - 5);
+        }
+      });
+      ctx.restore();
+    }
+    ctx.restore();
+    const tied = part(done, 0.7, 0.88);
+    if (!front || !tied) return;
+    for (const [color, width] of [[LEAF[2], 4.4], ["#f0d998", 2.5]]) line(ctx, color, width, () => {
+      for (const side of [-1, 1]) {
+        ctx.moveTo(side * 22 * (1 - tied), 9 + 3 * tied);
+        ctx.quadraticCurveTo(side * 13, 12, side * 22, 6);
+        // The bow
+        ctx.moveTo(0, 12);
+        ctx.bezierCurveTo(side * 13 * tied, 12 - 10 * tied, side * 15 * tied, 12 + 8 * tied, 0, 12);
+        ctx.lineTo(side * 7 * tied, 12 + 9 * tied);
+      }
     });
+    dot(ctx, "#f0d998", 0, 12, 2.6 * tied, 2.6 * tied, 0, LEAF[2], 1.2);
+  }
+
+  const RICE = "#fffdf2";
+  const HUSK = "#b89a5c";
+  const grain = (ctx, x, y, turn, size = 1) => dot(ctx, RICE, x, y, 4.2 * size, 2.2 * size, turn, HUSK, 0.9);
+
+  // Lumps that hang on whatever the rice has caught. They stay.
+  function clump(ctx, { r, hw, hh, id, riced }) {
+    const [wide, high] = r ? [r, r] : [hw, hh];
+    const count = Math.round(part(riced, 0.14, 1) * Math.min(16, 7 + (wide + high) / 14));
+    for (let index = 0; index < count; index += 1) {
+      const turn = index * 2.4 + id;
+      const [x, y] = r ? [Math.cos(turn) * r * 0.88, Math.sin(turn) * r * 0.88] : [Math.max(-hw, Math.min(hw, Math.cos(turn) * hw * 1.4)), Math.max(-hh, Math.min(hh, Math.sin(turn) * hh * 1.4))];
+      dot(ctx, glow(ctx, x, y, 6, "#ffffff", "#ece0bd"), x, y, 5.4 + (index % 3), 4.4 + (index % 2), turn, HUSK, 1.1);
+      grain(ctx, x + 1.5, y - 1.5, turn * 1.7, 0.62);
+    }
+  }
+
+  // Strands of sticky rice from the burger to all it holds: they are thrown out, stretch, and get shorter and thicker.
+  function drawRice(ctx, { rice, bodies }, reach) {
+    const from = bodies.find((body) => body.id === rice.from);
+    if (!from) return;
+    const { done } = rice;
+    ctx.save();
+    ctx.lineCap = ctx.lineJoin = "round";
+    // The air is drawn in, too.
+    for (const start of [0, 0.34, 0.67]) {
+      const way = (done * 2.4 + start) % 1;
+      ctx.setLineDash([16, 13]);
+      ctx.lineDashOffset = done * 90 * (start ? 1 : -1);
+      line(ctx, `rgb(255 246 206 / ${Math.sin(way * Math.PI) * 0.75})`, 2 + way * 4, () => ctx.arc(from.x, from.y, from.r + (reach - from.r) * (1 - way), 0, TURN));
+    }
+    ctx.setLineDash([]);
+    const out = part(done, 0, 0.18);
+    for (const body of bodies) {
+      if (!rice.to.includes(body.id)) continue;
+      const [dx, dy] = [(body.x - from.x) * out, (body.y - from.y) * out];
+      const far = Math.hypot(dx, dy) || 1;
+      const swing = Math.sin(done * 26 + body.id) * 13 * (1 - done);
+      const [mx, my] = [dx / 2 - (dy / far) * swing, dy / 2 + (dx / far) * swing + 12 * (1 - done)];
+      const thick = 7 + done * 7;
+      for (const [color, width] of [[HUSK, thick + 3], ["#f6ecd0", thick], [RICE, thick * 0.45]]) line(ctx, color, width, () => {
+        ctx.moveTo(from.x, from.y);
+        ctx.quadraticCurveTo(from.x + mx, from.y + my, from.x + dx, from.y + dy);
+      });
+      for (let bead = 1; bead < far / 13; bead += 1) {
+        const at = bead / (far / 13);
+        const [x, y] = [2 * at * (1 - at) * mx + at * at * dx, 2 * at * (1 - at) * my + at * at * dy];
+        grain(ctx, from.x + x + Math.sin(bead * 2.1) * thick * 0.4, from.y + y + Math.cos(bead * 2.1) * thick * 0.4, Math.atan2(dy, dx) + (bead % 3) - 1);
+      }
+      // A hand of rice at the end of each
+      for (let finger = 0; finger < 5; finger += 1) dot(ctx, RICE, from.x + dx + Math.cos(finger * 1.26) * 6, from.y + dy + Math.sin(finger * 1.26) * 6, 6.5, 5, finger, HUSK, 1.1);
+    }
+    // The heap around the burger swells, and is pressed at the very end.
+    const swell = from.r * (0.55 + 0.75 * part(done, 0, 0.85) - 0.55 * part(done, 0.88, 1));
+    for (let index = 0; index < 13; index += 1) {
+      const turn = (index / 13) * TURN + done * 1.6;
+      const [x, y] = [from.x + Math.cos(turn) * swell, from.y + Math.sin(turn) * swell];
+      dot(ctx, glow(ctx, x, y, 12, "#ffffff", "#eadfba"), x, y, from.r * 0.52, from.r * 0.45, turn, HUSK, 1.4);
+      grain(ctx, x + Math.cos(turn) * 4, y + Math.sin(turn) * 4, turn * 2);
+    }
+    ctx.restore();
   }
 
   // ---------- What is hidden and found ----------
@@ -572,36 +702,6 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
 
   // ---------- The places ----------
 
-  const RIVER = {
-    day: { sky: ["#62c4d8", "#c9e8dc", "#ffe9c0"], sun: "#fff6c9", far: ["#8fc0b0", "#5fa287", "#3d8464"], water: ["#c9b58a", "#a98a5c"], shine: "rgb(255 250 225 / 0.65)", mat: ["#e2c078", "#cfa556"], boat: 1 },
-    dusk: { sky: ["#6b3a78", "#ef7a4a", "#ffd07a"], sun: "#fff0a8", far: ["#a0607a", "#733f62", "#4c2c4c"], water: ["#e08a52", "#7a3f4e"], shine: "rgb(255 220 150 / 0.75)", mat: ["#b98148", "#8f5c34"], boat: 1 },
-    night: { sky: ["#0e1440", "#26376e", "#4d6a94"], sun: "#f6f2d8", far: ["#2f4c74", "#203658", "#142440"], water: ["#2c4a76", "#16274a"], shine: "rgb(200 225 255 / 0.4)", mat: ["#4c4a62", "#38364e"], boat: 0.55 },
-  };
-
-  // A mat woven of reed, which one sits on to eat together
-  function mat(ctx, left, right, bottom, [light, dark], rim) {
-    ctx.fillStyle = light;
-    ctx.fillRect(left, WORLD.ground, right - left, bottom - WORLD.ground);
-    ctx.fillStyle = dark;
-    for (let row = 0, y = WORLD.ground + 5; y < bottom; row += 1, y += 14) for (let x = Math.floor(left / 40) * 40 + (row % 2) * 20; x < right; x += 40) ctx.fillRect(x, y, 20, 12);
-    ctx.fillStyle = rim;
-    ctx.fillRect(left, WORLD.ground - 1, right - left, 5);
-  }
-
-  function palm(ctx, x, y, size, trunk, leaf) {
-    line(ctx, trunk, 7 * size, () => {
-      ctx.moveTo(x, y);
-      ctx.quadraticCurveTo(x + 5 * size, y - 60 * size, x - 4 * size, y - 118 * size);
-    });
-    for (const turn of [-2.9, -2.3, -1.6, -0.9, -0.2]) shape(ctx, leaf, () => {
-      const [fx, fy] = [x - 4 * size, y - 118 * size];
-      const [tx, ty] = [fx + Math.cos(turn) * 62 * size, fy + Math.sin(turn) * 34 * size + 20 * size];
-      ctx.moveTo(fx, fy);
-      ctx.quadraticCurveTo((fx + tx) / 2, fy + Math.sin(turn) * 50 * size - 12 * size, tx, ty);
-      ctx.quadraticCurveTo((fx + tx) / 2, fy + Math.sin(turn) * 26 * size + 4 * size, fx, fy);
-    }, null);
-  }
-
   // A long wooden river boat with a roof
   function drawBoat(ctx, x, y, size, time = 0, roof = true) {
     ctx.save();
@@ -639,152 +739,6 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
     ctx.restore();
   }
 
-  function drawMekong(ctx, left, top, right, bottom, mood = "day", turn = 0) {
-    const look = RIVER[mood] ?? RIVER.day;
-    const sky = ctx.createLinearGradient(0, Math.min(0, top), 0, 360);
-    look.sky.forEach((color, at) => sky.addColorStop(at / 2, color));
-    ctx.fillStyle = sky;
-    ctx.fillRect(left, top, right - left, bottom - top);
-    const [sx, sy] = mood === "dusk" ? [640, 250] : [770, 96];
-    const sun = ctx.createRadialGradient(sx, sy, 10, sx, sy, 210);
-    sun.addColorStop(0, look.sun);
-    sun.addColorStop(0.2, "rgb(255 240 180 / 0.45)");
-    sun.addColorStop(1, "rgb(255 240 180 / 0)");
-    ctx.fillStyle = sun;
-    ctx.fillRect(left, top, right - left, 400 - top);
-    dot(ctx, look.sun, sx, sy, mood === "night" ? 26 : 38);
-    if (mood === "night") for (let index = 0; index < 60; index += 1) dot(ctx, `rgb(255 255 255 / ${0.35 + (index % 4) * 0.15})`, left + ((index * 137.5) % (right - left)), top + ((index * 83.3) % (260 - top)), 1 + (index % 3) * 0.5);
-    // Steep limestone hills, one row behind the other, with mist between them. Each level (`turn`) has
-    // others: slender or broad ones, in another order.
-    look.far.forEach((color, row) => {
-      const base = 362 + row * 8;
-      const width = (170 - row * 22) * (turn ? 0.66 + ((turn * 3 + row) % 6) * 0.17 : 1);
-      const tall = turn ? 0.75 + ((turn * 5 + row * 2) % 6) * 0.13 : 1;
-      shape(ctx, color, () => {
-        ctx.moveTo(left, base);
-        for (let at = Math.floor(left / width) - 1; at <= Math.ceil(right / width); at += 1) {
-          const high = (150 - row * 44) * tall * (0.55 + (((at * 7 + row * 3 + turn * at * at) % 5) + 5) % 5 * 0.12);
-          const x = at * width + row * 37 + ((turn * 47) % width);
-          ctx.bezierCurveTo(x + width * 0.22, base - high * 0.2, x + width * 0.24, base - high, x + width * 0.5, base - high);
-          ctx.bezierCurveTo(x + width * 0.72, base - high, x + width * 0.78, base - high * 0.25, x + width, base - 6);
-        }
-        ctx.lineTo(right, base);
-        ctx.closePath();
-      }, null);
-      const mist = ctx.createLinearGradient(0, base - 46, 0, base + 4);
-      mist.addColorStop(0, "rgb(255 250 235 / 0)");
-      mist.addColorStop(1, `rgb(255 250 235 / ${mood === "day" ? 0.5 : 0.14})`);
-      ctx.fillStyle = mist;
-      ctx.fillRect(left, base - 46, right - left, 50);
-    });
-    // The Mekong, wide and brown
-    const water = ctx.createLinearGradient(0, 376, 0, WORLD.ground);
-    look.water.forEach((color, at) => water.addColorStop(at, color));
-    ctx.fillStyle = water;
-    ctx.fillRect(left, 376, right - left, WORLD.ground - 376);
-    line(ctx, look.shine, 2, () => {
-      for (let index = 0; index < 44; index += 1) {
-        const x = left + ((index * 161.8) % (right - left));
-        const y = 382 + ((index * 29.3) % 80);
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + 14 + (index % 4) * 9, y);
-      }
-    });
-    ctx.globalAlpha = look.boat;
-    drawBoat(ctx, 700, 404, 0.42);
-    ctx.globalAlpha = 1;
-    // The near bank
-    const green = mood === "night" ? ["#1c3a3a", "#2f5a48", "#16262c"] : mood === "dusk" ? ["#5a3a3e", "#7a5a44", "#3a2430"] : ["#4f9a48", "#7ec05a", "#7a5232"];
-    shape(ctx, green[0], () => {
-      ctx.moveTo(left, bottom);
-      for (let x = left; x <= right + 20; x += 20) ctx.lineTo(x, 456 - Math.sin(x / 70) * 5 - Math.sin(x / 23) * 3);
-      ctx.lineTo(right, bottom);
-    }, null);
-    for (let at = Math.floor(left / 960) * 960; at < right; at += 960) {
-      palm(ctx, at + 52, 462, 1.05, green[2], green[0]);
-      palm(ctx, at + 912, 464, 0.8, green[2], green[1]);
-    }
-    mat(ctx, left, right, bottom, look.mat, mood === "night" ? "#5a3550" : "#a83a2a");
-  }
-
-  const STALLS = [["#d23c3c", "#f4f0e4"], ["#2f6fb4", "#f4f0e4"], ["#d23c3c", "#f2b63c"], ["#2f8f7c", "#f4f0e4"]];
-
-  // The night market: tents in a row, and lanterns over the street
-  function drawMarket(ctx, left, top, right, bottom, mood = "day", turn = 0) {
-    const late = mood === "dusk";
-    const sky = ctx.createLinearGradient(0, Math.min(0, top), 0, 380);
-    for (const [at, color] of late ? [[0, "#1a0f33"], [0.6, "#4a2352"], [1, "#8a3f52"]] : [[0, "#16275a"], [0.6, "#4a4a92"], [1, "#e08a7a"]]) sky.addColorStop(at, color);
-    ctx.fillStyle = sky;
-    ctx.fillRect(left, top, right - left, bottom - top);
-    for (let index = 0; index < 34; index += 1) dot(ctx, `rgb(255 255 255 / ${0.3 + (index % 4) * 0.15})`, left + ((index * 137.5) % (right - left)), top + ((index * 61.3) % (190 - top)), 1 + (index % 3) * 0.5);
-    dot(ctx, "#fff4cf", 820, 70, 24);
-    // The hill in the middle of the town, trees upon trees, from another side in each level
-    const [wide, tall] = turn ? [560 + ((turn * 5) % 7) * 120, 105 + ((turn * 3) % 5) * 22] : [960, 120];
-    shape(ctx, late ? "#2a1838" : "#2b3568", () => {
-      ctx.moveTo(left, 380);
-      for (let x = left; x <= right + 16; x += 16) ctx.lineTo(x, 330 - Math.sin(((x + 260 + turn * 190) / wide) * Math.PI) ** 2 * tall - Math.abs(Math.sin(x / 19)) * 7);
-      ctx.lineTo(right, 380);
-    }, null);
-    // Old houses with shutters
-    for (let at = Math.floor(left / 214) * 214, index = 0; at < right; at += 214, index += 1) {
-      shape(ctx, late ? "#6a4a5a" : "#b9a08e", () => ctx.rect(at + 8, 268, 196, 180), "rgb(30 15 40 / 0.6)");
-      shape(ctx, late ? "#4a2430" : "#8a4a3a", () => {
-        ctx.moveTo(at - 6, 272);
-        ctx.lineTo(at + 34, 226);
-        ctx.lineTo(at + 178, 226);
-        ctx.lineTo(at + 218, 272);
-        ctx.closePath();
-      }, "rgb(30 15 40 / 0.6)");
-      for (const x of [34, 88, 142]) {
-        shape(ctx, "#ffd98a", () => ctx.rect(at + x, 286, 34, 40), "rgb(30 15 40 / 0.6)");
-        for (const side of [-9, 34]) shape(ctx, late ? "#35505e" : "#4d8390", () => ctx.rect(at + x + side, 284, 9, 44), "rgb(30 15 40 / 0.6)", 1.2);
-      }
-    }
-    // Tents, lit from within
-    for (let at = Math.floor(left / 172) * 172; at < right; at += 172) {
-      const [one, two] = STALLS[(((at / 172) % 4) + 4) % 4];
-      const light = ctx.createRadialGradient(at + 86, 420, 6, at + 86, 420, 96);
-      light.addColorStop(0, "rgb(255 226 150 / 0.95)");
-      light.addColorStop(1, "rgb(255 190 90 / 0.15)");
-      ctx.fillStyle = light;
-      ctx.fillRect(at + 8, 374, 156, WORLD.ground - 374);
-      line(ctx, "#5a3a2a", 4, () => {
-        for (const x of [10, 162]) {
-          ctx.moveTo(at + x, 380);
-          ctx.lineTo(at + x, WORLD.ground);
-        }
-      });
-      // Cloth and bowls for sale
-      ["#c23a6a", "#3a7ab0", "#e0a030", "#4a9a5a", "#8a4ab0"].forEach((color, index) => shape(ctx, color, () => ctx.roundRect(at + 22 + index * 26, 432 + (index % 2) * 5, 22, 30, 3), "rgb(60 25 15 / 0.5)", 1.2));
-      for (let part = 0; part < 6; part += 1) shape(ctx, part % 2 ? two : one, () => {
-        const [from, to] = [at + part * 28.7, at + (part + 1) * 28.7];
-        ctx.moveTo(at + 86 + (from - at - 86) * 0.55, 346);
-        ctx.lineTo(at + 86 + (to - at - 86) * 0.55, 346);
-        ctx.lineTo(to, 384);
-        ctx.quadraticCurveTo((from + to) / 2, 396, from, 384);
-        ctx.closePath();
-      }, "rgb(60 25 15 / 0.6)", 1.4);
-    }
-    if (late) {
-      ctx.fillStyle = "rgb(30 8 40 / 0.35)";
-      ctx.fillRect(left, 200, right - left, WORLD.ground - 200);
-    }
-    // Lanterns on a line, high enough to stay out of the way
-    const hangs = (x) => 26 + Math.sin(((x % 240) / 240) * Math.PI) * 26;
-    line(ctx, "rgb(20 10 30 / 0.8)", 2, () => {
-      for (let x = Math.floor(left / 240) * 240; x <= right; x += 12) ctx.lineTo(x, hangs(((x % 240) + 240) % 240));
-    });
-    for (let x = Math.floor(left / 60) * 60 + 30, index = 0; x < right; x += 60, index += 1) {
-      const y = hangs(((x % 240) + 240) % 240) + 14;
-      const shine = ctx.createRadialGradient(x, y, 2, x, y, 30);
-      shine.addColorStop(0, "rgb(255 210 120 / 0.6)");
-      shine.addColorStop(1, "rgb(255 190 90 / 0)");
-      dot(ctx, shine, x, y, 30);
-      dot(ctx, ["#ffcf5a", "#ff8a5a", "#ffe9a8", "#f56a8a"][((index % 4) + 4) % 4], x, y, 9, 11, 0, "rgb(120 40 20 / 0.7)", 1.4);
-    }
-    mat(ctx, left, right, bottom, late ? ["#7a4444", "#5f3238"] : ["#b9704a", "#9a5638"], "#f2b63c");
-  }
-
   // Water that falls in front of everything
   function drawFalls(ctx, { x, w, y, h }, clock) {
     const [top, deep] = [y - h / 2, y + h / 2];
@@ -806,5 +760,5 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
     for (let foam = 0; foam < 7; foam += 1) dot(ctx, "rgb(255 255 255 / 0.9)", x - w / 2 + (foam / 6) * w, deep - 2 - Math.abs(Math.sin(clock * 6 + foam * 1.7)) * 8, 11, 8);
   }
 
-  return { burgers, foes, boxes, balls, parcel, drawPot, drawKhaen, champa, drawBoat, drawMekong, drawMarket, drawFalls };
+  return { burgers, foes, boxes, balls, leaf, clump, drawRice, drawPot, drawKhaen, champa, drawBoat, drawFalls, ...laosPlaces({ shape, line, dot, star, champa, drawBoat }) };
 }

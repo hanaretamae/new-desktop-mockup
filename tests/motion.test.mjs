@@ -5,7 +5,9 @@ import { allStyles } from "./stylesheet.mjs";
 
 import {
   DEFAULT_SPRING,
+  WINDOW_SPRING,
   createMotion,
+  placeBetween,
   ghostOrientation,
   springCoefficients,
   stepSpring,
@@ -135,4 +137,31 @@ test("without transparency neither the power menu nor a swiped notification is s
   assert.match(styles, /#app \.popover-control \.control-notifications \{\s*overflow: clip;\s*overflow-clip-margin: 10px;/);
   const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
   assert.equal(main.match(/solid: \(\) => els\.app\.classList\.contains\("no-transparency"\)/g).length, 2);
+});
+
+test("a window grows and shrinks without going past its place, and turns round without a jump", () => {
+  const own = { x: 300, y: 90, width: 640, height: 480 };
+  const screen = { width: 1600, height: 900 };
+  assert.deepEqual(placeBetween(own, screen, 0), own);
+  assert.deepEqual(placeBetween(own, screen, 1), { x: 0, y: 0, ...screen });
+  const coefficients = springCoefficients(WINDOW_SPRING);
+  let [value, velocity, target] = [0, 0, 1000];
+  const seen = [];
+  for (let frame = 0; frame < 150; frame += 1) {
+    if (frame === 9) target = 0;
+    ({ value, velocity } = stepSpring(value, velocity, target, 1 / 60, coefficients));
+    seen.push(value);
+  }
+  assert.ok(Math.max(...seen) < 1000 && Math.min(...seen) >= 0, "never past either end");
+  const steps = seen.slice(1).map((next, index) => next - seen[index]);
+  const start = Math.max(...steps);
+  for (let index = 1; index < steps.length; index += 1) assert.ok(Math.abs(steps[index] - steps[index - 1]) < start, "the speed changes little by little");
+  assert.ok(steps[8] > 0, "it goes on a little before it turns");
+  assert.equal(seen.at(-1), 0);
+});
+
+test("what changes in each frame of a growing window is not handed down to its contents", () => {
+  const css = allStyles();
+  for (const name of ["x", "y", "width", "height"]) assert.match(css, new RegExp(`@property --now-${name} \\{[^}]*inherits: false`), name);
+  assert.doesNotMatch(css, /--max-p/);
 });

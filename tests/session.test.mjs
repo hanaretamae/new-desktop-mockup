@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { beginsAnew, STAGES, USERS, acceptsPassword, act, advance, restoreSession, shelfUsers, userById, isRenewal } from "../src/session.js";
+import { beginsAnew, STAGES, USERS, acceptsPassword, act, advance, isMachine, restoreSession, shelfUsers, userById, isRenewal } from "../src/session.js";
 import { soundForStage } from "../src/sounds.js";
 import { DEFAULT_STATUS_LAYOUT, STATUS_PARTS, joinStatusParts, normalizeCustomization, normalizeStatusLayout, placeStatusPart, restoreCustomization } from "../src/state.js";
 
@@ -238,6 +238,22 @@ test("people in Pebble have two outlines each, and no two the same", async () =>
   for (const face of faces) assert.match(face, /^--face:polygon\([^"]+\);--face-lit:polygon\([^"]+\)$/);
 });
 
+test("in Pebble the clock lies on a shape, and all there is to do stands on one panel beside it", async () => {
+  const { CLOCK_SHAPE } = await import("../src/paper-screens.js");
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.match(CLOCK_SHAPE, /^--clock-shape:polygon\([^"]+\)$/);
+  assert.match(css, /\.is-shapes > \.session-clock::before \{[^}]*clip-path: var\(--clock-shape\);/);
+  assert.match(css.split("\n.shape-panel {")[1].split("}")[0], /background: var\(--opaque-bg\);/);
+  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  assert.equal(view.match(/inPanel\(\) \? (?:`\$\{clockMarkup\(\)\}\$\{)?panelMarkup\(/g).length, 3, "signing in, the greeting and the lock screen");
+  assert.match(view, /if \(inPanel\(\)\) return growRow\(id\);/, "nobody flies: a row grows where it is");
+  const { BOOT_FORMS } = await import("../src/paper-screens.js");
+  assert.doesNotMatch(BOOT_FORMS.shapes({ label: "Starting", takes: 1 }), /shape-piece/, "nothing but the logo and the name");
+  const { SCREEN_SETS } = await import("../src/screen-sets.js");
+  assert.equal(SCREEN_SETS.boot.find(({ id }) => id === "pebble").values["screen-boot-ground"], "#000000");
+});
+
 test("Bevel starts and ends with a box that shows every part of the system", async () => {
   const { endMarkup, startMarkup, waitMarkup } = await import("../src/start-panel.js");
   const { LAMPS } = await import("../src/boot-log.js");
@@ -258,7 +274,7 @@ test("Bevel starts and ends with a box that shows every part of the system", asy
 test("the sign-in screen says who is signed in: in a list at once, on the shelf once chosen", async () => {
   const { readFileSync } = await import("node:fs");
   const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
-  assert.match(view, /isIn && isPage\(\) \? `<small>\$\{t\("Signed in"\)\}/);
+  assert.match(view, /isIn && \(isPage\(\) \|\| inPanel\(\)\) \? `<small>\$\{t\("Signed in"\)\}/);
   assert.match(view, /const isInside = \(user\) => session\.stage === "login" && /, "not on the lock screen or in the greeting");
   assert.match(view, /<p>\$\{isInside\(user\) \? t\("Signed in"\) : ""\}<\/p>/);
 });
@@ -277,7 +293,33 @@ test("the lock screen on plates says who is using the computer, in both language
   assert.match(view, /lockNotice = \(\) => formOf\("lock"\) === "plates"/);
   assert.match(view, /Only \{name\} can unlock it\.", \{ name: t\(currentUser\(\)\.name\) \}/);
   for (const text of ["This computer is in use and has been locked.", "Only {name} can unlock it."]) assert.ok(ja.includes(`"${text}"`));
-  assert.match(view, /pageLogo\("lock"\) \}\)\}\$\{CLOCK\}\$\{lockNotice\(\)\}/);
+  assert.match(view, /pageLogo\("lock"\) \}\)\}\$\{clockMarkup\(\)\}\$\{lockNotice\(\)\}/);
+});
+
+test("from and to the screens of the computer the picture changes at once, and what an end shows goes at once", () => {
+  assert.deepEqual(["off", "firmware", "setup", "menu", "boot", "login", "shutdown", "restart"].filter(isMachine), ["off", "firmware", "setup", "menu"]);
+  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  assert.match(view, /const cuts = isMachine\(stage\) \|\| isMachine\(before\);/);
+  assert.match(view, /if \(cuts\) old\.remove\(\);/);
+  assert.match(view, /const first = !before \|\| cuts;/, "and the new one does not fade in");
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const ends = css.match(/animation: session-out [^;]*var\(--shown[^;]*;/g);
+  assert.equal(ends.length, 4);
+  for (const end of ends) assert.match(end, /session-out 0\.01s /);
+});
+
+test("with one thing of the tray open the pointer opens the others, up to the Control Center", () => {
+  const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.match(main, /els\.statusbar\.addEventListener\("pointermove", openTrayUnderPointer\);/);
+  const body = main.split("function openTrayUnderPointer(event) {")[1].split("\n}\n")[0];
+  assert.match(body, /closest\("\.permission-popup"\) \? document\.elementsFromPoint/, "also under the open permissions, which cover the icons");
+  assert.match(body, /if \(!ui\.permissionsOpen && kind !== "control" && kind !== "detail"\) return;/, "nothing opens before a press");
+  for (const part of ["#task-tray [data-control-detail]", "#notices-button, #control-center-button", ".permission-summary"]) assert.ok(body.includes(part), part);
+});
+
+test("words below the password in Pebble may take two lines", () => {
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.match(css.split(".shape-panel .session-who .session-note {")[1].split("}")[0], /white-space: normal;/);
 });
 
 test("the start of Enamel shows no words below the bar, the end says what it does", async () => {
@@ -293,4 +335,29 @@ test("the name goes with the logo of glass at the start, when signing in and in 
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
   assert.match(osName({ manner: "glass" }), /class="os-name is-glass"/);
   for (const place of ["\\.run-plate \\.shorthorn-word", "\\.session-brand \\.os-name\\.os-name \\.shorthorn-word", "\\.os-name\\.is-glass\\.is-glass\\.is-glass \\.shorthorn-word"]) assert.match(css, new RegExp(`${place}[^{]*\\{[^}]*font-weight: 300;`), place);
+});
+
+test("a Theme Set can be chosen before the computer is on", () => {
+  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.match(view, /off: \(\) =>[\s\S]*?class="session-options">[^\n]*class="session-design"[^\n]*options\.designs\(\)\}<\/span><\/div>/, "among the options at the bottom right");
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.doesNotMatch(css, /\.session-options button/, "the white words of the buttons are not for the menu");
+  assert.match(main, /designs: \(\) => \{[\s\S]{0,120}selectButton\(/, "as a pull-down menu");
+  assert.match(view, /if \(stage === "off"\) options\.selectKey\(event\);/, "with the keys as well");
+  assert.match(view, /if \(design\) options\.chooseDesign\(design\);/);
+});
+
+test("the light on the pane of the clock on the ledge runs out softly", async () => {
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const pane = css.match(/\.is-ledge > \.session-clock strong \{([^}]*)\}/)[1];
+  const lights = pane.match(/background: ([^;]+);/)[1];
+  assert.match(lights, /^radial-gradient\([^,]*at 50% -/, "from above");
+  // Two steps close to each other would be an edge.
+  for (const light of lights.split(/, (?=radial-gradient|linear-gradient)/)) {
+    const steps = [...light.matchAll(/(?:\)|transparent) ([\d.]+)(%|px)/g)];
+    for (const [, at, unit] of steps) assert.ok(unit === "%" && (Number(at) >= 15 || Number(at) === 0), light);
+  }
+  assert.match(css, /\n\.session-clock strong i \{\s*font-style: normal;/, "the colon is upright on every screen");
 });

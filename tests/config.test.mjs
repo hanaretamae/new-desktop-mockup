@@ -89,7 +89,7 @@ test("the defaults are KDL files with every setting, and what the user has goes 
     assert.deepEqual(names(readKdl(defaultText(id))), names(readKdl(text)), id);
     assert.equal(nodeAt(`/usr/share/shorthorn/defaults/${id}.kdl`).text, defaultFile(id));
   }
-  for (const [place, value] of [["tilingGap", 8], ["filesView", "icons"], ["browserTabs", "top"], ["gameSound", true]]) assert.equal(first.layout[place], value, place);
+  for (const [place, value] of [["tilingGap", 8], ["filesView", "icons"], ["browserTabs", "top"], ["gameSound", true], ["gameAngle", false]]) assert.equal(first.layout[place], value, place);
   assert.equal(loadSettings(storage()).layout.tilingGap, 8);
   assert.equal(first.appearance.theme, "light", "whatever the browser prefers");
   assert.doesNotMatch(readFileSync(new URL("../src/main.js", import.meta.url), "utf8"), /prefers-color-scheme/);

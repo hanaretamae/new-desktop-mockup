@@ -31,7 +31,8 @@ export const TOP = 0.42;
 // What the Visual Set in use says (--aurora-*): how strong the curtains are, how deep the
 // ground is at the top, how broad the folds are and how fast they drift. Without
 // curtains and with a top of 1 the part is filled with the one colour of the picture.
-export const USUAL = { light: 1, top: TOP, fold: 1, pace: 1 };
+// With `shafts` it is drawn in the other manner (paintShafts).
+export const USUAL = { light: 1, top: TOP, fold: 1, pace: 1, shafts: 0 };
 const lookOf = (element) => {
   const style = getComputedStyle(element);
   return Object.fromEntries(Object.entries(USUAL).map(([name, usual]) => {
@@ -85,7 +86,15 @@ export function auroraColors(pixels) {
   for (const color of found) if (chosen.length < 3 && chosen.every(({ h }) => apart(h, color.h) >= 28)) chosen.push(color);
   // Too few: neighbours of the first
   for (const turn of [32, -32]) if (chosen.length < 3) chosen.push({ ...chosen[0], h: (chosen[0].h + turn + 360) % 360 });
-  const wide = found.reduce((most, color) => (color.shine > most.shine ? color : most));
+  // Hues beside one another count together: two of nearly the same size would else take turns, as a picture is not drawn
+  // to the last bit alike every time.
+  const wide = found.map((color) => {
+    const near = found.filter(({ h }) => apart(h, color.h) <= 24);
+    const sum = (part) => near.reduce((all, one) => all + one.shine * part(one), 0);
+    const shine = sum(() => 1);
+    const turn = (one) => ((one.h - color.h + 540) % 360) - 180;
+    return { shine, h: (color.h + sum(turn) / shine + 360) % 360, s: sum(({ s }) => s) / shine };
+  }).reduce((most, color) => (color.shine > most.shine ? color : most));
   return { curtains: chosen.map(asLight), ground: asGround(wide) };
 }
 
@@ -190,7 +199,51 @@ export function paintAurora(pixels, width, height, seconds, { curtains, ground }
   }
 }
 
+// ---------- Shafts ----------
+// The manner of the panels in the builds of 2003 and 2004: shafts of light from the upper edge to the lower one, broad
+// and soft, with narrow ones in them, before a ground that is nearly black between them. There are no thin lines in it.
+// One colour carries it, and turns slowly into the second along the panel.
+
+// How bright the shafts are at a place
+export function shaftAt(place, seconds) {
+  const x = place + 0.12 * Math.sin(1.9 * place + 0.11 * seconds);
+  const gate = 0.14 + 0.86 * smooth((waves(1.15 * x - 0.05 * seconds + 2) - 0.08) / 0.5);
+  const broad = waves(3.1 * x + 0.09 * seconds) ** 2.1;
+  const narrow = waves(9.7 * x - 0.13 * seconds + 0.8) ** 2;
+  const fine = waves(23 * x + 0.17 * seconds + 4) ** 2;
+  return Math.min(1, gate * (0.62 * broad + 0.42 * narrow * (0.35 + broad) + 0.16 * fine * narrow));
+}
+
+// `fine` is how many columns there are for each row's height.
+export function paintShafts(pixels, width, height, seconds, { curtains, ground }, { light: strength, top: deep, fold } = USUAL, fine = 1) {
+  const step = 1 / (height * fine); // of a column, in heights of the box
+  const lean = Math.ceil(0.07 / step); // the shafts are not quite upright
+  const shafts = Float32Array.from({ length: width + 2 * lean }, (_, column) => shaftAt(((column - lean + 0.5) * step) / fold, seconds));
+  const bodies = new Float32Array(width * 3);
+  for (let column = 0; column < width; column += 1) {
+    const second = 0.6 * smooth(waves((0.42 * column * step) / fold + 0.03 * seconds) * 1.3 - 0.25);
+    for (let part = 0; part < 3; part += 1) bodies[column * 3 + part] = curtains[0][part] + (curtains[1][part] - curtains[0][part]) * second;
+  }
+  const slants = Float32Array.from({ length: width }, (_, column) => lean * Math.sin(column * step * 1.7 + 0.6));
+  for (let row = 0; row < height; row += 1) {
+    const y = (row + 0.5) / height;
+    const night = deep + (0.46 - deep) * smooth(y);
+    const upright = 0.7 + 0.3 * Math.sin(Math.PI * (0.15 + 0.75 * y));
+    for (let column = 0; column < width; column += 1) {
+      const slant = Math.round((y - 0.5) * slants[column]);
+      const much = Math.min(1, strength * upright * shafts[column + lean + slant]);
+      const pixel = (row * width + column) * 4;
+      for (let part = 0; part < 3; part += 1) {
+        const dark = ground[part] * night;
+        pixels[pixel + part] = dark + (bodies[column * 3 + part] - dark) * much;
+      }
+      pixels[pixel + 3] = 255;
+    }
+  }
+}
+
 // ---------- Elements ----------
+const FINE = 2; // Shafts are narrow and tall, so they need more columns than rows.
 const HIGH = 72; // rows that are painted; light this soft can be enlarged
 const FRAME_MS = 1000 / 30;
 const CHANGE = 0.9; // seconds from one set of colours to the next
@@ -264,7 +317,8 @@ export function installAurora({ reduced = () => false } = {}) {
     fit() {
       const { clientWidth, clientHeight } = this;
       if (!clientHeight) return;
-      const width = Math.min(HIGH * 8, Math.max(24, Math.round((HIGH * clientWidth) / clientHeight)));
+      this.fine = this.look.shafts ? Math.max(1, Math.min(FINE, (HIGH * 20) / ((HIGH * clientWidth) / clientHeight))) : 1;
+      const width = this.look.shafts ? Math.max(24, Math.round((HIGH * this.fine * clientWidth) / clientHeight)) : Math.min(HIGH * 8, Math.max(24, Math.round((HIGH * clientWidth) / clientHeight)));
       if (this.image?.width === width) return;
       this.firstChild.width = width;
       this.firstChild.height = HIGH;
@@ -323,7 +377,9 @@ export function installAurora({ reduced = () => false } = {}) {
     draw() {
       if (!this.image || !this.now) return;
       const { data, width, height } = this.image;
-      paintAurora(data, width, height, this.time, { curtains: this.now.slice(0, 3), ground: this.now[3] }, this.hasAttribute("small") ? SMALL_CURTAINS : CURTAINS, this.look);
+      const colors = { curtains: this.now.slice(0, 3), ground: this.now[3] };
+      if (this.look.shafts) paintShafts(data, width, height, this.time, colors, this.look, this.fine);
+      else paintAurora(data, width, height, this.time, colors, this.hasAttribute("small") ? SMALL_CURTAINS : CURTAINS, this.look);
       this.ctx.putImageData(this.image, 0, 0);
     }
   }

@@ -1,9 +1,10 @@
-// The Icon Set Pebble: flat signs on shapes that differ from app to app (docs/design/pebble/ICONS.md).
-// A shape has the pale tone of a hue and the sign on it the deep one, so both can be told from any
-// ground. The shapes are those of src/shapes.js. icons.js puts a set to use.
-import { SHORTHORN_HEAD } from "../brand.js";
+// The Icon Set Pebble: large flat shapes seen through a round window (docs/design/pebble/ICONS.md).
+// Every ground is a circle, and what lies in it is larger than the window and is cut off by its edge.
+// icons.js puts a set to use.
+import { roundHead } from "../brand.js";
 import { shapePath } from "../shapes.js";
 import { ICONS } from "./aurora.js";
+import { bothWays, linkHand } from "./pointer-shapes.js";
 
 // [pale, middle, deep] of each hue
 export const HUES = {
@@ -19,78 +20,112 @@ export const HUES = {
   sand: ["#f1e4cf", "#bfa77c", "#4f3f1f"],
 };
 
+// The full tone of each, for grounds and large shapes. Cream shows on all of them (3:1 and more) but butter and sand,
+// which take a deep tone.
+const FULL = { rose: "#e83a7c", coral: "#e54527", apricot: "#de6a00", butter: "#ffc72e", leaf: "#2f9440", mint: "#0a9176", sky: "#1c7fdf", iris: "#6d70f2", plum: "#a95fdc", sand: "#e6d6b8" };
+const CREAM = "#fff7ea";
+
 const fill = (d, color, more = "") => `<path d="${d}" fill="${color}"${more}/>`;
 const ink = (d, color, width = 2) => `<path d="${d}" stroke="${color}" stroke-width="${width}"/>`;
 const dot = (x, y, r, color) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
 const slab = (x, y, width, height, round, color, more = "") => `<rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${round}" fill="${color}"${more}/>`;
 
-// ---------- Apps: [shape, hue, turn of the shape, the sign with the three tones] ----------
+const turned = (angle, x, y, markup) => `<g transform="rotate(${angle} ${x} ${y})">${markup}</g>`;
+
+// ---------- Apps: [the ground, what lies in the window] ----------
 const APPS = {
-  files: ["square", "butter", 0, ([pale, middle, deep]) => fill("M6.3 8.2c0-.9.7-1.6 1.6-1.6h2.8l1.6 1.7h4c.9 0 1.6.7 1.6 1.6v.9H6.3z", middle) + slab(5.7, 10, 12.7, 7.5, 1.8, deep) + slab(14, 14.2, 2.5, 1.4, 0.7, pale)],
-  // The round window of a ship, with the sea
-  browser: ["cookie12", "sky", 0, ([pale, middle, deep]) => dot(12, 12, 6.3, deep) + dot(12, 12, 4.4, pale) + fill("M7.7 12.6c1.4-1 2.7-1 4.1 0s2.8 1 4.5 0a4.4 4.4 0 0 1-8.6 0z", middle)],
-  code: ["pentagon", "iris", 0, ([, middle, deep]) => ink("M9.2 9.4 6.5 12.3l2.7 2.9M14.8 9.4l2.7 2.9-2.7 2.9", deep, 2) + ink("m13 8.3-2 8", middle, 1.8)],
-  notes: ["cookie4", "apricot", 0, ([pale, middle, deep]) => slab(7, 6.3, 10, 11.6, 2.2, deep) + ink("M9.6 9.6h4.8M9.6 12.2h4.8M9.6 14.8h2.4", pale, 1.3) + dot(16.7, 16.9, 2.3, middle)],
-  music: ["flower", "rose", 0, ([, middle, deep]) => ink("M10.3 15.4V8.2l5.3-1.2v7", deep, 1.8) + dot(8.8, 15.5, 2.1, deep) + dot(14.1, 14.2, 2.1, middle)],
-  terminal: ["gem", "sand", 0, ([, middle, deep]) => ink("m7.7 9 3.2 3-3.2 3", deep, 2.2) + ink("M12.7 15.6h4", middle, 2.2)],
-  messages: ["cookie7", "leaf", 0, ([pale, middle, deep]) => fill("M8.3 7h5.9c1.2 0 2.1.9 2.1 2.1v2.6c0 1.2-.9 2.1-2.1 2.1H10l-2.6 2.3v-2.5a2.1 2.1 0 0 1-1.2-1.9V9.1C6.2 7.9 7.1 7 8.3 7z", deep) + fill("M17.3 10.5c.9.2 1.5 1 1.5 1.9v2.3c0 .8-.4 1.4-1.1 1.7v1.9L15.5 16.7h-3.4c-.7 0-1.3-.3-1.6-.9h3.9a3 3 0 0 0 3-3z", middle)],
-  mail: ["pill", "coral", 0, ([pale, , deep]) => slab(6.3, 8, 11.4, 8.2, 2, deep) + ink("m8.3 10.4 3.7 2.6 3.7-2.6", pale, 1.4)],
-  calendar: ["arch", "mint", 0, ([pale, middle, deep]) => slab(7, 8, 10, 10, 2.2, deep) + slab(7, 8, 10, 3.2, 1.6, middle) + dot(14.3, 14.7, 1.5, pale) + ink("M9.5 13.6h1.6M9.5 15.9h1.6", pale, 1.2)],
-  photos: ["clover", "plum", 0, ([pale, middle, deep]) => slab(6.6, 7.3, 10.8, 9.6, 2.2, deep) + dot(14.4, 10.3, 1.3, middle) + fill("M8 15.6 10.7 11.7l2 2.6 1-1.1 2.3 2.4z", pale)],
-  settings: ["cookie9", "iris", 0, ([pale, middle, deep]) => ink("M7.5 9.6h9M7.5 14.6h9", middle, 2.2) + dot(14.2, 9.6, 2.2, deep) + dot(9.8, 14.6, 2.2, deep)],
-  help: ["burst", "sky", 0, ([, , deep]) => ink("M9.7 10a2.4 2.4 0 1 1 3.7 2c-1 .7-1.4 1.1-1.4 2.1", deep, 2) + dot(12, 16.7, 1.25, deep)],
-  timer: ["sunny", "coral", 0, ([pale, middle, deep]) => dot(12, 12.6, 5.5, deep) + ink("M12 12.6V9.7M12 12.6l2 1.2", pale, 1.4) + ink("M10.7 5.5h2.6", middle, 1.8)],
-  winver: ["circle", "rose", 0, ([, , deep]) => `<g transform="translate(12 12) scale(.62) translate(-12 -12.7)">${fill(SHORTHORN_HEAD, deep)}</g>`],
+  files: [FULL.butter, () => fill("M2.600 27V8.200a2.600 2.600 0 0 1 2.600-2.600h4.200l2.200 2.400H21.400v19z", "#9a5a00") + turned(8, 14, 13, slab(10.4, 7.2, 8, 13, 1.8, HUES.apricot[0])) + turned(-6, 10, 13, slab(5.6, 8, 8.600, 13, 1.8, CREAM)) + slab(0, 13.6, 24, 14, 3.4, HUES.butter[2])],
+  // The round window of a ship, with the sun over the sea
+  browser: [HUES.sky[2], () => dot(12, 12, 8.4, HUES.sky[0]) + dot(14.8, 9.6, 3, FULL.coral) + fill("M3.700 13.300c2-1.600 3.700-1.600 5.500-.2s3.700 1.400 5.600 0 3.600-1.300 5.500-.2A8.400 8.400 0 0 1 3.700 13.300z", FULL.sky)],
+  code: [HUES.iris[2], () => ink("M10 6.500 4.700 12l5.300 5.500", HUES.iris[0], 3.6) + ink("M14 6.500 19.300 12 14 17.500", HUES.coral[1], 3.6)],
+  notes: [FULL.apricot, () => turned(-9, 12, 14, slab(5.6, 5.6, 13, 22, 2.4, CREAM) + ink("M8.900 10.300h6.400M8.900 14h6.400M8.900 17.700h3.400", HUES.apricot[2], 1.7)) + turned(38, 18, 15, slab(16.4, 7, 3.6, 13, 1.8, "#4d2500"))],
+  // A record that is larger than the window, and the arm on it
+  music: [FULL.rose, () => dot(9.6, 14.6, 9, "#4a0a2a") + dot(9.6, 14.6, 3.6, FULL.butter) + dot(9.6, 14.6, 1, "#4a0a2a") + ink("M19.300 4.500v6.200l-4.100 4.300", CREAM, 2.2) + dot(19.3, 5, 2, CREAM)],
+  terminal: [FULL.sand, () => ink("m6 7.200 5 4.800-5 4.800", HUES.sand[2], 3.4) + slab(12.8, 14.7, 6.6, 3.6, 1.6, "#c43416")],
+  messages: [FULL.leaf, () => fill("M4.600 17.600l.4-3A6 6 0 1 1 8.200 15.700z", HUES.leaf[0]) + slab(9.6, 11.8, 16, 7.8, 3.9, "#0a3008") + dot(13.3, 15.7, 1.1, CREAM) + dot(16.4, 15.7, 1.1, CREAM) + dot(19.5, 15.7, 1.1, CREAM)],
+  mail: [FULL.coral, () => slab(-1, 8.6, 26, 18, 2, CREAM) + fill("M-1 8.600h26L13.500 17.400a2.500 2.500 0 0 1-3 0z", HUES.coral[2]) + dot(12, 16.6, 2.7, FULL.butter)],
+  calendar: [FULL.mint, () => slab(4.4, 6.2, 15.2, 21, 3, CREAM) + fill("M4.400 11.200v-2a3 3 0 0 1 3-3h9.200a3 3 0 0 1 3 3v2z", HUES.mint[2]) + [[8.2, 14.3], [12, 14.3], [8.2, 18.2]].map(([x, y]) => dot(x, y, 1.2, FULL.mint)).join("") + dot(15, 17.2, 2.7, FULL.coral)],
+  photos: [HUES.plum[0], () => fill(shapePath("sunny", 15.2, 8.6, 4.2), FULL.coral) + dot(18.6, 23.4, 9.4, FULL.plum) + dot(6.8, 22.6, 9.4, HUES.plum[2])],
+  settings: [FULL.iris, () => fill(shapePath("cookie7", 17.8, 6.6, 5), "#171c5e") + dot(17.8, 6.6, 1.7, FULL.iris) + fill(shapePath("cookie9", 9.6, 14.2, 7.8), HUES.iris[0]) + dot(9.6, 14.2, 2.9, FULL.iris)],
+  help: [FULL.sky, () => ink("M8.700 9a3.500 3.500 0 1 1 5.400 2.900c-1.400 1-2.100 1.600-2.100 3", CREAM, 3.2) + dot(12, 18.6, 1.9, CREAM)],
+  timer: [HUES.coral[0], () => slab(10, 2.2, 4, 4, 1.5, HUES.coral[2]) + dot(12, 13, 7.8, FULL.coral) + fill("M12 13V5.200a7.800 7.800 0 0 1 6.750 11.700z", HUES.coral[2])],
+  winver: [HUES.rose[2], () => `<g transform="translate(12 12.400) scale(.86) translate(-12 -12.700)">${roundHead(HUES.rose[0], HUES.rose[1], HUES.rose[2])}</g>`],
   // The shapes themselves
-  gallery: ["square", "plum", 0, ([, middle, deep]) => fill(shapePath("clover", 9.3, 9.3, 3.1), deep) + fill(shapePath("cookie9", 14.9, 9.3, 2.9), middle) + fill(shapePath("circle", 9.3, 14.9, 2.5), middle) + fill(shapePath("pill", 14.9, 14.9, 3.2), deep)],
-  monitor: ["cookie6", "mint", 0, ([, middle, deep]) => slab(6.6, 12.5, 2.5, 4.5, 1.25, middle) + slab(10.75, 7, 2.5, 10, 1.25, deep) + slab(14.9, 10, 2.5, 7, 1.25, middle)],
+  gallery: [HUES.plum[2], () => fill(shapePath("clover", 7.6, 7.8, 5), HUES.coral[1]) + fill(shapePath("cookie9", 16.9, 8.2, 4.4), HUES.sky[1]) + dot(8.2, 17, 4, FULL.butter) + fill(shapePath("pill", 16.8, 16.9, 5), HUES.leaf[1])],
+  monitor: [HUES.mint[2], () => slab(4, 13.4, 4.6, 14, 2.3, HUES.mint[1]) + slab(9.7, 5, 4.6, 22, 2.3, FULL.butter) + slab(15.4, 9.4, 4.6, 18, 2.3, HUES.mint[0])],
 };
 const tidy = (markup) => markup.replace(/(\.\d*?[1-9])0+(?=\D)/g, "$1");
-const appArt = ([shape, hue, turn, sign]) => () => `${fill(shapePath(shape, 12, 12, 10.9, turn), HUES[hue][0])}${tidy(sign(HUES[hue]))}`;
-const SEATS = Object.fromEntries(Object.keys(APPS).map((name) => [name, [0, 0, 0.92]]));
+const appArt = ([ground, shapes]) => (id = "pebble") => `${dot(12, 12, 10.9, ground)}<clipPath id="${id}-window">${dot(12, 12, 10.9, "#000")}</clipPath><g clip-path="url(#${id}-window)">${tidy(shapes())}</g>`;
 
-// ---------- Folders: two flat pieces, and what is in one looks out of it ----------
-const FOLD = HUES.butter;
-const back = fill("M3 6.3C3 5 4 4 5.3 4h3.9c.6 0 1.2.3 1.6.7l1.3 1.3h6.6c1.3 0 2.3 1 2.3 2.3V12H3z", FOLD[1]);
-const front = slab(2.2, 9, 19.6, 11.8, 3, "#ffd75e");
+// ---------- Apps in one hue: one sign in one tone on the ground, whole and well inside the window ----------
+// The tones are those of the accent colour (styles.css), so nothing is drawn again when that changes.
+const GROUND = "var(--icon-one-ground)";
+const SIGN = "var(--icon-one-sign)";
+const ONE_HUE = {
+  files: () => slab(4.8, 5.8, 7.6, 6, 1.9, SIGN) + slab(4.8, 7.6, 14.4, 10.8, 2.4, SIGN) + ink("M7.600 11.100h8.800", GROUND, 1.6),
+  browser: () => dot(12, 12, 7.6, SIGN) + dot(14.4, 9.2, 2, GROUND) + ink("M4 13.900c1.900-1.500 3.500-1.500 5.200-.2s3.500 1.300 5.300 0 3.500-1.300 5.500-.2", GROUND, 1.7),
+  code: () => ink("M9.900 7.400 5.400 12l4.500 4.600M14.100 7.400 18.600 12l-4.500 4.600", SIGN, 2.8),
+  notes: () => slab(6, 4.6, 12, 14.8, 2.6, SIGN) + ink("M9 9h6M9 12.300h6M9 15.600h3", GROUND, 1.6),
+  music: () => dot(10.8, 13, 6.6, SIGN) + dot(10.8, 13, 1.9, GROUND) + ink("M18.300 5.400v5.200l-3.500 3.600", GROUND, 4.6) + ink("M18.300 5.400v5.200l-3.500 3.600", SIGN, 2),
+  terminal: () => ink("m6.500 7.600 4.600 4.400-4.600 4.400", SIGN, 2.9) + ink("M13.700 16.400h4", SIGN, 2.9),
+  messages: () => fill("M5 16.600l.4-2.700a5.400 5.400 0 1 1 2.900 1.500z", SIGN) + slab(9.4, 10.8, 11, 8, 4, GROUND) + slab(10.6, 12, 8.600, 5.6, 2.8, SIGN),
+  mail: () => slab(4.4, 6.6, 15.2, 11, 2.8, SIGN) + ink("M7.400 10.200 12 13.500l4.600-3.300", GROUND, 1.7),
+  calendar: () => slab(5.2, 5.2, 13.6, 14, 3, SIGN) + ink("M7.600 9.700h8.800", GROUND, 1.6) + dot(9, 13.4, 1.1, GROUND) + dot(12, 13.4, 1.1, GROUND) + dot(14.8, 16, 1.5, GROUND),
+  photos: () => dot(15.4, 8.2, 2.7, SIGN) + dot(17.8, 22.2, 7.6, SIGN) + dot(7.4, 21.4, 9.8, GROUND) + dot(7.4, 21.4, 8.4, SIGN),
+  settings: () => fill(shapePath("cookie9", 12, 12, 7.8), SIGN) + dot(12, 12, 2.7, GROUND),
+  help: () => ink("M8.900 9.200a3.200 3.200 0 1 1 5 2.700c-1.300.9-1.900 1.500-1.900 2.700", SIGN, 2.7) + dot(12, 18.1, 1.6, SIGN),
+  timer: () => slab(10.4, 3.6, 3.2, 3.6, 1.4, SIGN) + dot(12, 13, 6.8, SIGN) + ink("M12 9.300V13l2.500 1.800", GROUND, 1.8),
+  winver: () => `<g transform="translate(12 12.300) scale(.72) translate(-12 -12.700)">${roundHead(SIGN, SIGN, GROUND)}</g>`,
+  gallery: () => fill(shapePath("clover", 8.2, 8.2, 3.8), SIGN) + fill(shapePath("cookie9", 15.9, 8.2, 3.6), SIGN) + dot(8.2, 15.9, 3.4, SIGN) + fill(shapePath("pill", 15.9, 15.9, 4), SIGN),
+  monitor: () => ink("M7.300 13.600v3.400M12 7v10M16.700 10.300V17", SIGN, 3),
+};
+// Those of other makers in the lines of their symbols, as they have no other drawing in one tone
+const LINED = { blokk: "blokk", relay: "relay", tally: "tally", burger: "burger", "burger-laos": "burgerLaos" };
+const lined = (name) => () => `<g transform="translate(12 12) scale(.62) translate(-12 -12)" stroke="${SIGN}" stroke-width="2.6">${ICONS[name]}</g>`;
+const inOneHue = Object.fromEntries([...Object.entries(ONE_HUE), ...Object.entries(LINED).map(([app, name]) => [app, lined(name)])].map(([name, sign]) => [name, appArt([GROUND, sign])]));
+const SEATS = Object.fromEntries(Object.keys(APPS).map((name) => [name, [0, 0, 0.94]]));
+
+// ---------- Folders: two round pieces, and what is in one looks out of it ----------
+const back = (color) => slab(2.4, 3.2, 10.4, 9, 3.2, color) + slab(2.4, 5.6, 19.2, 13, 4, color);
+const front = (color) => slab(1.6, 9.4, 20.8, 12, 4.6, color);
 const INSIDE = { image: "sky", music: "rose", play: "coral", code: "iris", note: "sand", archive: "apricot", folder: "butter" };
-const openFolder = (_, { inside = [{ name: "note" }, { name: "image" }] } = {}) => `${back}${inside.slice(0, 3).map(({ name }, index) => slab(4.8 + index * 4.3, 5.8 + (index % 2) * 0.8, 6, 8, 1.4, HUES[INSIDE[name] ?? "sand"][index % 2 ? 1 : 0])).join("")}${front}`;
-const signedFolder = (sign) => () => tidy(`${back}${front}<g transform="translate(6.5 9.4)">${sign(FOLD[2])}</g>`);
-// Drawn on 11 by 11
+const openFolder = (_, { inside = [{ name: "note" }, { name: "image" }] } = {}) => `${back("#d98a00")}${inside.slice(0, 3).map(({ name }, index) => turned([-7, 5, 9][index], 7 + index * 4.6, 10, slab(4.2 + index * 4.4, 4.6 + (index % 2) * 0.9, 6.6, 9, 1.8, name === "note" ? CREAM : FULL[INSIDE[name] ?? "sand"]))).join("")}${front(FULL.butter)}`;
+// Those of the home: [hue, the sign, in the pale tone and drawn on 11 by 11]
 const FOLDER_SIGNS = {
-  desktopFolder: (deep) => slab(1.2, 1.8, 8.6, 5.8, 1.4, deep) + ink("M4 9.3h3", deep, 1.4),
-  documentsFolder: (deep) => slab(2.3, 1.2, 6.4, 8.6, 1.5, deep) + ink("M4 4h3M4 6.3h3", "#ffd75e", 1.1),
-  downloadsFolder: (deep) => ink("M5.5 1.8v5M2.8 4.6l2.7 2.7 2.7-2.7M2.8 9.5h5.4", deep, 1.7),
-  musicFolder: (deep) => ink("M4.2 8.1V2.4l4.3-1v5.7", deep, 1.4) + dot(3.1, 8.2, 1.6, deep) + dot(7.4, 7.2, 1.6, deep),
-  picturesFolder: (deep) => slab(1.2, 1.6, 8.6, 7.8, 1.7, deep) + fill("M2.4 8.2 4.7 5l1.7 2.1.8-.9 1.5 2z", "#ffd75e") + dot(7.4, 3.9, 0.9, "#ffd75e"),
-  projectsFolder: (deep) => ink("M3.7 2.8 1.3 5.5l2.4 2.7M7.3 2.8l2.4 2.7-2.4 2.7", deep, 1.7),
-  publicFolder: (deep) => dot(5.5, 3.3, 2, deep) + fill("M1.7 9.3C1.9 7.2 3.3 6.2 5.5 6.2s3.6 1 3.8 3.1z", deep),
-  templatesFolder: (deep) => slab(1.3, 1.5, 3.6, 3.6, 1, deep) + dot(7.9, 3.3, 1.8, deep) + dot(3.1, 7.9, 1.8, deep) + slab(6.1, 6.1, 3.6, 3.6, 1, deep),
-  videosFolder: (deep) => slab(1.2, 1.8, 8.6, 7.4, 1.9, deep) + fill("M4.5 3.7v3.6l3-1.8z", "#ffd75e"),
+  desktopFolder: ["iris", (pale) => slab(0.9, 1, 9.2, 6.4, 1.7, pale) + ink("M3.600 9.700h3.800", pale, 1.7)],
+  documentsFolder: ["sky", (pale, deep) => slab(2, 0.6, 7, 9.8, 1.8, pale) + ink("M4 3.700h3M4 6.300h3", deep, 1.3)],
+  downloadsFolder: ["leaf", (pale) => ink("M5.500 1v5.600M2.300 4.200l3.200 3.200 3.200-3.200M2 10.100h7", pale, 2)],
+  musicFolder: ["rose", (pale) => ink("M4.200 8.400V2.200l4.900-1.200v6", pale, 1.7) + dot(2.8, 8.5, 1.9, pale) + dot(7.7, 7.2, 1.9, pale)],
+  picturesFolder: ["mint", (pale, deep) => slab(0.8, 0.9, 9.4, 9, 2, pale) + fill("M2.200 8.500 4.700 4.900l1.800 2.300.8-1 1.600 2.300z", deep) + dot(7.6, 3.5, 1.1, deep)],
+  projectsFolder: ["plum", (pale) => ink("M3.600 2 .8 5.400l2.800 3.400M7.400 2l2.800 3.400-2.800 3.400", pale, 2)],
+  publicFolder: ["apricot", (pale) => dot(5.5, 2.8, 2.3, pale) + fill("M.9 10C1.100 7.300 2.800 6 5.500 6s4.400 1.300 4.600 4z", pale)],
+  templatesFolder: ["sand", (pale, deep) => slab(0.9, 0.9, 4.1, 4.1, 1.2, deep) + dot(8.1, 3, 2.1, deep) + dot(3, 8.1, 2.1, deep) + slab(6, 6, 4.1, 4.1, 1.2, deep)],
+  videosFolder: ["coral", (pale, deep) => slab(0.7, 1.2, 9.6, 8.2, 2.2, pale) + fill("M4.300 3.200v4.200l3.500-2.100z", deep)],
 };
+// The back is darker than the front, in its own hue.
+const signedFolder = ([hue, sign]) => () => tidy(`${back(`color-mix(in oklab, ${FULL[hue]} 62%, ${HUES[hue][2]})`)}${front(FULL[hue])}<g transform="translate(6.900 10.350) scale(.93)">${sign(CREAM, HUES[hue][2])}</g>`);
 
-// ---------- Files: a sheet with a cut corner and a shape for the kind ----------
+// ---------- Files: a sheet in the pale tone with a bite out of its corner, where a pebble lies ----------
 const KINDS = {
-  file: ["circle", "sand", ([, , deep]) => ink("M9.7 11.2h4.6M9.7 13.7h3", deep, 1.3)],
-  note: ["cookie4", "sky", ([, , deep]) => ink("M9.2 10.3h5.6M9.2 12.5h5.6M9.2 14.7h3.4", deep, 1.3)],
-  code: ["pentagon", "iris", ([, , deep]) => ink("M10.5 10.3 8.7 12.4l1.8 2.1M13.5 10.3l1.8 2.1-1.8 2.1", deep, 1.4)],
-  image: ["clover", "leaf", ([, , deep]) => fill("M8.5 15 11 11.3l1.8 2.4.9-1L15.6 15z", deep) + dot(14.2, 10.2, 1, deep)],
-  music: ["flower", "rose", ([, , deep]) => ink("M11 14.5v-4.4l3.3-.8v4.2", deep, 1.2) + dot(10, 14.5, 1.3, deep) + dot(13.3, 13.6, 1.3, deep)],
-  play: ["cookie7", "coral", ([, , deep]) => fill("M10.3 9.5v6l5-3z", deep, ` stroke="${deep}" stroke-width="1"`)],
-  archive: ["cookie9", "apricot", ([, , deep]) => ink("M12 8.9v1M12 11v1", deep, 1.5) + slab(10.5, 13, 3, 3, 1, deep)],
+  file: ["sand", (deep) => ink("M8.500 11h7M8.500 14.400h4.500", deep, 1.9)],
+  note: ["sky", (deep) => ink("M8.200 9.600h5.800M8.200 12.800h7.600M8.200 16h4.600", deep, 1.8)],
+  code: ["iris", (deep) => ink("M9.900 9.600 6.900 12.800l3 3.200M14.100 9.600l3 3.200-3 3.200", deep, 2.1)],
+  image: ["leaf", (deep, full) => dot(14.9, 11.2, 1.9, full) + fill("M6.400 17.200l3.900-6 3 4 1.500-1.700 2.800 3.700z", deep, ` stroke="${deep}" stroke-width=".8"`)],
+  music: ["rose", (deep) => ink("M10.300 15.600V9.500l5.400-1.300v5.900", deep, 1.8) + dot(8.7, 15.7, 2.1, deep) + dot(14.1, 14.3, 2.1, deep)],
+  play: ["coral", (deep) => fill("M9.600 9v7.600l6.400-3.800z", deep, ` stroke="${deep}" stroke-width="1.6"`)],
+  archive: ["apricot", (deep, full) => ink("M12 3.200v1.600M12 6.800v1.600M12 10.400v1", deep, 2) + slab(9.6, 12.6, 4.8, 5, 1.6, deep) + dot(12, 15.4, 1, full)],
 };
-const page = `${fill("M7.5 1.8h6.3c.6 0 1.2.2 1.6.7l3.9 3.9c.5.4.7 1 .7 1.6v11.2a3 3 0 0 1-3 3H7.5a3 3 0 0 1-3-3v-14.4a3 3 0 0 1 3-3z", "#ffffff", ' stroke="#8a8590" stroke-opacity=".45" stroke-width=".5"')}`;
+const page = (color) => fill("M7.200 1.900h6.800A4.700 4.700 0 0 0 20 8.200V18.900a3.200 3.200 0 0 1-3.200 3.200H7.200A3.200 3.200 0 0 1 4 18.900V5.100a3.200 3.200 0 0 1 3.200-3.200z", color);
 const fileArt = (name) => (id, { photo, cover, label } = {}) => {
-  const [shape, hue, sign] = KINDS[name];
-  const hold = (markup) => `<defs><clipPath id="${id}-in"><rect x="1.5" y="3.8" width="21" height="16.4" rx="3.6"/></clipPath><clipPath id="${id}-square"><rect x="2.5" y="2.5" width="19" height="19" rx="4"/></clipPath></defs>${markup}`;
+  const [hue, sign] = KINDS[name];
+  const hold = (markup) => `<defs><clipPath id="${id}-in"><rect x="1.5" y="3.8" width="21" height="16.4" rx="4.4"/></clipPath><clipPath id="${id}-square"><rect x="2.5" y="2.5" width="19" height="19" rx="4.6"/></clipPath></defs>${markup}`;
   // The same picture may be on the page several times, so its names get a prefix.
   if (photo) return tidy(hold(`<g clip-path="url(#${id}-in)"><svg x="1.5" y="3.8" width="21" height="16.4" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid slice">`)) + photo.replace(/(\bid="|url\(#)/g, `$1${id}-`) + "</svg></g>";
   if (cover) return tidy(hold(`<image href="${cover}" x="2.5" y="2.5" width="19" height="19" clip-path="url(#${id}-square)"/>`));
-  const tones = HUES[hue];
-  const middle = label ? 9.8 : 12.4;
-  const kind = `<g transform="translate(12 ${middle}) scale(${label ? 0.78 : 1}) translate(-12 -12.4)">${fill(shapePath(shape, 12, 12.4, 5.7), tones[0])}${sign(tones)}</g>`;
+  const [pale, , deep] = HUES[hue];
+  const kind = label ? `<g transform="translate(11.300 9.600) scale(.72) translate(-12 -12.800)">${sign(deep, FULL[hue])}</g>` : sign(deep, FULL[hue]);
   const wide = label ? Math.min(17, 5 + label.length * 3) : 0;
-  return tidy(`${page}${kind}${label ? `${slab(Number((12.2 - wide / 2).toFixed(1)), 15.3, Number(wide.toFixed(1)), 6, 3, tones[2])}<text x="12.2" y="19.8" text-anchor="middle" font-size="${Math.min(4.3, 14 / label.length).toFixed(2)}" font-weight="700" fill="${tones[0]}">${label}</text>` : ""}`);
+  return tidy(`${page(pale)}${dot(18.6, 4.5, 3, FULL[hue])}${kind}${label ? `${slab(Number((12 - wide / 2).toFixed(1)), 14.6, Number(wide.toFixed(1)), 6, 3, deep)}<text x="12" y="19.1" text-anchor="middle" font-size="${Math.min(4.3, 14 / label.length).toFixed(2)}" font-weight="700" fill="${pale}">${label}</text>` : ""}`);
 };
 
 const FILES = {
@@ -98,8 +133,8 @@ const FILES = {
   emptyFolder: () => tidy(openFolder("", { inside: [] })),
   ...Object.fromEntries(Object.entries(FOLDER_SIGNS).map(([name, sign]) => [name, signedFolder(sign)])),
   ...Object.fromEntries(Object.keys(KINDS).map((name) => [name, fileArt(name)])),
-  drive: () => tidy(`${slab(2, 6.5, 20, 11.5, 3.6, HUES.iris[1])}${slab(2, 11, 20, 7, 3.4, HUES.iris[0])}${dot(18, 14.5, 1.3, HUES.leaf[1])}${ink("M5.5 14.5h5", HUES.iris[2], 1.5)}`),
-  externalDrive: () => tidy(`${slab(5, 2, 14, 20, 4, HUES.mint[1])}${fill(shapePath("cookie9", 12, 9.5, 4.6), HUES.mint[0])}${dot(12, 18, 1.3, HUES.mint[2])}`),
+  drive: () => tidy(`${slab(1.8, 5.6, 20.4, 13, 5.4, HUES.iris[2])}${slab(1.8, 5.6, 20.4, 9.6, 4.8, FULL.iris)}${ink("M6 10.400h6", HUES.iris[0], 2)}${dot(17.6, 10.4, 1.7, FULL.butter)}`),
+  externalDrive: () => tidy(`${slab(4.6, 1.8, 14.8, 20.4, 5.6, FULL.mint)}${fill(shapePath("cookie9", 12, 9.4, 5), HUES.mint[0])}${dot(12, 9.4, 1.6, HUES.mint[2])}${dot(12, 18.2, 1.5, FULL.butter)}`),
 };
 
 // ---------- Users: big flat shapes that fill the frame ----------
@@ -114,7 +149,19 @@ const USERS = {
 
 // Lines with a filled part of the same ink, a little thicker than those of Aurora
 const SYMBOLS = Object.fromEntries(Object.entries(ICONS).map(([name, markup]) => [name, markup.replace(/ rx="([\d.]+)"(?! ry)/g, (_, round) => ` rx="${Math.min(4.5, Number(round) * 1.4).toFixed(1)}"`)]));
-// The shape is the tile.
-const TILE = { round: "0px", light: { bg: "transparent", edge: "transparent", ink: "#58207c" }, dark: { bg: "transparent", edge: "transparent", ink: "#f3daff" } };
+// The circle is the tile: own icons fill it, the pictures of other makers lie on a nearly white one.
+const TILE = { round: "50%", light: { bg: "#f7f2f7", edge: "transparent", ink: "#58207c" }, dark: { bg: "#3a363c", edge: "transparent", ink: "#f3daff" } };
 
-export const PEBBLE_ICONS = { symbols: SYMBOLS, line: { width: 2.1, cap: "round", join: "round" }, apps: Object.fromEntries(Object.entries(APPS).map(([name, drawing]) => [name, appArt(drawing)])), seats: SEATS, files: FILES, users: USERS, tile: TILE };
+// A pebble with a point: no tail, every corner round, and as few parts as a sign can have
+const POINTERS = {
+  shapes: {
+    default: { spot: [8, 5], strokes: [["M9.500 7 23 13.500l-6.200 2.600-2.700 6.300z", 3.4, true]] },
+    pointer: linkHand(1.8, false),
+    text: { spot: [16, 16], strokes: [["M16 7.500v17", 3.4]] },
+    ...bothWays([["M10.500 12.300 6.900 16l3.600 3.700zM21.500 12.300l3.600 3.700-3.600 3.700z", 2.8, true]]),
+  },
+  layers: { black: [["#ffffff", 3.2], ["#1d1b20", 0]], white: [["#1d1b20", 3.2], ["#ffffff", 0]], contrast: [["#ffffff", 5.6], ["#000000", 2.8], ["#ffe500", 0]] },
+  shine: { black: [], white: [], contrast: [] },
+};
+
+export const PEBBLE_ICONS = { whole: true, symbols: SYMBOLS, line: { width: 2.1, cap: "round", join: "round" }, apps: Object.fromEntries(Object.entries(APPS).map(([name, drawing]) => [name, appArt(drawing)])), oneHue: inOneHue, seats: SEATS, files: FILES, users: USERS, tile: TILE, pointers: POINTERS };

@@ -280,8 +280,10 @@ test("a design without animations lets the wallpaper move once that is asked for
 
 test("the clock on a solid bar can be read whatever the wallpaper is like", () => {
   const css = ["aquarelle", "bevel"].map((id) => readFileSync(new URL(`../src/visual-sets/${id}.css`, import.meta.url), "utf8")).join("");
-  assert.match(css, /data-visual-set="bevel"\] \.status-center \.island-clock-button::before \{\s*opacity: 1;/, "a display of its own");
-  assert.match(css, /data-visual-set="aquarelle"\] \.statusbar \.status-center:not\(\.has-dynamic\) [^{]*\{\s*color: var\(--island-ink\)/);
+  for (const id of ["aquarelle", "bevel"]) {
+    assert.match(css, new RegExp(`data-visual-set="${id}"\\] \\.statusbar :is\\(\\.dynamic-island, \\.island-clock-button\\) \\{\\s*--ink: inherit;`), "in the ink of the bar");
+    assert.match(css, new RegExp(`data-visual-set="${id}"\\] \\.statusbar \\.island-clock-button\\.island-clock-button \\{[^}]*background: color-mix[^}]*color: var\\(--ink\\)`), "in a field of its own");
+  }
   assert.match(css, /\.is-menu-open :is\(\.icon, \.window-title\) \{[^}]*color: var\(--ink\)/, "nor is the title white on paper while its menu is open");
   assert.match(css, /data-visual-set="bevel"\]\[data-theme="light"\] \.popover-island \{[^}]*--ink: #000000;[^}]*--island-bg: #c6c6c6/, "black on grey in the panel of the clock too");
 });

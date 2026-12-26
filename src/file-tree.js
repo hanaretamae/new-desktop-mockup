@@ -224,6 +224,17 @@ export const ROOT = {
   home: {},
   lib: link("/usr/lib"),
   media: {
+    // The clouds, as if they were drives
+    OneDrove: {
+      Documents: { "season-plan.md": "6 KB", "pasture-map.pdf": "2.4 MB", "herd-budget.csv": "18 KB" },
+      "Shared with me": { "barn-raising.md": "3 KB", "logo-drafts.zip": "24.6 MB" },
+      "getting-started.txt": text("Welcome to OneDrove.", "What you put here is on all of your computers."),
+    },
+    Haybox: {
+      "Camera uploads": { "IMG_2107.jpg": "5.2 MB", "IMG_2108.jpg": "4.9 MB", "IMG_2111.jpg": "6.3 MB" },
+      Team: { "release-notes.md": "4 KB", "demo-cut.mp4": "186 MB" },
+      "getting-started.txt": text("Welcome to Haybox.", "Every bale in its place."),
+    },
     HIRUNDO: {
       Backups: { "shorthorn-2026-12-01.tar.zst": "48.2 GB", "shorthorn-2026-12-20.tar.zst": "51.7 GB" },
       Holiday: { "IMG_2041.jpg": "6.1 MB", "IMG_2042.jpg": "5.8 MB", "swallows.mp4": "412 MB" },
@@ -280,6 +291,12 @@ export const DRIVES = [
   { name: "Shorthorn", path: "/", kind: "System drive", device: "/dev/nvme0n1p2", system: "loamfs", used: 212.4, size: 511 },
   { name: "EFI", path: "/boot", kind: "Startup partition", device: "/dev/nvme0n1p1", system: "seedfs", used: 0.1, size: 1 },
   { name: "HIRUNDO", path: "/media/HIRUNDO", kind: "External drive", device: "/dev/sda1", system: "ferryfs", used: 118.6, size: 128, removable: true },
+];
+
+// The clouds, each with the folder it is shown in; in GB
+export const CLOUDS = [
+  { name: "OneDrove", path: "/media/OneDrove", used: 31.8, size: 100 },
+  { name: "Haybox", path: "/media/Haybox", used: 1.4, size: 2 },
 ];
 
 // Everyone has a home. Only that of the one who is signed in can be read; they

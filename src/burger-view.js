@@ -2,17 +2,36 @@
 // burger.js. The stage is a <sloppy-burger data-window="…"> element, which
 // paints itself wherever it is put, so thumbnails and copies show the game
 // as it stands.
-import { POKE_SECONDS, drawBody, drawBottle, drawBurger, drawHold, drawLand, drawPot, PLACES, drawSteam, drawString, drawTitle, drawWind, shape, titleFigure, titleFigureAt } from "./burger-art.js";
+import { BUBBLE_SECONDS, liftedWhere, POKE_SECONDS, RICE_LIFT, RICE_SECONDS, drawBody, drawBottle, drawBurger, drawHold, drawLand, drawPot, PLACES, drawRice, drawSteam, drawString, drawTitle, drawWind, paintFor, riceTime, shape, titleFigure, titleFigureAt, titleWhere } from "./burger-art.js";
 import { HOME, VIEW, lookAt, moveCamera, throughCamera } from "./burger-camera.js";
 import { isNewTo, STORIES, storyLength } from "./burger-scenes.js";
 import { MELT_SECONDS, drawMelt, drawStory, stillTime } from "./burger-story.js";
 import { blinks, burgerMood, createFeelings, faceFor, feel, foeMood, gaze, hasFace, isMoved, nameOf, pullOf, seedOf } from "./burger-faces.js";
+import { MOVE_NAMES, drawMoves, runMoves, startMove } from "./burger-moves.js";
+import { NEST } from "./burger-nest.js";
 import { OPENED, PRESSED, STACK_MS, WRAP_MS, logoLayers, logoMove } from "./burger-logo.js";
-import { bossHealth, BURGERS, EPISODES, FINALE_AT, LEVELS, episodesOf, SLING, WORLD, clampPull, createGame, flightPath, hasMovers, hurryOn, FOES, keepBest, landIndex, launch, nextLevel, placeOf, readBest, starsFor, stepGame, storedBest, useAbility, waitingBurgers } from "./burger.js";
+import { bossHealth, BURGERS, EPISODES, FINALE_AT, LEVELS, episodesOf, SLING, STICKY, WORLD, clampPull, createGame, flightPath, hasMovers, FOES, keepBest, landIndex, launch, nextLevel, placeOf, readBest, starsFor, stepGame, storedBest, useAbility, waitingBurgers } from "./burger.js";
 
 const REST = { dx: 0, dy: 0 };
 const AIM = { dx: -86, dy: 34 }; // where the keyboard starts to aim
 const TOUCH_RADIUS = 64;
+// The measuring fork holds the band at half degrees, so that a shot is the one its dial says.
+const degreesOf = ({ dx, dy }) => Math.round((Math.atan2(dy, -dx) * 360) / Math.PI) / 2;
+export function measuredPull(pull) {
+  const way = (degreesOf(pull) * Math.PI) / 180;
+  const length = Math.hypot(pull.dx, pull.dy);
+  return { dx: -Math.cos(way) * length, dy: Math.sin(way) * length };
+}
+// Switched on before the first shot of a level, its wheels and spatulas go back to where they began.
+export function measureBurgers() {
+  for (const [windowId, session] of sessions) {
+    const { game } = session;
+    if (options.angle() && session.screen === "play" && !session.demo && game.phase === "aim" && game.burgers === LEVELS[game.levelIndex].burgers.length) session.game = createGame(game.levelIndex);
+    paint(windowId);
+  }
+}
+const KEY_TURN = 0.035;
+const MEASURED_TURN = Math.PI / 360;
 // How long the last result stays before the game goes back to the stages.
 const RESULT_MS = 6000;
 const PERFECT_MS = 8600;
@@ -23,7 +42,7 @@ export const BOSS_SECONDS = 3.2;
 const sessions = new Map();
 const stages = new Set();
 // `gameOf`: which of the games a window has, by the name in EPISODES
-let options = { gameOf: () => "sloppy", reduced: () => false, onChange: () => {}, onSound: () => {} };
+let options = { gameOf: () => "sloppy", reduced: () => false, angle: () => false, onChange: () => {}, onSound: () => {} };
 
 // Kept over reloads, for all windows: which movies have been seen, in which episodes the secret was found, and
 // the best result of each level
@@ -56,6 +75,8 @@ function saveProgress(change) {
 
 export const isLevelOpen = (index) => !LEVELS[index].secret || progress.found.includes(LEVELS[index].from);
 export const isEpisodeOpen = (episode) => Boolean(EPISODES[episode]) && LEVELS.some((level, index) => level.episode === episode && isLevelOpen(index));
+// How a level is cleared with the fewest burgers: for each its angle and the frame in which it uses its ability (0: never)
+export const nestOf = (index) => NEST[LEVELS[index].name];
 // The one after a level, or null at the end of an episode and before a secret nobody has found
 export function nextOpenLevel(index) {
   const next = nextLevel(index);
@@ -84,9 +105,10 @@ export function playBurger(windowId) {
   burgerSession(windowId).begins = true;
 }
 
-// screen: "title", "story" (the movie of an episode), "episodes" and "levels" (choose one) or "play".
+// screen: "title", "story" (the movie of an episode), "episodes" and "levels" (choose one), "nest" (how each level is
+// cleared), "animees" (all movies) or "play".
 function createSession(levelIndex, screen = "play", episode = LEVELS[levelIndex].episode) {
-  return { screen, episode, game: createGame(levelIndex), pull: { ...REST }, aiming: false, drops: [], stains: [], labels: [], blasts: [], sparks: [], show: null, jiggle: 0, shake: 0, twang: null, pokes: {}, logo: 0, found: -9, camera: HOME, stay: false, clock: 0, record: false, feelings: createFeelings(), beat: 0, shut: false, frame: 0, last: 0 };
+  return { screen, episode, game: createGame(levelIndex), pull: { ...REST }, aiming: false, drops: [], stains: [], labels: [], blasts: [], sparks: [], moves: [], show: null, demo: null, cinema: null, jiggle: 0, shake: 0, twang: null, pokes: {}, logo: 0, found: -9, camera: HOME, stay: false, clock: 0, record: false, feelings: createFeelings(), beat: 0, shut: false, frame: 0, last: 0 };
 }
 
 export function burgerSession(windowId) {
@@ -108,9 +130,40 @@ export function startBurgerLevel(windowId, levelIndex, melting = false) {
   options.onChange(windowId);
 }
 
+// A level plays itself, as its entry in the Nest says. Nothing of it counts.
+export function startBurgerDemo(windowId, levelIndex) {
+  startBurgerLevel(windowId, levelIndex);
+  burgerSession(windowId).demo = { shots: nestOf(levelIndex), shot: 0, frame: 0, settled: 0, wait: LEVELS[levelIndex].boss && !options.reduced() ? 1.6 : 0.7, aim: 0, left: 0 };
+  run(windowId);
+  options.onChange(windowId);
+}
+
+// The walkthrough at the page of an episode
+export function showBurgerNest(windowId, episode) {
+  burgerSession(windowId).episode = episode;
+  showBurgerScreen(windowId, "nest");
+}
+
+// Movies on demand: one, or with `all` that one and all that follow it
+export function showBurgerMovie(windowId, episode, all = false) {
+  if (!STORIES[episode]) return;
+  burgerSession(windowId).episode = episode;
+  showBurgerScreen(windowId, "story");
+  burgerSession(windowId).cinema = { all };
+}
+// The movies of a game, by their episodes
+export const moviesOf = (game) => episodesOf(game).filter((episode) => STORIES[episode]);
+
 // `melting`: the end of the movie still runs off over the screen.
 export function showBurgerScreen(windowId, screen, melting = false) {
   const before = burgerSession(windowId);
+  // In the cinema the next movie follows, or the programme is shown again.
+  if (before.cinema && screen === "levels") {
+    const movies = moviesOf(options.gameOf(windowId));
+    const next = before.cinema.over && before.cinema.all ? movies[movies.indexOf(before.episode) + 1] : undefined;
+    if (next !== undefined) return showBurgerMovie(windowId, next, true);
+    screen = "animees";
+  }
   // The movie that somebody new sees goes over into the first level, also when it is skipped.
   if (before.begins && screen === "levels") return startBurgerLevel(windowId, LEVELS.findIndex(({ episode }) => episode === before.episode), melting);
   window.cancelAnimationFrame(before.frame);
@@ -151,7 +204,7 @@ function finishLevel(windowId, session) {
 }
 
 function findSecret(windowId, session) {
-  if (progress.found.includes(session.episode)) return;
+  if (session.demo || progress.found.includes(session.episode)) return;
   saveProgress({ found: [...progress.found, session.episode] });
   session.found = session.clock;
   options.onChange(windowId);
@@ -174,11 +227,71 @@ function paint(windowId) {
 const isBusy = (game) => game.phase === "flying" || (game.phase === "aim" && game.awake);
 
 // Pots steam, spatulas swing and the title hops also while nobody shoots.
-function isLively({ screen, game, clock, melting }) {
+function isLively({ screen, game, clock, melting, demo }) {
+  if (demo && game.phase !== "won" && game.phase !== "lost") return true;
   if (melting && clock < MELT_SECONDS) return true;
   if (screen === "story") return true;
   if (options.reduced()) return false;
   return screen === "title" || (screen === "play" && game.phase === "aim" && ((LEVELS[game.levelIndex].boss && clock < BOSS_SECONDS) || hasMovers(game) || game.steam.length > 0 || game.wind.length > 0 || game.bodies.some((body) => body.belt) || game.prize));
+}
+
+// In the frames of the search that found the shots, so that they end as they did there. While the band is pulled the
+// level stands still.
+// While a burger flies, time goes a little slower for the whole stage. Its path stays the same, and so does what it does.
+export const FLIGHT_PACE = 0.85;
+const paceOf = ({ game, pace = 1 }, seconds) => (game.bodies.some((body) => body.airborne) ? FLIGHT_PACE : Math.min(1, pace + seconds * 0.6));
+const FRAME = 1 / 60;
+const PULL_SECONDS = 1.1;
+const HOLD_SECONDS = 0.35;
+export const shotPull = (degrees) => ({ dx: -Math.cos((degrees * Math.PI) / 180) * SLING.reach, dy: Math.sin((degrees * Math.PI) / 180) * SLING.reach });
+
+// With the measuring fork spatulas and wheels wait for the shot, and what still sways or rolls is held after as long
+// as in the Nest, so that the shot meets the same.
+const SETTLE_SECONDS = 5;
+function measuredStep(session, seconds) {
+  const { game } = session;
+  if (game.phase !== "aim") session.settled = 0;
+  if (!isBusy(game)) return;
+  const step = game.phase === "aim" ? Math.min(seconds, SETTLE_SECONDS - (session.settled ?? 0)) : seconds;
+  if (step <= 0) return;
+  if (game.phase === "aim") session.settled = (session.settled ?? 0) + step;
+  stepGame(game, step);
+}
+
+function playDemo(windowId, session, seconds) {
+  const { demo, game } = session;
+  demo.left += seconds;
+  while (demo.left >= FRAME) {
+    demo.left -= FRAME;
+    const [degrees, abilityAt] = demo.shots[demo.shot] ?? [0, 0];
+    if (game.phase === "flying") {
+      if (abilityAt && demo.frame === abilityAt) useAbility(game);
+      stepGame(game, FRAME);
+      demo.frame += 1;
+      demo.settled = 0;
+      if (game.phase !== "flying") {
+        demo.shot += 1;
+        demo.wait = 0.5;
+      }
+    } else if (game.phase !== "aim") return;
+    else if (game.awake && demo.settled < SETTLE_SECONDS / FRAME) {
+      stepGame(game, FRAME);
+      demo.settled += 1;
+    } else if (demo.wait > 0) demo.wait -= FRAME;
+    else if (demo.shot < demo.shots.length) {
+      demo.aim += FRAME;
+      const way = Math.min(1, demo.aim / PULL_SECONDS);
+      const pull = shotPull(degrees);
+      const far = way * way * (3 - 2 * way);
+      session.pull = { dx: pull.dx * far, dy: pull.dy * far };
+      if (demo.aim < PULL_SECONDS + HOLD_SECONDS) continue;
+      Object.assign(demo, { aim: 0, frame: 0 });
+      session.pull = { ...REST };
+      if (!launch(game, pull.dx, pull.dy)) return;
+      session.twang = { ...pull, age: 0 };
+      options.onSound(windowId, "shoot");
+    } else return;
+  }
 }
 
 function run(windowId) {
@@ -194,24 +307,31 @@ function run(windowId) {
     const state = () => `${game.phase}/${game.score}/${game.burgers}/${game.ready}`;
     const before = state();
     session.clock += seconds;
-    if (session.screen === "story" && session.clock >= storyLength(session.episode)) return showBurgerScreen(windowId, "levels", !options.reduced());
-    if (isBusy(game) || isLively(session)) stepGame(game, seconds);
+    if (session.screen === "story" && session.clock >= storyLength(session.episode)) {
+      if (session.cinema) session.cinema.over = true;
+      return showBurgerScreen(windowId, "levels", !options.reduced());
+    }
+    session.pace = paceOf(session, seconds);
+    if (session.demo) playDemo(windowId, session, seconds * session.pace);
+    else if (options.angle() && session.screen === "play") measuredStep(session, seconds * session.pace);
+    else if (isBusy(game) || isLively(session)) stepGame(game, seconds * session.pace);
     if (session.screen === "play") feel(session.feelings, game, seconds);
     for (const event of game.events.splice(0)) {
       addEffects(session, event);
       options.onSound(windowId, event.type === "break" ? event.kind : event.type);
-      if (event.type === "bounce" || event.type === "toast") session.jiggle = 0.6;
+      if (["bounce", "toast"].includes(event.type)) session.jiggle = 0.6;
       if (event.type === "quake") session.shake = 0.4;
+      if (event.type === "press" && !options.reduced()) session.shake = 0.22;
       if (event.type === "prize") findSecret(windowId, session);
     }
     moveEffects(session, seconds);
     if (session.screen === "play") followFar(session, seconds);
     if (session.show) playShow(windowId, session, seconds);
     paint(windowId);
-    if (game.phase === "won" && !before.startsWith("won")) finishLevel(windowId, session);
+    if (game.phase === "won" && !before.startsWith("won") && !session.demo) finishLevel(windowId, session);
     if (["won", "lost"].includes(game.phase) && !before.startsWith(game.phase)) options.onSound(windowId, game.phase === "won" ? `won${starsFor(game)}` : "lost");
     if (before !== state()) options.onChange(windowId);
-    if (isBusy(game) || isLively(session) || session.drops.length || session.labels.length || session.blasts.length || session.sparks.length || session.show || isMoved(session.feelings) || session.jiggle > 0 || session.shake > 0 || session.twang || session.camera.still === false) session.frame = window.requestAnimationFrame(frame);
+    if (isBusy(game) || isLively(session) || session.drops.length || session.labels.length || session.blasts.length || session.sparks.length || session.moves.length || session.show || isMoved(session.feelings) || session.jiggle > 0 || session.shake > 0 || session.twang || session.camera.still === false) session.frame = window.requestAnimationFrame(frame);
   };
   session.frame = window.requestAnimationFrame(frame);
 }
@@ -253,26 +373,35 @@ function followFar(session, seconds) {
 
 // ---------- Fun on the title ----------
 
-const POKE_SOUNDS = { classic: "spill", cheese: "string", chicken: "flap", big: "flop", laap: "sneeze", saioua: "coil", mok: "wrap", jee: "wave", niao: "stick", phet: "spicy" };
-const POKE_DROPS = { classic: "spill", cheese: "string", chicken: "flap", laap: "sneeze", saioua: "coil", mok: "wrap", jee: "wave", phet: "spicy" };
-const HEAVY = ["big", "niao"];
+const POKE_SOUNDS = { classic: "spill", cheese: "string", chicken: "flap", big: "flop", fish: "bubble", laap: "sneeze", saioua: "coil", mok: "wrap", jee: "wave", niao: "stick", phet: "spicy" };
+const POKE_DROPS = { classic: "spill", cheese: "string", chicken: "flap", fish: "bubble", laap: "sneeze", saioua: "coil", mok: "wrap", jee: "wave", phet: "spicy" };
+// What some of them do comes to its end only after a while.
+const POKE_ENDS = {
+  big: { after: POKE_SECONDS / 2, type: "quake", radius: 420 },
+  niao: { after: RICE_SECONDS, type: "press", radius: 200, up: RICE_LIFT },
+  fish: { after: BUBBLE_SECONDS, type: "pop", at: () => liftedWhere(BUBBLE_SECONDS) },
+};
 
 function pokeFigure(windowId, name) {
   const session = burgerSession(windowId);
-  if (session.clock - (session.pokes[name] ?? -9) < 0.25) return;
+  if (session.clock - (session.pokes[name] ?? -9) < (["niao", "fish"].includes(name) ? riceTime(name) : 0.25)) return;
   session.pokes[name] = session.clock;
   options.onSound(windowId, POKE_SOUNDS[name] || name);
   const { x, y, r } = titleFigure(name);
-  if (POKE_DROPS[name]) addEffects(session, { type: POKE_DROPS[name], x, y: y - r * 0.4, radius: 160 });
+  // What it does goes along with it.
+  const since = () => session.clock - session.pokes[name];
+  const who = name === "fish" ? { get x() { return liftedWhere(since()).x; }, get y() { return liftedWhere(since()).y; } } : { springs: 1, get x() { return titleWhere(name, since()).x; }, get y() { return titleWhere(name, since()).y; } };
+  if (POKE_DROPS[name]) addEffects(session, { type: POKE_DROPS[name], x, y: y - r * 0.4, radius: 160 }, who);
   else if (name === "chili") addEffects(session, { type: "blast", x, y, radius: 110 });
-  else if (!HEAVY.includes(name)) addEffects(session, { type: "break", kind: name, x, y });
-  else {
+  else if (!POKE_ENDS[name]) addEffects(session, { type: "break", kind: name, x, y });
+  if (POKE_ENDS[name]) {
+    const { after, type, radius, up = 0, at } = POKE_ENDS[name];
     window.setTimeout(() => {
       if (sessions.get(windowId) !== session) return;
-      options.onSound(windowId, "quake");
-      addEffects(session, { type: "quake", x, y: WORLD.ground + 14, radius: 420 });
+      options.onSound(windowId, type);
+      addEffects(session, at ? { type, ...at() } : { type, x, y: type === "quake" ? WORLD.ground + 14 : y - up, radius });
       run(windowId);
-    }, POKE_SECONDS * 500);
+    }, after * 1000);
   }
   run(windowId);
 }
@@ -324,8 +453,8 @@ export function pokeBurgerLogo(windowId, word) {
 // ---------- Sauce, crumbs and points ----------
 
 const SAUCE = ["#d8321f", "#f2b01e"];
-const CRUMBS = { kheua: "#dcebc0", lime: "#c9ec5a", phet: "#ff5a36", papaya: "#9fd05a", jackfruit: "#ffd84a", bamboo: "#b9c958", basket: "#e0bd76", lantern: "#ffd45e", garlic: "#f6eef2", pumpkin: "#ff9a2e", wafer: "#d9a155", cheese: "#ffc93c", pickle: "#7fb23a", onion: "#e7b4e0", chili: "#ff5a36", eggplant: "#7a45b5", soda: "#ffffff" };
-const PUFFS = { sneeze: ["#f4e3b2", "#ffffff", "#c99a4e"], coil: ["#b0482a", "#7fcb45", "#ffd08a"], wrap: ["#5fae3f", "#86cc58", "#e6cf8a"], wave: ["#8fe0e0", "#ffffff", "#3fb6b8"], stick: ["#ffffff", "#fff8e0"], spicy: ["#ff5a36", "#ffb52e"], string: ["#ffc928", "#fff0a0"], flap: ["#ffffff", "#f6bd5c"], flop: ["#ffffff"], quake: ["#fffaf2", "#e9b9b0", "#d9a155"], prize: ["#ffe066", "#ffffff", "#ffb300"], gone: ["#ffffff", "#f3e6cf"], bubble: ["#bfeaff", "#ffffff"], pop: ["#bfeaff", "#ffffff"], toast: ["#e8b76d", "#ffffff"], snap: ["#f3e2bd"] };
+const CRUMBS = { kheua: "#dcebc0", lime: "#c9ec5a", phet: "#ff5a36", papaya: "#9fd05a", jackfruit: "#ffd84a", bamboo: "#b9c958", basket: "#e0bd76", lantern: "#ffd45e", garlic: "#f6eef2", pumpkin: "#ff9a2e", wafer: "#d9a155", cheese: "#ffc93c", pickle: "#7fb23a", onion: "#e7b4e0", chili: "#ff5a36", eggplant: "#7a45b5", soda: "#ffffff", ice: "#dff4fc" };
+const PUFFS = { sneeze: ["#f4e3b2", "#ffffff", "#c99a4e"], coil: ["#b0482a", "#7fcb45", "#ffd08a"], tied: ["#86cc58", "#f0d998"], press: ["#fffdf2", "#fff3cf"], wrap: ["#5fae3f", "#86cc58", "#e6cf8a"], wave: ["#8fe0e0", "#ffffff", "#3fb6b8"], stick: ["#ffffff", "#fff8e0"], spicy: ["#ff5a36", "#ffb52e"], string: ["#ffc928", "#fff0a0"], flap: ["#ffffff", "#f6bd5c"], flop: ["#ffffff"], quake: ["#fffaf2", "#e9b9b0", "#d9a155"], prize: ["#ffe066", "#ffffff", "#ffb300"], gone: ["#ffffff", "#f3e6cf"], bubble: ["#bfeaff", "#ffffff"], pop: ["#bfeaff", "#ffffff"], toast: ["#e8b76d", "#ffffff"], snap: ["#f3e2bd"] };
 const CONFETTI = ["#ff5a36", "#ffc928", "#7fcb45", "#fff3cf", "#e48bd3", "#58c3e6"];
 
 // Lettuce, sesame and the rest of the kitchen, from the sky
@@ -410,8 +539,17 @@ function drawSparks(ctx, sparks) {
   ctx.globalAlpha = 1;
 }
 
-function addEffects(session, event) {
+// Whom a picture of an ability follows: the one it has caught, or else the burger
+const FOLLOWS = { flap: "burger", string: "burger", flop: "burger", coil: "burger", bubble: "bubble", wrap: "wrapped" };
+function addMove(session, event, who) {
+  const burger = session.game.bodies.find((body) => body.thrown);
+  const caught = ["bubble", "wrap"].includes(event.type) && session.game.bodies.find((body) => Math.hypot(body.x - event.x, body.y - event.y) < 30 && (body.bubble > 0 || body.wrapped !== undefined));
+  session.moves.push(startMove(event, caught ? burger : event, who ?? (FOLLOWS[event.type] === "burger" ? burger : caught) ?? null));
+}
+
+function addEffects(session, event, who = null) {
   const calm = options.reduced();
+  if (!calm && MOVE_NAMES.includes(event.type)) addMove(session, event, who);
   const throwDrops = (count, colors, speed) => {
     for (let index = 0; index < (calm ? 0 : count); index += 1) {
       const angle = Math.random() * Math.PI * 2;
@@ -430,14 +568,21 @@ function addEffects(session, event) {
   };
   if (event.type === "break" || event.type === "peel") {
     throwDrops(FOES.includes(event.kind) ? 18 : 11, [CRUMBS[event.kind]], 260);
+    if (event.wrapped) throwDrops(20, PUFFS.wrap, 280);
     if (event.points) session.labels.push({ x: event.x, y: event.y, text: String(event.points), age: 0 });
   } else if (event.type === "blast") {
     if (!calm) session.blasts.push({ ...event, age: 0 });
   } else if (PUFFS[event.type]) {
-    throwDrops({ quake: 34, prize: 40, sneeze: 60, wave: 24, stick: 34, spicy: 22 }[event.type] || 12, PUFFS[event.type], { quake: 380, sneeze: 420, spicy: 280 }[event.type] ?? 190);
+    throwDrops({ quake: 34, prize: 40, sneeze: 60, wave: 24, stick: 18, press: 90, tied: 14, spicy: 22 }[event.type] || 12, PUFFS[event.type], { quake: 380, press: 460, sneeze: 420, spicy: 280 }[event.type] ?? 190);
     // Spray along the whole wave
     if (event.type === "wave") for (let x = 0; x < (calm ? 0 : event.radius); x += 9) session.drops.push({ x: event.x + x, y: WORLD.ground - 6, vx: 150, vy: -330 * (1 - (x / event.radius) * 0.6) * (0.6 + Math.random() * 0.4), r: 3 + Math.random() * 5, color: PUFFS.wave[Math.floor(x / 9) % 3], life: 0.9 });
+    if (event.type === "press" && !calm) {
+      session.blasts.push({ ...event, age: 0, colors: ["#f1c766", "#fffdf2"] });
+      for (const drop of session.drops.slice(-90)) drop.grain = true;
+    }
     if (event.type === "quake" && !calm) session.blasts.push({ ...event, age: 0, flat: true });
+  } else if (event.type === "gong") {
+    for (const radius of calm ? [] : [70, 120]) session.blasts.push({ ...event, radius, age: 0, ring: true, colors: ["#ffe28a", "#ffffff"] });
   } else if (event.type !== "bounce") {
     throwDrops(event.type === "spill" ? 46 : 9, SAUCE, event.type === "spill" ? 330 : 200);
     if (event.type === "splat" && event.y > WORLD.ground - 6) addStain(session, event.x, 7, SAUCE[0]);
@@ -465,6 +610,7 @@ function moveEffects(session, seconds) {
   for (const blast of session.blasts) blast.age += seconds;
   session.blasts = session.blasts.filter((blast) => blast.age < 0.38);
   moveSparks(session, seconds);
+  session.moves = runMoves(session.moves, seconds * (session.pace ?? 1));
   session.jiggle = Math.max(0, session.jiggle - seconds);
   session.shake = Math.max(0, session.shake - seconds);
   if (session.twang && (session.twang.age += seconds) > 0.9) session.twang = null;
@@ -529,12 +675,12 @@ function drawLooseBand(ctx, twang, bend) {
   ctx.stroke();
 }
 
-function drawBlast(ctx, { x, y, radius, age, flat }) {
+function drawBlast(ctx, { x, y, radius, age, flat, ring, colors: [outer, inner] = ["#ff9a2e", "#ffffff"] }) {
   const way = Math.min(1, age / 0.38);
   const r = radius * (1 - (1 - way) ** 3);
   ctx.globalAlpha = 1 - way;
-  if (!flat) shape(ctx, "#fff3b8", () => ctx.arc(x, y, r * 0.8, 0, 7), null);
-  for (const [color, width] of [["#ff9a2e", 16], ["#ffffff", 5]]) {
+  if (!flat && !ring) shape(ctx, "#fff3b8", () => ctx.arc(x, y, r * 0.8, 0, 7), null);
+  for (const [color, width] of [[outer, 16], [inner, 5]]) {
     ctx.beginPath();
     ctx.ellipse(x, y, r, flat ? r * 0.16 : r, 0, 0, 7);
     ctx.strokeStyle = color;
@@ -562,6 +708,77 @@ function drawBossHealth(ctx, game) {
   shape(ctx, left > 0.35 ? "#f25a3e" : "#ffb300", () => ctx.roundRect(x, y, Math.max(10, width * left), 10, 5), null);
 }
 
+// The measuring fork: of brass, with a dial that says which way the band is pulled. Only for those who switch it on.
+const GAUGES = { sloppy: ["#6e4312", "#ffd569"], laos: ["#5c2414", "#e8b04c"] };
+const DIAL = { r: SLING.reach + 26, from: -15, to: 90 };
+function drawGauge(ctx, pull, bend, [dark, light]) {
+  const at = (degrees, r) => [SLING.x - Math.cos((degrees * Math.PI) / 180) * r, SLING.y + Math.sin((degrees * Math.PI) / 180) * r];
+  const arc = () => ctx.arc(SLING.x, SLING.y, DIAL.r, Math.PI - (DIAL.from * Math.PI) / 180, Math.PI - (DIAL.to * Math.PI) / 180, true);
+  ctx.lineCap = "round";
+  for (const [color, width] of [[dark, 21], [light, 16], ["#fff6df", 11]]) {
+    ctx.beginPath();
+    arc();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  ctx.lineCap = "butt";
+  for (let degrees = DIAL.from; degrees <= DIAL.to; degrees += 5) {
+    const long = degrees % 15 === 0;
+    ctx.beginPath();
+    ctx.moveTo(...at(degrees, DIAL.r + 5));
+    ctx.lineTo(...at(degrees, DIAL.r - (long ? 5 : 0)));
+    ctx.strokeStyle = long ? "#b3203a" : dark;
+    ctx.lineWidth = long ? 2.4 : 1.2;
+    ctx.stroke();
+  }
+  ctx.font = '800 12px "Trebuchet MS", "Noto Sans JP", sans-serif';
+  ctx.textAlign = "center";
+  ctx.lineJoin = "round";
+  for (const degrees of [0, 30, 60, 90]) {
+    const [x, y] = at(degrees, DIAL.r + 20);
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 3.4;
+    ctx.strokeText(String(degrees), x, y + 4);
+    ctx.fillStyle = "#fff6df";
+    ctx.fillText(String(degrees), x, y + 4);
+  }
+  if (!pull.dx && !pull.dy) return;
+  // The hand reaches over the dial.
+  const [x, y] = at((Math.atan2(pull.dy, -pull.dx) * 180) / Math.PI, DIAL.r + 9);
+  for (const [color, width] of [[dark, 6], ["#ff5a36", 3]]) {
+    ctx.beginPath();
+    ctx.moveTo(SLING.x + bend.x, SLING.y + bend.y);
+    ctx.lineTo(x, y);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+}
+// Notches on its handle, and the bolt that holds the dial
+function drawNotches(ctx, bend, [dark, light]) {
+  const neck = { x: SLING.x + bend.x * 0.34, y: SLING.y + 52 + bend.y * 0.2 };
+  for (let notch = 0; notch < 8; notch += 1) shape(ctx, dark, () => ctx.rect(SLING.x + (neck.x - SLING.x) * (1 - notch / 8) - 3.5, neck.y + 22 + notch * 12, notch % 2 ? 4 : 7, 1.8), null);
+  shape(ctx, light, () => ctx.arc(neck.x, neck.y, 9, 0, 7), dark, 3);
+  shape(ctx, "#fff6df", () => ctx.rect(neck.x - 5, neck.y - 1.2, 10, 2.4), null);
+}
+
+// The same in figures
+function drawAngle(ctx, pull) {
+  const { dx, dy } = pull;
+  const text = `${degreesOf(pull)}°`.replace("-", "−");
+  ctx.font = '900 19px "Trebuchet MS", "Noto Sans JP", sans-serif';
+  ctx.textAlign = "center";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = "#3a1d12";
+  ctx.fillStyle = "#fff3b8";
+  const [x, y] = [SLING.x + dx * 0.5 - 4, SLING.y + dy * 0.5 - 44];
+  ctx.strokeText(text, x, y);
+  ctx.fillText(text, x, y);
+}
+
 function drawStage(canvas, session) {
   const ratio = Math.min(2, window.devicePixelRatio || 1);
   const { clientWidth: width, clientHeight: height } = canvas;
@@ -570,20 +787,24 @@ function drawStage(canvas, session) {
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
   }
-  const ctx = canvas.getContext("2d");
-  const view = viewOf(session, width, height);
+  drawScene(canvas.getContext("2d"), session, viewOf(session, width, height), ratio, width, height);
+}
+
+function drawScene(ctx, session, view, ratio, width, height) {
   ctx.setTransform(view.scale * ratio, 0, 0, view.scale * ratio, view.x * ratio, view.y * ratio);
   const area = [-view.x / view.scale, -view.y / view.scale, (width - view.x) / view.scale, (height - view.y) / view.scale];
   const { game, pull } = session;
+  const { game: which } = EPISODES[session.episode];
+  paintFor(which);
   if (session.screen === "story") {
     drawStory(ctx, session.episode, options.reduced() ? stillTime(session.episode, session.clock) : session.clock, ...area);
     return;
   }
-  const { game: which } = EPISODES[session.episode];
-  const scene = ["title", "episodes"].includes(session.screen) ? episodesOf(which)[0] : session.episode;
+  const scene = ["title", "episodes", "nest", "animees"].includes(session.screen) ? episodesOf(which)[0] : session.episode;
   const setting = session.screen === "play" ? placeOf(LEVELS[game.levelIndex]) : EPISODES[scene].place;
   PLACES[setting](ctx, ...area, moodOf(session), session.screen === "play" ? landIndex(LEVELS[game.levelIndex]) : 0);
   if (session.screen === "play") drawLand(ctx, game.outlines, setting, moodOf(session));
+  if (session.screen === "title") drawMoves(ctx, session.moves, "back");
   if (session.screen === "title") drawTitle(ctx, session.clock, session.pokes, which);
   if (session.screen !== "play") {
     drawEffects(ctx, session);
@@ -612,18 +833,25 @@ function drawStage(canvas, session) {
   }
   if (game.prize) (which === "laos" ? drawPot : drawBottle)(ctx, game.prize.x, game.prize.y + Math.sin(session.clock * 1.7) * 5, game.prize.r, session.clock);
   const bend = forkBend(session);
+  // The Nest always shows the angle, in its pictures and while it plays; elsewhere it has to be switched on.
+  const gauge = session.still || Boolean(session.demo) || options.angle();
+  if (gauge) drawGauge(ctx, game.phase === "aim" ? pull : REST, bend, GAUGES[which]);
   if (game.phase === "aim") {
     if (pull.dx || pull.dy) {
       flightPath(pull).forEach((point, index) => shape(ctx, `rgb(255 255 255 / ${0.95 - index * 0.055})`, () => ctx.arc(point.x, point.y, 5 - index * 0.22, 0, 7), "rgb(58 29 18 / 0.35)", 1));
     }
     drawBand(ctx, 1, pull, bend);
   }
-  drawFork(ctx, bend, FORKS[which]);
+  drawFork(ctx, bend, (gauge ? GAUGES : FORKS)[which]);
+  if (gauge) drawNotches(ctx, bend, GAUGES[which]);
   if (game.phase === "aim") {
     drawBurger(ctx, next, seat.x, seat.y, BURGERS[next].r, 0, lookOf(session, { type: next, ...seat }, burgerMood("fork", game, session.feelings, tension), foe));
     drawBand(ctx, -1, pull, bend);
   } else drawLooseBand(ctx, session.twang, bend);
+  if (gauge && game.phase === "aim" && (pull.dx || pull.dy)) drawAngle(ctx, pull);
+  drawMoves(ctx, session.moves, "back");
   const caught = game.string && [game.string.from, game.string.to].map((id) => game.bodies.find((body) => body.id === id));
+  if (game.rice) drawRice(ctx, game, STICKY.radius);
   if (caught?.every(Boolean)) drawString(ctx, ...caught, game.string.left);
   for (const body of game.bodies) drawHold(ctx, body);
   // What stands behind first
@@ -633,7 +861,7 @@ function drawStage(canvas, session) {
   }
   drawBossHealth(ctx, game);
   // Night falls for the fireworks.
-  if (starsFor(game) === 3) {
+  if (!session.demo && starsFor(game) === 3) {
     ctx.fillStyle = "rgb(16 10 48 / 0.72)";
     ctx.fillRect(area[0], area[1], area[2] - area[0], area[3] - area[1]);
   }
@@ -642,10 +870,12 @@ function drawStage(canvas, session) {
 }
 
 function drawEffects(ctx, session) {
+  drawMoves(ctx, session.moves, "front");
   drawSparks(ctx, session.sparks);
   for (const blast of session.blasts) drawBlast(ctx, blast);
   for (const drop of session.drops) {
-    if (drop.paper === undefined) shape(ctx, drop.color, () => ctx.arc(drop.x, drop.y, drop.r, 0, 7), null);
+    if (drop.grain) shape(ctx, drop.color, () => ctx.ellipse(drop.x, drop.y, drop.r * 1.5, drop.r * 0.75, Math.atan2(drop.vy, drop.vx), 0, 7), "#b89a5c", 0.9);
+    else if (drop.paper === undefined) shape(ctx, drop.color, () => ctx.arc(drop.x, drop.y, drop.r, 0, 7), null);
     else shape(ctx, drop.color, () => ctx.ellipse(drop.x, drop.y, drop.r, Math.max(0.6, drop.r * Math.abs(Math.sin(session.clock * 5 + drop.paper))), drop.paper, 0, 7), null);
   }
   ctx.textAlign = "center";
@@ -719,7 +949,7 @@ class SloppyBurger extends HTMLElement {
       if (name) pokeFigure(this.dataset.window, name);
       return;
     }
-    if (session.screen !== "play") return;
+    if (session.screen !== "play" || session.demo) return;
     if (session.game.phase === "flying") {
       this.act();
       return;
@@ -743,9 +973,13 @@ class SloppyBurger extends HTMLElement {
     if (!session.aiming) return;
     const point = this.worldPoint(event);
     session.twang = null;
-    session.pull = clampPull(point.x - session.grip.x, point.y - session.grip.y);
+    session.pull = this.held(clampPull(point.x - session.grip.x, point.y - session.grip.y));
     this.creak();
     paint(this.dataset.window);
+  }
+
+  held(pull) {
+    return options.angle() ? measuredPull(pull) : pull;
   }
 
   release() {
@@ -762,7 +996,7 @@ class SloppyBurger extends HTMLElement {
 
   key(event) {
     const { session } = this;
-    if (session.screen !== "play" || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (session.screen !== "play" || session.demo || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
       if (event.repeat) return;
@@ -776,9 +1010,9 @@ class SloppyBurger extends HTMLElement {
     event.preventDefault();
     this.comeBack();
     const pull = session.pull.dx || session.pull.dy ? session.pull : AIM;
-    const angle = Math.atan2(pull.dy, pull.dx) + (turn || 0) * 0.035;
+    const angle = Math.atan2(pull.dy, pull.dx) + (turn || 0) * (options.angle() ? MEASURED_TURN : KEY_TURN);
     const length = Math.max(20, Math.hypot(pull.dx, pull.dy) + (power || 0) * 4);
-    session.pull = clampPull(Math.cos(angle) * length, Math.sin(angle) * length);
+    session.pull = this.held(clampPull(Math.cos(angle) * length, Math.sin(angle) * length));
     this.creak();
     paint(this.dataset.window);
   }
@@ -816,13 +1050,122 @@ class SloppyBurger extends HTMLElement {
 
   act() {
     const { game } = this.session;
-    // Once it can do nothing more, the same press goes on to the next burger.
-    if (!useAbility(game)) return void hurryOn(game);
-    options.onChange(this.dataset.window);
+    if (useAbility(game)) options.onChange(this.dataset.window);
+  }
+}
+
+// ---------- Pictures of the Nest and of the cinema ----------
+
+const PICTURE = { width: 640, height: 360 };
+const pictures = new Map();
+const waiting = [];
+
+// One in each frame: many at once would hold everything up.
+function drawWaiting() {
+  const next = waiting.shift();
+  if (!next) return;
+  if (next.isConnected) next.show();
+  window.requestAnimationFrame(drawWaiting);
+}
+
+const settle = (game) => {
+  for (let frame = 0; frame < 300 && game.phase === "aim" && game.awake; frame += 1) stepGame(game, FRAME);
+};
+
+// The level before shot `number` of its entry, with the way the burger will fly and where to click
+function drawShot(ctx, index, number) {
+  const session = { ...createSession(index), still: true };
+  const { game } = session;
+  const shots = nestOf(index);
+  const fly = ([degrees, abilityAt], seen = () => {}) => {
+    const { dx, dy } = shotPull(degrees);
+    launch(game, dx, dy);
+    for (let frame = 0; frame < 1000 && game.phase === "flying"; frame += 1) {
+      if (abilityAt && frame === abilityAt) useAbility(game);
+      seen(game.bodies.find((body) => body.thrown), frame, abilityAt && frame === abilityAt);
+      stepGame(game, FRAME);
+    }
+  };
+  for (const shot of shots.slice(0, number)) {
+    fly(shot);
+    settle(game);
+  }
+  game.events = [];
+  session.pull = shotPull(shots[number][0]);
+  drawScene(ctx, session, stageView(PICTURE.width, PICTURE.height), 1, PICTURE.width, PICTURE.height);
+  const way = [];
+  let click = null;
+  let over = 0;
+  fly(shots[number], (burger, frame, used) => {
+    if (!burger || over > 30) return;
+    if (used) click = { x: burger.x, y: burger.y };
+    if (!burger.airborne) over += 1;
+    if (frame % 4 === 0) way.push({ x: burger.x, y: burger.y });
+  });
+  ctx.lineCap = "round";
+  way.forEach(({ x, y }, index) => shape(ctx, index / way.length > 0.8 ? "#ffd34a" : "#ffffff", () => ctx.arc(x, y, 5, 0, 7), "#3a1d12", 1.8));
+  if (!click) return;
+  // A finger presses here.
+  for (const [r, width, color] of [[24, 9, "#3a1d12"], [24, 5, "#ff5a36"]]) {
+    ctx.beginPath();
+    ctx.arc(click.x, click.y, r, 0, 7);
+    for (let ray = 0; ray < 8; ray += 1) {
+      const turn = (ray / 8) * Math.PI * 2;
+      ctx.moveTo(click.x + Math.cos(turn) * 31, click.y + Math.sin(turn) * 31);
+      ctx.lineTo(click.x + Math.cos(turn) * 39, click.y + Math.sin(turn) * 39);
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+}
+
+// A moment of the movie that shows what it is about
+function drawPoster(ctx, episode) {
+  const view = stageView(PICTURE.width, PICTURE.height);
+  ctx.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
+  paintFor(EPISODES[episode].game);
+  drawStory(ctx, episode, stillTime(episode, STORIES[episode][4] - 0.1), 0, 0, WORLD.width, WORLD.height);
+}
+
+// <burger-shot data-level data-shot> and <burger-poster data-episode> draw themselves once and are kept.
+class BurgerPicture extends HTMLElement {
+  connectedCallback() {
+    if (pictures.has(this.name)) return this.show();
+    waiting.push(this);
+    if (waiting.length === 1) window.requestAnimationFrame(drawWaiting);
+  }
+
+  get name() {
+    return Object.values(this.dataset).join("/");
+  }
+
+  show() {
+    if (!pictures.has(this.name)) {
+      const drawn = document.createElement("canvas");
+      Object.assign(drawn, PICTURE);
+      this.draw(drawn.getContext("2d"));
+      pictures.set(this.name, drawn);
+    }
+    const canvas = Object.assign(document.createElement("canvas"), PICTURE);
+    canvas.getContext("2d").drawImage(pictures.get(this.name), 0, 0);
+    this.replaceChildren(canvas);
+  }
+}
+class BurgerShot extends BurgerPicture {
+  draw(ctx) {
+    drawShot(ctx, Number(this.dataset.level), Number(this.dataset.shot));
+  }
+}
+class BurgerPoster extends BurgerPicture {
+  draw(ctx) {
+    drawPoster(ctx, Number(this.dataset.episode));
   }
 }
 
 export function installBurger(settings) {
   options = settings;
+  window.customElements.define("burger-shot", BurgerShot);
+  window.customElements.define("burger-poster", BurgerPoster);
   window.customElements.define("sloppy-burger", SloppyBurger);
 }

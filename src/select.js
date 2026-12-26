@@ -27,6 +27,7 @@ export function syncSelect(select) {
   }
 }
 
+// Gives back what it does with a key, for a layer that keeps the keys to itself.
 export function installSelects(root, { reduced = () => false } = {}) {
   const parts = (inside) => {
     const select = inside.closest(".select");
@@ -69,7 +70,7 @@ export function installSelects(root, { reduced = () => false } = {}) {
     if (event.target.matches?.(".select-menu")) parts(event.target).button.setAttribute("aria-expanded", String(event.newState === "open"));
   }, true);
 
-  root.addEventListener("keydown", (event) => {
+  const onKey = (event) => {
     const button = event.target.closest(".select-button");
     if (button && (event.key === "ArrowDown" || event.key === "ArrowUp")) open(button);
     else {
@@ -83,5 +84,7 @@ export function installSelects(root, { reduced = () => false } = {}) {
     }
     event.preventDefault();
     event.stopPropagation();
-  });
+  };
+  root.addEventListener("keydown", onKey);
+  return onKey;
 }

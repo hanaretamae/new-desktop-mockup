@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { allStyles } from "./stylesheet.mjs";
 import test from "node:test";
-import { CURTAINS, GROUND, LIGHTEST, SMALL_CURTAINS, auroraColors, foldAt, lightAt, paintAurora } from "../src/aurora.js";
+import { CURTAINS, GROUND, LIGHTEST, SMALL_CURTAINS, auroraColors, foldAt, lightAt, paintAurora, paintShafts, shaftAt } from "../src/aurora.js";
 import { parseColor, relativeLuminance, rgbToHsl } from "../src/color.js";
 import { GALLERY_SECTIONS, galleryDefaults, galleryMarkup } from "../src/gallery.js";
 
@@ -150,4 +151,46 @@ test("a set can do without the curtains and fill the part with one colour", asyn
   assert.ok(tones(draw({ light: 0 })).size > 3, "only the ground is deeper towards the top");
   assert.deepEqual(draw({ light: 0 }), draw({ light: 0 }, 9), "without curtains nothing moves");
   assert.notDeepEqual(draw({}), draw({ fold: 2 }));
+});
+
+test("shafts stand upright from edge to edge, dark between them, and leave white words readable", () => {
+  const { curtains, ground } = auroraColors(picture(["#2a6fd0", 700], ["#ffff00", 324]));
+  const rgb = (color) => Object.values(parseColor(color)).slice(0, 3);
+  const [width, height, fine] = [540, 36, 3];
+  const light = (seconds, look = { light: 1, top: 0.26, fold: 1 }) => {
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    paintShafts(pixels, width, height, seconds, { curtains: curtains.map(rgb), ground: rgb(ground) }, look, fine);
+    return Array.from({ length: width * height }, (_, at) => relativeLuminance({ r: pixels[at * 4], g: pixels[at * 4 + 1], b: pixels[at * 4 + 2] }));
+  };
+  for (const seconds of moments) {
+    const seen = light(seconds);
+    assert.ok(Math.max(...seen) <= LIGHTEST + 0.003 && Math.max(...seen) > 0.08, String(Math.max(...seen)));
+    assert.ok(Math.min(...seen) < 0.03, "nearly black between them");
+    // Along a shaft the light changes much less than from one shaft to the next.
+    const at = (row, column) => seen[row * width + column];
+    let [down, across] = [0, 0];
+    for (let column = 0; column < width - 30; column += 5) {
+      down += Math.abs(at(14, column) - at(24, column));
+      across += Math.abs(at(18, column) - at(18, column + 30));
+    }
+    assert.ok(across > 1.8 * down, `${across} ${down}`);
+  }
+  assert.deepEqual(light(5), light(5));
+  assert.notDeepEqual(light(5), light(9));
+  assert.ok(Math.abs(shaftAt(1, 10) - shaftAt(1, 10 + 1 / 30)) < 0.01, "no flicker");
+});
+
+test("in Pebble it is a card in the colour of the picture, with round corners and room around it", () => {
+  const css = readFileSync(new URL("../src/visual-sets/pebble.css", import.meta.url), "utf8");
+  const of = (selector) => css.split(`[data-visual-set="pebble"] ${selector} {`)[1].split("}")[0];
+  assert.match(of(".window .on-aurora"), /border-radius: var\(--round-sheet\);\s*background: oklch\(from var\(--aurora-ground/);
+  assert.match(of(".music-now.on-aurora"), /margin: 12px 16px;/);
+  assert.match(of(".content-winver header.on-aurora"), /margin: 12px 16px 0;/);
+  assert.match(of(".content-gallery .gallery-aurora"), /width: 100%;/);
+});
+
+test("two hues beside one another are one ground, so that it does not change from one drawing to the next", () => {
+  const at = (violet, blue) => hue(auroraColors(picture(["#7a4fd0", violet], ["#5a4fd8", blue], ["#e08040", 380])).ground);
+  assert.ok(near(at(320, 324), at(324, 320), 4), `${at(320, 324)} ${at(324, 320)}`);
+  assert.ok(near(at(320, 324), 252, 14), "and not the orange, which is larger than each of them");
 });

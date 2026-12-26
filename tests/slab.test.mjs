@@ -73,6 +73,15 @@ test("covers and people are the same card", () => {
   for (const name of ["main", "session-view", "gallery"]) assert.match(readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"), /pictureCard\(/, name);
 });
 
+test("covers in a list of Enamel show the whole picture in a plate of glass", () => {
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const part = (end) => css.split(`\n#app[data-visual-set="enamel"] .music-card ${end} {`).slice(1).map((rest) => rest.slice(0, rest.indexOf("}"))).join("");
+  assert.match(part("> i::after"), /inset: 7%;[^]*background: var\(--cover\) center \/ cover;/);
+  assert.doesNotMatch(part("> i::after"), /clip-path/, "its sides stay straight");
+  assert.doesNotMatch(part("> i::before"), /--cover/, "the bent plate is only glass");
+  assert.doesNotMatch(part(".glass-cover"), /rgb\((?!255 255 255)/, "nothing darkens it");
+});
+
 test("the block of glass on the ledge starts on the small picture, turns round once and faces the front at rest", () => {
   const { flight, turn, shine } = blockRise({ left: 400, top: 800, width: 68, height: 68 }, { left: 300, top: 250, width: 196, height: 196 });
   assert.match(flight[0].transform, /^translate\(36\.00px, 486\.00px\) scale\(0\.3469\)$/);

@@ -37,23 +37,39 @@ export function useIconSet(id, sets = ICON_SETS) {
 // `set` is another one than that in use, for a picture of it.
 const drawn = (kind, name, set = current) => [set, ICON_SETS[0]].find((set) => Object.hasOwn(set[kind] ?? {}, name))?.[kind][name];
 
+// App icons in one hue, that of the accent colour, if the set has them (`oneHue`, as `apps`)
+let oneHue = false;
+export const useOneHue = (on) => { oneHue = on; };
+export const hasOneHue = (set = current) => Boolean(set.oneHue);
+
 let appIconSequence = 0;
 
 export function appIconArtwork(appId, fallbackGlyph = "window", set) {
-  const draw = drawn("apps", appId, set);
+  // The picture of a set shows it in its colours.
+  const plain = !set && oneHue && current.oneHue?.[appId];
+  const draw = plain || drawn("apps", appId, set);
   if (!draw) return svgIcon(fallbackGlyph, "", set);
 
   appIconSequence += 1;
   const id = `app-icon-${appId}-${appIconSequence}`;
   const art = draw(id);
-  const [x, y, size] = drawn("seats", appId, set) ?? [0, 0, 1];
-  return `<svg class="icon app-glyph app-glyph-${appId}" data-app-glyph="${appId}" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g transform="translate(${12 + x} ${12 + y}) scale(${(1.18 * size).toFixed(3)}) translate(-12 -12)">${art}</g></svg>`;
+  const [x, y, size] = (plain ? [0, 0, 0.94] : drawn("seats", appId, set)) ?? [0, 0, 1];
+  const from = set ?? current;
+  // `whole`: the icons of the set are the tile themselves and fill it.
+  const whole = from.whole && (plain || Object.hasOwn(from.apps, appId)) ? " is-whole" : "";
+  return `<svg class="icon app-glyph app-glyph-${appId}${whole}" data-app-glyph="${appId}" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><g transform="translate(${12 + x} ${12 + y}) scale(${(1.18 * size).toFixed(3)}) translate(-12 -12)">${art}</g></svg>`;
 }
 
 export function svgIcon(name, className = "", set) {
   const inner = drawn("symbols", name, set) || ICONS.window;
   const { width, cap, join, rendering } = { ...LINE, ...(set ?? current).line };
   return `<svg class="icon ${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="${cap}" stroke-linejoin="${join}"${rendering ? ` shape-rendering="${rendering}"` : ""} aria-hidden="true">${inner}</svg>`;
+}
+
+// A symbol on the status bar: a small picture of 16 by 16 dots where the set has one, with room of a dot around it
+export function barIcon(name, set) {
+  const art = (set ?? current).signs?.[name];
+  return art ? `<svg class="icon bar-sign" viewBox="-1 -1 18 18" shape-rendering="crispEdges" aria-hidden="true">${art}</svg>` : svgIcon(name, "", set);
 }
 
 // The picture of a user, if the set has its own (avatars.js)
@@ -81,13 +97,17 @@ export function fileArtwork(icon, facts, set) {
 // leaves out is as in the first.
 export function tileValues(set = current) {
   const [first] = ICON_SETS;
-  const values = { "--tile-round": set.tile?.round ?? first.tile.round };
+  const round = set.tile?.round ?? first.tile.round;
+  // `seat`: what the icon lies on below a thumbnail on a shelf, where a set without a tile needs a ground as well
+  const values = { "--tile-round": round, "--tile-seat-round": set.tile?.seatRound ?? round };
   for (const tone of ["light", "dark"]) {
-    for (const [part, value] of Object.entries({ ...first.tile[tone], ...set.tile?.[tone] })) values[`--tile-${tone}-${part}`] = value;
+    const tile = { ...first.tile[tone], ...set.tile?.[tone] };
+    for (const [part, value] of Object.entries({ seat: tile.bg, "seat-edge": tile.edge, ...tile })) values[`--tile-${tone}-${part}`] = value;
   }
   return values;
 }
 
-// The pointers: their shapes, the layers of each look and the gloss of a large one
+// The pointers: their shapes, the layers of each look, the colour of a `facet` that is turned away from the light, the gloss
+// of a large one, and in `line` how they are drawn, the look the set has of its own (`own`) and the shadow (`cast`)
 export const pointerPart = (part, name, set = current) => set.pointers?.[part]?.[name] ?? ICON_SETS[0].pointers[part][name];
 export const POINTER_KINDS = Object.keys(ICON_SETS[0].pointers.shapes);

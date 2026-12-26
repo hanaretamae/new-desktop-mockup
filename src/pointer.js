@@ -5,13 +5,14 @@
 // is shaken, are drawn on a layer of their own.
 import { POINTER_KINDS, pointerPart } from "./icons.js";
 
-export const POINTER_LOOKS = [["black", "Black"], ["white", "White"], ["contrast", "High contrast"], ["system", "From the browser"]];
+// "auto" is the look the Icon Set in use has of its own.
+export const POINTER_LOOKS = [["auto", "Like the design"], ["black", "Black"], ["white", "White"], ["contrast", "High contrast"], ["system", "From the browser"]];
 export const POINTER_SIZES = [["small", "Small"], ["medium", "Medium"], ["large", "Large"], ["huge", "Extra large"]];
 export const POINTER_PIXELS = { small: 24, medium: 32, large: 52, huge: 80 };
 const CURSOR_LIMIT = 32;
 const GROWN = 132;
 
-export const defaultPointer = () => ({ look: "black", size: "medium", shake: true });
+export const defaultPointer = () => ({ look: "auto", size: "medium", shake: true });
 
 const known = (list, value) => list.some(([id]) => id === value);
 
@@ -28,6 +29,10 @@ export { POINTER_KINDS };
 // Shapes and colours come from the Icon Set in use.
 const shapeOf = (kind) => pointerPart("shapes", kind) ?? pointerPart("shapes", "default");
 
+const lookOf = (look) => (look === "auto" ? pointerPart("line", "own") : look);
+// The looks that are drawn here, each as it is: neither that of the browser nor what follows the design
+export const DRAWN_LOOKS = POINTER_LOOKS.filter(([id]) => !["auto", "system"].includes(id));
+
 // `gloss`, a name of its own for each picture on the page, adds what shows while the pointer is large: light on the upper half
 // and a glow in the lower one, as on a drop of gel.
 function glossMarkup({ strokes }, look, name) {
@@ -39,13 +44,15 @@ function glossMarkup({ strokes }, look, name) {
   return `<defs><mask id="body-${name}">${drawn("#fff", 0)}</mask><mask id="cap-${name}">${cap}</mask><linearGradient id="light-${name}" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="18"><stop offset="0" stop-color="${light}" stop-opacity="${opacity}"/><stop offset="1" stop-color="${light}" stop-opacity="${opacity * 0.08}"/></linearGradient><radialGradient id="glow-${name}" gradientUnits="userSpaceOnUse" cx="15" cy="27" r="17"><stop offset="0" stop-color="${glow}" stop-opacity="0.95"/><stop offset="0.5" stop-color="${glow}" stop-opacity="0.4"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient></defs><g class="pointer-gloss"><rect width="32" height="32" fill="url(#glow-${name})" mask="url(#body-${name})"/><path d="M0 0H32V14C24 18.5 14 17.5 0 13.5z" fill="url(#light-${name})" mask="url(#cap-${name})"/></g>`;
 }
 
-export function pointerMarkup(kind, look, pixels, gloss = "") {
-  const { spot, strokes, lines, turn = 0 } = shapeOf(kind);
+export function pointerMarkup(kind, chosen, pixels, gloss = "") {
+  const look = lookOf(chosen);
+  const { spot, strokes, lines, facet, turn = 0 } = shapeOf(kind);
+  const [away, cast] = [facet && pointerPart("facet", look), pointerPart("line", "cast")];
   const looks = pointerPart("layers", look);
   const layers = looks.map(([color, out]) => strokes.map(([path, width, filled]) => `<path d="${path}" stroke="${color}" stroke-width="${+(width + out).toFixed(2)}" fill="${filled ? color : "none"}"/>`).join("")).join("");
   const rendering = pointerPart("line", "rendering");
   const between = lines ? `<path d="${lines}" stroke="${looks.at(-2)[0]}" stroke-width="1.1"/>` : "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels}" height="${pixels}" viewBox="0 0 32 32" fill="none" stroke-linecap="${pointerPart("line", "cap")}" stroke-linejoin="${pointerPart("line", "join")}"${rendering ? ` shape-rendering="${rendering}"` : ""} style="overflow:visible;transform-origin:${(spot[0] / 32) * 100}% ${(spot[1] / 32) * 100}%"><g${turn ? ` transform="rotate(${turn} 16 16)"` : ""}>${layers}${gloss ? glossMarkup(shapeOf(kind), look, gloss) : ""}${between}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${pixels}" height="${pixels}" viewBox="0 0 32 32" fill="none" stroke-linecap="${pointerPart("line", "cap")}" stroke-linejoin="${pointerPart("line", "join")}"${rendering ? ` shape-rendering="${rendering}"` : ""} style="overflow:visible;transform-origin:${(spot[0] / 32) * 100}% ${(spot[1] / 32) * 100}%"${cast ? `><g style="filter:${cast}"` : ""}><g${turn ? ` transform="rotate(${turn} 16 16)"` : ""}>${layers}${away ? `<path d="${facet}" fill="${away}"/>` : ""}${gloss ? glossMarkup(shapeOf(kind), look, gloss) : ""}${between}</g>${cast ? "</g>" : ""}</svg>`;
 }
 
 const asCursor = (svg, [x, y], kind) => `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${Math.round(x)} ${Math.round(y)}, ${kind}`;

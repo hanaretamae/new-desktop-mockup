@@ -12,6 +12,9 @@
 
 export const DEFAULT_SPRING = Object.freeze({ response: 0.42, dampingFraction: 0.86 });
 
+// Windows glide without going past their place: words in them would wrap back and forth at the end.
+export const WINDOW_SPRING = Object.freeze({ response: 0.46, dampingFraction: 1 });
+
 const STEP_SECONDS = 1 / 240;
 const MAX_FRAME_SECONDS = 1 / 20;
 const REST_DISTANCE = 0.25;
@@ -142,6 +145,12 @@ export function createMotion({ apply, read, spring = DEFAULT_SPRING, now, schedu
       frame = null;
     },
   };
+}
+
+// The place of a window on its way between its own place and the whole screen, `part` 0 to 1
+export function placeBetween(own, screen, part) {
+  const at = (from, to) => from + (to - from) * part;
+  return { x: at(own.x, 0), y: at(own.y, 0), width: at(own.width, screen.width), height: at(own.height, screen.height) };
 }
 
 // Orientation of a thumbnail carried in a drag, as if held in space facing

@@ -45,6 +45,13 @@ const SONGS = {
     [81, 0, 84, 81, 79, 76, 79, 0], [81, 79, 76, 79, 81, 0, 0, 0], [84, 81, 79, 76, 79, 76, 74, 72], [74, 76, 74, 72, 69, 0, 0, 0],
     [69, 69, 72, 72, 74, 74, 76, 74], [79, 76, 74, 72, 76, 74, 72, 69], [67, 69, 72, 74, 72, 69, 67, 69], [69, 0, 69, 0, 69, 0, 0, 0],
   ] },
+  // Sutsanaen again, G A C D E, slow and wide, with leaps from one peak to the next
+  hills: { drone: [67, 74], bass: [43, 50], bars: [
+    [79, 0, 0, 76, 79, 0, 81, 0], [84, 0, 0, 81, 79, 0, 76, 0], [74, 0, 76, 79, 76, 74, 72, 0], [74, 0, 0, 0, 67, 0, 72, 74],
+    [76, 0, 0, 74, 76, 0, 79, 0], [81, 0, 79, 81, 84, 0, 0, 0], [86, 84, 81, 79, 81, 79, 76, 74], [79, 0, 0, 0, 79, 0, 0, 0],
+    [88, 0, 86, 84, 86, 0, 84, 81], [84, 0, 81, 79, 81, 0, 0, 0], [79, 81, 84, 81, 79, 76, 74, 76], [72, 0, 74, 72, 69, 67, 0, 0],
+    [67, 69, 72, 74, 76, 74, 76, 79], [81, 0, 79, 76, 79, 0, 81, 84], [86, 0, 84, 81, 79, 76, 74, 72], [67, 0, 0, 0, 67, 0, 0, 0],
+  ] },
   // Noi: D F G A C, for the bosses
   boss: { drone: [62, 69], bass: [38, 36], bars: [
     [74, 0, 74, 77, 0, 74, 72, 74], [69, 0, 72, 74, 72, 69, 67, 0], [65, 67, 69, 72, 69, 67, 65, 67], [69, 0, 0, 67, 65, 62, 0, 0],
@@ -56,7 +63,7 @@ const SONGS = {
     [77, 0, 0, 74, 72, 74, 72, 69], [72, 0, 0, 0, 69, 67, 69, 0], [67, 69, 67, 65, 62, 65, 62, 60], [60, 0, 0, 0, 0, 0, 0, 0],
   ] },
 };
-export const LAI = { title: [7, 9, 0, 2, 4], mekong: [2, 4, 7, 9, 11], market: [9, 0, 2, 4, 7], boss: [2, 5, 7, 9, 0], secret: [0, 2, 5, 7, 9] };
+export const LAI = { title: [7, 9, 0, 2, 4], mekong: [2, 4, 7, 9, 11], market: [9, 0, 2, 4, 7], hills: [7, 9, 0, 2, 4], boss: [2, 5, 7, 9, 0], secret: [0, 2, 5, 7, 9] };
 export const LAOS_SONGS = SONGS;
 
 // How long a key lasts: until the next one, but not for ever
@@ -286,6 +293,8 @@ export const LAOS_TUNES = {
   mekongMenu: { beat: 0.6, arrange: (beat, index) => bar("mekong", beat, index, { lead: "lanat" }) },
   market: { beat: 0.42, arrange: (beat, index) => bar("market", beat, index, { dance: 2 }) },
   marketMenu: { beat: 0.54, arrange: (beat, index) => bar("market", beat, index, { lead: "phin" }) },
+  hills: { beat: 0.45, arrange: (beat, index) => [...bar("hills", beat, index, { dance: 1, bright: true }), ...(index % 2 ? [] : [note("khong", beat * 2, 55, beat * 3, 0.08, { pan: 0.4 })])] },
+  hillsMenu: { beat: 0.58, arrange: (beat, index) => bar("hills", beat, index, { lead: "lanat" }) },
   laosBoss: { beat: 0.36, arrange: bossBar },
   laosSecret: { beat: 0.66, arrange: secretBar },
 };
@@ -332,7 +341,9 @@ export const LAOS_EFFECTS = {
   // The first beats of what is played there
   episode1: [note("khong", 0, 50, 1.6, 0.18), ...pipes(0, [62, 69], 1.2, 0.05), ...[[0, 74], [0.25, 76], [0.5, 79], [0.75, 76], [1, 81]].map(([at, key]) => note("khaen", at, key, 0.26, 0.11)), ...splash(0.9, 0.08)],
   episode2: [note("khong", 0, 57, 1.6, 0.18), ...[[0, 69], [0.14, 72], [0.28, 74], [0.42, 76], [0.7, 81]].flatMap(([at, key]) => [note("phin", at, key, 0.4, 0.16), note("lanat", at, key + 12, 0.2, 0.06)]), ...[0, 0.42, 0.7].map((at) => drum(at, 45, 0.28)), chap(0.42), ching(0.7)],
-  episode3: [...pipes(0, [60, 67], 1.7, 0.05), ...[[0.1, 72], [0.6, 74], [0.8, 72], [1.1, 69]].map(([at, key]) => note("khaen", at, key, 0.45, 0.11)), note("khong", 1.1, 48, 1.6, 0.18)],
+  episode3: [note("khong", 0, 43, 2, 0.24), ...pipes(0.1, [67, 74], 1.4, 0.05), ...[[0.1, 79], [0.35, 84], [0.6, 81], [0.8, 86], [1.05, 91]].flatMap(([at, key]) => [note("lanat", at, key, 0.4, 0.13), note("khaen", at, key - 12, 0.26, 0.09)]), ching(1.05)],
+  // The secret one comes last.
+  episode4: [...pipes(0, [60, 67], 1.7, 0.05), ...[[0.1, 72], [0.6, 74], [0.8, 72], [1.1, 69]].map(([at, key]) => note("khaen", at, key, 0.45, 0.11)), note("khong", 1.1, 48, 1.6, 0.18)],
   // Bamboo gives a little
   stretch: [note("phin", 0, 50, 0.1, 0.2, { to: 52 }), note("noise", 0, 520, 0.06, 0.08, { q: 6 })],
   shoot: [twang(0, 43, 55, 0.45, 0.34), drum(0, 50, 0.4), ...run("lanat", [60, 62, 67, 69, 72, 74, 79], 0.035, 0.18, 0.12, 0.04), note("khaen", 0.1, 67, 0.4, 0.08, { to: 79 })],
@@ -352,12 +363,16 @@ export const LAOS_EFFECTS = {
   sneeze: [...[0, 0.05, 0.1, 0.15].map((at, grain) => note("noise", at, 4200 + grain * 500, 0.04, 0.09, { q: 2, pan: grain % 2 ? 0.4 : -0.4 })), note("khaen", 0.02, 69, 0.18, 0.08, { to: 79 }), note("noise", 0.22, 2300, 0.26, 0.4, { to: 700, q: 0.8 }), note("toon", 0.22, 74, 0.2, 0.22, { to: 62 }), drum(0.22, 48, 0.4)],
   coil: [twang(0, 48, 72, 0.4, 0.3), twang(0.1, 55, 79, 0.36, 0.16), note("lanat", 0.02, 72, 0.2, 0.14), drum(0, 53, 0.26, 0.12)],
   // The leaf rustles, folds, and is tied
-  wrap: [note("noise", 0, 2600, 0.1, 0.16, { to: 1700, q: 1.1, pan: -0.4 }), note("noise", 0.1, 1900, 0.1, 0.18, { to: 2700, q: 1.1, pan: 0.4 }), note("noise", 0.2, 2400, 0.1, 0.16, { to: 1500, q: 1.1 }), ...run("phin", [79, 74, 69], 0.1, 0.16, 0.16), note("phin", 0.32, 62, 0.4, 0.26, { to: 60 }), drum(0.32, 52, 0.34, 0.14)],
+  wrap: [note("noise", 0, 2600, 0.1, 0.16, { to: 1700, q: 1.1, pan: -0.4 }), note("noise", 0.1, 1900, 0.1, 0.18, { to: 2700, q: 1.1, pan: 0.4 }), note("noise", 0.2, 2400, 0.1, 0.16, { to: 1500, q: 1.1 }), note("noise", 0.4, 2100, 0.1, 0.16, { to: 2900, q: 1.1, pan: 0.2 }), ...run("phin", [79, 76, 74, 69], 0.13, 0.18, 0.16, 0.06)],
+  tied: [note("phin", 0, 62, 0.4, 0.28, { to: 60 }), drum(0, 52, 0.36, 0.14), note("noise", 0, 2600, 0.06, 0.14, { q: 1.2 })],
   // Paddles all at once, and the water before the bow
   wave: [...splash(0, 0.3, 0.9), ...[0, 0.15, 0.3].map((at) => drum(at, 45, 0.34, 0.14)), note("khaen", 0, 62, 0.6, 0.1, { to: 74 }), ...run("lanat", [62, 67, 69, 74, 79, 81], 0.05, 0.2, 0.12)],
   // Kneaded, and pulled out long
   stick: [note("noise", 0, 420, 0.3, 0.26, { to: 900, q: 3.4 }), note("khaen", 0, 57, 0.4, 0.11, { to: 45 }), drum(0.06, 46, 0.4, 0.24, 56), drum(0.24, 43, 0.4, 0.24, 53), twang(0.3, 60, 48, 0.36, 0.2)],
+  // The hand closes
+  press: [drum(0, 40, 0.5, 0.4, 28), note("noise", 0, 700, 0.16, 0.34, { to: 240, q: 1.4 }), twang(0.02, 52, 40, 0.3, 0.2), ...run("lanat", [84, 79, 76, 72, 67], 0.04, 0.16, 0.12, 0.05)],
   quake: [drum(0, 38, 0.5, 0.6, 22), note("khong", 0, 36, 1.4, 0.26), ...[0.09, 0.18, 0.27, 0.36].map((at) => drum(at, 45, 0.22, 0.14)), note("noise", 0, 300, 0.6, 0.24, { to: 90 })],
+  gong: [note("khong", 0, 43, 1.8, 0.4), note("khong", 0.01, 55, 1.4, 0.2), drum(0, 40, 0.3, 0.2, 28)],
   bounce: [drum(0, 55, 0.5, 0.26, 43), drum(0.1, 60, 0.22, 0.12, 52), twang(0.03, 50, 67, 0.3, 0.2)],
   snap: [note("phin", 0, 81, 0.1, 0.28, { to: 74 }), twang(0.05, 67, 50, 0.3, 0.16)],
   gone: [note("khaen", 0, 81, 0.5, 0.08, { to: 64 }), ching(0.54, 0.06)],
@@ -373,7 +388,7 @@ export const LAOS_EFFECTS = {
   // The bag of the khaen runs out of breath.
   lost: [...[[0, 74], [0.4, 72], [0.8, 69]].flatMap(([at, key]) => [...pipes(at, [62, 69], 0.34, 0.03), note("khaen", at, key, 0.36, 0.11, { to: key - 1 })]), ...pipes(1.2, [62, 67], 1.2, 0.05), note("khaen", 1.2, 67, 1.3, 0.12, { to: 57, wobble: [5, 50] }), drum(2.4, 41, 0.44, 0.4, 24), note("khong", 2.4, 38, 1.6, 0.26)],
 };
-export const LAOS_LEVELS = { episode1: 1.8, episode2: 1.8, episode3: 2, boss: 1.2, firework: 1.6, won1: 0.9, won2: 0.9, won3: 0.85, lost: 1.2, laos: 1.8, papaya: 1.2, jackfruit: 1.1, quake: 1.7 };
+export const LAOS_LEVELS = { episode1: 1.8, episode2: 1.8, episode3: 1.8, episode4: 2, boss: 1.2, firework: 1.6, won1: 0.9, won2: 0.9, won3: 0.85, lost: 1.2, laos: 1.8, papaya: 1.2, jackfruit: 1.1, quake: 1.7 };
 
 // ---------- The movies ----------
 
@@ -411,6 +426,42 @@ export const RIVER_SCORE = [
   ...run("lanat", [67, 72, 74, 79, 84, 86], 0.06, 0.3, 0.14, DOWN + 0.7),
   ...pipes(DOWN + 1.5, [62, 69, 74, 79], 1.1, 0.07),
   chap(DOWN + 1.5, 0.14),
+];
+
+const [DUSK, CALL, SHOOTS, CLOUDS, BONG] = STORIES[7];
+export const HILLS_SCORE = [
+  // Work with a song, and the gong calls
+  ...tune("hills", 1, 0.62, 0.1, { lead: "lanat", dance: 1 }),
+  ...Array.from({ length: 6 }, (_, step) => drum(0.3 + step * 0.42, 57, 0.12, 0.08)),
+  note("khong", 3.1, 43, 1.8, 0.4),
+  note("khong", 3.1, 55, 1.8, 0.24),
+  ...run("lanat", [79, 81, 84, 86, 91], 0.08, 0.3, 0.14, 3.5),
+  // On tiptoe down the mountain, and rolling up again
+  ...[60, 0, 63, 0, 65, 63, 0, 60].flatMap((key, step) => (key ? [note("phin", DUSK + 0.2 + step * 0.22, key - 12, 0.2, 0.22), note("lanat", DUSK + 0.2 + step * 0.22, key + 12, 0.14, 0.07)] : [])),
+  note("khong", DUSK + 1.9, 41, 0.6, 0.18, { to: 38 }),
+  ...Array.from({ length: 12 }, (_, hit) => drum(DUSK + 2.7 + hit * 0.16, 41 + (hit % 3) * 3, 0.16 + hit * 0.012, 0.14)),
+  ...Array.from({ length: 6 }, (_, turn) => note("khong", DUSK + 2.8 + turn * 0.3, 50 + turn * 2, 0.4, 0.1, { pan: -0.6 + turn * 0.24 })),
+  // Nothing calls. And then, from far away
+  ...pipes(CALL + 0.1, [67, 74], 0.6, 0.04),
+  ...[72, 70, 69].map((key, index) => note("khaen", CALL + 0.9 + index * 0.4, key, 0.36, 0.1, { to: key - 1 })),
+  ...[2.4, 3.1, 3.8].map((at) => note("khong", CALL + at, 55, 0.55, 0.14, { pan: 0.7 })),
+  ...Array.from({ length: 9 }, (_, hit) => drum(CALL + 2.9 + hit * 0.14, 45, 0.16 + hit * 0.02, 0.14)),
+  // Bamboo, a band, a sausage
+  ...[0.3, 0.6].flatMap((at) => effect("bamboo", SHOOTS + at, 0.6)),
+  twang(SHOOTS + 1, 45, 57, 0.4, 0.3),
+  note("khaen", SHOOTS + 1.3, 62, 0.8, 0.1, { to: 76 }),
+  ...run("phin", [38, 40, 43, 45, 50, 52, 55, 57, 62], 0.2, 0.14, 0.2, SHOOTS + 2.4),
+  // Above the clouds all of them play.
+  twang(CLOUDS, 43, 62, 0.6, 0.4),
+  ...tune("hills", 2, 0.42, CLOUDS + 0.06, { dance: 2, bright: true, soft: 1.15 }),
+  note("noise", CLOUDS, 500, 3.7, 0.14, { to: 3600 }),
+  // Bong
+  ...[31, 43, 50, 55].map((key, index) => note("khong", BONG + index * 0.02, key, 3, 0.34 - index * 0.05)),
+  drum(BONG, 36, 0.5, 0.7, 22),
+  ...run("lanat", [91, 88, 86, 84, 81, 79], 0.06, 0.3, 0.12, BONG + 0.3),
+  ...[1.5, 1.8, 2.1].map((at, index) => drum(BONG + at, 45 - index * 2, 0.4, 0.3)),
+  ...pipes(BONG + 2.3, [55, 62, 67, 74], 0.9, 0.09),
+  chap(BONG + 2.3, 0.16),
 ];
 
 const [GRAB, SILENCE, RIDE, NEAR, STAND] = STORIES[4];

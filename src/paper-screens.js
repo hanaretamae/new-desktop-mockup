@@ -5,7 +5,7 @@
 // the same things are grey plates on a ground that gets dark in steps. "run" (docs/design/enamel/) is a start with lit blocks that run through
 // a groove, and "shapes" (docs/design/pebble/) one with the logo on a shape that becomes the next.
 // No DOM; session-view.js draws it.
-import { glassMark, osName, shorthornMark } from "./brand.js";
+import { glassMark, osName, roundMark } from "./brand.js";
 import { washMark } from "./classic-logo.js";
 import { OS_BUILD, OS_LINES } from "./session.js";
 import { t } from "./i18n.js";
@@ -22,8 +22,9 @@ const bandsMarkup = ({ label, takes, ending = false }) => `<div class="bands-scr
 export const runBar = '<div class="run-bar" aria-hidden="true"><i></i></div>';
 const runMarkup = ({ label, takes, ending = false }) => `<div class="run-screen${ending ? " is-ending" : ""}" style="--takes:${takes}ms">
   <div class="run-plate" role="status" aria-label="${label}">${glassMark("ox-boot")}${osName()}${runBar}<p>${ending ? label : ""}</p></div></div>`;
+// Nothing but the logo on its shape, and the name
 const shapesMarkup = ({ label, takes, ending = false }) => `<div class="shape-screen${ending ? " is-ending" : ""}" style="--takes:${takes}ms">
-  <div class="shape-plate" role="status" aria-label="${label}"><div class="shape-mark"><i></i>${shorthornMark()}</div>${osName()}<p>${ending ? label : ""}</p></div></div>`;
+  <div class="shape-plate" role="status" aria-label="${label}"><div class="shape-mark"><i></i>${roundMark()}</div>${osName({ manner: "shape" })}<p>${ending ? label : ""}</p></div></div>`;
 // The start and the end in the form of a Boot Set
 // The ground of signing in on the ledge: bundles of light that rise aslant from the lower left, on a picture of
 // 1600 × 1000. Each has a soft glow and fine fibres beside one another, pointed at both ends.
@@ -57,6 +58,7 @@ export const BOOT_FORMS = { shapes: shapesMarkup, run: runMarkup, bands: bandsMa
 
 // People in shapes: the one a picture has, and the one it takes when it is pointed at
 const FACES = [["cookie9", "sunny"], ["clover", "cookie4"], ["cookie7", "flower"]];
+export const CLOCK_SHAPE = `--clock-shape:${shapePolygon("cookie12")}`;
 export const faceShapes = (index) => {
   const [rest, lit] = FACES[Math.max(0, index) % FACES.length];
   return `--face:${shapePolygon(rest)};--face-lit:${shapePolygon(lit)}`;
@@ -72,6 +74,6 @@ export const pageFoot = () => `<p class="page-foot">${t("Evaluation copy")}<br>$
 // The same, still and small, in the pictures of the sets
 const bandsSample = () => `<span class="bands-plate">${washMark()}<span><strong class="shorthorn-word">${OS_LINES[1]}</strong>${bands}</span></span>`;
 const runSample = () => `<span class="run-plate">${glassMark("ox-sample")}<strong class="shorthorn-word">${OS_LINES[1]}</strong>${runBar}</span>`;
-const shapesSample = () => `<span class="shape-mark" style="clip-path:${shapePolygon("cookie9")}">${shorthornMark()}</span>`;
+const shapesSample = () => `<span class="shape-mark" style="clip-path:${shapePolygon("cookie9")}">${roundMark()}</span>`;
 export const BOOT_SAMPLES = { shapes: shapesSample, run: runSample, bands: bandsSample };
 export const pageSample = ({ asks }) => `<i class="page-strip"></i><i class="page-word"></i><i class="page-rows">${(asks ? [0, 1, 2] : [0]).map(() => "<i><b></b></i>").join("")}</i>`;

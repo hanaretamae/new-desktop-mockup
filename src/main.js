@@ -15,7 +15,6 @@ import {
   RELAY_CHANNELS,
   WALLPAPERS,
   FILES,
-  FILE_TAGS,
   FILE_VIEWS,
   MAILBOXES,
   NOTES,
@@ -27,11 +26,11 @@ import { playPiece, playSystemSound as playSound, prepareSystemSounds, setAudioV
 import { levelTune, menuTune, titleTune, playBurgerSound, prepareBurgerSounds, setBurgerTune } from "./burger-sound.js";
 import { SOUND_GROUPS, SOUND_USES, SYSTEM_SOUNDS, normalizeHeardSounds, soundForNotice, soundForStage, soundIn, soundKit, soundSet } from "./sounds.js";
 import { PLAYLISTS, TRACKS, stepTrack } from "./tracks.js";
-import { changeWithWave } from "./transitions.js";
+import { changeBehindCurtain, changeWithWave } from "./transitions.js";
 import { EPISODES as BURGER_EPISODES, LEVELS as BURGER_LEVELS } from "./burger.js";
 import { burgerHudMarkup, countUp } from "./burger-hud.js";
-import { burgerSession, forgetBurgerBest, installBurger, keepBurgerSessions, playBurger, pokeBurgerLogo, showBurgerEpisode, showBurgerScreen, startBurgerLevel } from "./burger-view.js";
-import { SYSTEM_LIGHT, glassMark, osName, shorthornMark } from "./brand.js";
+import { burgerSession, forgetBurgerBest, installBurger, measureBurgers, keepBurgerSessions, playBurger, pokeBurgerLogo, showBurgerEpisode, showBurgerMovie, showBurgerNest, showBurgerScreen, startBurgerDemo, startBurgerLevel } from "./burger-view.js";
+import { SYSTEM_LIGHT, glassMark, osName, shapeMark, shorthornMark } from "./brand.js";
 import { installAurora } from "./aurora.js";
 import { firmwareDefaults, loadFirmware, saveFirmware } from "./firmware.js";
 import { groundMoves, hidesWallpaper, SCREEN_AREAS, screenSet, useScreenSet } from "./screen-sets.js";
@@ -40,10 +39,11 @@ import { iconSetChoice, installSetPreviews, screenSetChoice, soundSetChoice, the
 import { installLongNames } from "./long-names.js";
 import { GLASS_COVER, installPictureCards, pictureCard } from "./picture-card.js";
 import { coverUrl } from "./covers.js";
-import { appIcon, backButton, bannerCountdown, bannerOptions, choice, closeButton, colorField, controlTile, ICON_TILES, iconTileChoice, infoCard, keyCaps, levelSlider, lightAndDark, menuHead, menuItem, menuItems, menuSeparator, pageHead, pictureChoice, optionList, popupCard, popupRow, popupTitle, pushButton, seekBar, segment, selectButton, settingRow, sidebarButton, sidebarRow, slider, stepButton, switchButton, textField, toolButton, trayItem } from "./components.js";
+import { appIcon, backButton, bannerCountdown, bannerOptions, barClock, choice, closeButton, colorField, controlTile, ICON_TILES, iconTileChoice, infoCard, keyCaps, levelSlider, lightAndDark, menuHead, menuItem, menuItems, menuSeparator, pageHead, pictureChoice, optionList, popupCard, popupRow, popupTitle, pushButton, seekBar, segment, selectButton, settingRow, sidebarButton, sidebarRow, slider, stepButton, switchButton, textField, toolButton, trayItem } from "./components.js";
 import { CODE_FILES, highlightCode } from "./code-files.js";
 import { appForFile, linesOf, withOpened } from "./file-apps.js";
-import { cleanPath, driveItems, driveOf, filePath, filesAt, folderAt, freeSpace, fullPath, hasLocalName, homeFolderOf, isFolder, isFolderItem, isPath, joinPath, pathsIcon, pathIcon, setHomeUser } from "./folders.js";
+import { TAG_COLORS, TAG_LENGTH, addFavorite, addTag, favoriteViews, fileMarksDefaults, isFavorite, missingPlaces, removeFavorite, removeTag, restoreFileMarks, tagNamed, taggedFiles, tagsOf, toggleTag } from "./file-marks.js";
+import { cleanPath, driveItems, cloudOf, driveOf, filePath, filesAt, folderAt, freeSpace, fullPath, hasLocalName, homeFolderOf, isFolder, isFolderItem, isPath, joinPath, pathsIcon, pathIcon, setHomeUser } from "./folders.js";
 import { fileAt, complete, runCommand } from "./shell.js";
 import { GALLERY_OPTIONS, GALLERY_SECTIONS, galleryDefaults, galleryMarkup, galleryMenuItems, galleryZoomMarkup, nextGalleryIcon, noticePlaceholder, notifierDefaults, seekTime } from "./gallery.js";
 import { driveSpace, driveUsage, filePreviewMarkup, noteMarkup, previewPlace, stepFile } from "./file-preview.js";
@@ -65,12 +65,12 @@ import { installSwipe } from "./swipe.js";
 import { BANNER_PLACES, CODE_MS, RANDOM_SENDER, addNotice, answerNotice, bannerGrowth, bannerPlace, bannerStay, currentNotices, dismissNotices, groupKey, groupNotices, initialNotices, normalizeNoticeGroups, noticeAge, noticesToSend, pastNotices, removeNotice, restoreNotices, sampleCode, surplusBanners } from "./notices.js";
 import { OS_BUILD, OS_NAME, wallpaperPlace } from "./session.js";
 import { avatarMarkup, currentUser, installSession, isBeforeSignIn, isDesktopShown, isLocked, isSafeStart, redrawPowerScreen, sessionAction, runningFor, setLockRevealed } from "./session-view.js";
-import { appIconArtwork, iconSet, placeIcon, svgIcon, tileValues, useIconSet } from "./icons.js";
+import { barIcon, appIconArtwork, hasOneHue, iconSet, placeIcon, svgIcon, tileValues, useIconSet, useOneHue } from "./icons.js";
 import { curve, forgetPace, pace } from "./pace.js";
 import { installWallpaperPicture } from "./wallpaper.js";
 import { installBackdropInk } from "./backdrop-ink.js";
 import { installWallpaperMotion } from "./wallpaper-motion.js";
-import { createMotion, ghostOrientation } from "./motion.js";
+import { createMotion, placeBetween, WINDOW_SPRING, ghostOrientation } from "./motion.js";
 import {
   OVERVIEW_ZOOM,
   insertHintRect,
@@ -80,11 +80,11 @@ import {
   screenCornerAt,
 } from "./overview.js";
 import { buttonBoard, installButtonBoard, placeButtons } from "./button-board.js";
-import { BORDER_STYLES, BORDER_WIDTH, BUTTON_LAYOUTS, buttonGroups, defaultFrame, frameProperties, frameSettingWorks, normalizeFrame, TITLE_PLACES, titleAt, TITLEBAR_SIZE } from "./window-frame.js";
+import { BORDER_STYLES, BORDERS, BORDER_WIDTH, borderSize, borderWidth, BUTTON_LAYOUTS, buttonGroups, defaultFrame, frameProperties, frameSettingWorks, normalizeFrame, popupLeft, TITLE_PLACES, titleAt, TITLEBAR_SIZE, isBordered } from "./window-frame.js";
 import { BAR_SIZES, barProperties, defaultBars, normalizeBars, SHELF_CHOICES } from "./bars.js";
 import { createSceneryFilm, installScenery, windowMaterial, WINDOW_MATERIALS } from "./scenery.js";
 import { installOwnTheme } from "./own-theme.js";
-import { loadVisualSet, hasCountdown, runsDown, hasDesktopButton, setAddress, hasFrames, hasPixelText, logoManner, setHas, setMoves, visualSet, VISUAL_SETS, useVisualSet } from "./visual-sets.js";
+import { loadVisualSet, hasBlackBar, hasClearBars, hasCountdown, runsDown, hasBorders, designBorder, hasCenteredTitle, hasDesktopButton, hasShelfGround, setAddress, hasFrames, hasPixelText, logoManner, setHas, setMoves, visualSet, VISUAL_SETS, useVisualSet, waitsWith } from "./visual-sets.js";
 import { pixelText } from "./pixel-font.js";
 import { classicMark, washMark } from "./classic-logo.js";
 import { installSwitcher } from "./switcher.js";
@@ -215,6 +215,7 @@ function clipboardIcon({ kind, title }) {
 
 const DISPLAY_STORAGE_KEY = "new-desktop-mockup/display-v1";
 const NOTICES_STORAGE_KEY = "new-desktop-mockup/notices-v1";
+const FILE_MARKS_STORAGE_KEY = "new-desktop-mockup/files-v1";
 // light: everything light · dark: everything dark ·
 // system-dark: system UI (shelves, menus, launcher, dock, overlays) dark while
 // application windows stay light. Until one is chosen the browser's is used.
@@ -247,6 +248,8 @@ function loadAppearance(stored) {
   ui.screenMoves = normalizeScreenMoves(stored?.screenMoves);
   ui.display = normalizeDisplayOptions(stored?.display);
   ui.iconTile = stored?.iconTile ?? "light";
+  ui.iconOneHue = stored?.iconOneHue === true;
+  useOneHue(ui.iconOneHue);
   ui.bitmapText = stored?.bitmapText === true;
   ui.visualSet = visualSet(stored?.visualSet);
   ui.iconSet = iconSet(stored?.iconSet);
@@ -264,8 +267,8 @@ function loadAppearance(stored) {
 function persistSettings() {
   saveSettings(window.localStorage, {
     language: getLanguage(),
-    appearance: { theme: ui.theme, accent: ui.accent, wallpaper: ui.wallpaper, screenWallpapers: ui.screenWallpapers, wallpaperMoves: ui.wallpaperMoves, screenMoves: ui.screenMoves, display: ui.display, iconTile: ui.iconTile, bitmapText: ui.bitmapText, visualSet: ui.visualSet, iconSet: ui.iconSet, soundSet: ui.soundSet, bootSet: ui.bootSet, loginSet: ui.loginSet, lockSet: ui.lockSet, windowMaterial: ui.windowMaterial, pointer: ui.pointer },
-    layout: { launcherCategories: ui.launcherCategories, filesHidden: ui.filesHidden, tilingGap: ui.tilingGap, frame: ui.frame, bars: ui.bars, browserTabs: ui.browserTabs, focusFollowsPointer: ui.focusFollowsPointer, overviewBackdrop: ui.overviewBackdrop, bannerPlace: ui.bannerPlace, noticeGroups: ui.noticeGroups, shelfTilt: ui.shelfTilt, filesView: ui.filesView, filePane: ui.filePane, appNameDisplay: ui.appNameDisplay, desktopButton: ui.desktopButton, systemSounds: ui.systemSounds, heardSounds: ui.heardSounds, gameSound: ui.gameSound },
+    appearance: { theme: ui.theme, accent: ui.accent, wallpaper: ui.wallpaper, screenWallpapers: ui.screenWallpapers, wallpaperMoves: ui.wallpaperMoves, screenMoves: ui.screenMoves, display: ui.display, iconTile: ui.iconTile, iconOneHue: ui.iconOneHue, bitmapText: ui.bitmapText, visualSet: ui.visualSet, iconSet: ui.iconSet, soundSet: ui.soundSet, bootSet: ui.bootSet, loginSet: ui.loginSet, lockSet: ui.lockSet, windowMaterial: ui.windowMaterial, pointer: ui.pointer },
+    layout: { launcherCategories: ui.launcherCategories, filesHidden: ui.filesHidden, tilingGap: ui.tilingGap, frame: ui.frame, bars: ui.bars, browserTabs: ui.browserTabs, focusFollowsPointer: ui.focusFollowsPointer, overviewBackdrop: ui.overviewBackdrop, bannerPlace: ui.bannerPlace, noticeGroups: ui.noticeGroups, shelfTilt: ui.shelfTilt, shelfGround: ui.shelfGround, filesView: ui.filesView, filePane: ui.filePane, appNameDisplay: ui.appNameDisplay, desktopButton: ui.desktopButton, systemSounds: ui.systemSounds, heardSounds: ui.heardSounds, gameSound: ui.gameSound, gameAngle: ui.gameAngle },
     customization: { ...ui.customization, known: State.CUSTOMIZABLE_CONTROLS },
     desktop: { appMenuMode: state.appMenuMode, shelves: state.shelves || "both" },
   });
@@ -311,6 +314,7 @@ function applyDisplayOptions(options = ui.display) {
       toggle.setAttribute("aria-checked", String(on));
     });
   }
+  els.app.classList.toggle("has-clear-bars", hasClearBars() && ui.display.transparency && !isSafeStart());
   // The lens at the rim of the glass is an SVG filter.
   for (const lens of document.querySelectorAll('[id^="transition-glass"] feDisplacementMap')) lens.setAttribute("scale", ui.display.effects ? "34" : "0");
   paintGalleryLook();
@@ -428,14 +432,16 @@ function barRow(name, title, note) {
 // header can have a place for them of its own, until the user chooses another than the first.
 const buttonLayout = (app) => (app?.buttons && ui.frame.buttons === defaultFrame().buttons ? app.buttons : ui.frame.buttons);
 
+const titlePlace = () => titleAt(ui.frame, buttonLayout(), hasCenteredTitle());
+
 function placeAllButtons() {
-  els.app.dataset.titlePlace = titleAt(ui.frame, buttonLayout());
+  els.app.dataset.titlePlace = titlePlace();
   for (const [id, element] of windowEls) {
     const win = state.windows[id];
     if (win) placeButtons(element.querySelector(":scope > .titlebar"), buttonLayout(chromeOf(win)));
   }
   for (const board of document.querySelectorAll(".button-editor")) {
-    board.querySelector(".button-board").dataset.titleAt = titleAt(ui.frame, buttonLayout());
+    board.querySelector(".button-board").dataset.titleAt = titlePlace();
     placeButtons(board, buttonLayout());
     nameBoard(board);
   }
@@ -454,22 +460,25 @@ function nameBoard(board) {
     button.title = t(end === "off" ? "{name}: click it or drag it into the title bar to put it back" : "{name}: drag it to another place, or below the bar to remove it", { name: t(BUTTON_NAMES[name]) });
   }
   const title = board.querySelector("[data-board-title]");
-  title.setAttribute("aria-label", `${t("Window title")}, ${t(TITLE_PLACES.find(([id]) => id === titleAt(ui.frame, buttonLayout()))[1])}`);
+  title.setAttribute("aria-label", `${t("Window title")}, ${t(TITLE_PLACES.find(([id]) => id === titlePlace())[1])}`);
   title.title = t("Window title: drag it to the left, the center or the right");
 }
+
+// The width of the border is shown as it is, also when it comes from the design.
+const shownInFrame = (name) => (name === "borderSize" ? borderWidth(ui.frame, designBorder()) : ui.frame[name]);
 
 // Title bar and border of all windows. The controls in open settings follow.
 function setFrame(change) {
   ui.frame = normalizeFrame({ ...ui.frame, ...change });
-  for (const [name, value] of Object.entries(frameProperties(ui.frame))) els.app.style.setProperty(name, value);
+  for (const [name, value] of Object.entries(frameProperties(ui.frame, hasBorders(), designBorder()))) els.app.style.setProperty(name, value);
   const moved = els.app.dataset.titlebar && els.app.dataset.titlebar !== (ui.frame.titlebar ? "on" : "off");
   els.app.dataset.titlebar = ui.frame.titlebar ? "on" : "off";
   if (moved) renderFocusedApp(); // the button for the sidebar goes with it
   placeAllButtons();
-  els.app.dataset.windowBorder = ui.frame.border ? ui.frame.borderStyle : "off";
+  els.app.dataset.windowBorder = isBordered(ui.frame, hasBorders()) ? ui.frame.borderStyle : "off";
   for (const control of document.querySelectorAll("[data-frame]")) {
     const [name, option] = control.dataset.frame.split(":");
-    const value = ui.frame[name];
+    const value = shownInFrame(name);
     if (option) markActive(control, option === value);
     else if (control.matches("input")) {
       control.value = String(value);
@@ -480,7 +489,7 @@ function setFrame(change) {
       control.classList.toggle("is-on", value);
       control.setAttribute("aria-checked", String(value));
     }
-    const works = frameSettingWorks(ui.frame, name);
+    const works = frameSettingWorks(ui.frame, name, hasBorders());
     const select = option && control.closest(".select");
     if (select && (option === value || select.querySelector("[data-select-otherwise]"))) syncSelect(select);
     (select ? select.querySelector(".select-button") : control).disabled = !works;
@@ -495,10 +504,10 @@ function setFrameFromUser(change) {
 
 function frameSheets() {
   const { frame } = ui;
-  const row = (name, title, note, control) => settingRow({ title: t(title), note: note && t(note), unavailable: !frameSettingWorks(frame, name), control: control({ label: t(title), attrs: { "data-frame": name } }) });
+  const row = (name, title, note, control) => settingRow({ title: t(title), note: note && t(note), unavailable: !frameSettingWorks(frame, name, hasBorders()), control: control({ label: t(title), attrs: { "data-frame": name } }) });
   const toggle = (name, title, note) => row(name, title, note, (props) => switchButton({ ...props, on: frame[name] }));
-  const range = (name, title, note, limits) => row(name, title, note, ({ label, attrs }) => slider({ label, ...limits, value: frame[name], unit: "px", attrs: { ...attrs, disabled: !frameSettingWorks(frame, name) } }));
-  const own = (name, title, note) => row(name, title, note, (props) => colorField({ ...props, value: frame[name], disabled: !frameSettingWorks(frame, name) }));
+  const range = (name, title, note, limits) => row(name, title, note, ({ label, attrs }) => slider({ label, ...limits, value: shownInFrame(name), unit: "px", attrs: { ...attrs, disabled: !frameSettingWorks(frame, name, hasBorders()) } }));
+  const own = (name, title, note) => row(name, title, note, (props) => colorField({ ...props, value: frame[name], disabled: !frameSettingWorks(frame, name, hasBorders()) }));
   return [
     ["Window buttons", settingRow({ title: t("Arrangement"), note: t("Drag the buttons and the title to where you want them. With the keyboard, the arrow keys move them and Delete removes a button."), className: "setting-row-wide", control: buttonBoard({
       layout: buttonLayout(),
@@ -506,16 +515,16 @@ function frameSheets() {
       title: t("Window title"),
       hint: t("Drag a button here to remove it, or from here into the title bar."),
       picture: appIcon("files"),
-      at: titleAt(frame, buttonLayout()),
+      at: titlePlace(),
       buttons: [["close", t(SHORT_BUTTON_NAMES.close), svgIcon("x")], ["minimize", t(SHORT_BUTTON_NAMES.minimize), svgIcon("minus")], ["maximize", t(SHORT_BUTTON_NAMES.maximize), svgIcon("maximize")]],
     }) })
       + choiceRow({ title: t("Position"), note: t("The same in every design. BLOKK and Tally have a place of their own until you choose another one."), attribute: "data-frame", chosen: `buttons:${frame.buttons}`, otherwise: t("Custom"), options: BUTTON_LAYOUTS.map(([id, label]) => [`buttons:${id}`, t(label)]) })
-      + choiceRow({ title: t("Title"), note: t("Automatic centers it when there are buttons at both ends."), attribute: "data-frame", chosen: `titlePlace:${frame.titlePlace}`, disabled: !frame.titlebar, options: TITLE_PLACES.map(([id, label]) => [`titlePlace:${id}`, t(label)]) })],
+      + choiceRow({ title: t("Title"), note: t("Automatic follows the design, and centers it when there are buttons at both ends."), attribute: "data-frame", chosen: `titlePlace:${frame.titlePlace}`, disabled: !frame.titlebar, options: TITLE_PLACES.map(([id, label]) => [`titlePlace:${id}`, t(label)]) })],
     ["Title bar", toggle("titlebar", "Show title bars", "Without them, drag a window with Alt or Super held. The app name in the status bar still opens the menu. Headers of the apps' own stay.")
       + range("titlebarSize", "Title bar height", "Headers of the apps' own are at least 44px.", TITLEBAR_SIZE)],
-    ["Border", toggle("border", "Show borders", "The edge around each window.")
-      + range("borderWidth", "Border width", null, BORDER_WIDTH)
-      + choiceRow({ title: t("Border color"), note: t("Glass, or a color that shows which window has the focus."), attribute: "data-frame", chosen: `borderStyle:${frame.borderStyle}`, disabled: !frame.border, options: BORDER_STYLES.map(([id, label]) => [`borderStyle:${id}`, t(label)]) })
+    ["Border", choiceRow({ title: t("Show borders"), note: t("The edge around each window. Automatic leaves it to the Visual Set."), attribute: "data-frame", chosen: `border:${frame.border}`, options: BORDERS.map(([id, label]) => [`border:${id}`, t(label)]) })
+      + range("borderSize", "Border width", "Each design has a width of its own. Set to that width, the border follows the design again.", BORDER_WIDTH)
+      + choiceRow({ title: t("Border color"), note: t("Glass, or a color that shows which window has the focus."), attribute: "data-frame", chosen: `borderStyle:${frame.borderStyle}`, disabled: !isBordered(frame, hasBorders()), options: BORDER_STYLES.map(([id, label]) => [`borderStyle:${id}`, t(label)]) })
       + own("focusedColor", "Focused window", "The border of the window you are using.")
       + own("otherColor", "Other windows", "The border of all the others.")],
   ];
@@ -633,24 +642,43 @@ function showThemeSet() {
 }
 
 // All sets of a design and its wallpaper at once (theme-sets.js)
-function setThemeSet(value) {
+async function setThemeSet(value) {
   const { sets, wallpaper } = THEME_SETS.find(({ id }) => id === value);
   for (const area of SCREEN_AREAS) setScreenSet(area, sets[area]);
   setSoundSet(sets.sound);
-  setIconSet(sets.icon);
+  const icons = takeIconSet(sets.icon);
+  // The pointer of the design comes with it. High contrast and the one of the browser are chosen for the eyes, so they stay.
+  if (["black", "white"].includes(ui.pointer.look)) setPointer({ look: "auto" });
   ui.wallpaper = wallpaper;
   showWallpaperChoice();
   applyTheme();
-  return setVisualSet(sets.visual);
+  await setVisualSet(sets.visual, icons);
 }
 
-async function setVisualSet(value) {
+// A design, its look or its icons from Settings or the power screen, behind a curtain
+async function changeDesign(change) {
+  await changeBehindCurtain(async () => {
+    ui.designChanging = true;
+    try {
+      await change();
+      showThemeSet();
+      persistSettings();
+    } finally {
+      ui.designChanging = false;
+    }
+  }, { app: els.app, text: t("Please wait"), sign: waitsWith(), calm: prefersReducedMotion(), still: makersReducedMotion() });
+}
+
+// `icons`: another Icon Set came with it, so that everything is drawn anew only once.
+async function setVisualSet(value, icons = false) {
   ui.visualSet = visualSet(value);
   if (ui.gallery.visualSet === ui.visualSet) ui.gallery.visualSet = null;
   els.app.dataset.visualSet = ui.visualSet;
   const changed = useVisualSet(ui.visualSet);
+  setFrame({}); // what is left to the design
   applyDisplayOptions();
   setDesktopButton(ui.desktopButton);
+  setShelfGround(ui.shelfGround);
   for (const button of document.querySelectorAll(`[data-visual-set-choice]${NOT_IN_GALLERY}`)) {
     markActive(button, button.dataset.visualSetChoice === ui.visualSet);
     if (button.closest(".select")) syncSelect(button.closest(".select"));
@@ -658,7 +686,8 @@ async function setVisualSet(value) {
   const before = document.querySelector("#visual-set");
   const link = await loadVisualSet(before, VISUAL_SETS.find(({ id }) => id === ui.visualSet));
   forgetPace();
-  if (changed) applyLanguage(getLanguage()); // the gallery says something else now
+  if (icons) redrawIcons();
+  else if (changed) applyLanguage(getLanguage()); // the gallery says something else now
   if (link === before || !ownStyles.set) return;
   ownStyles.set.remove();
   ownStyles.set = installOwnTheme(link.sheet, ownStyles.system, { set: ui.visualSet });
@@ -671,9 +700,14 @@ function showTiles() {
 
 // Symbols, app icons, files and folders. All are drawn again, as for another language.
 function setIconSet(value) {
+  if (takeIconSet(value)) redrawIcons();
+}
+
+// Puts it to use without drawing anything. Returns whether it is another one.
+function takeIconSet(value) {
   ui.iconSet = iconSet(value);
   if (ui.gallery.iconSet === ui.iconSet) ui.gallery.iconSet = null;
-  if (useIconSet(ui.iconSet)) redrawIcons();
+  return useIconSet(ui.iconSet);
 }
 
 // All that has icons in it, in the Icon Set that is in use now
@@ -801,12 +835,15 @@ function setWallpaperMoves(on) {
 // Colours the wallpaper is drawn with: listed for the plain ones, read from
 // the scene's gradient stops (they follow the theme through CSS variables)
 // for the drawn one.
-function wallpaperColors() {
-  const { colors, accents = colors } = WALLPAPERS.find((wallpaper) => wallpaper.id === ui.wallpaper);
+function wallpaperColors(id = ui.wallpaper) {
+  const { colors, accents = colors } = WALLPAPERS.find((wallpaper) => wallpaper.id === id);
   if (accents) return accents;
   const style = getComputedStyle(els.app);
   return ["bloom-body", "bloom-bright", "bloom-ice", "wp-sky-1"].map((name) => style.getPropertyValue(`--${name}`).trim());
 }
+
+// The Theme Sets as pictures, each in the accent colour that comes with its wallpaper
+const themeSetPictures = () => themeSetChoice(themeSetOf(setsInUse()), (wallpaper, tone) => accentForTheme(pickWallpaperAccent(wallpaperColors(wallpaper)) || ACCENT_PRESETS[0].color, tone));
 
 // The accent the user chose (wallpaper-derived, a template or a custom
 // colour), adapted to the current theme and set as --accent on #app.
@@ -958,8 +995,10 @@ function loadLayoutPreferences(parsed) {
   if (parsed?.systemSounds === false) ui.systemSounds = false;
   ui.heardSounds = normalizeHeardSounds(parsed?.heardSounds);
   if (parsed?.gameSound === false) ui.gameSound = false;
+  if (typeof parsed?.gameAngle === "boolean") ui.gameAngle = parsed.gameAngle;
   if (APP_NAME_DISPLAYS.includes(parsed?.appNameDisplay)) ui.appNameDisplay = parsed.appNameDisplay;
   if (DESKTOP_BUTTONS.some(([id]) => id === parsed?.desktopButton)) ui.desktopButton = parsed.desktopButton;
+  if (SHELF_GROUNDS.some(([id]) => id === parsed?.shelfGround)) ui.shelfGround = parsed.shelfGround;
   if (BROWSER_TABS.some(([id]) => id === parsed?.browserTabs)) ui.browserTabs = parsed.browserTabs;
   if (parsed?.focusFollowsPointer === false) ui.focusFollowsPointer = false;
   if (Number.isFinite(parsed?.shelfTilt)) ui.shelfTilt = clamp(Math.round(parsed.shelfTilt), 0, MAX_SHELF_TILT);
@@ -1044,6 +1083,8 @@ const ui = {
   filesHidden: false, // names that begin with a dot are shown
   // Name of the item selected in a Files window, by window id.
   fileSelection: new Map(),
+  fileMarks: loadFileMarks(), // the favorites and tags of Files (file-marks.js)
+  newTag: null, // the form for a tag: { windowId, color, path } with the file that is to get it
   fileFolder: new Map(), // the folder that was opened from a place or tag
   aiOpen: false,
   workspaceOverviewOpen: false,
@@ -1096,9 +1137,11 @@ const ui = {
   // How the status bar shows the focused app: "full", "name" or "icon".
   appNameDisplay: "full",
   desktopButton: "auto",
+  shelfGround: "auto",
   systemSounds: true,
   heardSounds: normalizeHeardSounds(null), // each sound by itself
   gameSound: true,
+  gameAngle: false, // the measuring fork of the Sloppy Burger games
   notices: loadNotices(),
   // On screen as banners: { id, alert }.
   banners: [],
@@ -1297,6 +1340,7 @@ function setSoundOption(option, on) {
     toggle.setAttribute("aria-checked", String(on));
   }
   if (option === "systemSounds") setHeardSounds();
+  if (option === "gameAngle") measureBurgers();
 }
 
 // How large the details of an app must be to show everything: it depends on the app,
@@ -1327,6 +1371,10 @@ function commit(next, options = {}) {
   state = State.placeSystemAbout(previous, next, centeredPlace);
   if (state !== next) for (const win of Object.values(state.windows)) if (State.isSystemAbout(win)) ui.windowLayouts.delete(win.id);
   state = withFittedAbout(state);
+  const { top, bottom } = tiledWorkBounds();
+  const placed = State.fitOpened(previous, state, { left: 12, top, right: window.innerWidth - 12, bottom });
+  if (placed !== state) for (const win of Object.values(placed.windows)) if (win !== state.windows[win.id]) ui.windowLayouts.delete(win.id);
+  state = placed;
   ui.mediaSession = State.nextMediaSession(previous, state, ui.mediaSession);
   syncPlayerSound();
   persistState();
@@ -1370,7 +1418,7 @@ function render(options = {}) {
 
 function hydrateStaticIcons() {
   $$("[data-icon]").forEach((element) => {
-    element.innerHTML = svgIcon(element.dataset.icon);
+    element.innerHTML = (element.closest(".statusbar") ? barIcon : svgIcon)(element.dataset.icon);
   });
 }
 
@@ -1410,9 +1458,8 @@ function updateClock() {
   const hours = String(now.getHours()).padStart(2, "0");
   const minutes = String(now.getMinutes()).padStart(2, "0");
   if (els.islandClock) {
-    els.islandClock.textContent = getLanguage() === "ja"
-      ? `${month}/${day}(${weekday}) ${hours}:${minutes}`
-      : `${month}/${day}(${weekday}) ${hours}:${minutes}`;
+    const markup = barClock({ date: `${month}/${day}(${weekday})`, hours, minutes });
+    if (els.islandClock.innerHTML !== markup) els.islandClock.innerHTML = markup;
   }
   if (els.islandClockButton) {
     els.islandClockButton.title = now.toLocaleString(locale, {
@@ -1527,6 +1574,7 @@ function renderTaskTray() {
   els.taskTray.innerHTML = shownCustomization()
     .tray.map((id) => (editing ? editedControlMarkup(id, "tray", trayButtonMarkup(id)) : trayButtonMarkup(id)))
     .join("");
+  markBarButtons();
 }
 
 // While a control is dragged, the areas already show where it would land.
@@ -2249,7 +2297,6 @@ function minimizeWindowAnimated(windowId, options = {}) {
 // Closing plays a quick fade/shrink in place before the state
 // transition commits, so the window does not just vanish.
 // Roughly how long the spring takes to settle after leaving maximize.
-const WINDOW_RESTORE_MS = 700;
 
 function closeWindowAnimated(windowId) {
   const win = state.windows[windowId];
@@ -2576,6 +2623,14 @@ function setDesktopButton(value) {
   ui.desktopButton = DESKTOP_BUTTONS.some(([id]) => id === value) ? value : "auto";
   els.app.classList.toggle("has-desktop-button", ui.desktopButton === "always" || (ui.desktopButton === "auto" && hasDesktopButton()));
   for (const button of document.querySelectorAll("[data-desktop-button]")) markActive(button, button.dataset.desktopButton === ui.desktopButton);
+}
+
+// What lies behind the thumbnails of a shelf. "auto" leaves it to the Visual Set.
+const SHELF_GROUNDS = [["auto", "Automatic"], ["always", "Always"], ["never", "Never"]];
+function setShelfGround(value) {
+  ui.shelfGround = SHELF_GROUNDS.some(([id]) => id === value) ? value : "auto";
+  els.app.classList.toggle("has-shelf-ground", ui.shelfGround === "always" || (ui.shelfGround === "auto" && hasShelfGround()));
+  for (const button of document.querySelectorAll("[data-shelf-ground]")) markActive(button, button.dataset.shelfGround === ui.shelfGround);
 }
 
 // While the controls are edited, the parts of the bar can be dragged too.
@@ -3177,6 +3232,7 @@ function renderThumbBody(content) {
 // tuned so the last visible group is cut off part-way (about 40% shows),
 // which makes it obvious that the shelf scrolls.
 const SHELF_GROUP_GAP = 16;
+const SHELF_GROUND_GAP = 24; // with something behind them, whose lines need room; styles.css has the same
 const GROUP_FOOTER_MAX_APPS = 5;
 const SHELF_STACK_MAX_CARDS = 4;
 const SHELF_GROUP_GAP_MAX = 28;
@@ -3186,22 +3242,23 @@ function fitShelfGroupGap(scroll) {
   const list = scroll.querySelector(".shelf-groups");
   const groups = list ? [...list.querySelectorAll(":scope > .shelf-group")] : [];
   if (!list || groups.length < 2) {
-    if (list) list.style.removeProperty("gap");
+    if (list) for (const name of ["gap", "--group-gap"]) list.style.removeProperty(name);
     return;
   }
   const heights = groups.map((group) => group.offsetHeight + (parseFloat(group.style.marginTop) || 0));
   const lead = groups[0].getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop;
   const available = scroll.clientHeight - lead;
-  let gap = SHELF_GROUP_GAP;
+  const least = els.app.classList.contains("has-shelf-ground") ? SHELF_GROUND_GAP : SHELF_GROUP_GAP;
+  let gap = least;
   // Find the first group that crosses the bottom edge at the minimum gap and
   // widen the gaps above it until only SHELF_PEEK_FRACTION of it shows.
   let above = 0;
   for (let index = 0; index < heights.length; index += 1) {
-    const bottom = above + heights[index] + index * SHELF_GROUP_GAP;
+    const bottom = above + heights[index] + index * least;
     if (bottom > available) {
       if (index > 0) {
         const wanted = (available - above - SHELF_PEEK_FRACTION * heights[index]) / index;
-        gap = clamp(wanted, SHELF_GROUP_GAP, SHELF_GROUP_GAP_MAX);
+        gap = clamp(wanted, least, SHELF_GROUP_GAP_MAX);
       }
       break;
     }
@@ -3209,6 +3266,7 @@ function fitShelfGroupGap(scroll) {
   }
   const value = `${Math.round(gap)}px`;
   if (list.style.gap !== value) list.style.gap = value;
+  list.style.setProperty("--group-gap", value);
 }
 
 // A group's box is not the size of what it draws: tilted, fanned cards and
@@ -3223,12 +3281,16 @@ function evenShelfGroupSpacing(scroll) {
   if (!list || scroll.closest(".shelf")?.classList.contains("is-clipboard-view")) return;
   const groups = [...list.querySelectorAll(":scope > .shelf-group")];
   groups.forEach((group) => group.style.removeProperty("margin-top"));
-  if (groups.length < 2 || list.querySelector(":scope > .shelf-group:hover")) return;
-  const extents = groups.map(shelfGroupMetrics);
-  for (let index = 1; index < groups.length; index += 1) {
-    const extra = Math.round(extents[index].above + extents[index - 1].below);
-    if (extra) groups[index].style.marginTop = `${extra}px`;
-  }
+  if (!groups.length || list.querySelector(":scope > .shelf-group:hover")) return;
+  const extents = groups.map(shelfGroupMetrics).map(({ above, below }) => ({ above: Math.round(above), below: Math.round(below) }));
+  groups.forEach((group, index) => {
+    const { above, below } = extents[index];
+    // How far what it draws reaches past its box, for a tile behind it (.has-shelf-ground)
+    group.style.setProperty("--drawn-above", `${above}px`);
+    group.style.setProperty("--drawn-below", `${below}px`);
+    const extra = index ? above + extents[index - 1].below : 0;
+    if (extra) group.style.marginTop = `${extra}px`;
+  });
 }
 
 function shelfScrollFor(side) {
@@ -3425,7 +3487,8 @@ function computeColumnVerticals(entries, bounds, gap) {
     );
     const rawHeight = Number(win.tileHeight);
     const height = clamp(
-      Number.isFinite(rawHeight) && rawHeight > 0 ? rawHeight : bounds.bottom - top,
+      // One that no longer fits, as the screen was larger, ends above the launcher pill again.
+      Number.isFinite(rawHeight) && rawHeight > 0 && rawHeight <= maxBottom - top ? rawHeight : bounds.bottom - top,
       TILE_MIN_HEIGHT,
       Math.max(TILE_MIN_HEIGHT, maxBottom - top),
     );
@@ -3626,19 +3689,27 @@ function startTilingEdgeScroll(direction) {
 function placeElement(element, x, y) {
   element.style.left = `${x}px`;
   element.style.top = `${y}px`;
-  element.style.setProperty("--at-x", `${x}px`);
-  element.style.setProperty("--at-y", `${y}px`);
+  tellGlass(element, x, y);
+}
+
+// Only the glass is told: a value on the window itself would be handed down to all that is in it, in every frame.
+function tellGlass(element, x, y) {
+  const glass = element.querySelector(":scope > .window-glass");
+  glass?.style.setProperty("--at-x", `${x}px`);
+  glass?.style.setProperty("--at-y", `${y}px`);
 }
 
 // Window geometry is animated by the spring engine (src/motion.js) rather
 // than CSS transitions, so interrupted moves keep their velocity.
 const windowMotion = createMotion({
+  spring: WINDOW_SPRING,
   apply(id, values) {
     const element = windowEls.get(id);
     if (!element) return;
     placeElement(element, values.x, values.y);
     element.style.width = `${values.width}px`;
     element.style.height = `${values.height}px`;
+    if (element._growth) drawGrowth(element);
     scheduleShelfOcclusion();
   },
   read(id) {
@@ -3698,6 +3769,7 @@ const showsFrames = () => hasFrames() && isDesktopShown() && ui.display.animatio
 
 // `from` is the place of its card if it comes out of a shelf.
 function playWindowEntry(element, from) {
+  if (ui.designChanging) return; // It was there before.
   if (showsFrames()) {
     jumpFrames(els.app, from ?? els.launcherPill.getBoundingClientRect(), element.getBoundingClientRect());
     element.animate([{ opacity: 0 }, { opacity: 0 }], { duration: FRAMES_TAKE });
@@ -4136,50 +4208,90 @@ function createWindowElement(win) {
 }
 
 
-// Maximizing grows the window from its place. Call before `is-maximized` is
-// set, and the returned function after it: the window and its parts are
-// measured in both layouts, and `--max-p` (0 to 1) leads from one to the
-// other. The title bar, which a maximized window may not have, fades.
-function prepareMaximize(element) {
-  const parts = [".titlebar", ".window-menubar", ".window-body"].map((selector) => element.querySelector(`:scope > ${selector}`)).filter(Boolean);
-  const measure = () => {
-    const outer = element.getBoundingClientRect();
-    return {
-      outer,
-      parts: parts.map((part) => {
-        const rect = part.getBoundingClientRect();
-        return rect.width ? { x: rect.left - outer.left, y: rect.top - outer.top, w: rect.width, h: rect.height } : null;
-      }),
-    };
-  };
-  const setBox = (target, name, box) => {
-    for (const key of ["x", "y", "w", "h"]) target.style.setProperty(`--${name}-${key}`, `${box[key]}px`);
-  };
-  const before = measure();
-  if (!before.outer.width) return null;
+// Maximizing and restoring are one movement in two directions: `part` goes from 0 (the window in its place) to 1000
+// (the whole screen) on a spring, which keeps its speed when the user changes their mind halfway. The place itself
+// stays in left, top, width and height, so a tile may move meanwhile.
+const growthMotion = createMotion({
+  spring: WINDOW_SPRING,
+  apply(id, { part }) {
+    const element = windowEls.get(id);
+    if (!element?._growth) return;
+    element._growth.part = part;
+    drawGrowth(element);
+    scheduleShelfOcclusion();
+  },
+  read: (id) => ({ part: windowEls.get(id)?._growth?.part ?? 0 }),
+});
+
+const GROWING_PARTS = [".titlebar", ".window-menubar", ".window-body"];
+const CORNERS_OF_BOX = ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomRightRadius", "borderBottomLeftRadius"];
+const cornersOf = (element) => CORNERS_OF_BOX.map((name) => parseFloat(getComputedStyle(element)[name]) || 0);
+
+// How far each part is from the edges of the window; null for one that is not shown
+function measureParts(element) {
+  const outer = element.getBoundingClientRect();
+  return GROWING_PARTS.map((selector) => {
+    const rect = element.querySelector(`:scope > ${selector}`)?.getBoundingClientRect();
+    return rect?.width ? { top: rect.top - outer.top, right: outer.right - rect.right, bottom: outer.bottom - rect.bottom, left: rect.left - outer.left, height: rect.height } : null;
+  });
+}
+
+// Call before `is-maximized` changes, and the returned function after it: the parts are measured in both looks.
+function prepareGrowth(element, id, maximized) {
+  const under = element._growth;
+  const round = [element, element.querySelector(":scope > .window-glass"), element.querySelector(":scope > .window-body")];
+  const first = under ? null : measureParts(element);
+  let corners = under || !maximized ? null : round.map(cornersOf);
   return () => {
-    const after = measure();
-    setBox(element, "from", { x: before.outer.left, y: before.outer.top, w: before.outer.width, h: before.outer.height });
-    parts.forEach((part, index) => {
-      const from = before.parts[index];
-      const to = after.parts[index];
-      part.classList.toggle("is-growing", Boolean(from));
-      part.classList.toggle("is-fading", Boolean(from && !to));
-      if (!from) return;
-      setBox(part, "from", from);
-      setBox(part, "to", to || { x: 0, y: 0, w: after.outer.width, h: from.h });
-    });
-    element._maximizeAnimation?.cancel();
-    element.classList.add("is-maximizing");
-    const animation = element.animate([{ "--max-p": 0 }, { "--max-p": 1 }], { duration: pace("long"), easing: curve("apple") });
-    element._maximizeAnimation = animation;
-    animation.onfinish = animation.oncancel = () => {
-      if (element._maximizeAnimation !== animation) return;
-      element._maximizeAnimation = null;
-      element.classList.remove("is-maximizing");
-      parts.forEach((part) => part.classList.remove("is-growing", "is-fading"));
-    };
+    if (!under) {
+      const second = measureParts(element);
+      corners ??= round.map(cornersOf);
+      const [own, full] = maximized ? [first, second] : [second, first];
+      element._growth = { part: maximized ? 0 : 1000, own, full, round, corners, parts: GROWING_PARTS.map((selector) => element.querySelector(`:scope > ${selector}`)) };
+      element.classList.add("is-maximizing");
+    }
+    // In front of the other tiles on its way back
+    element.classList.toggle("is-restoring", !maximized);
+    drawGrowth(element);
+    growthMotion.to(id, { part: maximized ? 1000 : 0 }, { onRest: () => endGrowth(element, id) });
   };
+}
+
+function drawGrowth(element) {
+  const { part, own, full, round, corners, parts } = element._growth;
+  const p = part / 1000;
+  const { left, top, width, height } = element.style;
+  const place = placeBetween({ x: parseFloat(left), y: parseFloat(top), width: parseFloat(width), height: parseFloat(height) }, { width: window.innerWidth, height: window.innerHeight }, p);
+  for (const [name, value] of Object.entries(place)) element.style.setProperty(`--now-${name}`, `${value}px`);
+  tellGlass(element, place.x, place.y);
+  const at = (from, to) => `${from + (to - from) * p}px`;
+  round.forEach((box, index) => box?.style.setProperty("border-radius", corners[index].map((corner) => at(corner, 0)).join(" "), "important"));
+  parts.forEach((box, index) => {
+    const [from, to] = [own[index], full[index]];
+    if (!from) return;
+    // A bar that a maximized window does not have goes to its upper edge and fades.
+    const there = to ?? { top: 0, right: 0, left: 0, height: from.height };
+    const body = box.matches(".window-body");
+    const look = {
+      position: "absolute",
+      inset: `${at(from.top, there.top)} ${at(from.right, there.right)} ${body ? at(from.bottom, there.bottom) : "auto"} ${at(from.left, there.left)}`,
+      height: body ? "auto" : at(from.height, there.height),
+      ...(to ? {} : { display: "flex", opacity: String(Math.max(0, 1 - p * 2.2)), "pointer-events": "none" }),
+    };
+    for (const [name, value] of Object.entries(look)) box.style.setProperty(name, value, "important");
+  });
+}
+
+function endGrowth(element, id) {
+  const growth = element?._growth;
+  if (!growth) return;
+  growthMotion.stop(id);
+  element._growth = null;
+  element.classList.remove("is-maximizing", "is-restoring");
+  for (const name of ["x", "y", "width", "height"]) element.style.removeProperty(`--now-${name}`);
+  for (const box of growth.round) box?.style.removeProperty("border-radius");
+  for (const box of growth.parts) for (const name of ["position", "inset", "height", "display", "opacity", "pointer-events"]) box?.style.removeProperty(name);
+  tellGlass(element, parseFloat(element.style.left), parseFloat(element.style.top));
 }
 
 // The gallery can show itself as a window that is not in use.
@@ -4202,16 +4314,11 @@ function updateWindowElement(element, win, layout) {
   const tiled = !pinned && Boolean(tiledPosition);
   showFocus(element, win);
   element.dataset.pinned = String(pinned);
-  // Leaving maximize: start the spring from the full-screen rect so the
-  // window glides back to its place instead of jumping there.
-  const wasMaximized = element.classList.contains("is-maximized");
-  const restoringFromMaximized = wasMaximized && !maximized;
-  const restoreRect = restoringFromMaximized ? element.getBoundingClientRect() : null;
-  if (restoringFromMaximized) element._maximizeAnimation?.cancel();
-  const grow =
-    maximized && !wasMaximized && element.style.left !== "" && !element.hidden && !prefersReducedMotion()
-      ? prepareMaximize(element)
-      : null;
+  const wasTiled = element.classList.contains("is-tiled");
+  const changes = element.classList.contains("is-maximized") !== maximized;
+  const moves = element.style.left !== "" && !element.hidden && !prefersReducedMotion();
+  if (!moves) endGrowth(element, win.id);
+  const grow = changes && moves ? prepareGrowth(element, win.id, maximized) : null;
   element.classList.toggle("is-maximized", maximized);
   grow?.();
   element.classList.toggle("is-pinned", pinned);
@@ -4229,22 +4336,9 @@ function updateWindowElement(element, win, layout) {
     geometry = { x: win.x, y: win.y, width: win.width, height: win.height };
   }
   ui.windowLayouts.set(win.id, geometry);
-  if (restoringFromMaximized && !prefersReducedMotion()) {
-    // Its rect on screen: not yet full-screen if it was still growing.
-    windowMotion.set(win.id, {
-      x: restoreRect.left,
-      y: restoreRect.top,
-      width: restoreRect.width,
-      height: restoreRect.height,
-    });
-    placeWindow(win.id, geometry);
-    // Stay in front of the neighbouring tiles while gliding back.
-    element.classList.add("is-restoring");
-    window.clearTimeout(element._restoreTimer);
-    element._restoreTimer = window.setTimeout(() => element.classList.remove("is-restoring"), WINDOW_RESTORE_MS);
-  } else {
-    placeWindow(win.id, geometry, { immediate: !tiled || ui.drag?.windowId === win.id });
-  }
+  // One that floats is where the pointer put it. Only when it leaves the tiles, or is still on its way, it glides.
+  const held = ui.drag?.windowId === win.id;
+  placeWindow(win.id, geometry, { immediate: held || (!tiled && !wasTiled && !windowMotion.isAnimating(win.id)) });
   element.style.transform = "";
   element.style.transformOrigin = "";
   if (win.open) {
@@ -4328,6 +4422,7 @@ function replaceBesideSidebar(win, content) {
   const template = document.createElement("template");
   template.innerHTML = renderWindowContent(win);
   const [, ...parts] = template.content.querySelector(".content").children;
+  if (win.content === "files" && content.children[1]) return refillFiles(content, parts);
   const old = content.children[1]?.querySelector(":scope > [data-stays]");
   const same = old && parts.length === 1 && parts[0].querySelector(`:scope > [data-stays="${old.dataset.stays}"]`);
   if (same) {
@@ -4341,6 +4436,25 @@ function replaceBesideSidebar(win, content) {
   while (content.children.length > 1) content.lastElementChild.remove();
   content.append(...parts);
   return parts;
+}
+
+// Files: the bar with the way to the folder stays where it is, only the words in it change. What is in the folder is new and is returned.
+function refillFiles(content, [main, pane]) {
+  const shown = content.children[1];
+  if (main.dataset.home) shown.dataset.home = main.dataset.home;
+  else delete shown.dataset.home;
+  const [bar, next] = [shown, main].map((part) => part.querySelector(":scope > .content-toolbar"));
+  const beforeView = (part) => [...part.children].slice(0, [...part.children].findIndex((child) => child.matches(".files-view")));
+  for (const part of beforeView(bar)) part.remove();
+  bar.prepend(...beforeView(next));
+  bar.querySelector("[data-file-preview]").disabled = next.querySelector("[data-file-preview]").disabled;
+  next.remove();
+  for (const part of [...shown.children]) if (part !== bar) part.remove();
+  const parts = [...main.children];
+  shown.append(...parts);
+  while (content.children.length > 2) content.lastElementChild.remove();
+  if (pane) content.append(pane);
+  return parts.filter((part) => part.matches(".files-icons, .files-list"));
 }
 
 // Shows what belongs to a sidebar entry. The sidebar itself stays, only the
@@ -4418,10 +4532,106 @@ function fileItem(file, selected) {
   if (file.drive) return driveItem(file, selected);
   const details = ui.filesView === "list" ? `<span>${escapeHtml(t(modified))}</span><span>${escapeHtml(fileSize(file))}</span><span>${escapeHtml(t(kind))}</span>` : "";
   const picture = app || art ? `<span class="file-art">${appIcon(app || art)}</span>` : fileIcon(file, { hidden: ui.filesHidden });
-  return `<button class="file-item ${selected ? "is-active" : ""} ${to ? "is-link" : ""}" type="button" data-file="${escapeHtml(name)}" aria-pressed="${selected}" title="${escapeHtml(to ? `${name} → ${fullPath(to)}` : name)}">${picture}<middle-name class="file-name">${escapeHtml(label)}</middle-name>${details}</button>`;
+  const tags = tagsOf(ui.fileMarks, file.path);
+  const title = [to ? `${name} → ${fullPath(to)}` : name, tags.length ? `${t("Tags")}: ${tags.map(entryLabel).join(", ")}` : ""].filter(Boolean).join("\n");
+  return `<button class="file-item ${selected ? "is-active" : ""} ${to ? "is-link" : ""}" type="button" data-file="${escapeHtml(fileKey(file))}" aria-pressed="${selected}" title="${escapeHtml(title)}">${picture}<middle-name class="file-name">${escapeHtml(label)}</middle-name>${details}${tagDots(tags)}</button>`;
 }
 
-const filesEntry = (win) => sidebarEntry(win, [...FILE_VIEWS, ...FILE_TAGS]);
+function loadFileMarks() {
+  try {
+    return restoreFileMarks(JSON.parse(window.localStorage.getItem(FILE_MARKS_STORAGE_KEY)));
+  } catch {
+    return fileMarksDefaults();
+  }
+}
+
+const fileViews = () => [...favoriteViews(ui.fileMarks), ...FILE_VIEWS.filter(({ group }) => group !== "Favorites")];
+const filesEntry = (win) => sidebarEntry(win, [...fileViews(), ...ui.fileMarks.tags]);
+// What a user named is not translated.
+const entryLabel = ({ label, own, id, path }) => (own || (path && path === id && !hasLocalName(path)) ? label : t(label));
+
+function setFileMarks(marks) {
+  // A window that shows a place which is no favorite any more stays in its folder.
+  const kept = [...favoriteViews(marks), ...marks.tags].map(({ id }) => id);
+  for (const id of windowEls.keys()) {
+    const win = state.windows[id];
+    if (win?.content !== "files") continue;
+    const entry = filesEntry(win);
+    if (entry.group && entry.group !== "Favorites" || kept.includes(entry.id)) continue;
+    if (entry.path && !ui.fileFolder.has(id)) ui.fileFolder.set(id, entry.path);
+    ui.sidebar.set(id, fileViews().find((view) => view.id === "home" && kept.includes("home"))?.id ?? "computer");
+  }
+  ui.fileMarks = marks;
+  try {
+    window.localStorage.setItem(FILE_MARKS_STORAGE_KEY, JSON.stringify(marks));
+  } catch {
+    // They then last as long as this page.
+  }
+  redrawFiles();
+}
+
+// All Files windows, with their sidebars where they were
+function redrawFiles() {
+  for (const [id, element] of windowEls) {
+    if (state.windows[id]?.content !== "files") continue;
+    const at = element.querySelector(".files-sidebar .sidebar-list")?.scrollTop ?? 0;
+    $(".window-body", element).innerHTML = renderWindowContent(state.windows[id]);
+    const list = element.querySelector(".files-sidebar .sidebar-list");
+    if (list) list.scrollTop = at;
+  }
+}
+
+// The menu of the sidebar of Files: what can be done with the entry `id`, if one is under the pointer, the favorites that were removed, and a new tag
+function filesSidebarMenu(windowId, id) {
+  const tag = ui.fileMarks.tags.find((entry) => entry.id === id);
+  const view = fileViews().find((entry) => entry.id === id);
+  const own = tag ? { label: t("Delete tag"), icon: "trash", danger: true, action: () => setFileMarks(removeTag(ui.fileMarks, id)) }
+    : view?.group === "Favorites" ? { label: t("Remove from Favorites"), icon: "minus", action: () => setFileMarks(removeFavorite(ui.fileMarks, id)) }
+      : view?.path ? favoriteItem(view.path) : null;
+  const missing = missingPlaces(ui.fileMarks).map(({ id: place, label, icon }) => ({ label: t("Add “{name}”", { name: t(label) }), icon, action: () => setFileMarks(addFavorite(ui.fileMarks, place)) }));
+  return [...(own ? [own, null] : []), ...(missing.length ? [...missing, null] : []), { label: t("New tag…"), icon: "plus", action: () => startTag(windowId) }];
+}
+
+const favoriteItem = (path, there = isFavorite(ui.fileMarks, path)) => ({ label: t(there ? "Remove from Favorites" : "Add to Favorites"), icon: there ? "minus" : "plus", action: () => setFileMarks((there ? removeFavorite : addFavorite)(ui.fileMarks, path)) });
+
+// ---------- A new tag: its name and one of the colours, below the others ----------
+function startTag(windowId, path = null) {
+  ui.newTag = { windowId, path, color: TAG_COLORS[ui.fileMarks.tags.length % TAG_COLORS.length] };
+  redrawFiles();
+  const element = windowEls.get(windowId);
+  if (isDrawer(element.querySelector(".files-sidebar"))) setSidebarOpen(element, true);
+  const form = element.querySelector(".tag-form");
+  form?.scrollIntoView({ block: "nearest" });
+  form?.querySelector("input").focus({ preventScroll: true });
+}
+
+function endTag() {
+  const { windowId } = ui.newTag;
+  ui.newTag = null;
+  redrawFiles();
+  windowEls.get(windowId)?.querySelector(".files-sidebar .is-active")?.focus({ preventScroll: true });
+}
+
+function saveTag(name) {
+  if (!name.trim()) return;
+  const { path, color } = ui.newTag;
+  // Under the translated name one that is there already is meant as well.
+  const known = ui.fileMarks.tags.find((tag) => entryLabel(tag).toLowerCase() === name.trim().toLowerCase());
+  const marks = known ? ui.fileMarks : addTag(ui.fileMarks, name, color);
+  const tag = known ?? tagNamed(marks, name.trim().slice(0, TAG_LENGTH));
+  const has = path && tagsOf(marks, path).some(({ id }) => id === tag.id);
+  setFileMarks(path && !has ? toggleTag(marks, path, tag.id) : marks);
+  endTag();
+}
+
+function tagFormMarkup() {
+  return `<form class="tag-form">${textField({ label: t("Name of the tag"), attrs: { "data-tag-name": true, placeholder: t("Name of the tag"), maxlength: TAG_LENGTH } })}
+    <div role="group" aria-label="${escapeHtml(t("Color"))}">${TAG_COLORS.map((color, index) => `<button class="tag-color" type="button" data-tag-color="${color}" style="--tag:${color}" aria-pressed="${color === ui.newTag.color}" aria-label="${escapeHtml(t("Color {number}", { number: index + 1 }))}"><i class="tag-dot"></i></button>`).join("")}</div>
+    <div class="tag-form-end">${pushButton({ label: t("Cancel"), attrs: { "data-tag-cancel": true } })}${pushButton({ label: t("Add tag"), tone: "main", attrs: { "data-tag-save": true } })}</div></form>`;
+}
+
+const tagDots = (tags) => (tags.length ? `<i class="file-tags" aria-hidden="true">${tags.map(({ color }) => `<i class="tag-dot" style="--tag:${color}"></i>`).join("")}</i>` : "");
+const fileKey = ({ key, name }) => key ?? name;
 
 // Where a Files window is in the folders; null in a collection such as Recents.
 const filesFolder = (win) => ui.fileFolder.get(win.id) || filesEntry(win).path || null;
@@ -4432,10 +4642,11 @@ function windowFiles(win) {
   if (folder) return filesAt(folder, { hidden: ui.filesHidden }) || [];
   const { id } = filesEntry(win);
   if (id === "drives") return driveItems({ hidden: ui.filesHidden });
-  return FILES.filter(({ views, tags }) => views.includes(id) || tags.includes(id)).map((file) => ({ ...file, path: filePath(file.name) }));
+  if (ui.fileMarks.tags.some((tag) => tag.id === id)) return taggedFiles(ui.fileMarks, id);
+  return FILES.filter(({ views }) => views.includes(id)).map((file) => ({ ...file, path: filePath(file.name) }));
 }
 
-const windowFile = (windowId, name) => windowFiles(state.windows[windowId]).find((file) => file.name === name);
+const windowFile = (windowId, name) => windowFiles(state.windows[windowId]).find((file) => fileKey(file) === name);
 
 // Goes into a folder, or back out to the collection with null.
 function openFileFolder(windowId, path) {
@@ -4447,11 +4658,11 @@ function openFileFolder(windowId, path) {
   ui.fileSelection.delete(windowId);
   ui.filePreview.delete(windowId);
   const hadFocus = content.contains(document.activeElement);
-  const [main] = replaceBesideSidebar(state.windows[windowId], content);
-  if (hadFocus) (main.querySelector("[data-file]") || main.querySelector("[data-files-back]"))?.focus({ preventScroll: true });
+  const [list] = replaceBesideSidebar(state.windows[windowId], content);
+  if (hadFocus) content.querySelector(".files-main [data-file], [data-files-back]")?.focus({ preventScroll: true });
   if (prefersReducedMotion()) return;
   const deeper = path && path.length > (before?.length ?? 0);
-  main.querySelector(".files-icons, .files-list").animate([{ opacity: 0, transform: `translateX(${deeper ? 22 : -22}px)` }, { opacity: 1, transform: "none" }], { duration: pace("move"), easing: curve("apple") });
+  list.animate([{ opacity: 0, transform: `translateX(${deeper ? 22 : -22}px)` }, { opacity: 1, transform: "none" }], { duration: pace("move"), easing: curve("apple") });
 }
 
 // One level up: to the folder around, or to the collection it was opened from.
@@ -4526,8 +4737,12 @@ function setFilesHidden(on) {
 
 function buildFilesContextMenu(windowId, name) {
   const file = name && windowFile(windowId, name);
+  const folder = file ? isFolderItem(file) && file.path : filesFolder(state.windows[windowId]);
+  const tags = file && !file.drive ? tagsOf(ui.fileMarks, file.path).map(({ id }) => id) : [];
   return [
     ...(file ? [{ label: t("Open it"), icon: "open", action: () => openFile(windowId, file) }, { label: t("Preview"), icon: "eye", action: () => showFilePreview(windowId, true) }, { label: t("Copy path"), icon: "copy", action: () => navigator.clipboard?.writeText(fullPath(file.path)).catch(() => {}) }, null] : []),
+    ...(folder ? [favoriteItem(folder), null] : []),
+    ...(file && !file.drive ? [...ui.fileMarks.tags.map((tag) => ({ label: t("Tag “{name}”", { name: entryLabel(tag) }), checked: tags.includes(tag.id), action: () => setFileMarks(toggleTag(ui.fileMarks, file.path, tag.id)) })), { label: t("New tag…"), action: () => startTag(windowId, file.path) }, null] : []),
     { label: t(ui.filesHidden ? "Hide hidden files" : "Show hidden files"), icon: "file", action: () => setFilesHidden(!ui.filesHidden) },
   ];
 }
@@ -4565,6 +4780,8 @@ function filePaneMarkup(file) {
   const facts = file.drive
     ? [["Kind", t(file.kind)], ["Device", file.drive.device], ["File system", file.drive.system], ["Folder", file.path]]
     : [["Kind", t(file.kind)], ["Size", fileSize(file)], ["Modified", t(file.modified)]];
+  const tags = file.drive ? [] : tagsOf(ui.fileMarks, file.path);
+  if (tags.length) facts.push(["Tags", tags.map(entryLabel).join(", ")]);
   return `<aside class="file-pane" aria-label="${escapeHtml(t("Preview pane"))}">
     <div class="file-pane-body">${filePreviewMarkup(file)}</div>
     <strong><middle-name>${escapeHtml(fileLabel(file))}</middle-name></strong>
@@ -4688,7 +4905,7 @@ function filesTrail(win, entry, folder) {
   const within = `${folder}/`.startsWith(start === "/" ? start : `${start}/`);
   const root = within ? start : folder.startsWith("~") ? "~" : "/";
   const names = folder.slice(root === "/" ? 1 : root.length + 1).split("/");
-  const steps = [{ label: t(within ? entry.label : root === "~" ? "Home folder" : "Computer"), path: within ? "" : root }, ...names.map((name, index) => {
+  const steps = [{ label: within ? entryLabel(entry) : t(root === "~" ? "Home folder" : "Computer"), path: within ? "" : root }, ...names.map((name, index) => {
     const path = `${root === "/" ? "" : root}/${names.slice(0, index + 1).join("/")}`;
     return { label: hasLocalName(path) ? t(name) : name, path };
   })];
@@ -4704,27 +4921,30 @@ function renderFilesContent(win) {
   const entry = filesEntry(win);
   const files = windowFiles(win);
   const opened = ui.fileFolder.get(win.id);
-  const chosen = files.find((file) => file.name === ui.fileSelection.get(win.id));
+  const chosen = files.find((file) => fileKey(file) === ui.fileSelection.get(win.id));
   const folders = files.filter(isFolderItem).length;
-  const place = filesFolder(win);
-  const hidden = place && !ui.filesHidden ? filesAt(place, { hidden: true }).length - files.length : 0;
+  const folder = filesFolder(win);
+  const hidden = folder && !ui.filesHidden ? filesAt(folder, { hidden: true }).length - files.length : 0;
   const drives = files.some(({ drive }) => drive);
-  const home = homeFolderOf(place);
-  const status = drives ? [t("{count} drives", { count: files.length })] : [t("{count} items", { count: files.length }), folders === 1 ? t("1 folder") : folders ? t("{count} folders", { count: folders }) : "", hidden ? t("{count} hidden", { count: hidden }) : ""];
+  const home = homeFolderOf(folder);
+  const cloud = folder && cloudOf(folder);
+  const status = drives ? [t("{count} drives", { count: files.length })] : [t("{count} items", { count: files.length }), folders === 1 ? t("1 folder") : folders ? t("{count} folders", { count: folders }) : "", hidden ? t("{count} hidden", { count: hidden }) : "", cloud ? t("{free} GB free of {size} GB", { free: freeSpace(cloud), size: cloud.size }) : ""];
+  const place = (view) => sidebarButton("sidebar-row", view.id, view.id === entry.id, `${placeIcon(view.id, view.icon)}<span>${escapeHtml(entryLabel(view))}</span>`);
   return `<div class="content content-files">
     ${sidebar({ label: t("Files"), className: "files-sidebar", groups: [
-      ...grouped(FILE_VIEWS, ({ id, label, icon }) => sidebarButton("sidebar-row", id, id === entry.id, `${placeIcon(id, icon)}<span>${escapeHtml(t(label))}</span>`)),
-      [t("Tags"), FILE_TAGS.map(({ id, label, color }) => sidebarButton("sidebar-row", id, id === entry.id, `<i class="tag-dot" style="--tag:${color}"></i><span>${escapeHtml(t(label))}</span>`))],
+      [t("Favorites"), favoriteViews(ui.fileMarks).map(place)],
+      ...grouped(FILE_VIEWS.filter(({ group }) => group !== "Favorites"), place),
+      [t("Tags"), [...ui.fileMarks.tags.map((tag) => sidebarButton("sidebar-row", tag.id, tag.id === entry.id, `<i class="tag-dot" style="--tag:${tag.color}"></i><span>${escapeHtml(entryLabel(tag))}</span>`)), ui.newTag?.windowId === win.id ? tagFormMarkup() : ""]],
     ] })}
     <div class="files-main"${home ? ` data-home="${home}"` : ""}>
       <div class="content-toolbar">
-        ${opened ? `${backButton({ label: t("Back"), shape: "", attrs: { "data-files-back": true } })}${filesTrail(win, entry, opened)}` : `<span class="toolbar-title">${escapeHtml(t(entry.label))}</span>`}
+        ${opened ? `${backButton({ label: t("Back"), shape: "", attrs: { "data-files-back": true } })}${filesTrail(win, entry, opened)}` : `<span class="toolbar-title">${escapeHtml(entryLabel(entry))}</span>`}
         ${segment({ label: t("View"), className: "files-view", options: [["icons", "grid", "Icons"], ["list", "list", "List"]].map(([view, icon, label]) => ({ text: t(label), icon, active: ui.filesView === view, attrs: { "data-files-view": view } })) })}
         ${toolButton({ icon: "eye", label: t("Preview"), hint: " (Space)", attrs: { "data-file-preview": "open", disabled: !chosen } })}
         ${toolButton({ icon: "paneRight", label: t("Preview pane"), active: ui.filePane, attrs: { "data-file-pane": true } })}
       </div>
       ${ui.filesView === "list" ? `<div class="file-columns" aria-hidden="true"><span>${escapeHtml(t("Name"))}</span><span>${escapeHtml(t(drives ? "Free" : "Modified"))}</span><span>${escapeHtml(t("Size"))}</span><span>${escapeHtml(t("Kind"))}</span></div>` : ""}
-      <div class="files-${ui.filesView} ${drives ? "is-drives" : ""}">${files.map((file) => fileItem(file, ui.fileSelection.get(win.id) === file.name)).join("")}</div>
+      <div class="files-${ui.filesView} ${drives ? "is-drives" : ""}">${files.map((file) => fileItem(file, ui.fileSelection.get(win.id) === fileKey(file))).join("")}</div>
       <div class="content-status">${escapeHtml(status.filter(Boolean).join(" · "))}</div>
       ${chosen && ui.filePreview.has(win.id) ? filePreviewCard(chosen, files, ui.filePreview.get(win.id)) : ""}
     </div>
@@ -4840,7 +5060,7 @@ function addTallyEntry(text, amount) {
 
 // Sloppy Burger, a game. burger-view.js draws and plays the stage;
 // burger-hud.js has the signs over it.
-const renderBurgerHud = (windowId) => burgerHudMarkup(windowId, ui.gameSound);
+const renderBurgerHud = (windowId) => burgerHudMarkup(windowId, ui.gameSound, ui.gameAngle);
 
 function renderBurgerContent(win) {
   return `<div class="content content-burger">
@@ -4997,7 +5217,7 @@ function followPlot(event) {
 }
 
 // The logo as the Visual Set has it: in one ink, or in the manner of another time
-const ownLogo = (id) => ({ classic: classicMark, wash: washMark, glass: () => glassMark(id) })[logoManner()]?.() ?? shorthornMark();
+const ownLogo = (id) => ({ classic: classicMark, wash: washMark, glass: () => glassMark(id), shape: shapeMark })[logoManner()]?.() ?? shorthornMark();
 
 function renderWinverContent() {
   return `<div class="content content-winver">
@@ -5524,7 +5744,7 @@ function renderTerminalContent(win) {
 function renderTimerContent() {
   return `<div class="content content-timer">
     <div class="timer-app">
-      <span class="eyebrow">${escapeHtml(t("TIMER"))}</span>
+      <span class="eyebrow">${escapeHtml(t("Timer"))}</span>
       <div class="timer-display" data-timer-display>${ui.timer.seconds}s</div>
       <div class="timer-actions">
         ${pushButton({ label: ui.timer.running ? t("Stop") : t("Start"), icon: ui.timer.running ? "pause" : "play", tone: "main", large: true, attrs: { "data-timer-action": "toggle", "aria-label": ui.timer.running ? t("Stop timer") : t("Start timer") }, iconAttrs: { "data-timer-toggle-icon": true }, labelAttrs: { "data-timer-toggle-label": true } })}
@@ -5601,7 +5821,7 @@ function renderPhotosContent(win) {
     </div>`;
   }
   return `<div class="content content-photos">
-    <div class="photos-head"><div><span class="eyebrow">${escapeHtml(t("MOODBOARD"))}</span><h2>${escapeHtml(t("Glass & gradient"))}</h2></div><span class="photos-count">${escapeHtml(t("12 frames"))}</span></div>
+    <div class="photos-head"><div><span class="eyebrow">${escapeHtml(t("Moodboard"))}</span><h2>${escapeHtml(t("Glass & gradient"))}</h2></div><span class="photos-count">${escapeHtml(t("12 frames"))}</span></div>
     <div class="photo-grid">
       <i style="--p1:#ff8a6b;--p2:#ff4d8d"></i>
       <i style="--p1:#5eead4;--p2:#3b82f6"></i>
@@ -5732,7 +5952,7 @@ function menuModeLabel(mode) {
 const SETTINGS_SECTIONS = [
   { id: "appearance", group: "Screen and pointer", label: "Appearance", icon: "brush", title: "Theme and colors", sheets: () => [[null, `
     ${choiceRow({ title: t("Theme"), note: t("Light, dark, or a dark system UI with light app windows."), className: "theme-segment", attribute: "data-theme-mode", chosen: ui.theme, options: THEME_MODES.map((mode) => [mode, themeLabel(mode)]) })}
-    ${settingRow({ title: t("Theme Set"), note: t("A whole design at once: all its sets and its wallpaper. Each of them can be exchanged alone afterwards."), className: "setting-row-wide", control: themeSetChoice(themeSetOf(setsInUse())) })}
+    ${settingRow({ title: t("Theme Set"), note: t("A whole design at once: all its sets and its wallpaper. Each of them can be exchanged alone afterwards."), className: "setting-row-wide", control: themeSetPictures() })}
     ${settingRow({ title: t("Visual Set"), note: t("The look of the system as a whole: pages, glass, buttons, shadows and corners. The layout of apps stays the same."), className: "setting-row-wide", control: visualSetChoice(ui.visualSet) })}
     ${settingRow({ title: t("Icon Set"), note: t("Symbols, app icons, and files and folders. It can be chosen apart from the Visual Set."), className: "setting-row-wide", control: iconSetChoice(ui.iconSet) })}
     ${settingRow({ title: t("Wallpaper"), note: wallpaperNote("desktop"), className: "setting-row-wide is-wallpaper", control: wallpaperChoiceMarkup("desktop") })}
@@ -5740,7 +5960,8 @@ const SETTINGS_SECTIONS = [
     ${displayOptionRow("watermark", "Watermark", "Name and build of this test version in the lower right corner of the desktop, on every wallpaper.")}
     ${settingRow({ title: t("Bitmap text"), note: t("Letters with hard edges, as on old screens, in the font of the design. Logos and fields to write in stay as they are."), control: switchButton({ label: t("Bitmap text"), on: ui.bitmapText, attrs: { "data-bitmap-text": "" } }) })}
     ${settingRow({ title: t("Accent color"), note: t("Take it from the wallpaper, pick a template or choose your own."), className: "setting-row-wide", control: accentSettingMarkup() })}
-    ${settingRow({ title: t("Background of app icons"), note: t("Light or dark, or whichever goes with the theme."), className: "setting-row-wide", control: iconTileChoice(ui.iconTile) })}`]] },
+    ${settingRow({ title: t("Background of app icons"), note: t("Light or dark, or whichever goes with the theme."), className: "setting-row-wide", control: iconTileChoice(ui.iconTile) })}
+    ${hasOneHue() ? settingRow({ title: t("App icons in one color"), note: t("Every app has a plain sign in the accent color. The background of app icons says whether it is light or dark."), control: switchButton({ label: t("App icons in one color"), on: ui.iconOneHue, attrs: { "data-icon-one-hue": "" } }) }) : ""}`]] },
   { id: "screens", group: "Screen and pointer", label: "Start and sign-in", icon: "lock", title: "Screens outside the desktop", sheets: () => [["Start and end", `
     ${settingRow({ title: t("Boot Set"), note: t("The look of the start, of shutting down and of restarting."), className: "setting-row-wide", control: screenSetChoice("boot", ui.bootSet) })}`],
     ["Sign-in screen", `
@@ -5752,7 +5973,7 @@ const SETTINGS_SECTIONS = [
     ${screenWallpaperRow("lock")}
     ${screenMovesRow("lock")}`],
     ["Computer", settingRow({ title: t("Setup of the firmware (UEFI)"), note: t("The logo at power-on, its color and whether it stays during the start are set there. F2 opens it as well, while the logo is shown."), control: pushButton({ label: t("Restart to setup"), icon: "restart", attrs: { "data-session-action": "restartToSetup" } }) })]] },
-  { id: "display", group: "Screen and pointer", label: "Display", icon: "sparkle", title: "Glass and movement", sheets: () => [[null, !setHas("transparency") ? `${settingRow({ title: t("Nothing to set for glass"), note: t("The Visual Set in use has no glass and no light.") })}
+  { id: "display", group: "Screen and pointer", label: "Display", icon: "sparkle", title: "Glass and movement", sheets: () => [[null, !setHas("transparency") ? `${hasClearBars() ? displayOptionRow("transparency", "Transparency", "The status bar, the launcher, menus and the background of the shelves let the desktop show through. When off, they are solid.") : settingRow({ title: t("Nothing to set for glass"), note: t("The Visual Set in use has no glass and no light.") })}
     ${hasFrames() ? displayOptionRow("animations", "Animations", "Windows come and go as a frame that jumps from size to size.") : ""}` : `
     ${choiceRow({ title: t("Material"), note: t("Light Glass is blurred evenly, Basic is see-through without any blur and the lightest to draw. Scenery Glass shows only the wallpaper, in windows alone."), attribute: "data-window-material-choice", chosen: ui.windowMaterial, options: WINDOW_MATERIALS.map(([id, label]) => [id, t(label)]) })}
     ${displayOptionRow("transparency", "Transparency", "Glass lets the desktop show through. When off, bars, menus and panels are solid.")}
@@ -5785,6 +6006,7 @@ const SETTINGS_SECTIONS = [
   { id: "desktop", group: "Windows and bars", label: "Desktop", icon: "desktop", title: "Shelves, dock and overview", sheets: () => [[null, `
     ${choiceRow({ title: t("Shelves"), note: t("With one side, everything is on that shelf. While hidden, reach windows with Alt+Tab, Alt+Q or Ctrl+`."), attribute: "data-shelves-choice", chosen: state.shelves || "both", options: SHELF_CHOICES.map(([id, label]) => [id, t(label)]) })}
     ${barRow("shelf", "Shelf width", "The thumbnails grow with it.")}
+    ${choiceRow({ title: t("Shelf background"), note: t("Something behind the thumbnails that reaches to the edge of the screen. Automatic leaves it to the Visual Set."), attribute: "data-shelf-ground", chosen: ui.shelfGround, options: SHELF_GROUNDS.map(([id, label]) => [id, t(label)]) })}
     ${barRow("dock", "Dock height", "The icons grow with it.")}
     ${choiceRow({ title: t("Overview background"), note: t("What shows behind the workspaces in the overview."), attribute: "data-overview-backdrop-choice", chosen: ui.overviewBackdrop, options: [["blur", t("Blurred wallpaper")], ["plain", t("Solid color")]] })}
     ${!setHas("shelfTilt") ? "" : settingRow({ title: t("Shelf tilt"), note: t("Left and right shelves lean toward the center."), control: slider({ label: t("Shelf tilt"), value: ui.shelfTilt, max: MAX_SHELF_TILT, unit: "°", attrs: { "data-shelf-tilt": true } }) })}`]] },
@@ -6488,7 +6710,9 @@ function overviewShelfElement(workspaceId, side) {
   shelf.className = `shelf shelf-${side} overview-shelf`;
   const groups = shelfVisibleGroups(workspaceId, side);
   shelf.innerHTML = `<div class="shelf-scroll"><div class="shelf-groups">${groups.map((group) => renderShelfGroup(group, side, null)).join("")}</div></div>`;
-  return shelf;
+  const ground = document.createElement("i");
+  ground.className = `shelf-ground shelf-ground-${side} overview-shelf`;
+  return [shelf, ground];
 }
 
 // Must run while the track is not scaled: the shelf layout measures rects.
@@ -6509,9 +6733,9 @@ function syncOverviewScene(scene, workspaceId, index) {
   ui.shelfEnteringKeys = new Set();
   const shelves = ["left", "right"].map((side) => overviewShelfElement(workspaceId, side));
   ui.shelfEnteringKeys = entering;
-  content.append(...shelves);
+  content.append(...shelves.flat());
   const dragged = new Set((ui.drag?.items || []).map((item) => `${item.groupId}:${item.id}`));
-  for (const shelf of shelves) {
+  for (const [shelf] of shelves) {
     evenShelfGroupSpacing(shelf.querySelector(".shelf-scroll"));
     updateShelfFade(shelf.querySelector(".shelf-scroll"));
     // Not part of the real shelves: other code looks those up by these ids.
@@ -7078,7 +7302,7 @@ function renderShortcutOverlay() {
   els.shortcutOverlay.hidden = false;
   const panel = els.shortcutOverlay.querySelector(".shortcut-panel");
   panel.innerHTML = `<header class="shortcut-head">
-      <span class="eyebrow">${escapeHtml(t("KEYBOARD SHORTCUTS"))}</span>
+      <span class="eyebrow">${escapeHtml(t("Keyboard shortcuts"))}</span>
       <strong>${escapeHtml(t("Window operations (niri-style)"))}</strong>
       <span class="shortcut-note">${escapeHtml(t("Mod = Meta/Super key · Esc closes"))}</span>
       ${closeButton({ label: t("Close keyboard shortcuts"), attrs: { "data-close-shortcuts": true } })}
@@ -7306,6 +7530,8 @@ function shelfThumbnailNear(shelf, x, y) {
 // Distance of the switcher from the status bar and from the screen bottom.
 const SHELF_SWITCH_GAP = 6;
 const SHELF_SWITCH_BOTTOM = 22;
+// Its distance from all edges of what lies behind the shelf, if there is something.
+const SHELF_SWITCH_INSET = 10;
 
 // The switcher has two fixed places per shelf: at the very top and at the
 // very bottom. It shows at the end nearer to the pointer, for a pointer near
@@ -7333,15 +7559,17 @@ function showShelfWorkspaceSwitch(shelf, x, y) {
   element.hidden = false;
   ui.shelfWorkspaceSwitchVisible = true;
   const atTop = y < shelfRect.top + shelfRect.height / 2;
-  const top = atTop
-    ? barBottom + SHELF_SWITCH_GAP
-    : window.innerHeight - SHELF_SWITCH_BOTTOM - element.offsetHeight;
+  const ground = shelf.nextElementSibling; // measured as laid out: it may still be sliding in
+  const place = ground.offsetWidth
+    ? { left: ground.offsetLeft + SHELF_SWITCH_INSET, width: ground.offsetWidth - 2 * SHELF_SWITCH_INSET, top: ground.offsetTop + SHELF_SWITCH_INSET, bottom: ground.offsetTop + ground.offsetHeight - SHELF_SWITCH_INSET }
+    : { left: Math.round(shelfRect.left), width: Math.round(shelfRect.width), top: barBottom + SHELF_SWITCH_GAP, bottom: window.innerHeight - SHELF_SWITCH_BOTTOM };
+  const top = atTop ? place.top : place.bottom - element.offsetHeight;
   element.dataset.placement = atTop ? "top" : "bottom";
-  // It spans the full shelf width.
-  element.style.width = `${Math.round(shelfRect.width)}px`;
-  element.style.left = `${Math.round(shelfRect.left)}px`;
+  // It spans the full width of the shelf, or of what lies behind it.
+  element.style.width = `${place.width}px`;
+  element.style.left = `${place.left}px`;
   element.style.top = `${Math.round(top)}px`;
-  element.dataset.ink = inkOnWallpaper({ x: shelfRect.left, y: top, width: shelfRect.width, height: element.offsetHeight });
+  element.dataset.ink = inkOnWallpaper({ x: place.left, y: top, width: place.width, height: element.offsetHeight });
 }
 
 // Which permissions are in use now: a pill with just their icons, to the right
@@ -7351,7 +7579,7 @@ function permissionListMarkup() {
   if (!used.length) return "";
   const open = ui.permissionsOpen;
   const title = escapeHtml(t("Permissions in use"));
-  const icons = used.map(({ icon, title: name }) => `<i title="${escapeHtml(t(name))}">${svgIcon(icon)}</i>`).join("");
+  const icons = used.map(({ icon, title: name }) => `<i title="${escapeHtml(t(name))}">${barIcon(icon)}</i>`).join("");
   const appIcons = (apps) => apps.map((appId) => `<i title="${escapeHtml(appName(appId))}">${appIcon(appId)}</i>`).join("");
   const rows = used.map(({ icon, title: name, description, apps }) => `<div class="permission-item" title="${escapeHtml(t(description))}">${svgIcon(icon)}<span>${escapeHtml(t(name))}</span><span class="permission-apps" role="img" aria-label="${escapeHtml(apps.map(appName).join(", "))}">${appIcons(apps)}</span></div>`).join("");
   return `<div class="permission-list ${open ? "is-open" : ""}">
@@ -8315,13 +8543,13 @@ function renderIslandDetailsContent() {
   return `<div class="island-popover ${hasDynamic ? "has-dynamic-content" : "is-clock-only"} ${scope === "island" ? "is-island-only" : ""}">
     ${hasDynamic ? `<div class="island-shell" aria-hidden="true"></div>
     <button class="island-back" type="button" data-popover-action="close" aria-label="${escapeHtml(t("Close"))}"></button>` : ""}
+    ${dynamicRegion}
     ${scope === "island" ? "" : `<section class="island-clock-panel" aria-label="${escapeHtml(t("Calendar and clock"))}">
       ${hasDynamic
         ? `<button class="island-clock-now" type="button" data-popover-action="close" title="${escapeHtml(t("Close"))}">${clockMarkup}</button>`
         : `<div class="island-clock-now">${clockMarkup}</div>`}
       ${renderMiniCalendar()}
     </section>`}
-    ${dynamicRegion}
   </div>`;
 }
 
@@ -8409,6 +8637,7 @@ function renderPopover() {
     return;
   }
   if (ui.popover?.kind !== "control") els.controlBlur.classList.remove("is-visible");
+  markBarButtons();
   if (!ui.popover) {
     els.popover.hidden = true;
     els.popover.innerHTML = "";
@@ -8495,14 +8724,9 @@ function renderPopover() {
   const rect = anchor.getBoundingClientRect();
   const width = els.popover.offsetWidth;
   const height = els.popover.offsetHeight;
-  let left;
-  if (kind === "island") {
-    left = rect.left + rect.width / 2 - width / 2;
-  } else {
-    left = rect.left;
-    if (rect.left > window.innerWidth / 2) left = rect.right - width;
-  }
-  left = Math.max(8, Math.min(window.innerWidth - width - 8, left));
+  // The menu of a title in the middle of its bar opens on the same axis.
+  const underTitle = kind === "app-menu" && state.appMenuMode !== "lim" && els.app.dataset.titlePlace === "center" && anchor.matches(".titlebar > .window-app-button");
+  const left = popupLeft(rect, width, window.innerWidth, kind === "island" || underTitle);
   let top = expandedIsland ? islandRect().top : rect.bottom + 8;
   if (top + height > window.innerHeight - 8) {
     top = Math.max(8, rect.top - height - 8);
@@ -8530,6 +8754,16 @@ function renderContextMenu() {
   els.contextMenu.style.top = `${Math.max(8, Math.min(window.innerHeight - height - 8, y))}px`;
 }
 
+// The button on the status bar whose popup is open. Bevel shows it held down.
+function markBarButtons() {
+  const { kind, data } = ui.popover ?? {};
+  const scope = kind === "control" ? controlScope() : null;
+  const mark = (button, open) => button.setAttribute("aria-expanded", String(open));
+  for (const button of els.taskTray.querySelectorAll("[data-control-detail]")) mark(button, kind === "detail" && !data.inside && data.controlId === button.dataset.trayAction);
+  mark(els.controlCenterButton, scope === "all" || scope === "control");
+  mark($("#notices-button"), scope === "notices");
+}
+
 // The word in a title bar whose menu is open looks like a button that is held down.
 function markMenuButton(button) {
   els.windowLayer.querySelectorAll(".is-menu-open").forEach((open) => open.classList.remove("is-menu-open"));
@@ -8540,6 +8774,7 @@ function closePopover() {
   if (!ui.popover && els.popover.hidden) return;
   ui.popover = null;
   markMenuButton(null);
+  markBarButtons();
   ui.calendarDay = null;
   if (ui.customizing) {
     ui.customizing = false;
@@ -8615,6 +8850,29 @@ function togglePopover(kind, anchor, data = {}) {
   if (els.app.classList.contains("is-island-open")) {
     animateIslandShell(els.popover, true);
   }
+}
+
+// Once something of the tray, the permissions, the Notification Center or the Control Center is open, the pointer alone
+// goes on to the others, as in a row of menus.
+function openTrayUnderPointer(event) {
+  const kind = ui.popover?.kind;
+  if (event.pointerType === "touch" || event.buttons || ui.customizing) return;
+  if (!ui.permissionsOpen && kind !== "control" && kind !== "detail") return;
+  // The open permissions lie over the buttons beside them: at the height of the bar those count.
+  const covered = event.target.closest(".permission-popup") ? document.elementsFromPoint(event.clientX, event.clientY) : [event.target];
+  const tile = covered.map((part) => part.closest("#task-tray [data-control-detail]")).find(Boolean);
+  const center = event.target.closest("#notices-button, #control-center-button");
+  if (tile) {
+    const id = tile.dataset.controlDetail;
+    if (kind === "detail" && ui.popover.data.controlId === id && !ui.popover.data.inside) return;
+    togglePermissions(false);
+    openControlDetail(id, tile);
+  } else if (center) {
+    if (kind === "control" && ui.popover.anchor === center) return;
+    togglePermissions(false);
+    if (kind === "control") closePopover();
+    togglePopover("control", center);
+  } else if (event.target.closest(".permission-summary")) togglePermissions(true);
 }
 
 // Closing a popup leaves a copy behind that plays the closing animation, so
@@ -9063,6 +9321,7 @@ function toggleWindowLayer(windowId, layer) {
 
 function resetMockup() {
   const iconsBefore = ui.iconSet;
+  const oneHueBefore = ui.iconOneHue;
   endOverview();
   ui.clipboardFocusId = null;
   ui.shelfClipboard = null;
@@ -9083,6 +9342,7 @@ function resetMockup() {
   ui.heardSounds = normalizeHeardSounds(null);
   setSoundOption("systemSounds", true);
   setSoundOption("gameSound", true);
+  setSoundOption("gameAngle", false);
   ui.tilingGap = 8;
   setFrame(defaultFrame());
   ui.focusFollowsPointer = true;
@@ -9111,6 +9371,8 @@ function resetMockup() {
   updateTally({ category: null, entries: TALLY_ENTRIES });
   ui.fileSelection.clear();
   ui.fileFolder.clear();
+  ui.newTag = null;
+  setFileMarks(fileMarksDefaults());
   ui.filesHidden = false;
   ui.launcherCategories = true;
   consoles.clear();
@@ -9150,7 +9412,8 @@ function resetMockup() {
   setStatusLayout(ui.customization.status);
   setAppNameDisplay(ui.appNameDisplay);
   setDesktopButton(ui.desktopButton);
-  for (const option of ["systemSounds", "gameSound"]) setSoundOption(option, ui[option]);
+  setShelfGround(ui.shelfGround);
+  for (const option of ["systemSounds", "gameSound", "gameAngle"]) setSoundOption(option, ui[option]);
   setFilesView(ui.filesView);
   applySettings();
   applyDisplayOptions();
@@ -9165,7 +9428,7 @@ function resetMockup() {
   takeSettings(first); // two of them are part of the state
   persistState();
   // takeSettings has put the Icon Set to use without drawing anything.
-  if (ui.iconSet !== iconsBefore) redrawIcons();
+  if (ui.iconSet !== iconsBefore || ui.iconOneHue !== oneHueBefore) redrawIcons();
   render({ flip: true });
   showToast(t("Mockup reset to the initial layout"));
 }
@@ -9427,6 +9690,11 @@ function handleContextMenu(event) {
     const win = state.windows[id];
     if (!win) return;
     event.preventDefault();
+    if (event.target.closest(".files-sidebar") && !event.target.closest("input")) {
+      ui.contextMenu = { x: event.clientX, y: event.clientY, items: filesSidebarMenu(id, event.target.closest("[data-sidebar-entry]")?.dataset.sidebarEntry) };
+      renderContextMenu();
+      return;
+    }
     if (event.target.closest(".files-main") && !event.target.closest(".content-toolbar, .file-preview")) {
       const name = event.target.closest("[data-file]")?.dataset.file;
       selectFile(id, name || null);
@@ -10491,6 +10759,7 @@ function startWindowResize(event, windowId, direction) {
   const element = windowEls.get(windowId);
   const win = state.windows[windowId];
   if (!element || !win || state.maximizedWindowId === windowId || !direction) return;
+  endGrowth(element, windowId);
   const layout = ui.tilingLayout;
   const isTiled = !win.pinned && Boolean(layout?.positions.has(windowId));
   if (isTiled) {
@@ -10770,6 +11039,7 @@ function startWindowDrag(event, windowId) {
         tileTarget: null,
         tilePreviewActive: false,
       };
+      endGrowth(element, windowId);
       windowMotion.stop(windowId);
       element.style.setProperty("--overview-grab", `${originOffsetX}px ${originOffsetY}px`);
       element.classList.add("is-dragging-window");
@@ -11759,6 +12029,7 @@ function bindEvents() {
   document.addEventListener("pointerdown", (event) => {
     if (ui.permissionsOpen && !els.statusPermissions.contains(event.target)) togglePermissions(false);
   }, true);
+  els.statusbar.addEventListener("pointermove", openTrayUnderPointer);
   els.taskTray.addEventListener("pointerdown", startControlDrag);
   els.taskTray.addEventListener("keydown", handleEditKey);
   els.taskTray.addEventListener("click", (event) => {
@@ -12079,12 +12350,12 @@ function bindEvents() {
     }
     const name = event.target.closest(".files-main [data-file]")?.dataset.file;
     const file = name && windowFile(windowId, name);
-    if (file) startPathDrag(event, { name, kind: file.count ? "folder" : "file", path: file.path });
+    if (file) startPathDrag(event, { name: file.name, kind: file.count ? "folder" : "file", path: file.path });
   });
 
   installButtonBoard(els.app, {
     layout: () => buttonLayout(),
-    titleAt: () => titleAt(ui.frame, buttonLayout()),
+    titleAt: titlePlace,
     frame: () => ({ buttons: ui.frame.buttons, titlePlace: ui.frame.titlePlace }),
     show: setFrame,
     keep: persistSettings,
@@ -12116,6 +12387,16 @@ function bindEvents() {
   els.popover.addEventListener("contextmenu", noticeContextMenu);
   els.app.classList.toggle("has-no-notices", !currentNotices(ui.notices).length);
   els.windowLayer.addEventListener("keydown", handleFilesKey);
+  els.windowLayer.addEventListener("submit", (event) => {
+    if (!event.target.matches(".tag-form")) return;
+    event.preventDefault();
+    saveTag(event.target.querySelector("input").value);
+  });
+  els.windowLayer.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !event.target.closest(".tag-form")) return;
+    event.stopPropagation();
+    endTag();
+  });
   els.windowLayer.addEventListener("keydown", handleTerminalKey);
   els.windowLayer.addEventListener("click", handleSidebarPress, true);
   els.focusedApp.addEventListener("click", (event) => {
@@ -12143,6 +12424,21 @@ function bindEvents() {
     const languageButton = event.target.closest("[data-language]");
     if (languageButton) {
       chooseLanguage(languageButton.dataset.language);
+      return;
+    }
+    const filesWindow = event.target.closest(".content-files")?.closest(".window")?.dataset.windowId;
+    if (filesWindow && event.target.closest("[data-tag-cancel]")) {
+      endTag();
+      return;
+    }
+    if (event.target.closest("[data-tag-save]")) {
+      event.target.closest("form").requestSubmit();
+      return;
+    }
+    const tagColor = event.target.closest("[data-tag-color]");
+    if (tagColor && ui.newTag) {
+      ui.newTag.color = tagColor.dataset.tagColor;
+      for (const button of tagColor.parentElement.children) button.setAttribute("aria-pressed", String(button === tagColor));
       return;
     }
     const filesView = event.target.closest("[data-files-view]");
@@ -12321,6 +12617,18 @@ function bindEvents() {
       owner.querySelector(".burger-card, .is-large, sloppy-burger")?.focus({ preventScroll: true });
       return;
     }
+    const burgerExtra = event.target.closest("[data-burger-nest], [data-burger-demo], [data-burger-movie]");
+    if (burgerExtra) {
+      const owner = burgerExtra.closest(".window");
+      const { windowId } = owner.dataset;
+      const { burgerNest, burgerDemo, burgerMovie } = burgerExtra.dataset;
+      handleBurgerSound(windowId, "press");
+      if (burgerNest) showBurgerNest(windowId, Number(burgerNest));
+      else if (burgerDemo) startBurgerDemo(windowId, Number(burgerDemo));
+      else showBurgerMovie(windowId, Number(burgerMovie), "burgerAll" in burgerExtra.dataset);
+      owner.querySelector(".burger-page, sloppy-burger")?.focus({ preventScroll: true });
+      return;
+    }
     const burgerEpisode = event.target.closest("[data-burger-episode]");
     if (burgerEpisode) {
       const { windowId } = burgerEpisode.closest(".window").dataset;
@@ -12371,6 +12679,13 @@ function bindEvents() {
       persistSettings();
       return;
     }
+    if (event.target.closest("[data-icon-one-hue]")) {
+      ui.iconOneHue = !ui.iconOneHue;
+      useOneHue(ui.iconOneHue);
+      redrawIcons();
+      persistSettings();
+      return;
+    }
     const iconTile = event.target.closest("[data-icon-tile-choice]");
     if (iconTile) {
       setIconTile(iconTile.dataset.iconTileChoice);
@@ -12414,11 +12729,14 @@ function bindEvents() {
         return;
       }
       if (look.dataset.themeSetChoice) {
-        setThemeSet(look.dataset.themeSetChoice);
-        playSystemSound("notify");
-      } else if (look.dataset.visualSetChoice) setVisualSet(look.dataset.visualSetChoice);
-      else if (look.dataset.iconSetChoice) setIconSet(look.dataset.iconSetChoice);
-      else if (look.dataset.bootSetChoice) setScreenSet("boot", look.dataset.bootSetChoice);
+        if (whole !== themeSetOf(setsInUse())) changeDesign(() => setThemeSet(whole).then(() => playSystemSound("notify")));
+        return;
+      }
+      if (visual || icon) {
+        if (visual ? visual !== ui.visualSet : icon !== ui.iconSet) changeDesign(() => (visual ? setVisualSet(visual) : setIconSet(icon)));
+        return;
+      }
+      if (look.dataset.bootSetChoice) setScreenSet("boot", look.dataset.bootSetChoice);
       else if (look.dataset.loginSetChoice) setScreenSet("login", look.dataset.loginSetChoice);
       else if (look.dataset.lockSetChoice) setScreenSet("lock", look.dataset.lockSetChoice);
       else {
@@ -12519,6 +12837,13 @@ function bindEvents() {
     const desktopButton = event.target.closest("[data-desktop-button]");
     if (desktopButton) {
       setDesktopButton(desktopButton.dataset.desktopButton);
+      persistSettings();
+      return;
+    }
+    const shelfGround = event.target.closest("[data-shelf-ground]");
+    if (shelfGround) {
+      setShelfGround(shelfGround.dataset.shelfGround);
+      renderShelves();
       persistSettings();
       return;
     }
@@ -12982,7 +13307,8 @@ function bindEvents() {
     }
     const framed = event.target.closest?.("input[data-frame]");
     if (framed) {
-      setFrameFromUser({ [framed.dataset.frame]: framed.type === "range" ? Number(framed.value) : framed.value });
+      const value = framed.type === "range" ? Number(framed.value) : framed.value;
+      setFrameFromUser({ [framed.dataset.frame]: framed.dataset.frame === "borderSize" ? borderSize(value, designBorder()) : value });
       return;
     }
     const gapRange = event.target.closest?.("[data-tiling-gap]");
@@ -13168,6 +13494,7 @@ function init() {
   installWallpaperPicture(els.app, THEME_MODES);
   installBurger({
     gameOf: burgerGameOf,
+    angle: () => ui.gameAngle,
     reduced: makersReducedMotion,
     onChange: (windowId) => {
       const hud = windowEls.get(windowId)?.querySelector(".burger-hud");
@@ -13187,7 +13514,7 @@ function init() {
   installDrawnPictures(els.app);
   installScenery(els.app, document.querySelector(".wallpaper"));
   const inkOver = (tone) => (tone === "light" ? "dark" : "light");
-  inkOnWallpaper = installBackdropInk({ app: els.app, wallpaper: document.querySelector(".wallpaper"), statusbar: els.statusbar, launcher: els.launcherZone, usual: () => inkOver(desktopTone()), covered: () => inkOver(backdropTone(els.launcherPill.getBoundingClientRect())) });
+  inkOnWallpaper = installBackdropInk({ app: els.app, wallpaper: document.querySelector(".wallpaper"), statusbar: els.statusbar, launcher: els.launcherZone, usual: () => inkOver(desktopTone()), covered: () => inkOver(backdropTone(els.launcherPill.getBoundingClientRect())), merged: () => (hasBlackBar() ? "light" : null) });
   applySettings();
   applyBrightness();
   // Before the desktop's own listeners, which rest while a stage is shown.
@@ -13206,6 +13533,18 @@ function init() {
       { id: "reset", icon: "reset", label: escapeHtml(t("Reset mockup")) },
       ...["language", "theme"].map((id) => ({ id, icon: CYCLE_CONTROLS[id].icon, label: escapeHtml(t(CYCLE_CONTROLS[id].label)), value: escapeHtml(CYCLE_CONTROLS[id].value()) })),
     ],
+    designs: () => {
+      const used = themeSetOf(setsInUse());
+      return selectButton({ label: t("Theme Set"), otherwise: used ? undefined : t("Custom"), options: THEME_SETS.map(({ id, label }) => ({ text: label, active: id === used, attrs: { "data-theme-set-choice": id } })) });
+    },
+    selectKey: installSelects(els.session, { reduced: prefersReducedMotion }),
+    chooseDesign: async (id) => {
+      if (id === themeSetOf(setsInUse())) return;
+      await changeDesign(async () => {
+        await setThemeSet(id);
+        redrawPowerScreen();
+      });
+    },
     choose: (id, button) => {
       if (id !== "reset") return CYCLE_CONTROLS[id].next(button);
       resetMockup();

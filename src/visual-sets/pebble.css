@@ -20,6 +20,14 @@
   --font-sans: "Google Sans Flex", "Google Sans Text", "Google Sans", "Roboto Flex", Roboto, Inter, "Noto Sans", "Noto Sans CJK JP", system-ui, sans-serif;
   --font-mono: "Google Sans Code", "Roboto Mono", ui-monospace, "Liberation Mono", monospace;
   --font-display: var(--font-sans);
+  /* Medium for labels, and bold where something is emphasized. */
+  --weight-label: 500;
+  --weight-button: 500;
+  --weight-chosen: 700;
+  --weight-strong: 700;
+  --weight-heading: 700;
+  --kicker-case: none;
+  --kicker-wide: 0;
 }
 
 /* ---------- The night ---------- */
@@ -56,6 +64,8 @@
   --ink-faint: oklch(from var(--system-accent) 0.741 min(calc(c * 0.2), 0.022) h);
   --opaque-border: oklch(from var(--system-accent) 0.397 min(calc(c * 0.2), 0.022) h);
   --window-content-bg: oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h);
+  --border-accent: oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h);
+  --border-rest: oklch(from var(--system-accent) 0.397 min(calc(c * 0.2), 0.022) h);
   --opaque-bg: oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h);
   --app-tool-bg: oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h);
   --app-card-bg: oklch(from var(--system-accent) 0.284 min(calc(c * 0.12), 0.014) h);
@@ -97,6 +107,8 @@
   --ink-faint: oklch(from var(--system-accent) 0.483 min(calc(c * 0.2), 0.022) h);
   --opaque-border: oklch(from var(--system-accent) 0.828 min(calc(c * 0.2), 0.022) h);
   --window-content-bg: oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h);
+  --border-accent: oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h);
+  --border-rest: oklch(from var(--system-accent) 0.828 min(calc(c * 0.2), 0.022) h);
   --opaque-bg: oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h);
   --app-tool-bg: oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h);
   --app-card-bg: oklch(from var(--system-accent) 1 min(calc(c * 0.12), 0.014) h);
@@ -142,6 +154,7 @@
   --card-block: 0;
   --card-lean: 0;
   --shelf-lean: 0;
+  --shelf-round: var(--round-card);
   --card-round: var(--round-card);
   --card-edge: 0 0 #0000;
   --card-cast: none;
@@ -191,6 +204,7 @@
   --aurora-top: 1;
   --aurora-fold: 1;
   --aurora-pace: 0;
+  --aurora-shafts: 0;
   --grip: #ffffff;
   --grip-lit: #ffffff;
   --grip-glow: 0 0 0 1px rgb(0 0 0 / 0.3);
@@ -209,6 +223,29 @@
   --wait-top: 0%;
   --wait-bottom: 0%;
   --wait-time: 4.55s;
+}
+
+/* ---------- The screen while another design is drawn (transitions.js) ---------- */
+#app {
+  --curtain-ground: oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h);
+  --curtain-ink: oklch(from var(--system-accent) 0.914 min(calc(c * 0.12), 0.014) h);
+  --curtain-sheet: none;
+  --curtain-sheet-edge: none;
+  --curtain-round: 28px;
+  --curtain-groove: transparent;
+  --curtain-groove-edge: none;
+  --curtain-sign: oklch(from var(--system-accent) 0.828 min(c, 0.12) h);
+}
+
+#app[data-theme="light"] {
+  --curtain-ground: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h);
+  --curtain-ink: oklch(from var(--system-accent) 0.31 min(c, 0.1) h);
+  --curtain-sheet: none;
+  --curtain-sheet-edge: none;
+  --curtain-round: 28px;
+  --curtain-groove: transparent;
+  --curtain-groove-edge: none;
+  --curtain-sign: oklch(from var(--system-accent) 0.483 min(c, 0.15) h);
 }
 
 /* ---------- Movement: springs (MOTION.md) ----------
@@ -252,25 +289,73 @@
 /* ---------- Windows: one ground from the bar to the page ---------- */
 #app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass {
   background: oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h) !important;
-  box-shadow: var(--cast-lift) !important;
+  box-shadow: none !important;
 }
 
 #app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass {
   background: oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h) !important;
-  box-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.397 min(calc(c * 0.2), 0.022) h), var(--cast-lift) !important;
+  box-shadow: none !important;
 }
 
-#app#app#app[data-visual-set="pebble"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass {
-  box-shadow: var(--cast-top) !important;
+/* Windows may lie on one another in the same tone and on any picture, so tone alone does not tell them apart: they have a
+   shadow, and that in use a higher one. At night it has to be darker to be seen. It belongs to the window itself, which cuts off
+   what its parts cast. */
+#app#app#app[data-visual-set="pebble"] .window:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) {
+  box-shadow: var(--cast-float) !important;
 }
 
-#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass {
-  box-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.483 min(calc(c * 0.2), 0.022) h), var(--cast-top) !important;
+#app#app#app[data-visual-set="pebble"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) {
+  box-shadow: 0 4px 6px rgb(0 0 0 / 0.2), 0 10px 26px 6px rgb(0 0 0 / 0.17) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) {
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.5), 0 4px 10px 3px rgb(0 0 0 / 0.26) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) {
+  box-shadow: 0 4px 6px rgb(0 0 0 / 0.5), 0 10px 28px 8px rgb(0 0 0 / 0.45) !important;
+}
+
+/* Windows have no border until the user wants one (`borderless` in visual-sets.js). It then has the colours for outlines:
+   the full one, tone 50 or 60, on the window in use, and the quiet one, tone 80 or 30, on the others. In the accent colour it is
+   that of the main button. */
+#app[data-visual-set="pebble"][data-window-border="glass"] .window > .window-resize-handles {
+  box-shadow: inset 0 0 0 var(--window-border) var(--border-rest);
+}
+
+#app[data-visual-set="pebble"][data-window-border="glass"] .window.is-focused > .window-resize-handles {
+  box-shadow: inset 0 0 0 var(--window-border) oklch(from var(--system-accent) 0.569 min(calc(c * 0.2), 0.022) h);
+}
+
+#app[data-visual-set="pebble"][data-window-border="glass"]:not([data-theme="light"], [data-theme="system-dark"]) .window.is-focused > .window-resize-handles {
+  box-shadow: inset 0 0 0 var(--window-border) oklch(from var(--system-accent) 0.655 min(calc(c * 0.2), 0.022) h);
+}
+
+/* The title bar has a tone of its own, stronger on the window in use. Where the user wants a border it reaches
+   over the frame around the window as a shadow, up to its round corners. */
+#app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar:not(.button-board) {
+  border-radius: calc(var(--radius-window) - var(--window-border)) calc(var(--radius-window) - var(--window-border)) 0 0;
+  clip-path: inset(calc(-1 * var(--window-border)) calc(-1 * var(--window-border)) 0);
 }
 
 #app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar {
-  background: none !important;
-  box-shadow: none !important;
+  background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: 0 0 0 var(--window-border) oklch(from var(--system-accent) 0.914 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar {
+  background: oklch(from var(--system-accent) 0.284 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: 0 0 0 var(--window-border) oklch(from var(--system-accent) 0.284 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .window.is-focused:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar {
+  background: oklch(from var(--system-accent) 0.888 min(calc(c * 0.45), 0.05) h) !important;
+  box-shadow: 0 0 0 var(--window-border) oklch(from var(--system-accent) 0.888 min(calc(c * 0.45), 0.05) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window.is-focused:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar {
+  background: oklch(from var(--system-accent) 0.345 min(calc(c * 0.45), 0.05) h) !important;
+  box-shadow: 0 0 0 var(--window-border) oklch(from var(--system-accent) 0.345 min(calc(c * 0.45), 0.05) h) !important;
 }
 
 #app#app#app[data-visual-set="pebble"] .window .button-board.titlebar {
@@ -281,15 +366,32 @@
   background: oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h) !important;
 }
 
+/* The measures of a desktop window in Android: a bar of 40, a picture of 24 and buttons of 32 (LOOK.md, rule 3) */
 #app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .window-title {
-  font-weight: 600;
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+#app#app[data-visual-set="pebble"] .window:not(.is-csd, .is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) > .titlebar {
+  flex-basis: var(--bar-size);
+  height: var(--bar-size);
+}
+
+#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar {
+  --window-button-size: min(32px, calc(var(--titlebar-size) - 6px));
+  --window-button-sign: 16px;
+}
+
+#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .window-app-button .app-icon {
+  width: 24px;
+  height: 24px;
 }
 
 /* Round at rest; under the pointer and held they become squares with round corners. */
 #app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control,
 #app#app#app[data-visual-set="pebble"] .statusbar .statusbar-window-controls .win-control {
   border: 0 !important;
-  border-radius: 13px !important;
+  border-radius: calc(var(--window-button-size) / 2) !important;
   background: oklch(from var(--system-accent) 0.888 min(calc(c * 0.12), 0.014) h) !important;
   box-shadow: none !important;
   color: oklch(from var(--system-accent) 0.31 min(calc(c * 0.12), 0.014) h) !important;
@@ -298,9 +400,9 @@
 }
 
 #app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control,
-#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar .statusbar-window-controls .win-control {
+#app#app#app[data-visual-set="pebble"] .statusbar .statusbar-window-controls .win-control:is([data-ink="light"] *) {
   border: 0 !important;
-  border-radius: 13px !important;
+  border-radius: calc(var(--window-button-size) / 2) !important;
   background: oklch(from var(--system-accent) 0.345 min(calc(c * 0.12), 0.014) h) !important;
   box-shadow: none !important;
   color: oklch(from var(--system-accent) 0.914 min(calc(c * 0.12), 0.014) h) !important;
@@ -322,7 +424,7 @@
 }
 
 #app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control.win-control:hover,
-#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar .statusbar-window-controls .win-control.win-control:hover {
+#app#app#app[data-visual-set="pebble"] .statusbar .statusbar-window-controls .win-control.win-control:hover:is([data-ink="light"] *) {
   border-radius: 8px !important;
   background: oklch(from var(--system-accent) 0.483 min(calc(c * 0.45), 0.05) h) !important;
 }
@@ -334,7 +436,7 @@
 }
 
 #app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control.win-close.win-close:hover,
-#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar .statusbar-window-controls .win-control.win-close.win-close:hover {
+#app#app#app[data-visual-set="pebble"] .statusbar .statusbar-window-controls .win-control.win-close.win-close:hover:is([data-ink="light"] *) {
   background: #ffb4ab !important;
   color: #690005 !important;
 }
@@ -361,6 +463,23 @@
   border-radius: 10px !important;
   background: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h) !important;
   color: var(--ink) !important;
+}
+
+/* On the tone of the title bar they are lighter by day and darker at night. */
+#app#app#app[data-visual-set="pebble"] .window.is-focused:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control:not(:hover) {
+  background: oklch(from var(--system-accent) 0.967 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window.is-focused:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control:not(:hover) {
+  background: oklch(from var(--system-accent) 0.224 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .window.is-focused:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button):is(:hover, :focus-visible, .is-menu-open) {
+  background: oklch(from var(--system-accent) 0.828 min(calc(c * 0.45), 0.05) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window.is-focused:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button):is(:hover, :focus-visible, .is-menu-open) {
+  background: oklch(from var(--system-accent) 0.483 min(calc(c * 0.45), 0.05) h) !important;
 }
 
 /* Tabs are a group of buttons: the one in use is a pill, the others have small corners. */
@@ -396,26 +515,44 @@
   color: inherit !important;
 }
 
+/* On the tone of the title bar the one in use has the tone of the page below it. */
+#app#app#app[data-visual-set="pebble"] .csd-header .browser-tab.browser-tab {
+  background: oklch(from var(--system-accent) 0.828 min(calc(c * 0.45), 0.05) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .csd-header .browser-tab.browser-tab {
+  background: oklch(from var(--system-accent) 0.44 min(calc(c * 0.45), 0.05) h) !important;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"] .csd-header .browser-tab.browser-tab.is-active {
+  background: oklch(from var(--system-accent) 0.983 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .csd-header .browser-tab.browser-tab.is-active {
+  background: oklch(from var(--system-accent) 0.224 min(calc(c * 0.12), 0.014) h) !important;
+}
+
 /* ---------- Bars ---------- */
+/* It is not there: what is on it lies on the wallpaper, in the ink that suits it (backdrop-ink.js). Behind a maximized
+   window's page there is no wallpaper, and the bar is black with white ink by day and at night (`blackBar`). */
 #app#app#app[data-visual-set="pebble"] .statusbar {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"].no-transparency .statusbar {
   background: oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h) !important;
-  box-shadow: none !important;
 }
 
-#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar {
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]).no-transparency .statusbar {
   background: oklch(from var(--system-accent) 0.188 min(calc(c * 0.12), 0.014) h) !important;
-  box-shadow: none !important;
 }
 
-/* What lies on the bar has its colours, not those for lying on the wallpaper. */
-#app#app#app[data-visual-set="pebble"] .statusbar :is([data-status-zone], .statusbar-show-desktop-edge)[data-ink] {
-  --lg-tint: inherit;
-  --ink: inherit;
-  --ink-rgb: inherit;
-  --ink-strong-rgb: inherit;
-  --fill-rgb: inherit;
+#app#app#app[data-visual-set="pebble"].has-maximized .statusbar.statusbar {
+  background: #000000 !important;
 }
 
+/* The tones of what lies on it go by its ink and not by the theme. */
 #app#app#app[data-visual-set="pebble"] .statusbar :is(.workspace-slot, .status-icon-btn, .tray-item, .tray-battery, .window-app-button) {
   border-color: transparent !important;
   border-radius: 14px !important;
@@ -431,7 +568,7 @@
   background: oklch(from var(--system-accent) 0.888 min(calc(c * 0.12), 0.014) h) !important;
 }
 
-#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar .workspace-slot.workspace-slot {
+#app#app#app[data-visual-set="pebble"] .statusbar .workspace-slot.workspace-slot:is([data-ink="light"] *) {
   border-radius: 6px !important;
   background: oklch(from var(--system-accent) 0.328 min(calc(c * 0.12), 0.014) h) !important;
 }
@@ -442,7 +579,7 @@
   color: #ffffff !important;
 }
 
-#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar .workspace-slot.workspace-slot.is-active {
+#app#app#app[data-visual-set="pebble"] .statusbar .workspace-slot.workspace-slot.is-active:is([data-ink="light"] *) {
   border-radius: var(--round-full) !important;
   background: oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h) !important;
   color: oklch(from var(--system-accent) 0.31 min(calc(c * 1), 0.1) h) !important;
@@ -452,20 +589,20 @@
   color: inherit !important;
 }
 
-#app#app#app[data-visual-set="pebble"] .statusbar :is(.status-icon-btn, .tray-item):is(.is-active, .is-pressed, [aria-pressed="true"]) {
+#app#app#app[data-visual-set="pebble"] .statusbar :is(.status-icon-btn):is(.is-active, .is-pressed, [aria-pressed="true"]) {
   background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
 }
 
-#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar :is(.status-icon-btn, .tray-item):is(.is-active, .is-pressed, [aria-pressed="true"]) {
+#app#app#app[data-visual-set="pebble"] .statusbar :is(.status-icon-btn):is(.is-active, .is-pressed, [aria-pressed="true"]):is([data-ink="light"] *) {
   background: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h) !important;
 }
 
-#app#app#app[data-visual-set="pebble"] .statusbar :is(.workspace-slot, .status-icon-btn, .tray-item, .window-app-button):not(.is-active, .is-pressed, [aria-pressed="true"]):hover {
+#app#app#app[data-visual-set="pebble"] .statusbar :is(.workspace-slot, .status-icon-btn, .tray-item, .window-app-button):not(:is(.is-active, .is-pressed, [aria-pressed="true"]):not(.tray-item)):hover {
   border-radius: 9px !important;
   background: oklch(from var(--system-accent) 0.888 min(calc(c * 0.12), 0.014) h) !important;
 }
 
-#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar :is(.workspace-slot, .status-icon-btn, .tray-item, .window-app-button):not(.is-active, .is-pressed, [aria-pressed="true"]):hover {
+#app#app#app[data-visual-set="pebble"] .statusbar :is(.workspace-slot, .status-icon-btn, .tray-item, .window-app-button):not(:is(.is-active, .is-pressed, [aria-pressed="true"]):not(.tray-item)):hover:is([data-ink="light"] *) {
   border-radius: 9px !important;
   background: oklch(from var(--system-accent) 0.345 min(calc(c * 0.12), 0.014) h) !important;
 }
@@ -476,7 +613,7 @@
   color: oklch(from var(--system-accent) 0.957 min(calc(c * 0.12), 0.014) h) !important;
 }
 
-#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar :is(.dynamic-island.dynamic-island, .island-clock-button) {
+#app#app#app[data-visual-set="pebble"] .statusbar :is(.dynamic-island.dynamic-island, .island-clock-button):is([data-ink="light"] *) {
   border-radius: var(--round-full) !important;
   background: oklch(from var(--system-accent) 0.328 min(calc(c * 0.12), 0.014) h) !important;
   color: oklch(from var(--system-accent) 0.914 min(calc(c * 0.12), 0.014) h) !important;
@@ -976,6 +1113,95 @@
   border-radius: 16px !important;
 }
 
+/* The ground is a panel, so all that is on it keeps clear of its edge. */
+#app#app#app#app[data-visual-set="pebble"] .popover.popover-control {
+  width: calc(var(--popup-part) * 2 + var(--popup-gap) * 3);
+  box-sizing: border-box;
+  padding: 16px var(--popup-gap);
+  border-radius: 28px !important;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .popover.popover-control.is-single {
+  width: calc(var(--popup-part) + var(--popup-gap) * 2);
+}
+
+#app#app#app#app[data-visual-set="pebble"] .gallery-stage .popover.popover-control {
+  width: auto;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .popover-control .control-main > :last-child {
+  margin-bottom: 0;
+}
+
+/* Words: the heads are large and start where the words of the cards do; a name is a step larger and
+   heavier than what is said about it. None has a shadow, as they lie on a flat ground. */
+#app#app#app#app[data-visual-set="pebble"] .popover-control .popover-head {
+  align-items: baseline;
+  padding: 2px 4px 12px 14px;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"] .popover.popover-control .popover-head :is(strong, .notices-clear) {
+  text-shadow: none;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .popover-control .popover-head strong {
+  font-size: var(--text-lead);
+}
+
+#app#app#app#app[data-visual-set="pebble"] .popover-control .popover-head .notices-clear.notices-clear {
+  color: oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h);
+  font-size: var(--text-note);
+  font-weight: 600;
+}
+
+#app#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .popover-control .popover-head .notices-clear.notices-clear {
+  color: oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h);
+}
+
+#app#app#app#app[data-visual-set="pebble"] .popover-control .notification-row strong {
+  font-size: var(--text-body);
+}
+
+#app#app#app#app[data-visual-set="pebble"] .popover-control .notification-row :is(small, .notice-more) {
+  font-size: var(--text-note);
+  line-height: 1.4;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .popover-control .control-grid {
+  grid-template-columns: repeat(4, 80px);
+  justify-content: space-between;
+  gap: 10px 0;
+  padding: 0;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .popover-control .control-toggle.control-toggle {
+  width: 80px;
+  height: 80px;
+  box-sizing: border-box;
+  padding: 0 1px;
+  gap: 2px;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .popover-control .control-toggle span {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .popover-control .control-toggle small {
+  max-width: 68px;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .popover-control .notice-tools {
+  padding-left: 49px;
+}
+
+/* ---------- What is behind a sign is a circle, as behind the apps ---------- */
+#app#app#app#app[data-visual-set="pebble"] :is(.result-icon:not(.result-icon-image), .notification-icon, .peek-icon, .clip-kind-icon),
+#app#app#app#app#app[data-visual-set="pebble"] .shelf .group-footer .group-clipboard-icon.group-clipboard-icon {
+  border-radius: 50% !important;
+}
+
 /* Levels: the same two parts and the handle between them */
 #app#app#app[data-visual-set="pebble"] .level-slider.level-slider {
   background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
@@ -1010,20 +1236,68 @@
 }
 
 /* ---------- What has a picture, code, messages ---------- */
-#app#app#app[data-visual-set="pebble"] .window .on-aurora {
-  background: oklch(from var(--system-accent) 0.914 min(calc(c * 1), 0.085) h) !important;
+/* What belongs to a picture lies on a card in a tone of its colour (aurora.js finds that), with large corners and room
+   around it. Its buttons and its bar have tones of the same colour. So does the logo in osver, in the colour of the system. */
+#app#app#app#app#app[data-visual-set="pebble"] .window .on-aurora {
+  border-radius: var(--round-sheet);
+  background: oklch(from var(--aurora-ground, var(--system-accent)) 0.9 min(c, 0.07) h) !important;
 }
 
-#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window .on-aurora {
-  background: oklch(from var(--system-accent) 0.397 min(calc(c * 1), 0.15) h) !important;
+#app#app#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window .on-aurora {
+  background: oklch(from var(--aurora-ground, var(--system-accent)) 0.34 min(c, 0.08) h) !important;
 }
 
-#app#app#app[data-visual-set="pebble"] .on-aurora :is(h2, p, .player-time, .icon) {
-  color: oklch(from var(--system-accent) 0.224 min(calc(c * 1), 0.1) h) !important;
+#app#app#app#app#app[data-visual-set="pebble"] .on-aurora :is(h2, p, strong, code, small, .player-time) {
+  color: oklch(from var(--aurora-ground, var(--system-accent)) 0.25 min(c, 0.09) h) !important;
 }
 
-#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .on-aurora :is(h2, p, .player-time, .icon) {
-  color: oklch(from var(--system-accent) 0.914 min(calc(c * 1), 0.085) h) !important;
+#app#app#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .on-aurora :is(h2, p, strong, code, small, .player-time) {
+  color: oklch(from var(--aurora-ground, var(--system-accent)) 0.93 min(c, 0.05) h) !important;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"] .on-aurora .player-range-wrap::before,
+#app#app#app#app#app[data-visual-set="pebble"] .on-aurora .player-btn:not(.player-play) {
+  background: oklch(from var(--aurora-ground, var(--system-accent)) 0.81 min(c, 0.09) h) !important;
+  color: oklch(from var(--aurora-ground, var(--system-accent)) 0.25 min(c, 0.09) h) !important;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .on-aurora .player-range-wrap::before,
+#app#app#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .on-aurora .player-btn:not(.player-play) {
+  background: oklch(from var(--aurora-ground, var(--system-accent)) 0.46 min(c, 0.1) h) !important;
+  color: oklch(from var(--aurora-ground, var(--system-accent)) 0.93 min(c, 0.05) h) !important;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"] .on-aurora :is(.player-range-dot, .player-play),
+#app#app#app#app#app[data-visual-set="pebble"] .on-aurora .player-range-wrap::after {
+  background: oklch(from var(--aurora-ground, var(--system-accent)) 0.45 min(c, 0.15) h) !important;
+  color: #ffffff !important;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .on-aurora :is(.player-range-dot, .player-play),
+#app#app#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .on-aurora .player-range-wrap::after {
+  background: oklch(from var(--aurora-ground, var(--system-accent)) 0.83 min(c, 0.11) h) !important;
+  color: oklch(from var(--aurora-ground, var(--system-accent)) 0.25 min(c, 0.09) h) !important;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"] .on-aurora .player-btn .icon {
+  color: inherit !important;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"] .music-now.on-aurora {
+  margin: 12px 16px;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"] .content-gallery .gallery-aurora {
+  width: 100%;
+  margin: 0 0 12px;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"] .content-winver header.on-aurora {
+  margin: 12px 16px 0;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"] .on-aurora .mark-ground {
+  fill: oklch(from var(--aurora-ground, var(--system-accent)) 0.45 min(c, 0.15) h);
 }
 
 #app#app#app[data-visual-set="pebble"] .content-code .code-editor {
@@ -1128,6 +1402,35 @@
   background: var(--app-card-bg) !important;
 }
 
+/* What was copied: no strip at the side, which Material 3 does not have. The sign stands on a container in a tone of its colour. */
+#app#app#app[data-visual-set="pebble"] .shelf .shelf-clipboard-item {
+  align-items: center;
+  border: 0;
+  background: var(--app-card-bg) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .shelf .shelf-clipboard-item.is-focused {
+  box-shadow: inset 0 0 0 2px var(--system-accent) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .clip-kind-icon:not(.clip-app-icon) {
+  background: oklch(from var(--clip-color) 0.88 min(c, 0.08) h);
+  box-shadow: none;
+}
+
+#app#app#app[data-visual-set="pebble"] .clip-kind-icon:not(.clip-app-icon) > svg.icon {
+  color: oklch(from var(--clip-color) 0.33 min(c, 0.09) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"]) .clip-kind-icon:not(.clip-app-icon) {
+  background: oklch(from var(--clip-color) 0.4 min(c, 0.08) h);
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"]) .clip-kind-icon:not(.clip-app-icon) > svg.icon {
+  color: oklch(from var(--clip-color) 0.92 min(c, 0.06) h) !important;
+}
+
 /* It is dark in both themes, so what lies in it has the tones of the night. */
 #app#app#app#app#app[data-visual-set="pebble"] .island-shell .player-range-wrap::before {
   background: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h) !important;
@@ -1185,8 +1488,9 @@
   background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
   box-shadow: none !important;
   color: oklch(from var(--system-accent) 0.224 min(calc(c * 0.45), 0.05) h) !important;
-  transition: border-radius var(--time-press) var(--ease-press) !important;
-  width: 32px;
+  transform: none !important;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+  width: 28px;
   height: 28px;
 }
 
@@ -1195,11 +1499,26 @@
   background: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h) !important;
   box-shadow: none !important;
   color: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
-  transition: border-radius var(--time-press) var(--ease-press) !important;
-  width: 32px;
+  transform: none !important;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+  width: 28px;
   height: 28px;
 }
 
-#app#app#app[data-visual-set="pebble"] .shelf-workspace-switch .shelf-ws-arrow.shelf-ws-arrow:is(:hover, :active) {
-  border-radius: 8px !important;
+/* They keep their size and stay round under the pointer: a corner would reach over the round end of the bar. */
+#app#app#app#app[data-visual-set="pebble"] .shelf-workspace-switch .shelf-ws-arrow.shelf-ws-arrow:is(:hover, :focus-visible) {
+  background: oklch(from var(--system-accent) 0.86 min(calc(c * 0.6), 0.08) h) !important;
+}
+
+#app#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .shelf-workspace-switch .shelf-ws-arrow.shelf-ws-arrow:is(:hover, :focus-visible) {
+  background: oklch(from var(--system-accent) 0.48 min(calc(c * 0.6), 0.08) h) !important;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .shelf-workspace-switch .shelf-ws-arrow.shelf-ws-arrow:active {
+  border-radius: 11px !important;
+}
+
+/* What is picked by its picture has a ring around it, with a gap; there is no other shadow here that could show it. */
+#app#app#app#app#app[data-visual-set="pebble"] .picture-option.is-active .picture {
+  box-shadow: 0 0 0 3px var(--app-card-bg), 0 0 0 6px var(--system-accent) !important;
 }

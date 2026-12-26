@@ -9,6 +9,8 @@
 }
 
 #app {
+  --border-accent: var(--system-accent);
+  --border-rest: color-mix(in srgb, var(--system-accent) 22%, #8b93a3);
   --lg-tint: 24 32 52;
   --lg-alpha: 0.5;
   --lg-rim: rgba(255, 255, 255, 0.34);
@@ -264,6 +266,14 @@
   --font-sans: Inter, "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --font-display: "Inter Display", var(--font-sans);
+  /* One step heavier for each thing that matters more; kickers in small spaced capitals. */
+  --weight-label: 500;
+  --weight-button: 600;
+  --weight-chosen: 600;
+  --weight-strong: 600;
+  --weight-heading: 700;
+  --kicker-case: uppercase;
+  --kicker-wide: 1;
 }
 
 /* The lit edges of glass: windows, their frame, solid ones, then menus and panels, bars,
@@ -421,6 +431,29 @@
   --wait-time: 1.5s;
 }
 
+/* ---------- The screen while another design is drawn (transitions.js) ---------- */
+#app {
+  --curtain-ground: radial-gradient(90% 70% at 22% 100%, rgb(46 120 190 / 0.5), transparent 70%), radial-gradient(80% 80% at 84% 96%, rgb(118 84 200 / 0.42), transparent 70%), linear-gradient(180deg, #080c18, #101a30);
+  --curtain-ink: #f7f9ff;
+  --curtain-sheet: none;
+  --curtain-sheet-edge: none;
+  --curtain-round: 0px;
+  --curtain-groove: linear-gradient(180deg, rgb(247 249 255 / 0.09), rgb(247 249 255 / 0.24));
+  --curtain-groove-edge: none;
+  --curtain-sign: #ffffff;
+}
+
+#app[data-theme="light"] {
+  --curtain-ground: radial-gradient(90% 70% at 22% 100%, rgb(150 214 255 / 0.75), transparent 70%), radial-gradient(80% 80% at 84% 96%, rgb(206 184 255 / 0.62), transparent 70%), linear-gradient(180deg, #f2f6fd, #e4ecf9);
+  --curtain-ink: #131c2e;
+  --curtain-sheet: none;
+  --curtain-sheet-edge: none;
+  --curtain-round: 0px;
+  --curtain-groove: linear-gradient(180deg, rgb(19 28 46 / 0.09), rgb(19 28 46 / 0.24));
+  --curtain-groove-edge: none;
+  --curtain-sign: color-mix(in oklab, var(--system-accent) 82%, #131c2e);
+}
+
 /* A change of theme or wallpaper: how long the circle of light takes */
 :root {
   --time-change: 1.15s;
@@ -455,6 +488,7 @@
   --aurora-top: 0.42;
   --aurora-fold: 1;
   --aurora-pace: 1;
+  --aurora-shafts: 0;
 }
 
 /* Picture cards: covers and people. Whether they lean, sway and can be turned (1) or are
@@ -465,6 +499,7 @@
   --card-block: 0;
   --card-lean: 1;
   --shelf-lean: 1;
+  --shelf-round: var(--radius-window);
   --card-round: var(--round-panel);
   --card-edge: 0 0 0 0.5px rgb(0 0 0 / 0.18);
   --card-cast: var(--cast-lift);

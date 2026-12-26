@@ -49,7 +49,7 @@ This design makes covers and people things one can take in the hand (`--card-mov
 
 ## 6. Corners
 
-Windows and menus have `--round-card`, large surfaces `--round-panel`, the dock `--round-sheet` (`--radius-*`). What is picked has `--round-chip`; buttons, switches and window buttons are round.
+Windows and menus have `--round-card`, large surfaces `--round-panel`, the dock `--round-sheet` (`--radius-*`). What is picked has `--round-chip`; buttons, switches and window buttons are round. A thumbnail on a shelf has the corners of a window (`--shelf-round`), as it is one made small.
 
 ## 7. Movement
 
@@ -79,3 +79,4 @@ What opens comes a few pixels from where it belongs and grows to its size (`--en
 2. The Dynamic Island is black in every theme, with a line of light around it (`--island-*`).
 3. Tooltips are small glass with a line of light towards the thing they name.
 4. A waiting ring is light that runs in a groove, one turn in 1.5s (`--wait-*`).
+5. Leaving for another design shows soft light at the foot of a clear sky, by day or by night, with the light that runs in its groove (`--curtain-*`).

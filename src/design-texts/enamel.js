@@ -21,14 +21,14 @@ export default {
     ["window", "A plate that gets darker", "A menu is coated, with a bright rim. The entry under the pointer is lit from its middle."],
   ],
   sidebars: [
-    ["pointer", "Beside the page", "The column beside a page is pale blue. Each group on it is a pane: a white band with the heading, and a sheet with the entries."],
+    ["pointer", "Beside the page", "A sidebar is of the same white sheet as the page, without a line between them. The names of its groups have the color of the coat."],
   ],
   cards: [
     ["photos", "A picture as a thick plate", "Large covers and people are thick plates: one sees their bright side at the left and below. They lean under the pointer."],
     ["grid", "The same at every size", "Large or small, there is no light on it."],
   ],
   aurora: [
-    ["brush", "Light behind the plates", "An aurora in the colors of the picture hangs behind it, in narrow folds before a deep sky."],
+    ["brush", "Light behind the plates", "An aurora in the colors of the picture stands behind it: upright shafts of light before a dark ground."],
     ["text", "White words on it", "It is dark enough for white words in both themes."],
   ],
   titlebars: [
@@ -38,14 +38,14 @@ export default {
   ],
   statusbar: [
     ["brush", "The widest plate", "Two bright lines at the top, and the coat gets darker down to the edge of the screen."],
-    ["timer", "The clock in a hollow", "White figures in a darker place of the bar."],
+    ["timer", "The clock stands on the bar", "The hour is large, the minutes and the date small beside it. It has no box."],
   ],
   wallpaper: [
     ["photos", "A curtain over a polished floor", "Folds of blue light hang down to a straight horizon and are seen again in the floor. If it moves, the folds sway."],
     ["theme", "A head of glass", "The logo stands on the floor as a small plate of glass, no brighter than the light behind it."],
   ],
   notes: {
-    logo: "The head of thick clear glass: a deep blue wall along the edge, clear in the middle, and light that gathers in the muzzle.",
+    logo: "The head of thick white glass: white at the brow and the muzzle, where the light gathers, with a pale blue shade between them.",
     switchOff: "Without color, with its line. It still shows whether it is on. A setting that means nothing here is left out instead.",
     options: "One of a few, side by side on one plate. The chosen part is held down.",
     color: "One of your own, with its value. The coat takes on its hue and keeps its depth.",
@@ -56,6 +56,6 @@ export default {
     window: "It leans back in the depth, stands up while it fades in, and goes the same way.",
     change: "The new picture comes through the old one.",
     tooltip: "The title of an element is all it takes. A small pale note with a dark line.",
-    smallAurora: "A low strip has one calm light, as there is no room for folds.",
+    smallAurora: "A low strip has the same upright shafts, as they need no height.",
   },
 };

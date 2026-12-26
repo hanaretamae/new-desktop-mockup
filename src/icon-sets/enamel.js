@@ -2,7 +2,9 @@
 // solid stands in perspective, seen from a little above; paper and pictures face the front. The light comes from the
 // upper left and the front, so that shadows fall to the right. icons.js puts a set to use.
 import { glassMark } from "../brand.js";
+import { bothWays, closedHand, linkHand, openHand } from "./pointer-shapes.js";
 import { ICONS } from "./aurora.js";
+import { barSigns } from "./bar-signs.js";
 
 // Each material from the top to the foot: light, above the middle, below the middle, foot; then its edge and its side
 // that is turned away from the light. On glass the light breaks in the middle and shines through at the foot.
@@ -292,13 +294,11 @@ const APPS = {
 const PLACES = {
   recents: drawn((tools) => `${tools.fill(disc(12, 12, 10), tools.run("#ffffff 0, #c9dcf2 .4, #6f94c4 1", "aslant"))}${tools.line(disc(12, 12, 10), "#2c4a78", 0.8)}${tools.fill(disc(12, 12, 7.6), "#ffffff")}${tools.line(disc(12, 12, 7.6), "#6b86ab", 0.6)}${tools.line(path("M12 7v5.200l3.600 2.200"), "#1d4884", 1.800)}`),
   home: drawn((tools) => `${tools.matte(path("M4.500 11h15v10.500h-15z"), "white")}${tools.glossy(path("M10 14.500h4.200v7H10z"), "blue")}${tools.glossy(path("M12 2.200 22.600 11.600 20.800 13.500 12 5.800 3.200 13.500 1.400 11.600z"), "red")}`),
-  ...Object.fromEntries(["desktop", "documents", "downloads", "music", "pictures", "videos", "projects"].map((name) => [name, FILES[`${name}Folder`]])),
-  apps: drawn((tools) => [["blue", 2.5, 2.5], ["green", 12.800, 2.5], ["orange", 2.5, 12.800], ["violet", 12.800, 12.800]].map(([tone, x, y]) => tools.glossy(slab(x, y, 8.700, 8.700, 1.500), tone)).join("")),
+  ...Object.fromEntries(["desktop", "documents", "downloads", "music", "pictures", "videos"].map((name) => [name, FILES[`${name}Folder`]])),
   computer: drawn((tools) => `${tools.matte(path("M9.500 17h5l1 3.500h-7z"), "steel")}${tools.matte(slab(5.500, 20, 13, 1.800, 0.900), "steel")}${tools.matte(slab(1.500, 2.500, 21, 15, 1.200), "steel")}${tools.aero(slab(3.300, 4.300, 17.400, 11.200, 0.400), "blue", [3.3, 4.3, 17.4, 11.2])}`),
   drives: FILES.drive,
   trash: drawn((tools) => `${tools.aero(path("M4.500 6.500h15l-1.600 14.200c-.1.700-.6 1.100-1.300 1.100H7.400c-.7 0-1.200-.4-1.300-1.100z"), "ice", [4.5, 6.500, 15, 15.300], { clear: 0.85 })}${tools.line(path("M9 10l.6 8.500M12 10v8.500M15 10l-.6 8.500"), "#4c74a8", 1)}${tools.matte(slab(3.200, 4, 17.600, 2.900, 1.200), "steel")}${tools.line(path("M9.500 3.800V2.300h5v1.500"), "#566478", 1.200)}`),
-  shelves: drawn((tools) => `${tools.matte(slab(4, 3.200, 16, 19, 1.200), "orange")}${tools.matte(slab(6, 5.500, 12, 14.700, 0.300), "white")}${tools.line(path("M8.200 10.500h7.600M8.200 13.300h7.600M8.200 16.100h5"), "#5f86bb", 1.100)}${tools.matte(slab(8, 1.800, 8, 4.200, 1), "steel")}`),
-  reference: drawn((tools) => `${tools.matte(slab(1.500, 4, 21, 16, 0.500), "white")}${scenery(tools, 3.300, 5.800, 17.400, 12.400, 0)}${tools.line(slab(1.500, 4, 21, 16, 0.500), "#566478", 0.600)}`),
+  ...Object.fromEntries([["onedrove", "blue"], ["haybox", "orange"]].map(([name, tone]) => [name, drawn((tools) => tools.glossy(path("M6.5 19.5a5.3 5.3 0 0 1-.6-10.5 7 7 0 0 1 13.4 1.4 4.7 4.7 0 0 1-.6 9.1z"), tone))])),
 };
 
 // ---------- Users: a scene that fills its frame ----------
@@ -315,6 +315,34 @@ const USERS = {
 const SYMBOLS = Object.fromEntries(Object.entries(ICONS).map(([name, markup]) => [name, markup.replace(/ rx="[\d.]+"(?! ry)/g, ' rx="1.5"')]));
 const SEATS = Object.fromEntries(Object.keys(APPS).map((name) => [name, [0, 0, 0.87]]));
 // An app stands by itself, on the ground there is.
-const TILE = { round: "0px", light: { bg: "transparent", edge: "transparent", ink: "#173f85" }, dark: { bg: "transparent", edge: "transparent", ink: "#e8eefb" } };
+const TILE = {
+  round: "0px",
+  seatRound: "var(--round-chip)",
+  light: { bg: "transparent", edge: "transparent", ink: "#173f85", seat: "linear-gradient(#ffffff, #e6eefa)", "seat-edge": "#a9bedd" },
+  dark: { bg: "transparent", edge: "transparent", ink: "#e8eefb", seat: "linear-gradient(#34507f, #22375c)", "seat-edge": "#6f8fc4" },
+};
 
-export const ENAMEL_ICONS = { symbols: SYMBOLS, line: { width: 1.9, cap: "round", join: "round" }, apps: APPS, seats: SEATS, files: FILES, places: PLACES, users: USERS, tile: TILE };
+// The arrow with a tail of those years, white with a thin deep blue line. Its side that is turned away from the light
+// is pale blue, and it floats a little above everything.
+const POINTERS = {
+  shapes: {
+    default: { spot: [8, 4], strokes: [["M8.500 4.500v18.700l4.500-4.100 3.100 7.200 3.300-1.400-3.100-7h5.900z", 0.6, true]], facet: "M9 5.700 21.200 17.500h-5.600l3.100 7-1.300.5-3.700-8.700z" },
+    pointer: linkHand(0.6),
+    text: { spot: [16, 16], strokes: [["M12.300 5.600h2.500l1.200 1.100 1.200-1.100h2.500M12.300 26.400h2.500l1.200-1.100 1.200 1.100h2.500M16 6.700v18.600", 1.5]] },
+    grab: openHand(3.1),
+    grabbing: closedHand(3.1),
+    ...bothWays([["M4.800 16l5.700-5.500v3.700h11v-3.700l5.700 5.500-5.700 5.500v-3.700h-11v3.700z", 0.6, true]]),
+  },
+  layers: { black: [["#ffffff", 2.2], ["#17305f", 0]], white: [["#12305f", 2.2], ["#ffffff", 0]], contrast: [["#ffffff", 5.6], ["#000000", 2.8], ["#ffe500", 0]] },
+  facet: { black: "#3c62a6", white: "#c4d9f6" },
+  line: { cap: "round", join: "round", own: "white", cast: "drop-shadow(1.500px 1.800px 1px rgb(4 14 44 / 0.42))" },
+};
+
+// On the status bar: bright things with a deep blue edge, as in builds 3683 and 3718
+const SIGNS = barSigns({
+  edge: "#0f2350",
+  edgeOpacity: 0.85,
+  colours: { paper: "#f4f8ff", sheet: "#ffffff", print: "#5f7fb4", box: "#c3cede", cone: "#e9eff8", light: "#ffffff", steel: "#c3cede", blue: "#4fa4f2", wave: "#8fe2ff", green: "#5fcf4a", red: "#ff5a48", yellow: "#ffcf4d", orange: "#ff9838", wood: "#e3a65c" },
+});
+
+export const ENAMEL_ICONS = { symbols: SYMBOLS, signs: SIGNS, line: { width: 1.9, cap: "round", join: "round" }, apps: APPS, seats: SEATS, files: FILES, places: PLACES, users: USERS, tile: TILE, pointers: POINTERS };

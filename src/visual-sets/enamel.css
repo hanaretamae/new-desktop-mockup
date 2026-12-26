@@ -20,15 +20,25 @@
   --font-sans: Tahoma, "DejaVu Sans Condensed", Verdana, "Noto Sans", "Noto Sans CJK JP", sans-serif;
   --font-mono: "Lucida Console", "DejaVu Sans Mono", "Liberation Mono", monospace;
   --font-display: "Segoe UI", "Trebuchet MS", "Noto Sans", "Noto Sans CJK JP", var(--font-sans);
+  /* Two weights: plain, and bold for what has to be read. Headings are large, light and coloured instead. */
+  --weight-label: 400;
+  --weight-button: 400;
+  --weight-chosen: 400;
+  --weight-strong: 700;
+  --weight-heading: 400;
+  --kicker-case: none;
+  --kicker-wide: 0;
 }
 
 /* ---------- What lies outside the windows is coated in both themes, so its words are white ---------- */
 #app {
+  --border-accent: var(--system-accent);
+  --border-rest: color-mix(in srgb, var(--system-accent) 22%, #8b93a3);
   --lg-tint: from oklch(from var(--system-accent) 0.37 min(c, 0.09) h) r g b;
   --lg-alpha: 1;
   --lg-rim: rgb(255 255 255 / 0.3);
   --lg-rim-strong: rgb(255 255 255 / 0.5);
-  --radius-window: 12px;
+  --radius-window: 10px;
   --radius-menu: 4px;
   --radius-surface: 6px;
   --ink-rgb: 236 243 255;
@@ -62,10 +72,10 @@
   --button-main: linear-gradient(180deg, oklch(from var(--system-accent) 0.6 min(c, 0.13) h), oklch(from var(--system-accent) 0.53 min(c, 0.14) h) 44%, oklch(from var(--system-accent) 0.48 min(c, 0.14) h) 56%, oklch(from var(--system-accent) 0.56 min(c, 0.14) h));
   --button-main-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), inset 0 0 0 3px oklch(from var(--system-accent) 0.74 min(c, 0.1) h / 0.8);
   --button-main-ink: #ffffff;
-  --pick-bg: linear-gradient(180deg, oklch(from var(--system-accent) 0.5 min(c, 0.12) h), oklch(from var(--system-accent) 0.45 min(c, 0.13) h) 50%, oklch(from var(--system-accent) 0.41 min(c, 0.13) h) 50%, oklch(from var(--system-accent) 0.53 min(c, 0.12) h));
+  --pick-bg: linear-gradient(0deg, oklch(from var(--system-accent) 0.68 min(c, 0.11) h), transparent 7px), linear-gradient(180deg, oklch(from var(--system-accent) 0.47 min(c, 0.14) h), oklch(from var(--system-accent) 0.43 min(c, 0.14) h) 40%, oklch(from var(--system-accent) 0.5 min(c, 0.14) h));
   --pick-edge: rgb(255 255 255 / 0.6);
   --pick-ink: #ffffff;
-  --pick-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6);
+  --pick-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.27 min(c, 0.11) h), inset 0 0 0 2px oklch(from var(--system-accent) 0.66 min(c, 0.09) h);
   --chip-bg: var(--pick-bg);
   --chip-line: transparent;
   --chip-ink: #ffffff;
@@ -94,7 +104,7 @@
 
 /* ---------- In a window the page is white by day and a very dark blue at night ---------- */
 #app[data-theme="light"] :is(.window, .shelf-live-content),
-#app[data-theme="light"] :is(.shelf-live-thumb, .shelf-thumb, .shelf-card-widget, .shelf-card-clip:not(.has-image)),
+#app[data-theme="light"] :is(.shelf-live-thumb, .shelf-thumb, .shelf-card-widget, .shelf-card-clip:not(.has-image), .shelf-clipboard-item),
 #app[data-theme="system-dark"] :is(.window, .shelf-live-thumb, .shelf-thumb, .shelf-card-widget, .shelf-live-content) {
   --lg-tint: from oklch(from var(--system-accent) 0.94 min(c, 0.02) h) r g b;
   --lg-rim: #a9bedd;
@@ -124,14 +134,14 @@
   --button-plain: linear-gradient(180deg, #ffffff, oklch(from var(--system-accent) 0.96 min(c, 0.012) h) 44%, oklch(from var(--system-accent) 0.915 min(c, 0.028) h) 56%, oklch(from var(--system-accent) 0.95 min(c, 0.018) h));
   --button-plain-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.52 min(c, 0.05) h);
   --button-main: linear-gradient(180deg, #ffffff, oklch(from var(--system-accent) 0.965 min(c, 0.016) h) 44%, oklch(from var(--system-accent) 0.9 min(c, 0.05) h) 56%, oklch(from var(--system-accent) 0.94 min(c, 0.03) h));
-  --button-main-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.45 min(c, 0.09) h), inset 0 0 0 3px oklch(from var(--system-accent) 0.76 min(c, 0.1) h);
+  --button-main-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.45 min(c, 0.09) h), inset 0 0 0 2px oklch(from var(--system-accent) 0.82 min(c, 0.08) h), inset 0 -2px 2px 1px oklch(from var(--system-accent) 0.68 min(c, 0.17) h);
   --button-main-ink: #0c121d;
-  --pick-bg: linear-gradient(180deg, oklch(from var(--system-accent) 0.86 min(c, 0.065) h), oklch(from var(--system-accent) 0.77 min(c, 0.09) h));
-  --pick-edge: #ffffff;
-  --pick-ink: #0c1a30;
-  --pick-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.6 min(c, 0.11) h);
-  --chip-bg: oklch(from var(--system-accent) 0.82 min(c, 0.08) h);
-  --chip-ink: #0c1a30;
+  --pick-bg: linear-gradient(0deg, oklch(from var(--system-accent) 0.76 min(c, 0.11) h), transparent 7px), linear-gradient(180deg, oklch(from var(--system-accent) 0.53 min(c, 0.14) h), oklch(from var(--system-accent) 0.48 min(c, 0.14) h) 40%, oklch(from var(--system-accent) 0.525 min(c, 0.14) h));
+  --pick-edge: rgb(255 255 255 / 0.6);
+  --pick-ink: #ffffff;
+  --pick-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.4 min(c, 0.11) h), inset 0 0 0 2px oklch(from var(--system-accent) 0.82 min(c, 0.09) h);
+  --chip-bg: var(--pick-bg);
+  --chip-ink: #ffffff;
   --chip-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.6 min(c, 0.11) h);
   --danger-ink: #a8261a;
   --warn-ink: #6e4a00;
@@ -177,6 +187,7 @@
   --card-block: 1;
   --card-lean: 1.2;
   --shelf-lean: 0;
+  --shelf-round: 3px;
   --card-round: 0px;
   --card-edge: 0 0 0 1px rgb(8 22 56 / 0.3);
   --card-cast: var(--cast-float);
@@ -197,11 +208,11 @@
   --switch-bottom: 0.14;
   --switch-off-edge: inset 0 0 0 1px rgb(110 126 156 / 0.8);
   --window-button-size: 26px; /* two thirds of the bar, as in the builds (LOOK.md) */
-  --window-button-sign: 14px;
-  --window-button-gap: 5px;
+  --window-button-sign: 18px;
+  --window-button-gap: 3px;
   --window-button-near: 1;
   --window-button-under: 1;
-  --window-button-round: 4px;
+  --window-button-round: 0px;
   --window-button-fill: 0.2;
   --window-button-line: 0.5;
   --window-button-edge: none;
@@ -224,9 +235,10 @@
   --sign-light: none;
   --dock-zoom: 0;
   --aurora-light: 1;
-  --aurora-top: 0.34;
-  --aurora-fold: 0.7;
-  --aurora-pace: 0.8;
+  --aurora-top: 0.26;
+  --aurora-fold: 0.72;
+  --aurora-pace: 1;
+  --aurora-shafts: 1;
   --grip: #ffffff;
   --grip-lit: #ffffff;
   --grip-glow: 0 0 0 1px rgb(8 22 56 / 0.55);
@@ -246,7 +258,30 @@
   --wait-thick: 5px;
   --wait-top: 20%;
   --wait-bottom: 20%;
-  --wait-time: 1.7s;
+  --wait-time: 2.7s;
+}
+
+/* ---------- The screen while another design is drawn (transitions.js) ---------- */
+#app {
+  --curtain-ground: linear-gradient(180deg, oklch(from var(--system-accent) 0.36 min(c, 0.1) h), oklch(from var(--system-accent) 0.2 min(c, 0.07) h));
+  --curtain-ink: #ffffff;
+  --curtain-sheet: none;
+  --curtain-sheet-edge: none;
+  --curtain-round: 1px;
+  --curtain-groove: linear-gradient(180deg, #2b3546, #0b0f17 45%, #05070b 60%, #1a2230);
+  --curtain-groove-edge: 0 0 0 1px rgb(255 255 255 / 0.2);
+  --curtain-sign: linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.1) 42%, rgb(0 0 0 / 0.24) 55%, rgb(255 255 255 / 0.2)), linear-gradient(90deg, oklch(from var(--system-accent) 0.3 min(c, 0.09) h), oklch(from var(--system-accent) 0.66 min(c, 0.14) h) 38%, oklch(0.8 0.13 200) 62%, oklch(0.84 0.21 148) 92%);
+}
+
+#app[data-theme="light"] {
+  --curtain-ground: linear-gradient(180deg, oklch(from var(--system-accent) 0.56 min(c, 0.125) h), oklch(from var(--system-accent) 0.36 min(c, 0.11) h));
+  --curtain-ink: #ffffff;
+  --curtain-sheet: none;
+  --curtain-sheet-edge: none;
+  --curtain-round: 1px;
+  --curtain-groove: linear-gradient(180deg, #2b3546, #0b0f17 45%, #05070b 60%, #1a2230);
+  --curtain-groove-edge: 0 0 0 1px rgb(255 255 255 / 0.2);
+  --curtain-sign: linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.1) 42%, rgb(0 0 0 / 0.24) 55%, rgb(255 255 255 / 0.2)), linear-gradient(90deg, oklch(from var(--system-accent) 0.3 min(c, 0.09) h), oklch(from var(--system-accent) 0.66 min(c, 0.14) h) 38%, oklch(0.8 0.13 200) 62%, oklch(0.84 0.21 148) 92%);
 }
 
 /* ---------- Movement: fades, and nothing swings (MOTION.md) ---------- */
@@ -255,7 +290,7 @@
   --ease-change: cubic-bezier(0.4, 0, 0.3, 1);
   --time-press: 0.05s;
   --time-short: 0.15s;
-  --time-move: 0.22s;
+  --time-move: 0.2s;
   --time-long: 0.35s;
   --time-light: 0.5s;
   --ease-press: linear;
@@ -285,32 +320,83 @@
 }
 
 /* ---------- Windows ----------
-   The bar gets lighter from top to bottom, and the frame around the page is of the same coat.
+   As in builds 3683 to 3718 the bar is even from top to bottom and lighter in its middle. The frame around the page is one piece with it:
+   the tone at the ends of the bar goes on down the sides and along the foot, with no line at either edge. Only the bar has light on it, along its
+   upper edge and round its corners, one line. The lower corners are square.
    In the header of an app the coat goes on to the page without a step. */
 #app#app[data-visual-set="enamel"] .window-glass {
-  background: oklch(from var(--system-accent) 0.45 min(c, 0.11) h) !important;
+  border: 0;
+  background: oklch(from var(--system-accent) 0.62 min(c, 0.13) h) !important;
+}
+
+#app#app[data-visual-set="enamel"] .window:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]),
+#app#app[data-visual-set="enamel"] .window:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass {
+  border-radius: var(--radius-window) var(--radius-window) 0 0 !important;
+}
+
+#app#app[data-visual-set="enamel"] .window:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-body {
+  border-radius: 0 !important;
+}
+
+/* So they stay while the window grows to the whole screen. */
+#app#app[data-visual-set="enamel"] .window.is-maximizing:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]),
+#app#app[data-visual-set="enamel"] .window.is-maximizing:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) > :is(.window-glass, .window-body) {
+  border-bottom-right-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+
+#app#app[data-visual-set="enamel"] .window:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  box-sizing: border-box;
+  height: calc(var(--bar-size) + var(--bar-border));
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-top-color: rgb(255 255 255 / 0.28);
+  border-bottom: 0;
+  border-radius: var(--radius-window) var(--radius-window) 0 0;
+  background: linear-gradient(90deg, transparent 12%, rgb(255 255 255 / 0.36) 48% 52%, transparent 88%) 0 0 / 100% 1px no-repeat border-box;
+}
+
+/* The light is weaker on a window that is not in use, and at night. */
+#app#app[data-visual-set="enamel"] .window:not(.is-focused) .window-glass::before,
+#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .window .window-glass::before {
+  opacity: 0.62;
+}
+
+/* A border in the accent colour is what the frame has already: no ring is laid over the bar. */
+#app#app[data-visual-set="enamel"][data-window-border="accent"] .window.window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) > .window-resize-handles {
+  box-shadow: none;
 }
 
 #app#app[data-visual-set="enamel"]:is([data-theme="light"], [data-theme="system-dark"]) .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass,
 #app#app[data-visual-set="enamel"]:is([data-theme="light"], [data-theme="system-dark"]) .window.window .button-board.titlebar {
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.63 min(c, 0.13) h) 1px, oklch(from var(--system-accent) 0.485 min(c, 0.13) h) 2px 5px, oklch(from var(--system-accent) 0.59 min(c, 0.13) h) calc(var(--bar-size) + var(--bar-border)), oklch(from var(--system-accent) 0.55 min(c, 0.13) h) calc(var(--bar-size) + var(--bar-border) + 1px)) !important;
-  box-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.38 min(c, 0.1) h), inset 0 0 0 2px oklch(from var(--system-accent) 0.66 min(c, 0.11) h), var(--cast-float) !important;
+  background: linear-gradient(90deg, oklch(from var(--system-accent) 0.624 min(c, 0.133) h) 18%, oklch(from var(--system-accent) 0.74 min(c, 0.115) h) 48% 52%, oklch(from var(--system-accent) 0.624 min(c, 0.133) h) 82%) 0 0 / 100% calc(var(--bar-size) + var(--bar-border)) no-repeat, oklch(from var(--system-accent) 0.624 min(c, 0.133) h) !important;
+  box-shadow: var(--cast-float) !important;
 }
 
 #app#app[data-visual-set="enamel"]:is([data-theme="light"], [data-theme="system-dark"]) .window:not(.is-focused, .is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass {
-  background: linear-gradient(180deg, oklch(from var(--lively-accent) 0.55 min(c, 0.075) h), oklch(from var(--lively-accent) 0.6 min(c, 0.07) h) calc(var(--bar-size) + var(--bar-border)), oklch(from var(--lively-accent) 0.58 min(c, 0.07) h) calc(var(--bar-size) + var(--bar-border) + 1px)) !important;
-  box-shadow: inset 0 0 0 1px oklch(from var(--lively-accent) 0.47 min(c, 0.07) h), inset 0 0 0 2px oklch(from var(--lively-accent) 0.7 min(c, 0.06) h), var(--cast-lift) !important;
+  background: linear-gradient(90deg, oklch(from var(--lively-accent) 0.585 min(c, 0.115) h) 18%, oklch(from var(--lively-accent) 0.67 min(c, 0.1) h) 48% 52%, oklch(from var(--lively-accent) 0.585 min(c, 0.115) h) 82%) 0 0 / 100% calc(var(--bar-size) + var(--bar-border)) no-repeat, oklch(from var(--lively-accent) 0.585 min(c, 0.115) h) !important;
+  box-shadow: var(--cast-lift) !important;
 }
 
 #app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass,
 #app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .window.window .button-board.titlebar {
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.52 min(c, 0.11) h) 1px, oklch(from var(--system-accent) 0.37 min(c, 0.11) h) 2px 5px, oklch(from var(--system-accent) 0.46 min(c, 0.115) h) calc(var(--bar-size) + var(--bar-border)), oklch(from var(--system-accent) 0.42 min(c, 0.11) h) calc(var(--bar-size) + var(--bar-border) + 1px)) !important;
-  box-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.2 min(c, 0.05) h), inset 0 0 0 2px oklch(from var(--system-accent) 0.54 min(c, 0.1) h), var(--cast-float) !important;
+  background: linear-gradient(90deg, oklch(from var(--system-accent) 0.4 min(c, 0.115) h) 18%, oklch(from var(--system-accent) 0.52 min(c, 0.115) h) 48% 52%, oklch(from var(--system-accent) 0.4 min(c, 0.115) h) 82%) 0 0 / 100% calc(var(--bar-size) + var(--bar-border)) no-repeat, oklch(from var(--system-accent) 0.4 min(c, 0.115) h) !important;
+  box-shadow: var(--cast-float) !important;
 }
 
 #app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not(.is-focused, .is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass {
-  background: oklch(from var(--lively-accent) 0.33 min(c, 0.06) h) !important;
-  box-shadow: inset 0 0 0 1px oklch(from var(--lively-accent) 0.2 min(c, 0.04) h), inset 0 0 0 2px oklch(from var(--lively-accent) 0.44 min(c, 0.06) h), var(--cast-lift) !important;
+  background: linear-gradient(90deg, oklch(from var(--lively-accent) 0.32 min(c, 0.075) h) 18%, oklch(from var(--lively-accent) 0.4 min(c, 0.075) h) 48% 52%, oklch(from var(--lively-accent) 0.32 min(c, 0.075) h) 82%) 0 0 / 100% calc(var(--bar-size) + var(--bar-border)) no-repeat, oklch(from var(--lively-accent) 0.32 min(c, 0.075) h) !important;
+  box-shadow: var(--cast-lift) !important;
+}
+
+#app#app[data-visual-set="enamel"]:not([data-window-border="off"]) .window:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) > .window-body {
+  box-shadow: 0 -1px 0 oklch(from var(--system-accent) 0.585 min(c, 0.11) h) !important;
+}
+
+#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"], [data-window-border="off"]) .window:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) > .window-body {
+  box-shadow: 0 -1px 0 oklch(from var(--system-accent) 0.34 min(c, 0.09) h) !important;
 }
 
 #app#app[data-visual-set="enamel"] .window:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar {
@@ -325,66 +411,97 @@
   opacity: 1 !important;
 }
 
-/* White words on colour have a dark line of shadow below them. */
+/* In the window in use the title has a hard dark shadow, one pixel to the right and below; in the others it is paler and has none. */
 #app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .window-title {
   font-weight: 700;
 }
 
-#app#app[data-visual-set="enamel"] .window:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .window-title {
-  text-shadow: 0 1px 1px rgb(6 20 60 / 0.6);
+#app#app[data-visual-set="enamel"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .window-title {
+  text-shadow: 1px 1px 0 oklch(from var(--system-accent) 0.31 min(c, 0.05) h);
+}
+
+#app#app[data-visual-set="enamel"] .window:not(.is-focused, .is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .window-title.window-title {
+  color: oklch(from var(--lively-accent) 0.93 min(c, 0.035) h) !important;
+  text-shadow: none;
 }
 
 #app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .window-app-button:not(:hover, :focus-visible, .is-menu-open) .window-menu-arrow {
   opacity: 0;
 }
 
-/* The buttons are panes a good deal lighter than the bar, with a dark line around them and a deep sign.
+/* The bar is low, as in builds 3683 and 3718, and the frame above it counts as part of it: the coat reaches down to the
+   page, and the title and the buttons stand in the middle of what is seen as the bar (`--bar-size`, styles.css). */
+#app#app[data-visual-set="enamel"] .window:not(.is-csd, .is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) > .titlebar {
+  box-sizing: border-box;
+  flex-basis: var(--bar-size);
+  height: var(--bar-size);
+  padding-bottom: var(--bar-border);
+}
+
+#app#app[data-visual-set="enamel"] .window:not(.is-csd, .is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) > .titlebar > .window-app-button {
+  height: calc(var(--bar-size) - 6px);
+}
+
+/* The buttons are their signs alone, short, thick and white, with no pane and no line behind them, also under the pointer.
    They keep their share of a bar whose height was changed. */
 #app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar {
-  --window-button-size: round(calc(var(--titlebar-size) * 0.68), 2px);
-  --window-button-sign: round(calc(var(--titlebar-size) * 0.37), 2px);
+  --window-button-size: round(calc(var(--titlebar-size) * 0.64), 2px);
+  --window-button-sign: round(calc(var(--titlebar-size) * 0.42), 2px);
 }
 
 #app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control,
 #app#app[data-visual-set="enamel"] .statusbar .statusbar-window-controls .win-control {
   border: 0 !important;
-  border-radius: 4px !important;
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.68 min(c, 0.11) h), oklch(from var(--system-accent) 0.79 min(c, 0.085) h) 42%, oklch(from var(--system-accent) 0.7 min(c, 0.11) h)) !important;
-  box-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.4 min(c, 0.13) h), inset 0 0 0 2px oklch(from var(--system-accent) 0.86 min(c, 0.07) h / 0.8), 0 1px 0 rgb(255 255 255 / 0.3) !important;
-  color: oklch(from var(--system-accent) 0.35 min(c, 0.13) h) !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: rgb(255 255 255 / 0.86) !important;
   opacity: 1 !important;
-}
-
-#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control,
-#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar .statusbar-window-controls .win-control {
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.45 min(c, 0.1) h), oklch(from var(--system-accent) 0.54 min(c, 0.1) h) 42%, oklch(from var(--system-accent) 0.46 min(c, 0.1) h)) !important;
-  box-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.22 min(c, 0.07) h), inset 0 0 0 2px oklch(from var(--system-accent) 0.7 min(c, 0.08) h / 0.6), 0 1px 0 rgb(255 255 255 / 0.16) !important;
-  color: #ffffff !important;
 }
 
 #app#app[data-visual-set="enamel"] .window:not(.is-focused, .is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control.win-control {
-  background: rgb(255 255 255 / 0.12) !important;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4) !important;
-  color: #ffffff !important;
+  color: rgb(255 255 255 / 0.62) !important;
 }
 
+/* The signs of the builds, whatever Icon Set is in use, on a grid of 18: a short thick bar, a window with a thin frame and a thick bar on top,
+   two such windows one before the other, and a small thick cross. They stand on one line. */
 #app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control svg.icon,
 #app#app[data-visual-set="enamel"] .statusbar .statusbar-window-controls .win-control svg.icon {
+  background: currentColor;
   color: inherit !important;
   opacity: 1 !important;
-  stroke-width: 3;
+}
+
+:is(#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar, #app#app[data-visual-set="enamel"] .statusbar .statusbar-window-controls) .win-control svg.icon > * {
+  display: none;
+}
+
+#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-close svg.icon,
+#app#app[data-visual-set="enamel"] .statusbar .statusbar-window-controls .win-close svg.icon {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath fill-rule='evenodd' d='M4 5h3l2 2.4 2-2.4h3v2l-2.8 3 2.8 3v2h-3l-2-2.4-2 2.4h-3v-2l2.8-3-2.8-3z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath fill-rule='evenodd' d='M4 5h3l2 2.4 2-2.4h3v2l-2.8 3 2.8 3v2h-3l-2-2.4-2 2.4h-3v-2l2.8-3-2.8-3z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-minimize svg.icon,
+#app#app[data-visual-set="enamel"] .statusbar .statusbar-window-controls .win-minimize svg.icon {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath fill-rule='evenodd' d='M4 11h10v4h-10z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath fill-rule='evenodd' d='M4 11h10v4h-10z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-maximize svg.icon {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath fill-rule='evenodd' d='M3 2h12v13h-12zM4 6v8h10v-8z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath fill-rule='evenodd' d='M3 2h12v13h-12zM4 6v8h10v-8z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
+#app#app[data-visual-set="enamel"] .statusbar .statusbar-window-controls .win-maximize svg.icon {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath fill-rule='evenodd' d='M7 2h9v8h-4v-1h3v-5h-7v2h-1zM2 7h9v8h-9zM3 9v5h7v-5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath fill-rule='evenodd' d='M7 2h9v8h-4v-1h3v-5h-7v2h-1zM2 7h9v8h-9zM3 9v5h7v-5z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
 }
 
 #app#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control.win-control:hover,
 #app#app#app[data-visual-set="enamel"] .statusbar .statusbar-window-controls .win-control.win-control:hover {
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.8 min(c, 0.09) h), oklch(from var(--system-accent) 0.64 min(c, 0.13) h) 50%, oklch(from var(--system-accent) 0.55 min(c, 0.14) h) 50%, oklch(from var(--system-accent) 0.76 min(c, 0.11) h)) !important;
-  box-shadow: inset 0 0 0 1px #ffffff !important;
   color: #ffffff !important;
-}
-
-#app#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control.win-close.win-close:hover,
-#app#app#app[data-visual-set="enamel"] .statusbar .statusbar-window-controls .win-control.win-close.win-close:hover {
-  background: linear-gradient(180deg, #f0a08c, #d9583c 50%, #c03a20 50%, #e58266) !important;
+  filter: drop-shadow(0 1px 1px oklch(from var(--system-accent) 0.3 min(c, 0.13) h / 0.9)) drop-shadow(0 0 2px oklch(from var(--system-accent) 0.36 min(c, 0.14) h / 0.75));
 }
 
 /* The title is a button; with its menu open it is held down. */
@@ -404,11 +521,15 @@
   color: #ffffff !important;
 }
 
-/* Tabs: the one in use is of the page, the others are of the coat. */
+/* Tabs: the one in use is of the page, the others are of the coat. They stand on the toolbar. */
+#app#app#app[data-visual-set="enamel"] .csd-header .browser-tabs {
+  align-self: flex-end;
+}
+
 #app#app#app[data-visual-set="enamel"] .csd-header .browser-tab.browser-tab {
   border-radius: 4px 4px 0 0 !important;
-  background: oklch(from var(--system-accent) 0.42 min(c, 0.11) h) !important;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3) !important;
+  background: oklch(from var(--system-accent) 0.52 min(c, 0.125) h) !important;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.36) !important;
   color: #ffffff !important;
 }
 
@@ -425,28 +546,28 @@
 /* ---------- The toolbar of an app is of the coat, a step darker than the bar above it ---------- */
 #app#app#app#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body :is(.content-files .content-toolbar, .content-mail .mail-list-head),
 #app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .browser-toolbar {
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.47 min(c, 0.13) h), oklch(from var(--system-accent) 0.56 min(c, 0.13) h)) !important;
-  box-shadow: inset 0 1px 0 oklch(from var(--system-accent) 0.64 min(c, 0.1) h), inset 0 -1px 0 oklch(from var(--system-accent) 0.42 min(c, 0.1) h) !important;
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.55 min(c, 0.145) h), oklch(from var(--system-accent) 0.64 min(c, 0.135) h)) !important;
+  box-shadow: inset 0 1px 0 oklch(from var(--system-accent) 0.72 min(c, 0.11) h), inset 0 -1px 0 oklch(from var(--system-accent) 0.5 min(c, 0.12) h) !important;
 }
 
 #app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body :is(.content-files .content-toolbar, .content-mail .mail-list-head),
 #app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .browser-toolbar {
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.34 min(c, 0.1) h), oklch(from var(--system-accent) 0.4 min(c, 0.1) h)) !important;
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.38 min(c, 0.11) h), oklch(from var(--system-accent) 0.46 min(c, 0.115) h)) !important;
 }
 
 /* In the folders of the home that have a picture of their own the bar has the colour of that picture. */
 #app#app#app#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body .content-files .files-main[data-home] .content-toolbar {
-  background: linear-gradient(180deg, oklch(from var(--home-tone) 0.47 min(c, 0.15) h), oklch(from var(--home-tone) 0.57 min(c, 0.15) h)) !important;
-  box-shadow: inset 0 1px 0 oklch(from var(--home-tone) 0.68 min(c, 0.15) h), inset 0 -1px 0 oklch(from var(--home-tone) 0.4 min(c, 0.15) h) !important;
+  background: linear-gradient(180deg, oklch(from var(--home-tone) 0.53 min(c, 0.15) h), oklch(from var(--home-tone) 0.62 min(c, 0.15) h)) !important;
+  box-shadow: inset 0 1px 0 oklch(from var(--home-tone) 0.72 min(c, 0.14) h), inset 0 -1px 0 oklch(from var(--home-tone) 0.47 min(c, 0.15) h) !important;
 }
 
 #app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body .content-files .files-main[data-home] .content-toolbar {
-  background: linear-gradient(180deg, oklch(from var(--home-tone) 0.35 min(c, 0.12) h), oklch(from var(--home-tone) 0.42 min(c, 0.12) h)) !important;
+  background: linear-gradient(180deg, oklch(from var(--home-tone) 0.38 min(c, 0.12) h), oklch(from var(--home-tone) 0.46 min(c, 0.12) h)) !important;
   box-shadow: inset 0 1px 0 oklch(from var(--home-tone) 0.54 min(c, 0.12) h), inset 0 -1px 0 oklch(from var(--home-tone) 0.28 min(c, 0.12) h) !important;
 }
 
 #app#app#app#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]):not(.is-focused) .window-body .content-files .files-main[data-home] .content-toolbar {
-  background: linear-gradient(180deg, oklch(from var(--home-tone) 0.52 min(c, 0.03) h), oklch(from var(--home-tone) 0.6 min(c, 0.03) h)) !important;
+  background: linear-gradient(180deg, oklch(from var(--home-tone) 0.6 min(c, 0.03) h), oklch(from var(--home-tone) 0.67 min(c, 0.03) h)) !important;
   box-shadow: inset 0 1px 0 oklch(from var(--home-tone) 0.68 min(c, 0.03) h), inset 0 -1px 0 oklch(from var(--home-tone) 0.46 min(c, 0.03) h) !important;
 }
 
@@ -471,23 +592,120 @@
   color: #ffffff !important;
 }
 
-/* ---------- Bars: a bright line on top, and darker towards the lower edge ---------- */
+/* ---------- Bars: a bright line on top, a band above a step, and lighter towards the lower edge (build 3718) ---------- */
 #app#app#app#app#app[data-visual-set="enamel"] .statusbar {
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.62 min(c, 0.09) h) 1px, oklch(from var(--system-accent) 0.7 min(c, 0.085) h) 1px 2px, oklch(from var(--system-accent) 0.55 min(c, 0.11) h) 5px, oklch(from var(--system-accent) 0.505 min(c, 0.13) h) 10px, oklch(from var(--system-accent) 0.47 min(c, 0.11) h) 60%, oklch(from var(--system-accent) 0.43 min(c, 0.095) h)) !important;
-  box-shadow: inset 0 -1px 0 oklch(from var(--system-accent) 0.34 min(c, 0.08) h) !important;
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.5 min(c, 0.12) h) 1px, oklch(from var(--system-accent) 0.692 min(c, 0.083) h) 1px 2px, oklch(from var(--system-accent) 0.61 min(c, 0.091) h) 2px 4px, oklch(from var(--system-accent) 0.566 min(c, 0.114) h) 5px, oklch(from var(--system-accent) 0.604 min(c, 0.107) h) 50%, oklch(from var(--system-accent) 0.67 min(c, 0.105) h) calc(100% - 4px)) !important;
+  box-shadow: inset 0 -1px 0 oklch(from var(--system-accent) 0.667 min(c, 0.079) h) !important;
 }
 
 #app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar {
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.4 min(c, 0.08) h) 1px, oklch(from var(--system-accent) 0.5 min(c, 0.08) h) 1px 2px, oklch(from var(--system-accent) 0.38 min(c, 0.09) h) 5px, oklch(from var(--system-accent) 0.32 min(c, 0.09) h) 60%, oklch(from var(--system-accent) 0.27 min(c, 0.08) h)) !important;
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.24 min(c, 0.07) h) 1px, oklch(from var(--system-accent) 0.56 min(c, 0.08) h) 1px 2px, oklch(from var(--system-accent) 0.4 min(c, 0.08) h) 2px 4px, oklch(from var(--system-accent) 0.33 min(c, 0.09) h) 5px, oklch(from var(--system-accent) 0.37 min(c, 0.09) h) 50%, oklch(from var(--system-accent) 0.44 min(c, 0.09) h) calc(100% - 4px)) !important;
+  box-shadow: inset 0 -1px 0 oklch(from var(--system-accent) 0.5 min(c, 0.08) h) !important;
 }
 
-/* Cards on a shelf stand upright and are as bright as the windows they come from. */
+/* What lies over the desktop lets it through, as long as nothing says otherwise in the settings (`clearBars`,
+   visual-sets.js). In the concept a plate covers about half of what is behind it (measured at its sidebar), with fine
+   lines of light around it. Where words stand, what shines through is darkened, so that a white page behind stays readable.
+   The bar has its filter on a layer of its own: inside a filtered part nothing else could blur what is behind it. */
+#app#app#app#app#app[data-visual-set="enamel"].has-clear-bars .statusbar {
+  background: none !important;
+  box-shadow: inset 0 -1px 0 oklch(from var(--system-accent) 0.86 min(c, 0.07) h / 0.62) !important;
+  text-shadow: 0 1px 2px rgb(6 20 60 / 0.55);
+}
+
+#app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]).has-clear-bars .statusbar {
+  box-shadow: inset 0 -1px 0 oklch(from var(--system-accent) 0.72 min(c, 0.08) h / 0.5) !important;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"].has-clear-bars .statusbar::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.5 min(c, 0.12) h / 0.73) 1px, oklch(from var(--system-accent) 0.692 min(c, 0.083) h / 0.73) 1px 2px, oklch(from var(--system-accent) 0.61 min(c, 0.091) h / 0.52) 2px 4px, oklch(from var(--system-accent) 0.566 min(c, 0.114) h / 0.48) 5px, oklch(from var(--system-accent) 0.604 min(c, 0.107) h / 0.48) 50%, oklch(from var(--system-accent) 0.67 min(c, 0.105) h / 0.48) calc(100% - 4px));
+  -webkit-backdrop-filter: blur(16px) saturate(1.2) brightness(0.84) !important;
+  backdrop-filter: blur(16px) saturate(1.2) brightness(0.84) !important;
+  pointer-events: none;
+  content: "";
+}
+
+#app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]).has-clear-bars .statusbar::before {
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.24 min(c, 0.07) h / 0.73) 1px, oklch(from var(--system-accent) 0.56 min(c, 0.08) h / 0.68) 1px 2px, oklch(from var(--system-accent) 0.4 min(c, 0.08) h / 0.52) 2px 4px, oklch(from var(--system-accent) 0.33 min(c, 0.09) h / 0.48) 5px, oklch(from var(--system-accent) 0.37 min(c, 0.09) h / 0.48) 50%, oklch(from var(--system-accent) 0.44 min(c, 0.09) h / 0.48) calc(100% - 4px));
+}
+
+/* Behind the shelves stands the sidebar of that time (build 4042): the coat from the bar down to the foot of the
+   screen, with folds of light that run down it, a line of light towards the desktop and a groove between two groups. */
+#app#app#app[data-visual-set="enamel"] .shelf-ground {
+  top: var(--statusbar-height);
+  bottom: 0;
+  width: calc(var(--shelf-extent) + 18px);
+  border-radius: 0;
+  background: linear-gradient(90deg, oklch(from var(--system-accent) 0.45 min(c, 0.12) h), oklch(from var(--system-accent) 0.53 min(c, 0.125) h) 38%, oklch(from var(--system-accent) 0.48 min(c, 0.12) h) 62%, oklch(from var(--system-accent) 0.53 min(c, 0.125) h) 84%, oklch(from var(--system-accent) 0.45 min(c, 0.12) h));
+  box-shadow: inset -1px 0 0 oklch(from var(--system-accent) 0.86 min(c, 0.07) h / 0.75), 1px 0 0 oklch(from var(--system-accent) 0.3 min(c, 0.1) h / 0.7), 3px 0 10px rgb(4 14 50 / 0.3);
+}
+
+#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .shelf-ground {
+  background: linear-gradient(90deg, oklch(from var(--system-accent) 0.27 min(c, 0.12) h), oklch(from var(--system-accent) 0.34 min(c, 0.125) h) 38%, oklch(from var(--system-accent) 0.3 min(c, 0.12) h) 62%, oklch(from var(--system-accent) 0.34 min(c, 0.125) h) 84%, oklch(from var(--system-accent) 0.27 min(c, 0.12) h));
+  box-shadow: inset -1px 0 0 oklch(from var(--system-accent) 0.56 min(c, 0.1) h / 0.8), 1px 0 0 oklch(from var(--system-accent) 0.14 min(c, 0.05) h / 0.8), 3px 0 10px rgb(0 4 20 / 0.45);
+}
+
+#app#app#app[data-visual-set="enamel"].has-clear-bars .shelf-ground {
+  background: linear-gradient(90deg, oklch(from var(--system-accent) 0.45 min(c, 0.12) h / 0.44), oklch(from var(--system-accent) 0.56 min(c, 0.125) h / 0.44) 38%, oklch(from var(--system-accent) 0.49 min(c, 0.12) h / 0.44) 62%, oklch(from var(--system-accent) 0.56 min(c, 0.125) h / 0.44) 84%, oklch(from var(--system-accent) 0.45 min(c, 0.12) h / 0.44));
+  -webkit-backdrop-filter: blur(16px) saturate(1.1) !important;
+  backdrop-filter: blur(16px) saturate(1.1) !important;
+}
+
+#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]).has-clear-bars .shelf-ground {
+  background: linear-gradient(90deg, oklch(from var(--system-accent) 0.27 min(c, 0.12) h / 0.46), oklch(from var(--system-accent) 0.36 min(c, 0.125) h / 0.46) 38%, oklch(from var(--system-accent) 0.3 min(c, 0.12) h / 0.46) 62%, oklch(from var(--system-accent) 0.36 min(c, 0.125) h / 0.46) 84%, oklch(from var(--system-accent) 0.27 min(c, 0.12) h / 0.46));
+}
+
+#app#app#app[data-visual-set="enamel"].has-shelf-ground .shelf-clipboard-back {
+  color: #ffffff !important;
+}
+
+#app#app#app[data-visual-set="enamel"] .shelf-ground-left {
+  left: 0;
+}
+
+#app#app#app[data-visual-set="enamel"] .shelf-ground-right {
+  right: 0;
+  scale: -1 1;
+}
+
+#app#app#app[data-visual-set="enamel"].has-shelf-ground .shelf-group:not(:first-child)::before {
+  content: "";
+  bottom: auto;
+  height: 2px;
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.32 min(c, 0.1) h / 0.5) 1px, oklch(from var(--system-accent) 0.86 min(c, 0.07) h / 0.6) 1px);
+}
+
+/* Cards on a shelf face the front and are as bright as the windows they come from. */
 #app#app#app[data-visual-set="enamel"] .shelf-card {
   filter: none !important;
 }
 
 #app#app#app[data-visual-set="enamel"] .shelf-card.shelf-card-clip:not(.has-image) {
   background: var(--app-card-bg) !important;
+}
+
+/* What was copied: no strip at the side. The sign is white on a glossy pane in the colour of its kind, as the part with the icon in a notification. */
+#app#app#app[data-visual-set="enamel"] .shelf .shelf-clipboard-item {
+  border: 0;
+  background: var(--app-card-bg) !important;
+  box-shadow: var(--app-card-shadow), var(--cast-lift) !important;
+}
+
+#app#app#app[data-visual-set="enamel"] .shelf .shelf-clipboard-item.is-focused {
+  box-shadow: inset 0 0 0 2px var(--system-accent), var(--cast-lift) !important;
+}
+
+#app#app#app[data-visual-set="enamel"] .clip-kind-icon:not(.clip-app-icon) {
+  border-radius: 3px;
+  background: linear-gradient(180deg, oklch(from var(--clip-color) 0.6 min(c, 0.13) h), oklch(from var(--clip-color) 0.42 min(c, 0.11) h));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 0 0 1px oklch(from var(--clip-color) 0.36 min(c, 0.1) h);
+}
+
+#app#app#app[data-visual-set="enamel"] .clip-kind-icon:not(.clip-app-icon) > svg.icon {
+  color: #ffffff !important;
 }
 
 /* What lies on the bar has its colours, not those for lying on the wallpaper. */
@@ -511,22 +729,93 @@
   color: #ffffff !important;
 }
 
-/* The one that is on is lit from below, with a white line around it. */
-#app#app#app[data-visual-set="enamel"] .statusbar :is(.workspace-slot, .status-icon-btn, .tray-item):is(.is-active, .is-pressed, [aria-pressed="true"]) {
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.64 min(c, 0.12) h), oklch(from var(--system-accent) 0.55 min(c, 0.13) h) 50%, oklch(from var(--system-accent) 0.51 min(c, 0.13) h) 50%, oklch(from var(--system-accent) 0.62 min(c, 0.12) h)) !important;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.85) !important;
+/* The one that is on is sunk into the bar: deepest in its middle, and open to the light at the foot (build 3718). */
+#app#app#app[data-visual-set="enamel"] .statusbar :is(.workspace-slot, .status-icon-btn):is(.is-active, .is-pressed, [aria-pressed="true"]) {
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.54 min(c, 0.13) h), oklch(from var(--system-accent) 0.45 min(c, 0.125) h) 40% 58%, oklch(from var(--system-accent) 0.62 min(c, 0.115) h)) !important;
+  box-shadow: inset 0 1px 0 oklch(from var(--system-accent) 0.36 min(c, 0.11) h), inset 1px 0 0 oklch(from var(--system-accent) 0.42 min(c, 0.12) h / 0.7), inset -1px 0 0 oklch(from var(--system-accent) 0.42 min(c, 0.12) h / 0.7) !important;
 }
 
-#app#app#app[data-visual-set="enamel"] .statusbar :is(.workspace-slot, .status-icon-btn, .tray-item, .window-app-button):not(.is-active, .is-pressed, [aria-pressed="true"]):hover {
+#app#app#app[data-visual-set="enamel"] .statusbar :is(.workspace-slot, .status-icon-btn, .tray-item, .window-app-button):not(:is(.is-active, .is-pressed, [aria-pressed="true"]):not(.tray-item)):hover {
   background: linear-gradient(180deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.1)) !important;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5) !important;
 }
 
-/* The clock lies on the bar in plain white figures, and so do its neighbours. */
+/* The clock stands on the bar itself, as in build 4015: the hour large, the minutes small and raised beside it, the
+   date in the place of AM and PM. What goes on beside it lies on the bar as the entries of windows did. */
 #app#app#app#app#app[data-visual-set="enamel"] .statusbar :is(.dynamic-island.dynamic-island, .island-clock-button) {
+  border-color: transparent !important;
   border-radius: 3px !important;
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.37 min(c, 0.1) h), oklch(from var(--system-accent) 0.44 min(c, 0.11) h)) !important;
+  background: none !important;
+  box-shadow: none !important;
   color: #ffffff !important;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .statusbar .island-clock-button::before {
+  content: none;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .statusbar :is(.dynamic-island.dynamic-island, .island-clock-button):hover {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.1)) !important;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5) !important;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .status-center .island-clock-button {
+  height: 34px;
+  padding: 0 8px;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .status-center .island-clock {
+  display: grid;
+  grid-template: auto auto / auto auto;
+  align-items: center;
+  column-gap: 4px;
+  line-height: 1;
+  text-align: left;
+  text-shadow: 0 1px 2px rgb(4 14 50 / 0.5);
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .status-center .clock-time {
+  display: contents;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .status-center .clock-hours {
+  grid-area: 1 / 1 / 3 / 2;
+  font-size: var(--text-large);
+  letter-spacing: -0.02em;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .status-center .clock-minutes {
+  grid-area: 1 / 2;
+  font-size: var(--text-lead);
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .status-center .clock-date {
+  grid-area: 2 / 2;
+  font-size: var(--text-caption);
+  font-weight: 400;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .status-center .clock-colon {
+  display: none;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .status-center .dynamic-island {
+  height: 32px;
+  padding: 0 7px;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .status-center .island-media-thumb {
+  width: 24px;
+  height: 24px;
+  flex-basis: 24px;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .statusbar .island-timer {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--text-body);
 }
 
 /* ---------- Menus and panels: the coat gets darker downwards, and the entry pointed at shines ---------- */
@@ -560,9 +849,9 @@
 
 #app#app#app[data-visual-set="enamel"] .menu-item:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):not(:disabled):is(:hover, :focus-visible),
 #app#app#app[data-visual-set="enamel"] .popover-control .power-item:is(:hover, :focus-visible) {
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.46 min(c, 0.13) h), oklch(from var(--system-accent) 0.5 min(c, 0.13) h) 55%, oklch(from var(--system-accent) 0.64 min(c, 0.12) h)) !important;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.75) !important;
-  color: #ffffff !important;
+  background: var(--pick-bg) !important;
+  box-shadow: var(--pick-shadow) !important;
+  color: var(--pick-ink) !important;
   outline: 0 !important;
 }
 
@@ -590,77 +879,53 @@
   color: oklch(from var(--system-accent) 0.82 min(c, 0.09) h);
 }
 
-/* ---------- Beside the page: a pale blue column with panes on it, each a band and a white sheet ---------- */
-#app#app#app#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside {
-  border-right: 1px solid var(--opaque-border) !important;
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.9 min(c, 0.045) h), oklch(from var(--system-accent) 0.82 min(c, 0.075) h)) !important;
+/* ---------- Beside the page: the same white sheet goes on, without a line between them ---------- */
+#app#app#app#app#app[data-visual-set="enamel"] :is(.window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body, .shelf-live-content > .content:not(.content-blokk, .content-relay, .content-tally)) aside {
+  border-right: 0 !important;
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.99 min(c, 0.005) h), oklch(from var(--system-accent) 0.965 min(c, 0.014) h) 45%, oklch(from var(--system-accent) 0.885 min(c, 0.035) h)) !important;
   box-shadow: none !important;
 }
 
-#app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside {
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.3 min(c, 0.065) h), oklch(from var(--system-accent) 0.24 min(c, 0.06) h)) !important;
+#app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) :is(.window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body, .shelf-live-content > .content:not(.content-blokk, .content-relay, .content-tally)) aside {
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.27 min(c, 0.04) h), oklch(from var(--system-accent) 0.24 min(c, 0.035) h) 45%, oklch(from var(--system-accent) 0.19 min(c, 0.045) h)) !important;
 }
 
-#app#app#app#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside:not(.file-pane) .sidebar-label {
-  margin: 0 !important;
-  padding: 5px 10px !important;
-  border-radius: 5px 5px 0 0;
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.995 min(c, 0.003) h), oklch(from var(--system-accent) 0.9 min(c, 0.055) h));
-  box-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.7 min(c, 0.085) h);
-  color: oklch(from var(--system-accent) 0.4 min(c, 0.13) h) !important;
+/* The pane for the preview belongs to the page. */
+#app#app#app#app#app[data-visual-set="enamel"] :is(.window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body, .shelf-live-content > .content:not(.content-blokk, .content-relay, .content-tally)) aside.file-pane {
+  border-right: 0 !important;
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.97 min(c, 0.014) h), oklch(from var(--system-accent) 0.9 min(c, 0.045) h)) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) :is(.window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body, .shelf-live-content > .content:not(.content-blokk, .content-relay, .content-tally)) aside.file-pane {
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.29 min(c, 0.05) h), oklch(from var(--system-accent) 0.24 min(c, 0.045) h)) !important;
+}
+
+/* A group has its name in the colour of the coat, and its entries lie freely below it. */
+#app#app#app#app#app[data-visual-set="enamel"] :is(.window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body, .shelf-live-content > .content:not(.content-blokk, .content-relay, .content-tally)) aside:not(.file-pane) .sidebar-label {
+  margin: 14px 0 3px !important;
+  padding: 4px 9px !important;
+  background: none !important;
+  color: oklch(from var(--system-accent) 0.47 min(c, 0.15) h) !important;
   font-size: var(--text-body) !important;
   font-weight: 700;
 }
 
-#app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside:not(.file-pane) .sidebar-label {
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.44 min(c, 0.09) h), oklch(from var(--system-accent) 0.35 min(c, 0.085) h));
-  box-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.5 min(c, 0.08) h);
-  color: #ffffff !important;
+#app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) :is(.window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body, .shelf-live-content > .content:not(.content-blokk, .content-relay, .content-tally)) aside:not(.file-pane) .sidebar-label {
+  color: oklch(from var(--system-accent) 0.82 min(c, 0.09) h) !important;
 }
 
-/* The entries lie against one another and make up the sheet that hangs from the band. */
-#app#app#app#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside:not(.file-pane) :is(.sidebar-row, .note-item):is(.sidebar-row, .note-item) {
-  margin: 0 !important;
-  border-right: 1px solid oklch(from var(--system-accent) 0.7 min(c, 0.085) h) !important;
-  border-left: 1px solid oklch(from var(--system-accent) 0.7 min(c, 0.085) h) !important;
-  border-radius: 0 !important;
+#app#app#app#app#app[data-visual-set="enamel"] :is(.window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body, .shelf-live-content > .content:not(.content-blokk, .content-relay, .content-tally)) aside:not(.file-pane) .sidebar-label:first-child {
+  margin-top: 2px !important;
 }
 
-#app#app#app#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside:not(.file-pane) :is(.sidebar-row, .note-item):not(.is-active, :hover) {
-  background: #ffffff !important;
+#app#app#app#app#app[data-visual-set="enamel"] :is(.window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body, .shelf-live-content > .content:not(.content-blokk, .content-relay, .content-tally)) aside:not(.file-pane) :is(.sidebar-row, .note-item):is(.sidebar-row, .note-item) {
+  margin: 0 0 1px !important;
+  border: 0 !important;
+  border-radius: 4px !important;
 }
 
-#app#app#app#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside:not(.file-pane) :is(.sidebar-row, .note-item):is(:last-child, :has(+ .sidebar-label), :not(:has(~ :is(.sidebar-row, .note-item):not([hidden])))) {
-  margin-bottom: 12px !important;
-  border-bottom: 1px solid oklch(from var(--system-accent) 0.7 min(c, 0.085) h) !important;
-  border-radius: 0 0 5px 5px !important;
-}
-
-/* Without a heading the sheet begins with the first entry. */
-#app#app#app#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside:not(.file-pane) :is(.sidebar-row, .note-item):first-child {
-  border-top: 1px solid oklch(from var(--system-accent) 0.7 min(c, 0.085) h) !important;
-  border-top-left-radius: 5px !important;
-  border-top-right-radius: 5px !important;
-}
-
-#app#app#app#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside:not(.file-pane) :is(.sidebar-row, .note-item):hover:not(.is-active) {
-  background: oklch(from var(--system-accent) 0.93 min(c, 0.04) h) !important;
-  box-shadow: none !important;
-}
-
-#app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside:not(.file-pane) :is(.sidebar-row, .note-item):is(.sidebar-row, .note-item) {
-  border-color: oklch(from var(--system-accent) 0.5 min(c, 0.08) h) !important;
-}
-
-#app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside:not(.file-pane) :is(.sidebar-row, .note-item):not(.is-active, :hover) {
-  background: oklch(from var(--system-accent) 0.22 min(c, 0.035) h) !important;
-}
-
-#app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside:not(.file-pane) :is(.sidebar-row, .note-item):hover:not(.is-active) {
-  background: oklch(from var(--system-accent) 0.33 min(c, 0.06) h) !important;
-}
-
-#app#app#app#app#app[data-visual-set="enamel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside .sidebar-row .place-art {
+#app#app#app#app#app[data-visual-set="enamel"] :is(.window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body, .shelf-live-content > .content:not(.content-blokk, .content-relay, .content-tally)) aside .sidebar-row .place-art {
   width: 20px;
   height: 20px;
   margin: 0 -1px;
@@ -701,9 +966,9 @@
   box-shadow: inset 0 0 0 2px oklch(from var(--system-accent) 0.6 min(c, 0.15) h) !important;
 }
 
-/* ---------- Buttons: nearly square plates with a thin line, as in the builds ---------- */
+/* ---------- Buttons: plates with a thin line, whose corners take a quarter of their height, as in the builds ---------- */
 #app#app#app#app[data-visual-set="enamel"] :is(.push-button.push-button.push-button, .select-button):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
-  border-radius: 3px;
+  border-radius: 7px;
 }
 
 #app#app#app#app[data-visual-set="enamel"] .push-button.push-button.push-button.is-main:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
@@ -712,24 +977,24 @@
 
 /* A switch is a short groove with a plate in it. */
 #app#app#app#app[data-visual-set="enamel"] .mock-toggle.mock-toggle.mock-toggle:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
-  border-radius: 4px;
+  border-radius: 6px;
 }
 
 #app#app#app#app[data-visual-set="enamel"] .mock-toggle.mock-toggle.mock-toggle:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *)::after {
-  border-radius: 2px;
+  border-radius: 5px;
 }
 
 /* A few options side by side are one plate, of which the chosen part is held down. */
 #app#app#app#app[data-visual-set="enamel"] .window .window-body .menu-mode-segment:not(.content-toolbar *):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
   padding: 1px !important;
   gap: 0 !important;
-  border-radius: 3px !important;
+  border-radius: 7px !important;
   background: var(--button-plain) !important;
   box-shadow: var(--button-plain-shadow) !important;
 }
 
 #app#app#app#app[data-visual-set="enamel"] .window .window-body .menu-mode-segment:not(.content-toolbar *):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) .menu-mode-option {
-  border-radius: 2px !important;
+  border-radius: 6px !important;
 }
 
 #app#app#app#app[data-visual-set="enamel"] .window .window-body .menu-mode-segment:not(.content-toolbar *):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) .menu-mode-option.is-active {
@@ -744,15 +1009,15 @@
 }
 
 #app#app#app#app[data-visual-set="enamel"] .color-field input {
-  border-radius: 3px;
+  border-radius: 6px;
 }
 
 #app#app#app#app[data-visual-set="enamel"] .color-field input::-webkit-color-swatch {
-  border-radius: 2px;
+  border-radius: 5px;
 }
 
 #app#app#app#app[data-visual-set="enamel"] .color-field input::-moz-color-swatch {
-  border-radius: 2px;
+  border-radius: 5px;
 }
 
 #app#app#app#app[data-visual-set="enamel"] .window .window-body .text-field:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
@@ -805,8 +1070,16 @@
   outline-color: oklch(from var(--system-accent) 0.56 min(c, 0.17) h) !important;
 }
 
-/* ---------- What is chosen ---------- */
-#app#app[data-visual-set="enamel"] :is(.mail-row, .result-row, .monitor-row, .note-item, .sidebar-row, .switcher-card).is-active :not(.app-icon *) {
+/* ---------- What is chosen: one pane, lit at its foot, with white words, wherever it is ---------- */
+#app#app#app#app#app[data-visual-set="enamel"] .window .window-body :is(.file-item, .mail-row, .music-card, .music-track).is-active:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  border-color: transparent !important;
+  background: var(--pick-bg) !important;
+  background-origin: border-box !important;
+  box-shadow: var(--pick-shadow) !important;
+  color: var(--pick-ink) !important;
+}
+
+#app#app[data-visual-set="enamel"] :is(.mail-row, .result-row, .monitor-row, .note-item, .sidebar-row, .switcher-card, .file-item, .music-card, .music-track).is-active :not(.app-icon *) {
   color: var(--pick-ink) !important;
 }
 
@@ -829,7 +1102,8 @@
   background: linear-gradient(90deg, oklch(from var(--system-accent) 0.33 min(c, 0.1) h), oklch(from var(--system-accent) 0.42 min(c, 0.11) h) 50%, oklch(from var(--system-accent) 0.33 min(c, 0.1) h)) !important;
 }
 
-#app#app#app[data-visual-set="enamel"][data-theme="light"] .palette-results {
+#app#app#app[data-visual-set="enamel"][data-theme="light"] .palette-page {
+  --opaque-bg: oklch(from var(--system-accent) 0.955 min(c, 0.018) h); /* the groove of the scroll bar is made from it */
   --ink: #0c121d;
   --ink-muted: #43506a;
   --ink-faint: #56637c;
@@ -838,20 +1112,26 @@
   --fill-rgb: 24 56 112;
   --opaque-border: oklch(from var(--system-accent) 0.83 min(c, 0.05) h);
   --app-card-bg: #ffffff;
-  --pick-bg: linear-gradient(180deg, oklch(from var(--system-accent) 0.93 min(c, 0.045) h), oklch(from var(--system-accent) 0.87 min(c, 0.075) h));
-  --pick-ink: #0c1a30;
-  --pick-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.68 min(c, 0.1) h);
 }
 
-#app#app#app[data-visual-set="enamel"] .palette-results {
+#app#app#app[data-visual-set="enamel"] .palette-page {
   margin: 0 6px;
+  border: 1px solid oklch(from var(--system-accent) 0.36 min(c, 0.08) h);
   border-radius: 5px;
   background: oklch(from var(--system-accent) 0.24 min(c, 0.035) h) !important;
-  box-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.36 min(c, 0.08) h);
   color: var(--ink);
 }
 
-#app#app#app[data-visual-set="enamel"][data-theme="light"] .palette-results {
+/* The bar fills the side of the page from edge to edge, so its ends are cut by the corners of the page alone. */
+#app#app#app[data-visual-set="enamel"] .palette-results {
+  padding-right: 6px;
+}
+
+#app#app[data-visual-set="enamel"] .palette-results::-webkit-scrollbar-button:single-button {
+  border-radius: 0;
+}
+
+#app#app#app[data-visual-set="enamel"][data-theme="light"] .palette-page {
   background: #ffffff !important;
 }
 
@@ -875,6 +1155,26 @@
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.5), inset 0 1px 3px rgb(0 0 0 / 0.3) !important;
 }
 
+#app#app#app#app#app[data-visual-set="enamel"].has-clear-bars .palette-page {
+  background: oklch(from var(--system-accent) 0.2 min(c, 0.035) h / 0.62) !important;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"].has-clear-bars[data-theme="light"] .palette-page {
+  background: rgb(246 250 255 / 0.88) !important;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"].has-clear-bars .palette-search .search-field.search-field:is(*, :focus-within, #app *) {
+  background: oklch(from var(--system-accent) 0.27 min(c, 0.09) h / 0.42) !important;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]).has-clear-bars .palette-search .search-field.search-field:is(*, :focus-within, #app *) {
+  background: oklch(from var(--system-accent) 0.16 min(c, 0.05) h / 0.44) !important;
+}
+
+#app#app#app[data-visual-set="enamel"] .palette-search .search-field .icon {
+  color: #ffffff !important;
+}
+
 /* ---------- Control Center: panes let into the coat, bright when they are on ---------- */
 /* The parts of the popup lie on it and have its inks, not some for lying on the wallpaper. */
 /* The Control Center makes its plain buttons from the tint of the glass, which does not follow the accent. */
@@ -885,13 +1185,13 @@
 
 /* The coat is a panel, so all that is on it keeps clear of its edge. */
 #app#app#app#app[data-visual-set="enamel"] .popover.popover-control {
-  width: 724px;
+  width: calc(var(--popup-part) * 2 + var(--popup-gap) * 3);
   box-sizing: border-box;
-  padding: 14px 16px 16px;
+  padding: 14px var(--popup-gap) 16px;
 }
 
 #app#app#app#app[data-visual-set="enamel"] .popover.popover-control.is-single {
-  width: 366px;
+  width: calc(var(--popup-part) + var(--popup-gap) * 2);
 }
 
 #app#app#app#app[data-visual-set="enamel"] .gallery-stage .popover.popover-control {
@@ -1006,23 +1306,81 @@
   background: linear-gradient(180deg, oklch(from var(--system-accent) 0.38 min(c, 0.1) h), oklch(from var(--system-accent) 0.27 min(c, 0.075) h)) !important;
 }
 
-/* The permissions in use are one lit pane, as everything on the bar that is on. */
+/* The task tray and the permissions in use stand on the bar itself, small things in colour behind a fine groove, as in
+   builds 3683 and 3718. At the end is the pale button with a dark arrow that build 3718 had there. The one whose popup
+   is open is sunk into the bar. */
 #app#app#app#app#app[data-visual-set="enamel"] .status-permissions .permission-list {
   color: #ffffff !important;
 }
 
+#app#app#app#app#app[data-visual-set="enamel"] .statusbar .task-tray:not(.is-editing, :empty),
 #app#app#app#app#app[data-visual-set="enamel"] .status-permissions .permission-summary {
-  gap: 11px;
+  box-sizing: border-box;
+  gap: 2px;
   height: 32px;
-  padding: 0 10px;
+  padding: 0 0 0 8px;
   border: 0 !important;
-  border-radius: 3px;
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.64 min(c, 0.12) h), oklch(from var(--system-accent) 0.55 min(c, 0.13) h) 50%, oklch(from var(--system-accent) 0.51 min(c, 0.13) h) 50%, oklch(from var(--system-accent) 0.62 min(c, 0.12) h)) !important;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.85) !important;
+  border-radius: 0;
+  background: linear-gradient(90deg, oklch(from var(--system-accent) 0.34 min(c, 0.1) h / 0.75) 1px, oklch(from var(--system-accent) 0.88 min(c, 0.07) h / 0.6) 1px) 0 50% / 2px 26px no-repeat !important;
+  box-shadow: none !important;
 }
 
-#app#app#app#app#app[data-visual-set="enamel"] .status-permissions .permission-summary:hover {
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.72 min(c, 0.11) h), oklch(from var(--system-accent) 0.62 min(c, 0.13) h) 50%, oklch(from var(--system-accent) 0.57 min(c, 0.13) h) 50%, oklch(from var(--system-accent) 0.7 min(c, 0.11) h)) !important;
+#app#app#app#app#app[data-visual-set="enamel"] .status-permissions .permission-summary i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 3px;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .status-permissions .permission-summary:hover i {
+  background: rgb(255 255 255 / 0.2);
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .statusbar .task-tray:not(.is-editing) .tray-item {
+  width: 28px;
+  height: 28px;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .statusbar .control-center-button.control-center-button.control-center-button {
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  width: 50px;
+  height: 28px;
+  padding: 0 0 0 5px;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .statusbar .control-center-button::before {
+  content: "";
+  position: absolute;
+  inset: 7px 5px 7px auto;
+  width: 14px;
+  border: 1px solid oklch(from var(--system-accent) 0.95 min(c, 0.03) h);
+  border-radius: 2px;
+  background: oklch(from var(--system-accent) 0.84 min(c, 0.07) h);
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .statusbar .control-center-button::after {
+  content: "";
+  position: absolute;
+  inset: 12px 8px auto auto;
+  width: 8px;
+  height: 4px;
+  background: oklch(from var(--system-accent) 0.27 min(c, 0.1) h);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .statusbar .control-center-button .control-notify-badge {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  margin: 0;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"] .statusbar :is(.task-tray:not(.is-editing) .tray-item, .control-center-button):is([aria-expanded="true"], :active) {
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.54 min(c, 0.13) h), oklch(from var(--system-accent) 0.45 min(c, 0.125) h) 40% 58%, oklch(from var(--system-accent) 0.62 min(c, 0.115) h)) !important;
+  box-shadow: inset 0 1px 0 oklch(from var(--system-accent) 0.36 min(c, 0.11) h), inset 1px 0 0 oklch(from var(--system-accent) 0.42 min(c, 0.12) h / 0.7), inset -1px 0 0 oklch(from var(--system-accent) 0.42 min(c, 0.12) h / 0.7) !important;
 }
 
 /* The list begins with a band for its heading, and a line parts the rows. */
@@ -1147,14 +1505,13 @@
   color: #101a2c !important;
 }
 
-/* ---------- Waiting: a light that glides through a tube of glass ---------- */
+/* ---------- Waiting: the light in the rod of the start (.run-bar in styles.css) ---------- */
 #app#app#app#app[data-visual-set="enamel"] .wait-ring:not(.is-round) {
-  width: calc(var(--wait-size) * 2.4);
-  height: max(9px, calc(var(--wait-size) * 0.3));
+  width: calc(var(--wait-size) * 2.8);
+  height: max(8px, calc(var(--wait-size) * 0.25));
   overflow: hidden;
-  border-radius: 3px;
-  background: linear-gradient(180deg, color-mix(in srgb, currentColor 26%, transparent), color-mix(in srgb, currentColor 8%, transparent) 48%, color-mix(in srgb, currentColor 16%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 55%, transparent);
+  border-radius: var(--round-line);
+  background: var(--curtain-groove);
   animation: none !important;
 }
 
@@ -1163,22 +1520,11 @@
 }
 
 #app#app[data-visual-set="enamel"] .wait-ring:not(.is-round)::after {
-  position: absolute;
-  inset: 1px auto 1px 0;
-  width: 50%;
-  margin: 0;
-  padding: 0;
   border-radius: 0;
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.93 min(c, 0.06) h), oklch(from var(--system-accent) 0.76 min(c, 0.12) h) 46%, oklch(from var(--system-accent) 0.58 min(c, 0.16) h) 52%, oklch(from var(--system-accent) 0.74 min(c, 0.15) h));
-  -webkit-mask: linear-gradient(90deg, transparent, #000000 42%, #000000 62%, transparent);
-  mask: linear-gradient(90deg, transparent, #000000 42%, #000000 62%, transparent);
-  animation: enamel-glide 1.9s linear infinite;
-  content: "";
-}
-
-@keyframes enamel-glide {
-  from { translate: -100% 0; }
-  to { translate: 200% 0; }
+  background: var(--curtain-sign);
+  -webkit-mask: linear-gradient(90deg, transparent, #000000 45%, #000000 90%, transparent);
+  mask: linear-gradient(90deg, transparent, #000000 45%, #000000 90%, transparent);
+  animation: run-along var(--wait-time) cubic-bezier(0.45, 0.2, 0.55, 0.8) infinite;
 }
 
 /* A switch that is on has the colour, as white on white would look the same as one that is off. */
@@ -1188,10 +1534,10 @@
 
 /* Settings › Windows: on a white page the panes of the buttons are of the coat. */
 #app#app[data-visual-set="enamel"] .button-pool .win-control {
-  border-radius: 4px !important;
-  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.68 min(c, 0.11) h), oklch(from var(--system-accent) 0.79 min(c, 0.085) h) 42%, oklch(from var(--system-accent) 0.7 min(c, 0.11) h)) !important;
+  border-radius: 5px !important;
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.775 min(c, 0.085) h), oklch(from var(--system-accent) 0.725 min(c, 0.105) h) 48%, oklch(from var(--system-accent) 0.8 min(c, 0.09) h)) !important;
   box-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.4 min(c, 0.13) h), inset 0 0 0 2px oklch(from var(--system-accent) 0.86 min(c, 0.07) h / 0.8) !important;
-  color: oklch(from var(--system-accent) 0.35 min(c, 0.13) h) !important;
+  color: oklch(from var(--system-accent) 0.4 min(c, 0.14) h) !important;
 }
 
 /* A window comes up out of the depth: small and leaning back at first, it stands up while it fades in as a whole. */
@@ -1581,4 +1927,42 @@
 
 #app#app#app#app[data-visual-set="enamel"] .palette-search .palette-ai-button.palette-ai-button:is(:hover, :focus-visible, .is-active) {
   background: rgb(255 255 255 / 0.2) !important;
+}
+
+/* ---------- The launcher and the workspace peek let the desktop through (`clearBars`) ----------
+   Menus, notifications and what opens from the status bar are solid. */
+#app#app#app#app#app[data-visual-set="enamel"].has-clear-bars :is(.workspace-panel, .palette-panel) {
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.5 min(c, 0.17) h / 0.56), oklch(from var(--system-accent) 0.37 min(c, 0.15) h / 0.62)) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.2) brightness(0.56) !important;
+  backdrop-filter: blur(20px) saturate(1.2) brightness(0.56) !important;
+  text-shadow: 0 1px 2px rgb(6 20 60 / 0.4);
+}
+
+#app#app#app#app#app[data-visual-set="enamel"]:not([data-theme="light"], [data-theme="system-dark"]).has-clear-bars :is(.workspace-panel, .palette-panel) {
+  background: linear-gradient(180deg, oklch(from var(--system-accent) 0.36 min(c, 0.1) h / 0.54), oklch(from var(--system-accent) 0.25 min(c, 0.075) h / 0.62)) !important;
+}
+
+#app#app#app#app#app[data-visual-set="enamel"].has-clear-bars .palette-page {
+  text-shadow: none;
+}
+
+/* ---------- Scroll bars on the coat: a dark groove with light arrows, by day too ---------- */
+#app#app[data-visual-set="enamel"] :is(.popover, .context-menu, .select-menu, .clipboard-panel, .palette-ai)::-webkit-scrollbar-track,
+#app#app[data-visual-set="enamel"] :is(.popover, .context-menu, .select-menu, .clipboard-panel, .palette-ai) *::-webkit-scrollbar-track {
+  background: rgb(6 20 60 / 0.3);
+}
+
+#app#app[data-visual-set="enamel"] :is(.popover, .context-menu, .select-menu, .clipboard-panel, .palette-ai)::-webkit-scrollbar-button:single-button:not(:hover),
+#app#app[data-visual-set="enamel"] :is(.popover, .context-menu, .select-menu, .clipboard-panel, .palette-ai) *::-webkit-scrollbar-button:single-button:not(:hover) {
+  background-color: transparent;
+}
+
+#app#app[data-visual-set="enamel"] :is(.popover, .context-menu, .select-menu, .clipboard-panel, .palette-ai)::-webkit-scrollbar-button:single-button:vertical:decrement:not(:hover),
+#app#app[data-visual-set="enamel"] :is(.popover, .context-menu, .select-menu, .clipboard-panel, .palette-ai) *::-webkit-scrollbar-button:single-button:vertical:decrement:not(:hover) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Cpath fill='%23dbe8fc' d='M1 6.5 4.5 2.5 8 6.5z'/%3E%3C/svg%3E");
+}
+
+#app#app[data-visual-set="enamel"] :is(.popover, .context-menu, .select-menu, .clipboard-panel, .palette-ai)::-webkit-scrollbar-button:single-button:vertical:increment:not(:hover),
+#app#app[data-visual-set="enamel"] :is(.popover, .context-menu, .select-menu, .clipboard-panel, .palette-ai) *::-webkit-scrollbar-button:single-button:vertical:increment:not(:hover) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='9' height='9'%3E%3Cpath fill='%23dbe8fc' d='M1 2.5 4.5 6.5 8 2.5z'/%3E%3C/svg%3E");
 }

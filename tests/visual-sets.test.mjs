@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { SET_PARTS, VISUAL_SETS, designTexts, useVisualSet, visualSet } from "../src/visual-sets.js";
+import { osName, roundHead, roundMark, shapeMark } from "../src/brand.js";
+import { SET_PARTS, VISUAL_SETS, designTexts, hasClearBars, useVisualSet, visualSet } from "../src/visual-sets.js";
 import { splitSelectors } from "../src/own-theme.js";
 import ja from "../src/locales/ja.js";
 import { setStyles, systemStyles } from "./stylesheet.mjs";
@@ -57,7 +58,9 @@ test("icons are sets of their own, and what one lacks comes from the first", asy
   const { tileValues } = await import("../src/icons.js");
   const { cursorValue } = await import("../src/pointer.js");
   assert.deepEqual(tileValues(), tileValues(first));
+  for (const set of ICON_SETS) for (const tone of ["light", "dark"]) assert.notEqual(tileValues(set)[`--tile-${tone}-seat`], "transparent", `${set.id}: a ground below the thumbnails of a shelf`);
   const own = tileValues({ tile: { round: "50%", dark: { bg: "#000" } } });
+  assert.equal(own["--tile-dark-seat"], "#000");
   assert.deepEqual([own["--tile-round"], own["--tile-dark-bg"], own["--tile-dark-ink"], own["--tile-light-bg"]], ["50%", "#000", first.tile.dark.ink, first.tile.light.bg]);
   const usual = cursorValue("default", "black", 32);
   useIconSet("other", [first, { id: "other", pointers: { shapes: { default: { spot: [0, 0], strokes: [["M1 1h9", 2]] } } } }]);
@@ -109,6 +112,7 @@ test("sets can be compared as pictures and heard without choosing them", async (
   assert.doesNotMatch(forPreview(setStyles(first)), /:root/);
   // Whatever the picture uses is a value of a set, or one that all have.
   const drawn = readFileSync(new URL("../src/set-previews.js", import.meta.url), "utf8").match(/const DRAWING = `([\s\S]*?)`;/)[1];
+  for (const name of ["bar-size", "bar-border", "window-border", "titlebar-size", "wash-at"]) assert.match(drawn, new RegExp(`--${name}: \\d+px`), `without --${name} the rules of the sets for the title bar are void in the picture`);
   for (const [, name] of drawn.matchAll(/var\(--([\w-]+)/g)) assert.ok(parts.includes(name) || name.startsWith("round-"), name);
   assert.match(previewMarkup("dark"), /id="app"[^>]* data-theme="dark"/);
 });
@@ -161,6 +165,7 @@ test("a Theme Set names one set of each kind and a wallpaper", async () => {
     assert.ok(WALLPAPERS.some((known) => known.id === wallpaper), wallpaper);
     assert.equal(themeSetOf(sets), id);
     assert.ok(themeSetChoice(id).includes(`data-theme-set-choice="${id}"`));
+    assert.ok(themeSetChoice(id, (place, tone) => `${place}-${tone}`).includes(`--design-accent:${wallpaper}-dark"`), "in the accent colour of its wallpaper");
   }
   assert.equal(themeSetOf({ ...THEME_SETS[0].sets, icon: THEME_SETS[1].sets.icon }), null, "a mixture is none of them");
 });
@@ -180,6 +185,51 @@ test("Bevel has nothing see-through, blurred, round, shining or moving", async (
   useVisualSet("bevel");
   assert.ok(["transparency", "effects", "animations", "shelfTilt"].every((option) => !setHas(option)));
   useVisualSet(VISUAL_SETS[0].id);
+});
+
+test("Enamel and Bevel center the title, and thumbnails on a shelf have the corners of each design", () => {
+  assert.deepEqual(VISUAL_SETS.filter(({ centeredTitle }) => centeredTitle).map(({ id }) => id), ["enamel", "bevel"]);
+  const round = Object.fromEntries(VISUAL_SETS.map((set) => [set.id, setStyles(set).match(/--shelf-round: ([^;]+);/)?.[1]]));
+  assert.deepEqual(round, { aurora: "var(--radius-window)", pebble: "var(--round-card)", enamel: "3px", aquarelle: "0px", bevel: "0px" });
+  assert.match(systemStyles(), /border-radius: calc\(var\(--shelf-round\) \/ var\(--shelf-thumb-scale\)\) !important;/);
+});
+
+test("The shelves of Enamel face the front, and its sidebars are as white as the page", () => {
+  const { without } = VISUAL_SETS.find(({ id }) => id === "enamel");
+  assert.ok(without.includes("shelfTilt"));
+  const css = setStyles(VISUAL_SETS.find(({ id }) => id === "enamel"));
+  assert.match(css, /--shelf-lean: 0;/);
+  const pages = [...css.matchAll(/content-gallery\) \{\s*background: ([^;]+);/g)].map(([, ground]) => ground);
+  const sidebars = [...css.matchAll(/content-tally\)\) aside \{([^}]+)\}/g)].map(([, body]) => body);
+  assert.deepEqual(sidebars.map((body) => body.match(/background: ([^;]+);/)[1]), pages, "by day and at night");
+  assert.match(sidebars[0], /border-right: 0 !important;/, "no line between them");
+});
+
+test("Enamel lets the desktop through its bar, the sidebar behind its shelves and the launcher, not menus or what opens from the bar", () => {
+  const css = setStyles(VISUAL_SETS.find(({ id }) => id === "enamel"));
+  const clear = [...css.matchAll(/([^{}]+)\{[^}]*[^-]backdrop-filter: blur/g)].map(([, selector]) => selector.trim());
+  assert.equal(clear.length, 3);
+  for (const selector of clear) assert.match(selector, /\.has-clear-bars (\.statusbar::before|\.shelf-ground|:is\(\.workspace-panel, \.palette-panel\))$/);
+  // Every menu is solid.
+  assert.doesNotMatch(css, /\.has-clear-bars [^{]*\.(?:context|select)-menu/);
+  for (const [selector] of css.matchAll(/^[^{}\n]*\.has-clear-bars [^{]*/gm)) assert.doesNotMatch(selector, /\.(popover|island-shell|permission-shell|toast|banner)/, "solid");
+  assert.doesNotMatch(css, /\}\s*\{/, "no rule without a selector");
+  // The bar has it on a layer of its own, or what opens inside the bar could not blur anything.
+  assert.ok(!clear.some((selector) => selector.endsWith(".statusbar")));
+  // The groove of the scroll bar in the launcher is made from the ground of its page, not from that of the coat.
+  assert.match(css, /\[data-theme="light"\] \.palette-page \{\s*--opaque-bg:/);
+  assert.equal(hasClearBars(), false);
+  useVisualSet("enamel");
+  assert.equal(hasClearBars(), true);
+  useVisualSet(VISUAL_SETS[0].id);
+});
+
+test("the page of the launcher is a frame around what scrolls", () => {
+  assert.match(readFileSync(new URL("../index.html", import.meta.url), "utf8"), /<div class="palette-page">\s*<div class="palette-results" id="launcher-results"/);
+  assert.match(systemStyles(), /\.palette-page \{[^}]*overflow: hidden;/);
+  assert.match(systemStyles(), /\.palette-page > \.palette-results \{[^}]*scrollbar-gutter: stable;/, "rows do not move when the bar comes");
+  // Corners on what scrolls would not cut its bar.
+  for (const set of VISUAL_SETS) assert.doesNotMatch(setStyles(set), /\.palette-results \{[^}]*(border-radius|background): (?!none)/, set.id);
 });
 
 test("every halo takes its size from the set", () => {
@@ -306,6 +356,28 @@ test("the button that shows the desktop has a picture where the design or the us
   assert.match(read("../src/styles.css"), /\.has-desktop-button \.statusbar-show-desktop-edge::before \{\s*content: none/);
 });
 
+test("something lies behind the shelves where the design or the user wants it", async () => {
+  const { readFileSync } = await import("node:fs");
+  const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
+  assert.deepEqual(VISUAL_SETS.filter(({ shelfGround }) => shelfGround).map(({ id }) => id), ["enamel", "bevel"]);
+  assert.match(read("../src/main.js"), /ui\.shelfGround === "always" \|\| \(ui\.shelfGround === "auto" && hasShelfGround\(\)\)/);
+  assert.match(read("../src/config.js"), /"shelf\/background", "layout\/shelfGround"/);
+  assert.match(read("../assets/defaults/horness.kdl"), /shelf \{[^}]*background "auto"/);
+  // It follows its shelf in the document, so that it comes and goes with it.
+  for (const side of ["left", "right"]) assert.match(read("../index.html"), new RegExp(`id="shelf-${side}-groups"></div>\\s*</div>\\s*</section>\\s*<i class="shelf-ground shelf-ground-${side}"`));
+  const css = read("../src/styles.css");
+  assert.match(css, /\.shelf\.is-obscured \+ \.shelf-ground \{\s*opacity: 0;/);
+  assert.match(css, /\n\.shelf-ground \{[^}]*display: none;/);
+  // Bevel has a tile for each group and no panel, but for a list of clips.
+  const bevel = setStyles(VISUAL_SETS.find(({ id }) => id === "bevel"));
+  assert.match(bevel, /\.has-shelf-ground \.shelf-group::before \{\s*content: "";/);
+  assert.match(bevel, /"bevel"\] \.shelf-ground \{\s*visibility: hidden;/);
+  // The tiles touch: each takes half of the gap between the groups, whatever it is.
+  assert.match(css, /--tile-pad: calc\(var\(--group-gap, 24px\) \/ 2\);/);
+  assert.match(css, /#app\.has-shelf-ground \.shelf-groups \{\s*gap: 24px;/);
+  assert.match(read("../src/main.js"), /const SHELF_GROUND_GAP = 24;/);
+});
+
 test("nothing lies over the scroll bar of a window", async () => {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
@@ -323,7 +395,7 @@ test("Enamel coats everything in the accent, and clipboard cards have the inks o
   const tints = [...css.matchAll(/--lg-tint: ([^;]+);/g)].map(([, value]) => value).filter((value) => !value.startsWith("inherit"));
   assert.equal(tints.length, 4);
   for (const tint of tints) assert.match(tint, /^from oklch\(from var\(--system-accent\) .* r g b$/);
-  assert.match(css, /\[data-theme="light"\] :is\([^)]*\.shelf-card-clip:not\(\.has-image\)\),[^{]*\{[^}]*--ink: #0c121d;/);
+  assert.match(css, /\[data-theme="light"\] :is\([^)]*\.shelf-card-clip:not\(\.has-image\), \.shelf-clipboard-item\),[^{]*\{[^}]*--ink: #0c121d;/);
 });
 
 test("sets with a light page for code give its numbers and tabs dark inks", () => {
@@ -364,8 +436,161 @@ test("the mark at the edge that shows the desktop lies in the status bar", () =>
   }
 });
 
-test("Enamel: window buttons take two thirds of the bar, and the permissions in use are a lit pane", () => {
+test("Pebble has a logo of round shapes with its name", () => {
+  assert.equal(VISUAL_SETS.find(({ id }) => id === "pebble").logo, "shape");
+  assert.match(shapeMark(), /class="mark-ground"/);
+  assert.ok(shapeMark().includes(roundHead()) && roundMark().includes(roundHead()));
+  assert.match(osName({ manner: "shape" }), /class="os-name is-shape"/);
+});
+
+test("The bars of Enamel: even and lighter in the middle on a window, lighter towards the foot on the status bar", () => {
   const css = readFileSync(new URL("../src/visual-sets/enamel.css", import.meta.url), "utf8");
-  assert.match(css, /\.titlebar \{\s*--window-button-size: round\(calc\(var\(--titlebar-size\) \* 0\.68\), 2px\);/);
-  assert.match(css, /\.permission-summary \{[^}]*border-radius: 3px;/);
+  const title = css.split(".window.window .button-board.titlebar {\n")[1].split("}")[0];
+  assert.match(title, /linear-gradient\(90deg, [^;]* 48% 52%/);
+  const light = [...css.split('[data-visual-set="enamel"] .statusbar {\n')[1].split("}")[0].split("background:")[1].split(";")[0].matchAll(/accent\) ([\d.]+)/g)].map(([, value]) => Number(value));
+  assert.ok(light[1] > light[2] && light[2] > light[3], "a bright line, a band and a step");
+  assert.ok(light[3] < light[4] && light[4] < light[5], "then lighter to the foot");
+});
+
+test("Enamel: window buttons keep their share of the bar, and the permissions in use have no pane", () => {
+  const css = readFileSync(new URL("../src/visual-sets/enamel.css", import.meta.url), "utf8");
+  assert.match(css, /\.titlebar \{\s*--window-button-size: round\(calc\(var\(--titlebar-size\) \* 0\.64\), 2px\);/);
+  assert.match(css, /\.permission-summary \{[^}]*border: 0 !important;\s*border-radius: 0;/);
+});
+
+test("what is on in the tray is not lit, and a mirrored sidebar goes to its own side", () => {
+  for (const set of VISUAL_SETS) {
+    for (const [selectors] of rulesOf(setStyles(set))) {
+      for (const selector of selectors) assert.doesNotMatch(selector, /\.tray-item[^:]*\):is\(\.is-active/, set.id);
+    }
+  }
+  // A scale turns the way of a transform round, but not that of `translate`.
+  assert.match(plain(systemStyles()), /\.shelf\.is-obscured \+ \.shelf-ground \{\s*opacity: 0;\s*translate: var\(--ground-away\) 0;/);
+});
+
+test("the curtain of a change has the look of the design that is left", () => {
+  const waits = VISUAL_SETS.map((set) => set.waits);
+  const css = plain(systemStyles());
+  assert.equal(new Set(waits).size, VISUAL_SETS.length, "a sign of its own for each");
+  for (const sign of waits) assert.ok(css.includes(`.change-curtain[data-sign="${sign}"]`), sign);
+  const own = css.slice(css.indexOf(".change-curtain {"), css.indexOf("html::after"));
+  // Enamel has the light of its start here and wherever something waits.
+  const [rod, light] = [/\.run-bar \{[^}]*?background: ([^;]+);/, /\.run-bar > i \{[^}]*?background: ([^;]+);/].map((find) => css.match(find)[1]);
+  const enamel = plain(setStyles(VISUAL_SETS.find(({ id }) => id === "enamel")));
+  assert.deepEqual([...enamel.matchAll(/--curtain-groove: ([^;]+);/g)].map(([, value]) => value), [rod, rod]);
+  assert.deepEqual([...enamel.matchAll(/--curtain-sign: ([^;]+);/g)].map(([, value]) => value), [light, light]);
+  assert.match(enamel, /\.wait-ring:not\(\.is-round\)::after \{[^}]*background: var\(--curtain-sign\);[^}]*animation: run-along/);
+  // What moves is a transform, but for the next shape, which may be late.
+  for (const name of ["turn", "fall", "pass", "run", "pole"]) assert.doesNotMatch(css.slice(css.indexOf(`@keyframes curtain-${name} {`)).split("\n}")[0].replace(/animation-timing-function: [^;]+;|transform: [^;]+;/g, ""), /[a-z-]+: /, name);
+  assert.match(own, /\[data-sign="shape"\] b \{[^}]*animation: shape-wait/);
+  // The values of a set are exchanged behind it.
+  for (const name of parts.filter((name) => !name.startsWith("curtain-") && name !== "wait-time")) assert.ok(!own.includes(`var(--${name})`), name);
+});
+
+test("the picture that is chosen has a ring in Pebble, which has no shadows", () => {
+  assert.match(plain(setStyles(VISUAL_SETS.find(({ id }) => id === "pebble"))), /\.picture-option\.is-active \.picture \{\s*box-shadow: [^;]*var\(--system-accent\) !important;/);
+});
+
+test("the arrows of Aquarelle's scroll bar stand out from their buttons in both themes", () => {
+  const css = setStyles(VISUAL_SETS.find(({ id }) => id === "aquarelle"));
+  const dark = ':not([data-theme="light"], [data-theme="system-dark"])';
+  for (const way of ["vertical:decrement", "vertical:increment", "horizontal:decrement", "horizontal:increment"]) {
+    const arrow = (theme) => css.split(`#app[data-visual-set="aquarelle"]${theme} ::-webkit-scrollbar-button:single-button:${way} {`)[1]?.match(/fill='%23([0-9a-f]{6})'/)?.[1];
+    assert.equal(arrow(""), "2458ae", way);
+    assert.equal(arrow(dark), "ffffff", way);
+  }
+});
+
+test("the open island has media and timer at the left, the calendar at the right", () => {
+  const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+  const popup = main.slice(main.indexOf('return `<div class="island-popover'));
+  assert.ok(popup.indexOf("${dynamicRegion}") < popup.indexOf('class="island-clock-panel"'));
+});
+
+test("each design has the weights of its own time for words", () => {
+  const of = (id, name) => setStyles(VISUAL_SETS.find((set) => set.id === id)).match(new RegExp(`--${name}: ([^;]+);`))?.[1];
+  for (const id of ["enamel", "aquarelle", "bevel"]) assert.deepEqual([of(id, "weight-label"), of(id, "weight-button"), of(id, "weight-strong")], ["400", "400", "700"], id);
+  for (const { id } of VISUAL_SETS) assert.equal(of(id, "kicker-case"), id === "aurora" ? "uppercase" : "none", id);
+  assert.match(systemStyles(), /#app \.push-button\.push-button\.push-button \{[^}]*font-weight: var\(--weight-button\);/);
+});
+
+test("the parts of the island popup and of the Control Center are of one width in every design", () => {
+  const css = systemStyles();
+  assert.match(css, /--popup-part: 330px;/);
+  for (const part of [".popover-control .control-center-layout", ".popover-island .island-popover", "#app .popover.is-expanded-island .island-popover.has-dynamic-content"]) {
+    const rule = css.split(`\n${part} {`).at(-1).split("}")[0];
+    assert.match(rule, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);\s*gap: var\(--popup-gap\);/, part);
+  }
+  for (const set of VISUAL_SETS) {
+    for (const [, width] of (setStyles(set) ?? "").matchAll(/\.popover\.popover-control(?:\.is-single)? \{\s*width: ([^;]+);/g)) assert.match(width, /^auto$|var\(--popup-part\)/, set.id);
+  }
+});
+
+test("what is chosen in Enamel is one lit pane with white words, on a page as in a menu", () => {
+  const css = setStyles(VISUAL_SETS.find(({ id }) => id === "enamel"));
+  const looks = [...css.matchAll(/--pick-bg: ([^;]+);/g)].map(([, look]) => look);
+  assert.equal(looks.length, 2, "at night and by day, and no other in the launcher");
+  for (const look of looks) {
+    assert.match(look, /^linear-gradient\(0deg, [^,]+, [^,]+, transparent 7px\), /, "the light lies below the words");
+    // White needs a ground of no more than 0.53 in oklch for 4.5 : 1, whatever the accent is.
+    const body = [...look.split("transparent 7px), ")[1].matchAll(/system-accent\) ([\d.]+)/g)].map(([, light]) => Number(light));
+    assert.ok(body.length === 3 && Math.max(...body) <= 0.53, body.join());
+  }
+  assert.deepEqual([...css.matchAll(/--pick-ink: ([^;]+);/g)].map(([, ink]) => ink), ["#ffffff", "#ffffff"]);
+  assert.match(css, /:is\(\.file-item, \.mail-row, \.music-card, \.music-track\)\.is-active[^{]*\{[^}]*background: var\(--pick-bg\)/);
+  assert.match(css, /\.menu-item[^{]*:is\(:hover, :focus-visible\),[^{]*\{\s*background: var\(--pick-bg\)/);
+});
+
+test("In Enamel the frame of a window is one flat piece with its bar, with one line of light, and its buttons are white signs without a pane", () => {
+  const css = readFileSync(new URL("../src/visual-sets/enamel.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, name, body]) => [name.trim(), body]);
+  const glass = rules.filter(([name]) => /\.window-glass$/.test(name));
+  assert.ok(glass.some(([name, body]) => name.endsWith('"enamel"] .window-glass') && /border: 0;/.test(body)), "no line of the common glass");
+  for (const [name, body] of glass) assert.doesNotMatch(body, /box-shadow:[^;]*inset/, name);
+  assert.ok(glass.some(([, body]) => /border-radius: var\(--radius-window\) var\(--radius-window\) 0 0 !important/.test(body)), "square at the foot");
+  const [, light] = rules.find(([name]) => name.endsWith(".window-glass::before"));
+  assert.match(light, /height: calc\(var\(--bar-size\) \+ var\(--bar-border\)\)/, "light on the bar only");
+  const [, button] = rules.find(([name]) => /\.titlebar \.win-control,/.test(name));
+  assert.match(button, /background: none !important;[^}]*color: rgb\(255 255 255/);
+  assert.equal(light.match(/linear-gradient/g).length, 1, "one line, not two");
+  assert.match(css, /--window-button-round: 0px;/);
+});
+
+test("Enamel draws the four signs of the window buttons itself, so that they do not depend on the Icon Set", () => {
+  const css = readFileSync(new URL("../src/visual-sets/enamel.css", import.meta.url), "utf8");
+  const shapes = [...css.matchAll(/\.win-(close|minimize|maximize) svg\.icon \{\s*-webkit-mask: ([^;]+);\s*mask: ([^;]+);/g)];
+  assert.deepEqual(shapes.map(([, name]) => name), ["close", "minimize", "maximize", "maximize"]);
+  assert.equal(new Set(shapes.map(([, , mask]) => mask)).size, 4, "going back has a sign of its own");
+  for (const [, name, prefixed, mask] of shapes) assert.equal(prefixed, mask, name);
+});
+
+test("in Enamel and Aquarelle nothing in the task tray has a pane at rest, and the one that is open can be told", () => {
+  for (const id of ["enamel", "aquarelle"]) {
+    const css = readFileSync(new URL(`../src/visual-sets/${id}.css`, import.meta.url), "utf8");
+    assert.match(css, /\.task-tray:not\(\.is-editing, :empty\),\s*[^{]*\.permission-summary \{/, `${id}: both groups are drawn alike`);
+    assert.match(css, /\.tray-item, \.control-center-button\):is\(\[aria-expanded="true"\], :active\) \{\s*background: linear-gradient/, id);
+  }
+});
+
+test("the title bar of Enamel is low, and its title stands in the middle of bar and frame together", () => {
+  const css = readFileSync(new URL("../src/visual-sets/enamel.css", import.meta.url), "utf8");
+  const common = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.match(common, /"enamel"\] \.window:not\(\.is-csd, \.is-maximized\)[^{]*\{\s*--bar-size: calc\(var\(--titlebar-size\) - 8px\);\s*--bar-border: var\(--window-border\);/);
+  assert.match(css, /> \.titlebar \{[^}]*height: var\(--bar-size\);\s*padding-bottom: var\(--bar-border\);/);
+});
+
+test("the sign of a clip has a ground in every design, and a strip only where the design has one", () => {
+  const styles = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.match(styles, /\n\.clip-kind-icon:not\(\.clip-app-icon\) \{[^}]*background: linear-gradient/);
+  assert.doesNotMatch(styles, /\.(clip-card|shelf-clipboard-item) \{[^}]*border-left/);
+  for (const set of VISUAL_SETS.filter(({ id }) => id !== "aurora")) {
+    const css = setStyles(set);
+    assert.match(css, new RegExp(`"${set.id}"\\] \\.clip-kind-icon:not\\(\\.clip-app-icon\\) \\{[^}]*background: `), set.id);
+    assert.equal(/\.clip-card \{[^}]*var\(--clip-color\)/.test(css), ["aquarelle", "bevel"].includes(set.id), set.id);
+  }
+});
+
+test("a sidebar of Aquarelle has the colour of the page", () => {
+  const css = setStyles(VISUAL_SETS.find(({ id }) => id === "aquarelle"));
+  for (const [, rule] of css.matchAll(/\.window-body (?:aside|:is\(\.content-files, \.content-mail\) > aside) \{([^}]*background[^}]*)\}/g)) assert.match(rule, /var\(--window-content-bg\) !important/);
 });

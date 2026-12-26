@@ -1,7 +1,7 @@
 // Draws the stages of session.js over the desktop: firmware, start, sign-in,
 // lock screen and the way out. The wallpaper behind them is the desktop's own.
 import { avatarUrl } from "./avatars.js";
-import { glassMark, osName, shorthornMark } from "./brand.js";
+import { glassMark, osName, shapeMark, shorthornMark } from "./brand.js";
 import { classicMark, washMark } from "./classic-logo.js";
 import { waitRing } from "./components.js";
 import { getLanguage, t } from "./i18n.js";
@@ -9,11 +9,11 @@ import { bootMenuMarkup, openBootMenu } from "./boot-menu.js";
 import { firmwareMarkup, makerLogo, openSetup } from "./firmware-view.js";
 import { firmwareSettings, keepsLogo } from "./firmware.js";
 import { svgIcon } from "./icons.js";
-import { beginsAnew, endTimes, OS_BUILD, OS_NAME, STAGES, USERS, acceptsPassword, act, advance, isRenewal, restoreSession, shelfUsers, userById, timed } from "./session.js";
+import { beginsAnew, endTimes, OS_BUILD, OS_NAME, STAGES, USERS, acceptsPassword, act, advance, isMachine, isRenewal, restoreSession, shelfUsers, userById, timed } from "./session.js";
 import { hasLog, logAt } from "./boot-log.js";
 import { milliseconds } from "./pace.js";
 import { SMALL_BLOCK, pictureCard } from "./picture-card.js";
-import { bands, beams, BOOT_FORMS, faceShapes, pageFoot, pageMarkup, pageStrip } from "./paper-screens.js";
+import { CLOCK_SHAPE, bands, beams, BOOT_FORMS, faceShapes, pageFoot, pageMarkup, pageStrip } from "./paper-screens.js";
 import { areaOf, formOf, hasPanel, screenStyle, screenValues } from "./screen-sets.js";
 import { endMarkup, startMarkup, waitMarkup, waitBar } from "./start-panel.js";
 import { lightSilk } from "./silk-light.js";
@@ -25,6 +25,7 @@ const COVER_MS = 500; // as in styles.css
 // A time of the set in use for the screen that is up, in ms
 const timeOf = (name, area = areaOf(session.stage)) => milliseconds(screenValues(area)[`screen-${name}`]);
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const SPRING = "cubic-bezier(0.38, 1.21, 0.22, 1)"; // as --ease-spring of Pebble
 let layer = null;
 let options = null;
 let session = null;
@@ -67,6 +68,8 @@ const pageLogo = (area) => ({ mark: PAGE_LOGOS[formOf(area)]() });
 const PART_FORMS = ["shapes", "ledge"];
 const partForm = (stage = session.stage) => PART_FORMS.find((form) => form === formOf(areaOf(stage)));
 const onLedge = () => partForm() === "ledge";
+// A clock on a shape, and beside it one panel with all there is to do
+const inPanel = () => partForm() === "shapes";
 // Behind it is a ground of its own.
 const ledge = () => `${beams}<i class="session-ledge" aria-hidden="true"></i>`;
 const faceOf = (user) => (partForm() === "shapes" ? ` style="${faceShapes(USERS.indexOf(user))}"` : "");
@@ -134,12 +137,13 @@ const powerMarkup = () => `<div class="session-power">
 const switchMarkup = () => `<div class="session-power session-switch"><button class="session-round" type="button" data-session-action="switchUser"><i>${svgIcon("users")}</i><span>${t("Switch user")}</span></button></div>`;
 
 // The logo and the name go with the time a Login Set is from.
-const LOGIN_MANNERS = { plates: "classic", page: "wash" };
-const loginLogo = () => ({ classic: classicMark, wash: washMark })[LOGIN_MANNERS[formOf("login")]]?.() ?? shorthornMark();
+const LOGIN_MANNERS = { plates: "classic", page: "wash", shapes: "shape" };
+const loginLogo = () => ({ classic: classicMark, wash: washMark, shape: shapeMark })[LOGIN_MANNERS[formOf("login")]]?.() ?? shorthornMark();
 const brandMarkup = () => `<p class="session-brand">${onLedge() ? glassMark("ox-login") : loginLogo()}<span>${osName({ manner: LOGIN_MANNERS[formOf("login")] })}<small>${t("Evaluation copy")} ${OS_BUILD}</small></span></p>`;
 const busyMarkup = ({ label }) => `<div class="session-busy" role="status">${onLedge() ? "" : waitRing({ size: "large", round: true })}<p>${label}</p></div>`;
 
-const CLOCK = '<div class="session-clock" data-session-clock></div>';
+// In shapes the clock has one of its own to lie on (styles.css).
+const clockMarkup = () => `<div class="session-clock"${["login", "lock"].some((area) => formOf(area) === "shapes") ? ` style="${CLOCK_SHAPE}"` : ""} data-session-clock></div>`;
 
 // The picture as a card, as on the shelf, and beside it the name and the
 // field, halfway up the picture.
@@ -152,7 +156,7 @@ const passMarkup = (user) => `<div class="session-pass${isInside(user) ? " is-in
 // The users wait on a shelf at the bottom, all facing the front: first those who are signed in, then a line and the others.
 // A list on paper says so beside the name too; on the shelf it is said once the card is taken.
 // The one who is asked for the password is not on it.
-const tileMarkup = (user, isIn) => `<button class="session-user" type="button"${isIn ? ` aria-label="${t("{name}, signed in", { name: t(user.name) })}"` : ""} tabindex="${user === currentUser() ? 0 : -1}" data-session-user="${user.id}"${faceOf(user)}><span class="shelf-face">${avatarMarkup(user)}${onLedge() ? SMALL_BLOCK : ""}</span><span class="session-user-name">${t(user.name)}${isIn && isPage() ? `<small>${t("Signed in")}</small>` : ""}</span></button>`;
+const tileMarkup = (user, isIn) => `<button class="session-user" type="button"${isIn ? ` aria-label="${t("{name}, signed in", { name: t(user.name) })}"` : ""} tabindex="${user === currentUser() ? 0 : -1}" data-session-user="${user.id}"${faceOf(user)}><span class="shelf-face">${avatarMarkup(user)}${onLedge() ? SMALL_BLOCK : ""}</span><span class="session-user-name">${t(user.name)}${isIn && (isPage() || inPanel()) ? `<small>${t("Signed in")}</small>` : ""}</span></button>`;
 const shelfMarkup = () => {
   const [inside, others] = shelfUsers(session);
   const line = inside.length && others.length ? '<i class="session-divider" role="separator" aria-orientation="vertical"></i>' : "";
@@ -160,16 +164,18 @@ const shelfMarkup = () => {
 };
 
 // On paper the users are a list, and the one who is asked opens in it. The heading says what to do.
-const loginPage = (inside) => `${pageMarkup({ heading: t("Welcome"), note: t("To sign in, click your name."), ...pageLogo("login") })}${CLOCK}${inside}${powerMarkup()}${pageFoot()}`;
+const loginPage = (inside) => `${pageMarkup({ heading: t("Welcome"), note: t("To sign in, click your name."), ...pageLogo("login") })}${clockMarkup()}${inside}${powerMarkup()}${pageFoot()}`;
 // On the plates it says as well who is using the computer, as Windows NT did.
 const lockNotice = () => formOf("lock") === "plates" ? `<p class="page-notice"><strong>${t("This computer is in use and has been locked.")}</strong>${t("Only {name} can unlock it.", { name: t(currentUser().name) })}</p>` : "";
-const lockPage = () => `${pageMarkup({ heading: t("Locked"), note: t("Click or press any key to unlock"), then: t("Type your password to go on."), ...pageLogo("lock") })}${CLOCK}${lockNotice()}
+const lockPage = () => `${pageMarkup({ heading: t("Locked"), note: t("Click or press any key to unlock"), then: t("Type your password to go on."), ...pageLogo("lock") })}${clockMarkup()}${lockNotice()}
   <div class="session-unlock" inert><div class="session-shelf">${passMarkup(currentUser())}</div>${switchMarkup()}${powerMarkup()}</div>`;
+const panelMarkup = ({ heading, people, before = "" }) => `<section class="shape-panel">${brandMarkup()}<div class="shape-ask"><h1>${heading}</h1>${people}</div><div class="shape-tools">${before}${powerMarkup()}</div></section>`;
+const passRow = () => `<div class="session-shelf">${passMarkup(currentUser())}</div>`;
 const passPage = (user) => loginPage(`<div class="session-shelf">${passMarkup(user)}</div>`);
 
 const VIEWS = {
   off: () => `<button class="session-switch-on" type="button" data-session-action="power">${svgIcon("power")}<span>${t("Press to turn on")}</span></button>
-    <div class="session-options">${options.choices().map(({ id, icon, label, value }) => `<button type="button" data-session-choice="${id}" aria-label="${value ? `${label}: ${value}` : label}" title="${label}">${svgIcon(icon)}<span>${value ?? label}</span></button>`).join("")}</div>`,
+    <div class="session-options">${options.choices().map(({ id, icon, label, value }) => `<button type="button" data-session-choice="${id}" aria-label="${value ? `${label}: ${value}` : label}" title="${label}">${svgIcon(icon)}<span>${value ?? label}</span></button>`).join("")}<span class="session-design" title="${t("Theme Set")}">${svgIcon("brush")}${options.designs()}</span></div>`,
   // Always English: the firmware does not know the language of the system
   firmware: () => firmwareMarkup(),
   setup: () => "", // drawn by openSetup
@@ -184,11 +190,11 @@ const VIEWS = {
       ? `<div class="session-firmware is-starting" ${status}>${makerLogo(firmwareSettings())}${waitRing({ size: "large", round: !hasPanel("boot") && !formOf("boot") })}<footer class="session-boot-os">${shorthornMark()}<span>${osName()}</span></footer></div>`
       : `<div class="session-boot" ${status}>${shorthornMark()}<p>${osName()}</p>${waitRing({ size: "large", round: true })}</div>`;
   },
-  login: () => isPage() ? loginPage(shelfMarkup()) : `${onLedge() ? ledge() : ""}${CLOCK}${brandMarkup()}${shelfMarkup()}${powerMarkup()}`,
+  login: () => isPage() ? loginPage(shelfMarkup()) : inPanel() ? `${clockMarkup()}${panelMarkup({ heading: t("Welcome"), people: shelfMarkup() })}` : `${onLedge() ? ledge() : ""}${clockMarkup()}${brandMarkup()}${shelfMarkup()}${powerMarkup()}`,
   // Only drawn if there is no sign-in screen to stay on
-  welcome: () => isPage() ? passPage(currentUser()) : `${onLedge() ? ledge() : ""}${CLOCK}${brandMarkup()}${passMarkup(currentUser())}`,
-  lock: () => isPage() ? lockPage() : `${onLedge() ? ledge() + brandMarkup() : ""}${CLOCK}<p class="session-hint" data-session-reveal>${svgIcon("lock")} ${t("Click or press any key to unlock")}</p>
-    <div class="session-unlock" inert>${passMarkup(currentUser())}${switchMarkup()}${powerMarkup()}</div>`,
+  welcome: () => isPage() ? passPage(currentUser()) : inPanel() ? `${clockMarkup()}${panelMarkup({ heading: t("Welcome"), people: passRow() })}` : `${onLedge() ? ledge() : ""}${clockMarkup()}${brandMarkup()}${passMarkup(currentUser())}`,
+  lock: () => isPage() ? lockPage() : `${onLedge() ? ledge() + brandMarkup() : ""}${clockMarkup()}<p class="session-hint" data-session-reveal>${svgIcon("lock")} ${t("Click or press any key to unlock")}</p>
+    <div class="session-unlock" inert>${inPanel() ? panelMarkup({ heading: t("Locked"), people: passRow(), before: switchMarkup() }) : `${passMarkup(currentUser())}${switchMarkup()}${powerMarkup()}`}</div>`,
   logout: () => {
     if (isPage() && !hasPanel("login")) return `${pageMarkup({ heading: t("Logging out…"), ...pageLogo("login") })}`;
     return `${isPage() ? pageStrip() : onLedge() ? ledge() + brandMarkup() : ""}${(hasPanel("login") ? waitMarkup : busyMarkup)({ label: t("Logging out…"), takes: STAGES.logout.after })}`;
@@ -290,9 +296,12 @@ function draw() {
   const staying = stage === "welcome" ? shownStage()?.querySelector(".session-pass") : null;
   // A screen with a ground of its own hides the one before, which stays below until then.
   const covers = stage !== "desktop" && (isPage() || onLedge());
+  const before = options.root.dataset.session;
+  const cuts = isMachine(stage) || isMachine(before);
   let leaving = 0;
   for (const old of staying ? [] : layer.querySelectorAll(".session-stage")) {
-    if (old.classList.contains("is-leaving")) continue;
+    if (cuts) old.remove();
+    if (cuts || old.classList.contains("is-leaving")) continue;
     leaving = Math.max(leaving, covers ? timeOf("enter") + 60 : timeOf("leave", old.dataset.area));
     const flying = stage === "desktop" && !calm && !old.matches(".is-page") && old.querySelector(".session-pass");
     if (flying) {
@@ -305,8 +314,8 @@ function draw() {
     window.setTimeout(() => old.remove(), calm ? 0 : leaving);
   }
   if (stage !== "welcome") picked = null;
-  // The first stage is simply there; later ones fade in.
-  const first = !options.root.dataset.session;
+  // The first stage is simply there, as is what the computer hands over to; later ones fade in.
+  const first = !before || cuts;
   options.root.dataset.session = stage;
   const away = stage !== "desktop";
   layer.hidden = false;
@@ -389,6 +398,11 @@ function flyIn(pass, tile) {
   const timing = { duration: timeOf("flight"), fill: "backwards" };
   slab.animate(slabFlight(tile, slab.getBoundingClientRect()), timing);
   if (!slab.classList.contains("is-still")) slab.querySelector(".slab-turn").animate(slabTurn(), timing);
+  sweepOut(pass);
+}
+
+// Name and password come out from behind the picture, and go back there.
+function sweepOut(pass) {
   pass.querySelector(".session-who").animate(
     [
       { opacity: 0, transform: "translateX(-170px)", filter: "blur(12px)" },
@@ -397,6 +411,10 @@ function flyIn(pass, tile) {
     ],
     { duration: timeOf("flight") * 0.61, delay: timeOf("flight") * 0.61, fill: "backwards", easing: EASE },
   );
+}
+
+function sweepBack(pass) {
+  pass.querySelector(".session-who").animate([{ opacity: 1 }, { opacity: 0, transform: "translateX(-60px)", filter: "blur(8px)" }], { duration: 300, fill: "forwards", easing: "ease-in" });
 }
 
 // On the lock screen the user is there at once: picture and field rise together.
@@ -461,6 +479,32 @@ function closeRow(focus = false) {
   if (focus) view.querySelector(".session-shelf").focus({ preventScroll: true });
 }
 
+// In the panel the row of a user grows into a card, picture and all, while the one that was open becomes a row again.
+function growRow(id, focus = false) {
+  const view = shownStage();
+  const partOf = (user) => {
+    const row = user === picked ? view.querySelector(".session-pass") : view.querySelector(`[data-session-user="${user}"]`);
+    return { row, picture: row.querySelector(".session-slab, .user-avatar") };
+  };
+  const sizes = (user) => {
+    const { row, picture } = partOf(user);
+    return { row: row.offsetHeight, picture: picture.offsetWidth };
+  };
+  const changing = [picked, id].filter(Boolean);
+  const before = changing.map(sizes);
+  if (id) openRow(id);
+  else closeRow(focus);
+  if (options.reduced()) return;
+  changing.forEach((user, index) => {
+    const { row, picture } = partOf(user);
+    const now = sizes(user);
+    const timing = { duration: timeOf("flight"), easing: SPRING };
+    row.animate([{ height: `${before[index].row}px` }, { height: `${now.row}px` }], timing);
+    picture.animate([before[index].picture, now.picture].map((size) => ({ width: `${size}px`, height: `${size}px` })), timing);
+    row.querySelector(".session-who, .session-user-name").animate([{ opacity: 0 }, { opacity: 1 }], { duration: timeOf("flight") * 0.6, easing: "ease-out" });
+  });
+}
+
 // The large picture comes up out of the small one on the ledge as a block of glass that turns round once, and goes
 // back the same way.
 function rise(from, slab, timing) {
@@ -495,12 +539,7 @@ function bringUp(id) {
   if (!options.reduced()) {
     const time = timeOf("flight");
     rise(from, view.lastElementChild.querySelector(".session-slab"), { duration: time, fill: "backwards" });
-    // Name and field shoot in from the left, behind the block, drawn out by their speed.
-    view.lastElementChild.querySelector(".session-who").animate([
-      { opacity: 0, transform: "translateX(-90vw) scaleX(3)", filter: "blur(5px)" },
-      { opacity: 0.75, transform: "translateX(-6vw) scaleX(2.4)", filter: "blur(4px)", offset: 0.5, easing: "cubic-bezier(0.1, 0.7, 0.3, 1)" },
-      { opacity: 1, transform: "none", filter: "blur(0px)" },
-    ], { duration: time * 0.36, delay: time * 0.6, fill: "both" }).finished.then((animation) => animation.cancel(), () => {});
+    sweepOut(view.lastElementChild);
   }
   focusWallpaper();
   focusField();
@@ -531,7 +570,7 @@ function letGo(focus = false, leaving = null) {
   picture.style.visibility = "hidden";
   home.classList.add("is-arriving");
   const flown = rise(flatRect(picture), slab, { duration: timeOf("return"), direction: "reverse", fill: "both" });
-  pass.querySelector(".session-who").animate([{ opacity: 1 }, { opacity: 0 }], { duration: timeOf("return") * 0.6, fill: "forwards" });
+  sweepBack(pass);
   flown.finished.then(() => {
     // Picked again meanwhile
     if (!pass.isConnected) return;
@@ -545,6 +584,7 @@ function pickUser(id) {
   if (id === picked) return focusField();
   if (isPage()) return openRow(id);
   if (onLedge()) return bringUp(id);
+  if (inPanel()) return growRow(id);
   const view = shownStage();
   const tile = view.querySelector(`[data-session-user="${id}"]`);
   // Called back on its way to the shelf, it turns round where it is.
@@ -578,6 +618,7 @@ function arrive(tile) {
 function putBack(focus = false, leaving = null) {
   if (isPage()) return closeRow(focus);
   if (onLedge()) return letGo(focus);
+  if (inPanel()) return picked ? growRow(null, focus) : undefined;
   if (!picked) return;
   const view = shownStage();
   const tile = view.querySelector(`[data-session-user="${picked}"]`);
@@ -604,7 +645,7 @@ function putBack(focus = false, leaving = null) {
   picture.style.visibility = "hidden";
   // The tile lies flat until the card is there, also under the pointer.
   tile.classList.add("is-arriving");
-  pass.querySelector(".session-who").animate([{ opacity: 1 }, { opacity: 0, transform: "translateX(-60px)", filter: "blur(8px)" }], { duration: 300, fill: "forwards", easing: "ease-in" });
+  sweepBack(pass);
   if (!slab.classList.contains("is-still")) slab.querySelector(".slab-turn").animate(turn, timing);
   // However it swayed, it faces the front before it arrives.
   const sway = slab.querySelector(".slab-sway");
@@ -632,7 +673,7 @@ function putBack(focus = false, leaving = null) {
 // The question makes way for the greeting; the picture stays where it is.
 function welcome(pass, calm) {
   const form = pass.querySelector("form");
-  pass.querySelector(".session-name p").textContent = t(isPage() ? "Signing in…" : "Welcome"); // the page has welcomed everyone
+  pass.querySelector(".session-name p").textContent = t(isPage() || inPanel() ? "Signing in…" : "Welcome"); // page and panel have welcomed everyone
   pass.classList.add("is-welcome");
   // In a page it says so where the field was, with what the start of the set waits with.
   if (isPage()) pass.querySelector(".session-name").insertAdjacentHTML("beforeend", { plates: waitBar(STAGES.welcome.after) }[pageForm("login")] ?? bands);
@@ -669,6 +710,7 @@ function wayToCenter(slab) {
 // the slab flies to the Control Center, where the user is found from now on.
 function flyAway(view) {
   view.classList.add("is-flying");
+  if (view.matches(".is-shapes")) return undefined; // panel and clock leave by themselves (styles.css)
   if (view.matches(".is-ledge")) return sinkAway(view);
   view.querySelectorAll(".session-user:not(.is-away)").forEach((part, index) => {
     part.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(150px)" }], { duration: 340, delay: index * 50, fill: "both", easing: "cubic-bezier(0.5, 0, 0.8, 0.4)" });
@@ -685,10 +727,11 @@ function flyAway(view) {
 export function redrawPowerScreen() {
   const view = layer?.querySelector(".session-stage-off:not(.is-leaving)");
   if (!view) return;
-  const chosen = document.activeElement?.dataset.sessionChoice;
+  const own = document.activeElement?.dataset.sessionChoice;
+  const chosen = own ? `[data-session-choice="${own}"]` : document.activeElement?.closest(".session-design") && ".session-design .select-button";
   const byKey = document.activeElement?.matches(":focus-visible:not(.is-quietly-focused)");
   view.innerHTML = VIEWS.off();
-  const next = view.querySelector(chosen ? `[data-session-choice="${chosen}"]` : ".session-switch-on");
+  const next = view.querySelector(chosen || ".session-switch-on");
   if (chosen && byKey) next.focus({ preventScroll: true });
   else focusQuietly(next);
 }
@@ -701,7 +744,7 @@ export function setLockRevealed(on) {
   focusWallpaper();
   view.querySelector(".session-unlock").inert = !on;
   if (on) {
-    if (!isPage()) comeUp(view.querySelector(".session-pass"));
+    if (!isPage() && !inPanel()) comeUp(view.querySelector(".session-pass"));
     focusWallpaper();
     focusField();
   } else view.querySelector("form").reset();
@@ -734,7 +777,8 @@ function onKey(event) {
   if (event.type !== "keydown") return;
   const { stage } = session;
   const plain = !event.metaKey && !event.ctrlKey && !event.altKey;
-  if (stage === "setup" || stage === "menu") ownKeys(event);
+  if (stage === "off") options.selectKey(event);
+  else if (stage === "setup" || stage === "menu") ownKeys(event);
   else if (stage === "firmware" && ["F2", "F8", "Delete"].includes(event.key)) {
     event.preventDefault();
     sessionAction(event.key === "F8" ? "bootMenu" : "setup");
@@ -769,7 +813,9 @@ function onKey(event) {
 
 // settings: root (#app), layer, reduced(), keep (selector of the parts that
 // stay usable), onStage(stage, previous, returning), choices() and
-// choose(id, button) for the options on the power screen.
+// choose(id, button) for the options on the power screen, designs() for the
+// pull-down menu of the Theme Sets there, chooseDesign(id) for the one that was
+// clicked and selectKey(event) for the keys in that menu.
 export function installSession(settings) {
   options = settings;
   layer = settings.layer;
@@ -781,7 +827,9 @@ export function installSession(settings) {
     const action = event.target.closest("[data-session-action]")?.dataset.sessionAction;
     const user = event.target.closest("[data-session-user]")?.dataset.sessionUser;
     const choice = event.target.closest("[data-session-choice]");
-    if (choice) options.choose(choice.dataset.sessionChoice, choice);
+    const design = event.target.closest("[data-theme-set-choice]")?.dataset.themeSetChoice;
+    if (design) options.chooseDesign(design);
+    else if (choice) options.choose(choice.dataset.sessionChoice, choice);
     else if (action === "showPassword") showPassword(event.target.closest("form"));
     else if (action) sessionAction(action);
     else if (user) pickUser(user);
