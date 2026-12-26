@@ -1,12 +1,13 @@
 // Design Gallery: the design language of the apps and the shared parts, shown
 // with the parts themselves (components.js), so it cannot differ from them.
 import { avatarUrl } from "./avatars.js";
-import { SYSTEM_LIGHT } from "./brand.js";
+import { SYSTEM_LIGHT, glassMark, osName, shorthornMark } from "./brand.js";
+import { classicMark, washMark } from "./classic-logo.js";
 import { pictureCard } from "./picture-card.js";
 import { coverUrl } from "./covers.js";
-import { APPS } from "./data.js";
+import { APPS, WALLPAPERS } from "./data.js";
 import COMMON from "./design-texts/common.js";
-import { appIcon, backButton, bannerCountdown, closeButton, waitRing, colorField, controlTile, iconTileChoice, infoCard, keyCaps, levelSlider, menuHead, menuItem, menuItems, menuSeparator, optionList, pageHead, popupCard, popupRow, popupTitle, pushButton, searchField, seekBar, segment, selectButton, settingRow, sidebarRow, slider, stepButton, switchButton, textField, toolButton, trayItem, usageBar } from "./components.js";
+import { appIcon, backButton, bannerCountdown, bannerOptions, closeButton, waitRing, colorField, controlTile, iconTileChoice, infoCard, keyCaps, levelSlider, lightAndDark, menuHead, menuItem, menuItems, menuSeparator, optionList, pageHead, popupCard, popupRow, popupTitle, pushButton, searchField, seekBar, segment, selectButton, settingRow, sidebarRow, slider, stepButton, switchButton, textField, toolButton, trayItem, usageBar } from "./components.js";
 import { t } from "./i18n.js";
 import { FILE_ART, ICONS, ICON_SETS, fileArtwork, svgIcon } from "./icons.js";
 import { pace, styleValue } from "./pace.js";
@@ -19,7 +20,7 @@ import { SCREEN_PARTS, SCREEN_SETS } from "./screen-sets.js";
 import { iconSetChoice, screenSetChoice, soundSamples, soundSetChoice, themeSetChoice, themeSetParts, visualSetChoice } from "./set-previews.js";
 import { THEME_SETS } from "./theme-sets.js";
 import { SOUND_SETS } from "./sounds.js";
-import { SET_PARTS, VISUAL_SETS, designTexts, hasCountdown } from "./visual-sets.js";
+import { SET_PARTS, VISUAL_SETS, designTexts, hasCountdown, runsDown, logoManner } from "./visual-sets.js";
 import { APP_ICON_SIZES, CORNERS, DISTANCES, ICON_SIZES, TEXT_SIZES, TIMES } from "./scale.js";
 import { escapeText } from "./text.js";
 
@@ -183,6 +184,32 @@ const decorationTable = () => {
   return `<table class="deco-table"><thead><tr><td></td><th scope="col">SSD</th><th scope="col">CSD</th></tr></thead><tbody>${DECORATIONS.map(([head, ...cells]) => row(head, ...cells.map(text))).join("")}${row("Apps", `<span class="deco-apps">${apps(false)}</span>`, `<span class="deco-apps">${apps(true)}</span>`)}</tbody></table>`;
 };
 
+// A title bar as windows have it, only to be looked at
+const titleBarSample = (open) => `<div class="titlebar button-board" data-title-at="start" inert><div class="window-controls" data-end="left">${[["close", "x"], ["minimize", "minus"], ["maximize", "maximize"]].map(([name, icon]) => `<button class="win-control win-${name}" type="button">${svgIcon(icon)}</button>`).join("")}</div><button class="window-app-button${open ? " is-menu-open" : ""}" type="button">${appIcon("notes")}<span class="window-title">${text("Window title")}</span><span class="window-menu-arrow">${svgIcon("chevronDown")}</span></button><div class="window-controls" data-end="right"></div></div>`;
+
+// The status bar as it is, with one thing or several beside the clock
+const statusBarSample = (playing) => `<div class="statusbar" inert><div class="status-left" data-status-zone="left"><div class="gallery-workspaces">${[1, 2, 3].map((number) => `<button class="workspace-slot${number === 1 ? " is-active" : ""}" type="button"><span>${number}</span></button>`).join("")}</div></div>
+  <div class="status-middle" data-status-zone="center"><div class="status-center${playing ? " has-dynamic" : ""}">${playing ? `<button class="dynamic-island island-media-pill" data-island-side="left" type="button"><span class="island-media island-media-thumb" style="background-image:url('${coverUrl("Tidal Drift")}')"></span></button>` : ""}<button class="island-clock-button" type="button"><span class="island-clock">12/25 12:34</span></button>${playing ? '<button class="dynamic-island island-timer-pill" data-island-side="right" type="button"><span class="island-timer">12s</span></button>' : ""}</div></div>
+  <div class="status-right" data-status-zone="right">${["wifi", "volume"].map((icon) => `<button class="status-icon-btn" type="button">${svgIcon(icon)}</button>`).join("")}</div></div>`;
+
+const WALLPAPER_NOTES = {
+  bloom: "A flower of glass and two balls before curtains of light. All of it can move.",
+  horn: "The mark of the system, just cast and still warm, in its mould. The heat can move.",
+  meadow: "One tuft of grass is cast in glass, all else is solid. The wind can move it.",
+  weave: "The head of the ox pressed into one flat color, tile by tile. The stamps can be pushed in, one after the other.",
+  wash: "Soft curtains of blue light, an aurora by day that dissolves in too bright a white, with a trace of the amber and peach of the logo. The ox of the title bar goes at the upper right. The curtains can move.",
+  stage: "Folds of blue light that hang down to a polished floor, where they are seen again. The head of the ox stands on it as a plate of glass. The folds can move.",
+  pebbles: "A few large flat shapes that lie over one another. Each can turn at its own pace.",
+  vivid: "Loud colors, to see how glass and text hold up.",
+  "vivid-dark": "The same on a dark ground, in both themes.",
+  test: "Stripes, checks and ramps, to find mistakes in glass and contrast.",
+};
+const wallpaperSample = ({ id, label, colors }) => {
+  const scene = (tone = "") => `<i class="wallpaper-scene" data-scene="${id}" data-tone="${tone}"></i>`;
+  const design = THEME_SETS.find(({ wallpaper }) => wallpaper === id);
+  return `<figure><i class="gallery-wallpaper">${colors ? scene() : lightAndDark(scene)}</i><figcaption>${text(label)}${design ? ` <small>${text("Goes with {name}").replace("{name}", design.label)}</small>` : ""}<small>${text(WALLPAPER_NOTES[id])}</small></figcaption></figure>`;
+};
+
 const POINTER_NAMES = { default: "Arrow", pointer: "Link", text: "Text", grab: "Can be moved", grabbing: "Is being moved", "ew-resize": "Width", "ns-resize": "Height", "nwse-resize": "Corner down", "nesw-resize": "Corner up" };
 
 const AURORA_COVERS = ["Tidal Drift", "Glass Halls", "Shorthorn System Sounds"];
@@ -206,7 +233,7 @@ const sidebarSamples = () => {
 // Notifications as they are, but nothing happens in them
 const noticeSample = (index, { draft, more = 0, now = 1, timed = false, older } = {}) => {
   const notice = { ...NOTICE_SAMPLES[index], code: NOTICE_SAMPLES[index].code && "482913", until: now + 21000 };
-  return `<article class="banner${more ? " is-stack" : ""}" inert><div class="banner-main">${noticeWords(notice)}<time>${text("now")}</time></div>${noticeTools(notice, { draft, now })}${older ? noticeOlder(older.map((other) => NOTICE_SAMPLES[other])) : ""}${noticeMore(older ? older.length : more, {}, Boolean(older))}${!timed ? "" : hasCountdown() ? bannerCountdown() : '<span class="banner-light" aria-hidden="true"><i></i></span>'}</article>`;
+  return `<article class="banner${more ? " is-stack" : ""}" inert><div class="banner-main">${noticeWords(notice)}<time>${text("now")}</time></div>${noticeTools(notice, { draft, now })}${older ? noticeOlder(older.map((other) => NOTICE_SAMPLES[other])) : ""}${noticeMore(older ? older.length : more, {}, Boolean(older))}${!timed ? "" : hasCountdown() ? bannerCountdown() + (runsDown() ? bannerOptions() : "") : '<span class="banner-light" aria-hidden="true"><i></i></span>'}</article>`;
 };
 export const noticePlaceholder = (sender, name) => (sender === RANDOM_SENDER ? t("Random") : t(NOTICE_SAMPLES[sender][name]));
 export const notifierDefaults = () => ({ sender: 0, style: "banner", delay: 0 });
@@ -287,6 +314,11 @@ export const GALLERY_SECTIONS = [
     ${heading("With or without it")}
     <p class="setting-note">${text("The Visual Set decides whether there are curtains at all. Without them the part is filled with the color that covers most of the picture; words on it stay white.")}</p>
     ${[["--aurora-light: 0; --aurora-top: 1", "Filled with one color"], ["--aurora-light: 0", "Only the ground, deeper towards the top"]].map(([look, name]) => `<div style="${look}">${auroraSample(`picture="${coverUrl(AURORA_COVERS[0])}"`, t(name), look, coverUrl(AURORA_COVERS[0]))}</div>`).join("")}` },
+  { id: "wallpapers", group: "Basics", label: "Wallpapers", icon: "photos", title: "What lies behind everything", body: () => `
+    ${rules(own("wallpaper"))}
+    ${heading("All wallpapers")}
+    <p class="setting-note">${text("The wallpaper belongs to the user. A design comes with one, but each goes with every design.")}</p>
+    ${grid("wallpapers", WALLPAPERS.map(wallpaperSample))}` },
   { id: "type", group: "Basics", label: "Type and sizes", icon: "text", title: "Sizes and distances", body: () => `
     ${heading("Sizes of text")}
     ${sheet(...Object.entries(TEXT_SIZES).map(([name, size]) => settingRow({ title: `${size}px`, note: t(TEXT_USES[name]), control: `<span class="gallery-part"><span class="gallery-type" style="font-size:var(--text-${name})">${size < 28 ? text("On the page") : "12:34"}</span><code>--text-${name}</code></span>` })))}
@@ -359,6 +391,10 @@ export const GALLERY_SECTIONS = [
     ${stage(inPopup(popupCard({ icon: "sliders", title: t("Options"), note: t("Its state in a few words"), body: optionList({ label: t("Options"), options: sizes(state, "listSize") }) })), "optionList", "The same as an open pull-down menu")}
     ${heading("Control Center")}
     ${stage(onWallpaper(popupTiles(state)), "popupTitle · controlTile", note("controlCenter"))}` },
+  { id: "statusbar", group: "Parts", label: "Status bar", icon: "menubar", title: "Workspaces, clock and Dynamic Island", body: () => `
+    ${rules(own("statusbar"))}
+    ${stage(statusBarSample(false), "workspace-slot · island-clock-button", "Nothing goes on: the clock alone")}
+    ${stage(statusBarSample(true), "dynamic-island", "Music and a timer beside the clock, in the order in which they began")}` },
   { id: "tooltips", group: "Parts", label: "Tooltips", icon: "info", title: "The name of a thing under the pointer", body: () => `
     ${stage(`<div class="tooltip is-sample">${text("Overview")}</div><div class="tooltip is-sample">${text("Preview")}<kbd>Space</kbd></div><div class="tooltip is-sample" data-side="above">${text("Below the thing, above it where there is no room, and never beyond the screen.")}</div>`, "title → tooltip.js", note("tooltip"))}
     ${sheet(sample("Try it", "Rest on one, then go along the row.", "toolButton", `${toolButton({ icon: "eye", label: t("Preview"), hint: " (Space)" })}${toolButton({ icon: "copy", label: t("Copy"), hint: " (Ctrl+C)" })}${toolButton({ icon: "trash", label: t("Remove") })}`))}
@@ -368,9 +404,13 @@ export const GALLERY_SECTIONS = [
     ${noticeForm(notifier)}
     ${heading("Samples")}
     ${stage(onWallpaper(() => `<div class="gallery-notices">${noticeSample(0)}${noticeSample(0, { draft: "" })}${noticeSample(1)}${noticeSample(2)}${noticeSample(4, { more: 2 })}${noticeSample(4, { older: [4, 4] })}${noticeSample(5)}</div>`), "noticeWords · noticeTools · noticeMore", "A reply, its open field, choices, a code, a group, the same spread out, and one with nothing to do")}
-    ${stage(onWallpaper(() => `<div class="gallery-notices is-timed">${noticeSample(4, { timed: true })}</div>`), hasCountdown() ? "bannerCountdown" : "banner-light", hasCountdown() ? "Time running out: in 5.2 seconds the bar empties and the seconds are counted down. Then the pop-up goes. Here it begins again and again." : "Time running out: in 5.2 seconds the light goes from left to right. When it has arrived, the pop-up goes. Here it begins again and again.")}
+    ${stage(onWallpaper(() => `<div class="gallery-notices is-timed">${noticeSample(4, { timed: true })}</div>`), hasCountdown() ? "bannerCountdown" : "banner-light", runsDown() ? "Time running out: the color in the bar runs down like sand, for 4 seconds with one line of text and for 8 with more. Under the pointer it rests. Here it begins again and again." : hasCountdown() ? "Time running out: in 5.2 seconds the bar empties and the seconds are counted down. Then the pop-up goes. Here it begins again and again." : "Time running out: in 5.2 seconds the light goes from left to right. When it has arrived, the pop-up goes. Here it begins again and again.")}
     ${rules(COMMON.notices)}` },
   { id: "decorations", group: "Windows and lists", label: "Title bars", icon: "window", title: "Who draws the title bar", body: () => `
+    ${rules(own("titlebars"))}
+    ${stage(titleBarSample(false), "titlebar", "Of the window in use")}
+    ${stage(titleBarSample(true), "titlebar · is-menu-open", "While the menu of the title is open")}
+    ${heading("Two kinds")}
     <div><div class="gallery-menus">${[[false, "SSD: title bar of the system", "Server-side decorations"], [true, "CSD: header of the app", "Client-side decorations"]].map(([own, title, name]) => `<figure><div class="gallery-stage">${decoWindow(own)}</div><figcaption>${text(title)}<code>${name}</code></figcaption></figure>`).join("")}</div></div>
     ${sheet(decorationTable())}` },
   { id: "lists", group: "Windows and lists", label: "Lists and cards", icon: "list", title: "Sheets, rows and cards", body: () => `
@@ -393,6 +433,9 @@ export const GALLERY_SECTIONS = [
     ${grid("pointers", POINTER_LOOKS.filter(([id]) => id !== "system").map(([look, label]) => `<figure data-sample-look="${look}" data-sample-size="huge"><i>${pointerMarkup("default", look, 68, `shaken-${look}`)}</i><figcaption>${text(label)}</figcaption></figure>`))}
     <p class="setting-note">${text("Over a shape the pointer takes it on. Shake the mouse to see it swell; its look is chosen in Settings.")}</p>` },
   { id: "icons", group: "Symbols and pointer", label: "Icons", icon: "grid", title: "Symbols and app icons", body: ({ iconTile }) => `
+    ${heading("Logo")}
+    <div><div class="gallery-logo">${({ classic: classicMark, wash: washMark, glass: () => glassMark("ox-gallery") })[logoManner()]?.() ?? shorthornMark()}<p>${osName({ manner: logoManner() })}</p></div></div>
+    <p class="setting-note">${text(note("logo"))}</p>
     ${heading("Background of app icons")}
     ${sheet(settingRow({ title: t("Pictures to choose from"), note: t("Split in two where the dark theme looks different. This is the setting itself."), className: "setting-row-wide gallery-sample", control: `<span class="gallery-part">${iconTileChoice(iconTile)}<code>pictureChoice · iconTileChoice</code></span>` }))}
     ${heading("App icons")}

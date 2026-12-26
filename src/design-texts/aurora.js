@@ -41,7 +41,19 @@ export default {
     ["text", "White words anywhere", "The same in every theme. No color gets so light that white words on it are hard to read."],
     ["timer", "It moves with the thing", "The folds drift and brightness runs along them while the music plays; they come to rest when it stops. Behind the name of the system they always move."],
   ],
+  titlebars: [
+    ["window", "Glass around the page", "The bar and the border are one piece of glass. In windows not in use it is solid and quiet."],
+    ["pointer", "Buttons that wake up", "The window buttons are small and grow when the pointer is near."],
+  ],
+  statusbar: [
+    ["eye", "No bar at all", "The signs lie on the wallpaper and take the ink that can be read there."],
+    ["timer", "Islands are black", "What goes on beside the clock is a black pill with a lit edge. The clock becomes one too while it has company."],
+  ],
+  wallpaper: [
+    ["sparkle", "A flower of glass", "It shows what the windows are made of: thick glass, light from above and an aurora behind it."],
+  ],
   notes: {
+    logo: "One outline in one ink, without a line or a light. It is the same on the wallpaper, in osver and at the start.",
     switchOff: "Flat, without glass and shadow: the knob lies in the groove. It still shows whether it is on. A setting that means nothing at all here is left out instead.",
     options: "One of a few. The chip of glass moves to the choice. Hold and drag, and it stays under the pointer.",
     color: "One of your own, with its value. The color is flat, only the frame around it is glass.",

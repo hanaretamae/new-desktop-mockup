@@ -1,7 +1,7 @@
 // The texts of aquarelle.js in Japanese
 export default {
   "A wash of color": "色のにじみ",
-  "The bar of a window begins in a light blue and changes into a fuller one before the buttons. Where the two meet, ten small squares form the head of the ox.": "ウィンドウのバーは明るい青で始まり、ボタンの手前で濃い青に変わります。2つの青の境目では、10個の小さな四角が牛の頭を形づくります。",
+  "The bar of a window begins in a light blue and changes into a fuller one before the buttons. Where the two meet, small squares form an ox that goes to the left.": "ウィンドウのバーは明るい青で始まり、ボタンの手前で濃い青に変わります。2つの青の境目では、小さな四角が、左へ歩く牛を形づくります。",
   "White paper on ivory": "アイボリーの上の白い紙",
   "What one reads and writes is on white paper. The bars and tools around it are ivory and stay quiet.": "読み書きするものは白い紙の上にあります。周りのバーや道具はアイボリーで、目立ちません。",
   "Thin lines": "細い線",
@@ -38,4 +38,19 @@ export default {
   "The new picture spreads over the old one, as water does on paper.": "紙に水が広がるように、新しい絵が前の絵の上へ広がります。",
   "The title of an element is all it takes. A small note on pale yellow paper.": "要素の title だけで出せます。淡い黄色の小さな紙です。",
   "A low strip has the same wash.": "背の低い帯も同じにじみです。",
+  "The ox in the squares": "四角でできた牛",
+  "Two horns, head, back, legs and a raised tail, going to the left. A cut goes aslant through its rear, where the light blue breaks up into the full one.": "2本の角、頭、背中、脚、上がった尻尾で、左へ歩きます。後ろ側は斜めに切れ、明るい青が濃い青へほどけていきます。",
+  "The title is a button": "タイトルはボタン",
+  "Under the pointer it has a line. While its menu is open it is ivory paper with dark words.": "ポインターを重ねると線が付きます。メニューを開いている間は、濃い文字の生成り色の紙になります。",
+  "Buttons are outlines": "ボタンは輪郭だけ",
+  "Thin squares without a fill, evenly apart. The one that closes has the brightest sign.": "塗りのない細い四角を等間隔に並べます。閉じるボタンの記号がいちばん明るくなります。",
+  "A strip of ivory paper": "生成り色の紙の帯",
+  "Dark words and signs without plates. What is on has the pale blue.": "濃い文字と、台のない記号を置きます。オンのものは淡い青です。",
+  "The clock lies on blue": "時計は青の上",
+  "White figures on the deep color, whether something goes on beside it or not.": "横で何か進行中でもそうでなくても、濃い青の上の白い文字です。",
+  "Light on wet paper": "濡れた紙の光",
+  "A soft, pale picture: the horns of the logo as large sweeps of one blue, which run into each other around a bright middle. At the upper right goes the ox of the title bar. If it moves, the wet paint runs slowly.": "淡く柔らかい絵です。ロゴの角を1つの青の大きな弧にして、明るい中央のまわりでにじませます。右上にはタイトルバーの牛がいます。動かすと、濡れた絵の具がゆっくり流れます。",
+  "No orange in it": "オレンジは使わない",
+  "Orange says where the pointer is, so the picture does without.": "オレンジはポインターの場所を示す色なので、絵には使いません。",
+  "A few simple shapes: the two blues of the title bar in the face, amber horns and a peach muzzle beside them. The ground shows between them, and nothing shines.": "少ない数の単純な形です。顔はタイトルバーと同じ2つの青、角は琥珀色、鼻先は桃色です。形の間には地が見え、光沢はありません。",
 };

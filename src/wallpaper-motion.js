@@ -11,6 +11,7 @@
 // pixel, so a still desktop takes over without a seam.
 // The other drawn wallpapers have their own movement (drawn-wallpaper.js).
 import { DRAWN_MOTIONS, wallpaperAddress } from "./drawn-wallpaper.js";
+import { areaOf } from "./screen-sets.js";
 import { paintWallpaperParts } from "./wallpaper.js";
 
 const STILL_STAGES = ["desktop", "off", "firmware", "setup", "menu", "boot"];
@@ -23,7 +24,7 @@ const FILM_SCALE = 0.5; // the largest of the blurred pictures has half the size
 // On the desktop there is work to do beside it: half the frames are enough.
 const DESKTOP_FRAME_MS = 1000 / 30 - 4;
 
-export const isMoving = (stage, onDesktop = false) => (stage === "desktop" ? onDesktop : !STILL_STAGES.includes(stage));
+export const isMoving = (stage, onDesktop = false, onScreen = true) => (stage === "desktop" ? onDesktop : onScreen && !STILL_STAGES.includes(stage));
 
 // From one amount to another, with a soft start and a soft end
 export function amountAt(from, to, elapsed, duration) {
@@ -162,6 +163,13 @@ const MOTIONS = {
 };
 export const movingWallpapers = Object.keys(MOTIONS);
 
+// While the system starts and ends the wallpaper stays as it is at that moment, wherever it was.
+export const isFrozen = (stage) => areaOf(stage) === "boot";
+
+// How far a wallpaper goes on a stage: not at all if it has no movement of its own, or if the screen has a
+// ground of its own and hides it (`covered`).
+export const motionOn = (stage, wallpaper, { onDesktop = false, onScreen = true, covered = false } = {}) => (isMoving(stage, onDesktop, onScreen) && !covered && movingWallpapers.includes(wallpaper) ? 1 : 0);
+
 // Covers a picture's worth of `size`, as the stylesheet does with the still one
 async function covering(blob, { width, height }) {
   const picture = await createImageBitmap(blob);
@@ -240,13 +248,15 @@ function createPainter(canvas, motion) {
   };
 }
 
-// Returns { setStage(stage), refresh(), change(apply), uncover(), picture() }. The other
-// wallpapers, and a browser without WebGL, only drift a little as a whole, and not
-// on the desktop. `onDesktop()` tells whether the desktop moves, `held()` whether
-// time stands still for now. `change` lets another wallpaper fade in; `picture` is
-// what is to be seen of the moving one now. `film` (scenery.js) gets the wallpaper
+// Returns { setStage(stage), refresh(), change(apply), uncover(), picture(), follow(copy), lookAgain() }. Wallpapers
+// without a movement stay still; in a browser without WebGL those that have one only drift
+// a little as a whole. `onDesktop()` tells whether the desktop moves, `onScreen()` whether the sign-in or lock screen shown does, `covered()` whether the
+// screen hides the wallpaper behind a ground of its own, `cuts()` whether one
+// picture takes the place of another at once. `change` lets another wallpaper fade in; `picture` is
+// what is to be seen of the moving one now, and `follow` lets a copy of the wallpaper element go on moving with it,
+// as in the overview; `lookAgain` is for when windows have come or gone. `film` (scenery.js) gets the wallpaper
 // ahead of time, for windows of Scenery Glass.
-export function installWallpaperMotion(app, { reduced, onDesktop = () => false, held = () => false, film = null }) {
+export function installWallpaperMotion(app, { reduced, cuts = reduced, onDesktop = () => false, onScreen = () => true, covered = () => false, film = null }) {
   const wallpaper = app.querySelector(".wallpaper");
   const canvas = document.createElement("canvas");
   canvas.className = "wallpaper-motion";
@@ -258,11 +268,14 @@ export function installWallpaperMotion(app, { reduced, onDesktop = () => false, 
   let taken = ""; // the picture whose layers the painter has
   let asked = "";
   let amount = 0;
+  let moved = ""; // the wallpaper that `amount` is about
+  let frozen = false;
   let change = { from: 0, to: 0, start: 0, duration: 1 };
   let frame = 0;
   let last = 0;
   let time = 0; // of the animation, in seconds
   let stage = "off";
+  const followers = new Map(); // copies of the wallpaper elsewhere that move with it, and the canvas in each
   let cover = null; // { sheet, moving, url, wallpaper } over the desktop while that comes up
   // The layers shift a little with the pointer, the near ones more.
   const pointer = { x: 0, y: 0 };
@@ -306,8 +319,7 @@ export function installWallpaperMotion(app, { reduced, onDesktop = () => false, 
   const tick = (now) => {
     frame = 0;
     const calm = stage === "desktop" && amount === 1 && change.to === 1;
-    if (!reduced() && (held() || (calm && now - last < DESKTOP_FRAME_MS))) {
-      if (held()) last = now;
+    if (!reduced() && calm && now - last < DESKTOP_FRAME_MS) {
       frame = requestAnimationFrame(tick);
       return;
     }
@@ -344,18 +356,34 @@ export function installWallpaperMotion(app, { reduced, onDesktop = () => false, 
     }
     if (drawn && !done) painter.draw(time, amount, look);
     canvas.hidden = !drawn || done;
-    const drifts = !done && (!motion || painter === null);
+    const drifts = !done && Boolean(motion) && painter === null;
     wallpaper.style.transform = drifts ? `scale(${1 + 0.05 * amount}) translate(${(amount * Math.sin(now / 5200)).toFixed(3)}%, ${(amount * Math.cos(now / 6700)).toFixed(3)}%)` : "";
     followCover(drawn && !done);
+    leadCopies();
     if (filmed && !drawn) film.drift(wallpaper.style.transform || "none");
     else if (!filmed) film?.clear();
     if (!done) frame = requestAnimationFrame(tick);
   };
 
   const refresh = () => {
-    const to = isMoving(stage, onDesktop()) && !reduced() ? 1 : 0;
-    if (to !== change.to) head(to, to ? WAKE_MS : SETTLE_MS);
-    if (frame || !(to || amount)) return;
+    const { wallpaper: id } = app.dataset;
+    if (isFrozen(stage)) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      frozen = true;
+      if (id !== moved) canvas.hidden = true;
+      return;
+    }
+    const to = reduced() ? 0 : motionOn(stage, id, { onDesktop: onDesktop(), onScreen: onScreen(), covered: covered() });
+    // Another one takes its place at rest: it has not moved yet, so it has nothing to come back from.
+    const fresh = id !== moved && amount > 0;
+    if (id !== moved) {
+      moved = id;
+      amount = 0;
+      head(to, to ? WAKE_MS : 1);
+    } else if (to !== change.to || frozen) head(to, to ? WAKE_MS : SETTLE_MS);
+    frozen = false;
+    if (frame || !(to || amount || fresh)) return;
     last = performance.now();
     frame = requestAnimationFrame(tick);
   };
@@ -368,6 +396,25 @@ export function installWallpaperMotion(app, { reduced, onDesktop = () => false, 
     copy.setAttribute("aria-hidden", "true");
     copy.getContext("2d").drawImage(canvas, 0, 0);
     return copy;
+  };
+
+  // In the frame in which the wallpaper itself was drawn, so that none is behind another
+  const leadCopies = () => {
+    for (const [copy, sheet] of followers) {
+      if (!copy.isConnected) followers.delete(copy);
+      copy.style.transform = wallpaper.style.transform;
+      if (canvas.hidden) sheet?.remove();
+      else if (sheet?.isConnected) sheet.getContext("2d").drawImage(canvas, 0, 0, sheet.width, sheet.height);
+      else if (copy.isConnected) follow(copy);
+    }
+  };
+
+  // It has to be on the page by the next frame. Windows that come with it are looked up then too.
+  const follow = (copy) => {
+    const sheet = picture();
+    if (sheet) copy.append(sheet);
+    followers.set(copy, sheet);
+    film?.lookAgain();
   };
 
   // The wallpaper as it is without the canvas, as an element of its own
@@ -393,7 +440,7 @@ export function installWallpaperMotion(app, { reduced, onDesktop = () => false, 
     // The desktop comes up from under the wallpaper, which goes from above it. If the desktop faded in
     // itself, its glass would have nothing behind it until the last moment and then flash.
     uncover() {
-      if (reduced()) return;
+      if (cuts()) return;
       const element = document.createElement("div");
       element.className = "wallpaper-cover";
       element.setAttribute("aria-hidden", "true");
@@ -419,9 +466,11 @@ export function installWallpaperMotion(app, { reduced, onDesktop = () => false, 
     },
     refresh,
     picture,
+    follow,
+    lookAgain: () => film?.lookAgain(),
     change(apply) {
       let old = null;
-      if (!reduced() && stage !== "off") {
+      if (!cuts() && stage !== "off") {
         old = picture();
         old ||= still();
       }

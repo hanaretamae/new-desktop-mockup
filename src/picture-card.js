@@ -4,13 +4,28 @@
 // faces the front again. With another picture it turns round once. The angles are
 // in slab.js; the look is `picture-card` in the style sheet.
 // The set in use decides (--card-moves) whether it is such a thing at all, or a plain
-// picture that stays as it is.
+// picture that stays as it is. With --card-block it is
+// a thick block of clear glass: the picture lies at its back, below a shallow dome from rim to rim.
 import { slabLean, slabTurns } from "./slab.js";
 import { escapeText } from "./text.js";
 
 const DRAG_SLACK = 4;
 const AWAY_MS = 170; // until a card that gets another picture is seen from its edge
 const FRONT_MS = 760;
+
+// The glass over a picture, from the back to the front: the edges of its round side, which draw in a little towards
+// the front in a curve, and the dome on top. `--at` is how far to the front, from -0.5 to 0.5, `--in` how much they
+// have drawn in, from 0 to 1.
+const glassSides = (layers = 24) => Array.from({ length: layers }, (_, index) => {
+  const front = (index + 0.5) / layers;
+  return `<i class="glass-layer" style="--at:${(front - 0.5).toFixed(3)};--in:${(1 - Math.sqrt(1 - front ** 2)).toFixed(3)}"></i>`;
+}).join("");
+
+// The dome alone, for a picture that only faces the front, as the covers in Music. It is there only where
+// --card-block is 1.
+export const GLASS_COVER = '<i class="glass-cover"></i>';
+// What makes a small picture such a block, laid over it: fewer edges are enough there.
+export const SMALL_BLOCK = `${glassSides(12)}${GLASS_COVER}`;
 
 export const pictureCard = (picture, { className = "", swaying = false, attrs = "" } = {}) =>
   `<picture-card class="picture-card ${escapeText(className)}" ${attrs} ${swaying ? "swaying" : ""} aria-hidden="true"><div class="slab-turn"><div class="slab-sway" style="--picture:${picture}"><i class="slab-back"></i><i class="slab-face"></i></div></div></picture-card>`;
@@ -59,6 +74,12 @@ export function installPictureCards(root, { reduced }) {
     connectedCallback() {
       const style = getComputedStyle(this);
       this.classList.toggle("is-still", style.getPropertyValue("--card-moves").trim() === "0");
+      if (style.getPropertyValue("--card-block").trim() === "1" && !this.classList.contains("is-block")) {
+        this.classList.add("is-block");
+        const face = this.querySelector(".slab-face");
+        face.insertAdjacentHTML("beforebegin", glassSides());
+        face.insertAdjacentHTML("afterbegin", GLASS_COVER);
+      }
       const most = parseFloat(style.getPropertyValue("--card-lean"));
       this.most = Number.isFinite(most) ? most : 1;
       seen.observe(this);
@@ -106,6 +127,7 @@ export function installPictureCards(root, { reduced }) {
       this.angles = angles;
       const sway = this.querySelector(".slab-sway");
       sway.style.transform = `rotateX(${angles.nod.toFixed(2)}deg) rotateY(${angles.turn.toFixed(2)}deg)`;
+      sway.style.setProperty("--turned", (angles.turn / 27).toFixed(3));
       sway.style.setProperty("--light", `${(50 + angles.turn * 2 - angles.nod).toFixed(1)}%`);
     }
 

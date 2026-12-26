@@ -170,13 +170,72 @@ test("a click does not skip the start", async () => {
 
 test("Aquarelle starts and ends with four strokes, and asks on a page", async () => {
   const { SCREEN_SETS, formOf } = await import("../src/screen-sets.js");
-  const { bandsMarkup, pageMarkup } = await import("../src/paper-screens.js");
-  assert.deepEqual(["boot", "login", "lock"].map((area) => SCREEN_SETS[area].map((set) => formOf(area, set))), [[null, "bands", null], [null, "page", "plates"], [null, "page", "plates"]]);
+  const { BOOT_FORMS: { bands: bandsMarkup }, pageMarkup } = await import("../src/paper-screens.js");
+  assert.deepEqual(["boot", "login", "lock"].map((area) => SCREEN_SETS[area].map((set) => formOf(area, set))), [[null, "shapes", "run", "bands", null], [null, "shapes", "ledge", "page", "plates"], [null, "shapes", "ledge", "page", "plates"]]);
   const start = bandsMarkup({ label: "Starting", takes: 5400 });
   assert.equal(start.match(/--at:\d/g).length, 4);
   assert.match(start, /role="status" aria-label="Starting"/);
   assert.ok(!start.includes("<p>Starting") && bandsMarkup({ label: "Restarting…", takes: 1, ending: true }).includes("<p>Restarting…"));
   assert.match(pageMarkup({ heading: "Welcome", note: "Click", then: "Type" }), /<h1>Welcome<\/h1><p>Click<\/p><p class="page-then">Type/);
+});
+
+test("each form of the start says what goes on, and in words only at the end", async () => {
+  const { BOOT_FORMS } = await import("../src/paper-screens.js");
+  const { SCREEN_SETS } = await import("../src/screen-sets.js");
+  assert.deepEqual(Object.keys(BOOT_FORMS), SCREEN_SETS.boot.map(({ form }) => form).filter(Boolean));
+  for (const [form, draw] of Object.entries(BOOT_FORMS)) {
+    assert.match(draw({ label: "Starting", takes: 5400 }), /role="status" aria-label="Starting"/, form);
+    assert.doesNotMatch(draw({ label: "Starting", takes: 5400 }), /<p>Starting|undefined/, form);
+    assert.match(draw({ label: "Restarting…", takes: 1, ending: true }), /is-ending[\s\S]*<p>Restarting…/, form);
+  }
+});
+
+test("a screen hides the wallpaper only with a ground of its own, whatever its form", async () => {
+  const { SCREEN_SETS, hidesWallpaper } = await import("../src/screen-sets.js");
+  for (const [area, own] of [["login", ["enamel", "aquarelle", "bevel"]], ["lock", ["enamel", "aquarelle", "bevel"]]]) assert.deepEqual(SCREEN_SETS[area].filter((set) => hidesWallpaper(area, set)).map(({ id }) => id), own, area);
+  assert.equal(hidesWallpaper("desktop"), false);
+});
+
+test("the ledge of Enamel has people, power and time on it, before the same folds of light when signing in and when locked", async () => {
+  const { SCREEN_SETS, groundMoves, screenValues } = await import("../src/screen-sets.js");
+  const { screenSetChoice } = await import("../src/set-previews.js");
+  for (const area of ["login", "lock"]) {
+    const set = SCREEN_SETS[area].find(({ id }) => id === "enamel");
+    const values = screenValues(area, set);
+    assert.equal(values["screen-veil"], "none", area);
+    assert.notEqual(values["screen-ground"], "none", area);
+    assert.ok(groundMoves(area, set), area);
+    const choice = screenSetChoice(area, "enamel", "stage");
+    assert.match(choice, /<i class="session-ledge">/, area);
+    assert.ok(choice.includes("session-beams"), area);
+  }
+  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  assert.match(view, /if \(onLedge\(\)\) return bringUp\(id\);/);
+  assert.match(view, /if \(onLedge\(\)\) return letGo\(focus\);/);
+  assert.match(view, /if \(ground\) lightSilk\(ground, /);
+  assert.match(view, /old\.classList\.toggle\("is-covered", covers\);/, "the wallpaper does not shine through between two screens");
+  assert.match(view, /shiftTiles\(\(\) => tile\.classList\.add\("is-away"\)/, "whoever is chosen leaves the ledge");
+  assert.match(view, /home\.classList\.remove\("is-away"\);\s*leaving\?\.classList\.add\("is-away"\);/, "and has the place back afterwards");
+  assert.match(view, /class="session-ask"[^\n]*Enter your password to begin/, "asked for above the field");
+  const { beams } = await import("../src/paper-screens.js");
+  assert.doesNotMatch(beams, /NaN|undefined| id=/, "drawn twice on a page, so without names");
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.match(css, /\.is-ledge > \.session-ledge \{/);
+  assert.match(css, /--bowed: polygon\([\s\S]*?\.is-block \.slab-sway > i,[\s\S]*?clip-path: var\(--bowed\);/, "square glass with corners that are only just rounded and sides that are bent a little");
+  assert.match(view, /onLedge\(\) \? glassMark\("ox-login"\) : loginLogo\(\)/, "the ox is of the same glass");
+  assert.match(view, /onLedge\(\) \? SMALL_BLOCK : ""/, "the small pictures have the glass of the large one");
+  assert.match(css, /\.is-ledge \.session-user:is\(:hover, :focus-visible\) \.user-avatar::before \{\s*opacity: 0;/, "who is pointed at is seen in colour");
+  assert.doesNotMatch(css, /#ffb23e/, "no orange line around people or field");
+  assert.match(view, /if \(view\.matches\("\.is-ledge"\)\) return sinkAway\(view\);/, "ledge and people sink as one piece");
+  assert.match(css, /\.is-ledge\.is-flying > :is\(\.session-beams, \.session-brand\) \{/, "ground and logo go last");
+  assert.doesNotMatch(css, /is-tray\b/, "nothing is left of the panel it had before");
+});
+
+test("people in Pebble have two outlines each, and no two the same", async () => {
+  const { faceShapes } = await import("../src/paper-screens.js");
+  const faces = [0, 1, 2].map(faceShapes);
+  assert.equal(new Set(faces).size, 3);
+  for (const face of faces) assert.match(face, /^--face:polygon\([^"]+\);--face-lit:polygon\([^"]+\)$/);
 });
 
 test("Bevel starts and ends with a box that shows every part of the system", async () => {
@@ -185,7 +244,7 @@ test("Bevel starts and ends with a box that shows every part of the system", asy
   const { ICONS } = await import("../src/icons.js");
   const { SCREEN_SETS, hasPanel } = await import("../src/screen-sets.js");
   const { ja } = await import("../src/locales/ja.js").then((module) => ({ ja: module.ja ?? module.default }));
-  assert.deepEqual(["boot", "login", "lock"].map((area) => SCREEN_SETS[area].map((set) => hasPanel(area, set))), [[false, false, true], [false, false, true], [false, false, false]]);
+  assert.deepEqual(["boot", "login", "lock"].map((area) => SCREEN_SETS[area].map((set) => hasPanel(area, set))), [[false, false, false, false, true], [false, false, false, false, true], [false, false, false, false, false]]);
   const start = startMarkup({ label: "Starting", takes: STAGES.boot.after });
   assert.ok(start.includes(`--takes:${STAGES.boot.after}ms`));
   for (const [, what] of LAMPS) assert.ok(start.includes(`Starting: ${what}`) && ja[what], what);
@@ -210,4 +269,28 @@ test("the screen of the end stays for as long as its sound", async () => {
   assert.deepEqual(endTimes("restart", { sound: 10400 }), { shown: 10400, after: 11700 });
   const read = endTimes("shutdown", { sound: 10400, hasLast: true });
   assert.ok(read.shown === 10400 && read.after - read.shown >= 2000, "the last line can be read");
+});
+
+test("the lock screen on plates says who is using the computer, in both languages", () => {
+  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  const ja = readFileSync(new URL("../src/locales/ja.js", import.meta.url), "utf8");
+  assert.match(view, /lockNotice = \(\) => formOf\("lock"\) === "plates"/);
+  assert.match(view, /Only \{name\} can unlock it\.", \{ name: t\(currentUser\(\)\.name\) \}/);
+  for (const text of ["This computer is in use and has been locked.", "Only {name} can unlock it."]) assert.ok(ja.includes(`"${text}"`));
+  assert.match(view, /pageLogo\("lock"\) \}\)\}\$\{CLOCK\}\$\{lockNotice\(\)\}/);
+});
+
+test("the start of Enamel shows no words below the bar, the end says what it does", async () => {
+  const { BOOT_FORMS } = await import("../src/paper-screens.js");
+  const [start, end] = [false, true].map((ending) => BOOT_FORMS.run({ label: "Starting", takes: 5400, ending }));
+  assert.match(start, /<p><\/p>/);
+  assert.match(start, /aria-label="Starting"/, "it is read out");
+  assert.match(end, /<p>Starting<\/p>/);
+});
+
+test("the name goes with the logo of glass at the start, when signing in and in the apps", async () => {
+  const { osName } = await import("../src/brand.js");
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  assert.match(osName({ manner: "glass" }), /class="os-name is-glass"/);
+  for (const place of ["\\.run-plate \\.shorthorn-word", "\\.session-brand \\.os-name\\.os-name \\.shorthorn-word", "\\.os-name\\.is-glass\\.is-glass\\.is-glass \\.shorthorn-word"]) assert.match(css, new RegExp(`${place}[^{]*\\{[^}]*font-weight: 300;`), place);
 });

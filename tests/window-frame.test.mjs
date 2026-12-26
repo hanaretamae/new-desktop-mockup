@@ -121,11 +121,12 @@ test("the squares in the bar of Aquarelle follow its height, also in the header 
   const { readFileSync } = await import("node:fs");
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   const squares = read("../src/visual-sets/aquarelle.css").match(/\.button-board\.titlebar::before \{[^}]*\}/)[0];
-  assert.match(squares, /width: calc\(5 \* round\(down, \(var\(--bar-size\) - 4px\) \/ 4, 1px\)\);[\s\S]*aspect-ratio: 5 \/ 4;/, "four rows share the height");
+  assert.match(squares, /width: calc\(7 \* round\(down, \(var\(--bar-size\) - 4px\) \/ 4, 1px\)\);[\s\S]*aspect-ratio: 7 \/ 4;/, "four rows share the height");
   assert.match(squares, /right: var\(--wash-at\)/);
-  const cells = [...squares.matchAll(/ ([\d.]+)% ([\d.]+)% \/ 16% 20% no-repeat/g)].map(([, x, y]) => [Math.round((x * 0.84) / 20), y / 31.25]);
-  assert.equal(cells.length, 11);
-  assert.deepEqual([0, 1, 2, 3].map((row) => [0, 1, 2, 3, 4].map((column) => (cells.some(([x, y]) => x === column && y === row) ? "#" : ".")).join("")), ["##.#.", ".##.#", ".#.#.", ".##.#"], "as on the bar this look comes from");
+  const cells = [...squares.matchAll(/ ([\d.]+)% ([\d.]+)% \/ 11\.43% 20% no-repeat/g)].map(([, x, y]) => [Math.round(x / 16.129), y / 31.25]);
+  assert.equal(cells.length, 15);
+  assert.deepEqual([0, 1, 2, 3].map((row) => [0, 1, 2, 3, 4, 5, 6].map((column) => (cells.some(([x, y]) => x === column && y === row) ? "#" : ".")).join("")), ["#.#..#.", "#####.#", ".###.#.", "...#..#"], "an ox from the side, going to the left");
+  assert.match(read("../src/wash-wallpaper.js"), /"0\.0\.\.3\.", "00121\.3", "\.011\.2\.", "\.\.\.1\.\.3"/, "the same one is on the wallpaper");
   assert.match(read("../src/styles.css"), /#app \.window\.is-csd \{\s*--bar-size: max\(44px, var\(--titlebar-size\)\);/);
   assert.match(read("../src/visual-sets/bevel.css"), /--window-button-size: round\(calc\(var\(--bar-size\) \* 0\.74\), 2px\)/);
 });
@@ -134,8 +135,8 @@ test("in the header of an app the squares have a place of their own", async () =
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../src/visual-sets/aquarelle.css", import.meta.url), "utf8");
   assert.match(css, /\.window\.is-csd\.is-focused \.window-glass::before \{\s*display: none;/);
-  assert.match(css, /\.csd-drag-space \{\s*position: relative;\s*flex: 1 0 calc\(5 \* round\(down, \(var\(--bar-size\) - 4px\) \/ 4, 1px\) \+ 2px \+ var\(--to-wash\)\);/, "as wide as the squares, which are as large as on any bar");
-  assert.match(css, /@container window \(max-width: 390px\)/);
+  assert.match(css, /\.csd-drag-space \{\s*position: relative;\s*flex: 1 0 calc\(7 \* round\(down, \(var\(--bar-size\) - 4px\) \/ 4, 1px\) \+ 2px \+ var\(--to-wash\)\);/, "as wide as the squares, which are as large as on any bar");
+  assert.match(css, /@container window \(max-width: 410px\)/);
 });
 
 test("the tab in use stays in sight in a very narrow window", async () => {
@@ -149,5 +150,5 @@ test("the tab in use stays in sight in a very narrow window", async () => {
 test("a long title ends before the squares", async () => {
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../src/visual-sets/aquarelle.css", import.meta.url), "utf8");
-  assert.match(css, /> \.window-app-button \{\s*margin-inline-end: calc\(var\(--wash-at\) \+ 5 \* round\(down, \(var\(--bar-size\) - 4px\) \/ 4, 1px\)/);
+  assert.match(css, /> \.window-app-button \{\s*margin-inline-end: calc\(var\(--wash-at\) \+ 7 \* round\(down, \(var\(--bar-size\) - 4px\) \/ 4, 1px\)/);
 });

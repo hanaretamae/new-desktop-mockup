@@ -1,4 +1,5 @@
 // Signs and buttons over the stage of Sloppy Burger, as markup.
+import { LAOS_SASH, laosLetter } from "./burger-laos-word.js";
 import { burgerIcon, episodePicture } from "./burger-art.js";
 import { STORIES } from "./burger-scenes.js";
 import { BOSS_SECONDS, burgerBest, burgerEpisode, burgerGame, burgerSession, isEpisodeOpen, isLevelOpen, levelsOf, nextOpenLevel } from "./burger-view.js";
@@ -44,7 +45,7 @@ function storyMarkup(sound) {
 function titleMarkup(sound, game) {
   const { words } = GAMES[game];
   return `<div class="burger-top"><span class="burger-gap"></span>${sound}</div>
-    <div class="burger-title"><h2 class="is-${game}" aria-label="${words.join(" ")}">${words.map((word) => `<span data-burger-logo="${word.toLowerCase()}">${[...word].map((letter, index) => `<i style="--n:${index}">${letter}</i>`).join("")}</span>`).join("")}</h2>${wide("data-burger-play", "Play!", "is-main is-large")}</div>`;
+    <div class="burger-title"><h2 class="is-${game}" aria-label="${words.join(" ")}">${words.map((word) => `<span data-burger-logo="${word.toLowerCase()}">${word === "Laos" ? LAOS_SASH : ""}${[...word].map((letter, index) => `<i style="--n:${index}">${word === "Laos" ? laosLetter(letter) : letter}</i>`).join("")}</span>`).join("")}</h2>${wide("data-burger-play", "Play!", "is-main is-large")}</div>`;
 }
 
 const starsOf = (episode) => levelsOf(episode).reduce((sum, { index }) => sum + burgerBest()[index].stars, 0);

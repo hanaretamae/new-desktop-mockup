@@ -7,11 +7,15 @@
 import { SOUNDS, SOUND_KINDS } from "./sound-sets/aurora.js";
 import { AQUARELLE_KINDS, AQUARELLE_SOUNDS } from "./sound-sets/aquarelle.js";
 import { BEVEL_KINDS, BEVEL_SOUNDS } from "./sound-sets/bevel.js";
+import { ENAMEL_KINDS, ENAMEL_SOUNDS } from "./sound-sets/enamel.js";
+import { PEBBLE_KINDS, PEBBLE_SOUNDS } from "./sound-sets/pebble.js";
 
 export { BEAT, SOUND_KINDS } from "./sound-sets/aurora.js";
 
 export const SOUND_SETS = [
   { id: "aurora", label: "Aurora", guide: "docs/design/aurora/SOUNDS.md", kinds: SOUND_KINDS, sounds: SOUNDS },
+  { id: "pebble", label: "Pebble", guide: "docs/design/pebble/SOUNDS.md", kinds: PEBBLE_KINDS, sounds: PEBBLE_SOUNDS },
+  { id: "enamel", label: "Enamel", guide: "docs/design/enamel/SOUNDS.md", kinds: ENAMEL_KINDS, sounds: ENAMEL_SOUNDS },
   { id: "aquarelle", label: "Aquarelle", guide: "docs/design/aquarelle/SOUNDS.md", kinds: AQUARELLE_KINDS, sounds: AQUARELLE_SOUNDS },
   { id: "bevel", label: "Bevel", guide: "docs/design/bevel/SOUNDS.md", kinds: BEVEL_KINDS, sounds: BEVEL_SOUNDS },
 ];

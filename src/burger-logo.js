@@ -118,10 +118,13 @@ const DANCE = Array.from({ length: 17 }, (_, step) => {
   return { transform: step % 16 ? `translate(${(Math.sin(turn) * 0.16).toFixed(3)}em, ${((Math.cos(turn) - 1) * 0.12).toFixed(3)}em) rotate(${(Math.sin(turn) * 9).toFixed(1)}deg)` : "none" };
 });
 
+// The flower in it turns while it dances.
+const BLOOM = [...DANCE.map(({ transform }, step) => ({ transform: step ? `${step % 16 ? transform : "translate(0em, 0em)"} rotate(${step * 45}deg)` : "none", transformOrigin: "50% 61%", offset: (step / 16) * 0.999 })), { transform: "none", transformOrigin: "50% 61%" }];
+
 export function logoMove(word, index, middle = 0, game = "sloppy") {
   if (game === "laos" && word === "sloppy") return { frames: ROW, timing: { duration: 1500, delay: index * 70, easing: "linear" } };
   if (game === "laos" && word === "burger") return { frames: wrapLetter(index, middle), timing: { duration: WRAP_MS } };
-  if (word === "laos") return { frames: DANCE, timing: { duration: 1900, delay: index * 90, easing: "linear" } };
+  if (word === "laos") return { frames: index === 2 ? BLOOM : DANCE, timing: { duration: 1900, delay: index * 90, easing: "linear" } };
   if (word === "burger") return { frames: letterFrames(index, middle), timing: { duration: STACK_MS } };
   return { frames: HOP, timing: { duration: 620, delay: index * 48, easing: "ease-out" } };
 }

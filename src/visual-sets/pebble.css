@@ -1,0 +1,1205 @@
+/* Pebble, the look of flat, lively shapes (docs/design/pebble/LOOK.md): no glass, no edges and hardly
+   a shadow. Grounds in tones of the accent colour tell what lies on what, and form tells what
+   can be done: what is pressed or chosen changes its outline, on a spring.
+
+   The values come first; the rules below them are for what changes its form. Every colour is a
+   tone of the accent, so words are readable on it whatever the user chose. */
+
+:root {
+  --glass-edge-blur: 0px;
+  --glass-lens: none;
+  --glass-lens-small: none;
+  --round-line: 2px;
+  --round-small: 8px;
+  --round-chip: 12px;
+  --round-card: 16px;
+  --round-panel: 20px;
+  --round-sheet: 28px;
+  --round-full: 999px;
+  --radius-dock: 32px;
+  --font-sans: "Google Sans Flex", "Google Sans Text", "Google Sans", "Roboto Flex", Roboto, Inter, "Noto Sans", "Noto Sans CJK JP", system-ui, sans-serif;
+  --font-mono: "Google Sans Code", "Roboto Mono", ui-monospace, "Liberation Mono", monospace;
+  --font-display: var(--font-sans);
+}
+
+/* ---------- The night ---------- */
+#app {
+  --lg-alpha: 1;
+  --radius-window: 24px;
+  --radius-menu: 16px;
+  --radius-surface: 24px;
+  --app-card-radius: 20px;
+  --app-card-shadow: none;
+  --edge-window: none;
+  --edge-bar: none;
+  --edge-panel: none;
+  --edge-frame: none;
+  --edge-solid: none;
+  --edge-small: none;
+  --edge-picture: none;
+  --glass-rim: 0 0 #0000;
+  --button-plain-shadow: none;
+  --button-main-shadow: none;
+  --knob-shadow: none;
+  --pick-edge: transparent;
+  --pick-shadow: none;
+  --chip-line: transparent;
+  --chip-shadow: none;
+  --lg-tint: 33 32 36;
+  --lg-rim: oklch(from var(--system-accent) 0.397 min(calc(c * 0.2), 0.022) h);
+  --lg-rim-strong: oklch(from var(--system-accent) 0.397 min(calc(c * 0.2), 0.022) h);
+  --ink-rgb: 230 226 232;
+  --ink-strong-rgb: 255 255 255;
+  --fill-rgb: 230 226 232;
+  --ink: oklch(from var(--system-accent) 0.914 min(calc(c * 0.12), 0.014) h);
+  --ink-muted: oklch(from var(--system-accent) 0.828 min(calc(c * 0.2), 0.022) h);
+  --ink-faint: oklch(from var(--system-accent) 0.741 min(calc(c * 0.2), 0.022) h);
+  --opaque-border: oklch(from var(--system-accent) 0.397 min(calc(c * 0.2), 0.022) h);
+  --window-content-bg: oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h);
+  --opaque-bg: oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h);
+  --app-tool-bg: oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h);
+  --app-card-bg: oklch(from var(--system-accent) 0.284 min(calc(c * 0.12), 0.014) h);
+  --app-card-bg-hover: oklch(from var(--system-accent) 0.328 min(calc(c * 0.12), 0.014) h);
+  --app-card-border: transparent;
+  --field-bg: oklch(from var(--system-accent) 0.345 min(calc(c * 0.12), 0.014) h);
+  --button-plain: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h);
+  --button-main: oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h);
+  --button-main-ink: oklch(from var(--system-accent) 0.31 min(calc(c * 1), 0.1) h);
+  --pick-bg: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h);
+  --pick-ink: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h);
+  --chip-bg: oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h);
+  --chip-ink: oklch(from var(--system-accent) 0.31 min(calc(c * 1), 0.1) h);
+  --knob-glass: oklch(from var(--system-accent) 0.655 min(calc(c * 0.2), 0.022) h);
+  --switch-off-edge: inset 0 0 0 2px oklch(from var(--system-accent) 0.655 min(calc(c * 0.2), 0.022) h);
+  --danger-ink: #ffb4ab;
+  --warn-ink: #f9d67a;
+  --event-warm-bg: #6b3a12;
+  --event-warm-ink: #ffdcc2;
+  --event-cool-bg: oklch(from var(--system-accent) 0.397 min(calc(c * 1), 0.15) h);
+  --event-cool-ink: oklch(from var(--system-accent) 0.914 min(calc(c * 1), 0.085) h);
+  --event-green-bg: #1d5130;
+  --event-green-ink: #b9f1c4;
+  --island-bg: oklch(from var(--system-accent) 0.328 min(calc(c * 0.12), 0.014) h);
+  --island-panel: oklch(from var(--system-accent) 0.284 min(calc(c * 0.12), 0.014) h);
+}
+
+/* ---------- The day ---------- */
+#app[data-theme="light"],
+#app[data-theme="system-dark"] :is(.window, .shelf-live-thumb, .shelf-thumb, .shelf-card-widget, .shelf-live-content) {
+  --lg-tint: 240 238 243;
+  --lg-rim: oklch(from var(--system-accent) 0.828 min(calc(c * 0.2), 0.022) h);
+  --lg-rim-strong: oklch(from var(--system-accent) 0.828 min(calc(c * 0.2), 0.022) h);
+  --ink-rgb: 29 27 32;
+  --ink-strong-rgb: 0 0 0;
+  --fill-rgb: 29 27 32;
+  --ink: oklch(from var(--system-accent) 0.224 min(calc(c * 0.12), 0.014) h);
+  --ink-muted: oklch(from var(--system-accent) 0.397 min(calc(c * 0.2), 0.022) h);
+  --ink-faint: oklch(from var(--system-accent) 0.483 min(calc(c * 0.2), 0.022) h);
+  --opaque-border: oklch(from var(--system-accent) 0.828 min(calc(c * 0.2), 0.022) h);
+  --window-content-bg: oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h);
+  --opaque-bg: oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h);
+  --app-tool-bg: oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h);
+  --app-card-bg: oklch(from var(--system-accent) 1 min(calc(c * 0.12), 0.014) h);
+  --app-card-bg-hover: oklch(from var(--system-accent) 0.983 min(calc(c * 0.12), 0.014) h);
+  --app-card-border: transparent;
+  --field-bg: oklch(from var(--system-accent) 0.931 min(calc(c * 0.12), 0.014) h);
+  --button-plain: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h);
+  --button-main: oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h);
+  --button-main-ink: #ffffff;
+  --pick-bg: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h);
+  --pick-ink: oklch(from var(--system-accent) 0.224 min(calc(c * 0.45), 0.05) h);
+  --chip-bg: oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h);
+  --chip-ink: #ffffff;
+  --knob-glass: oklch(from var(--system-accent) 0.569 min(calc(c * 0.2), 0.022) h);
+  --switch-off-edge: inset 0 0 0 2px oklch(from var(--system-accent) 0.569 min(calc(c * 0.2), 0.022) h);
+  --danger-ink: #ba1a1a;
+  --warn-ink: #6e5200;
+  --event-warm-bg: #ffdcc2;
+  --event-warm-ink: #5a2c00;
+  --event-cool-bg: oklch(from var(--system-accent) 0.914 min(calc(c * 1), 0.085) h);
+  --event-cool-ink: oklch(from var(--system-accent) 0.397 min(calc(c * 1), 0.15) h);
+  --event-green-bg: #b9f1c4;
+  --event-green-ink: #0e3f20;
+  --island-bg: oklch(from var(--system-accent) 0.31 min(calc(c * 0.12), 0.014) h);
+  --island-panel: oklch(from var(--system-accent) 0.31 min(calc(c * 0.12), 0.014) h);
+}
+
+/* ---------- Height: a tone more than a shadow; only what floats has one ---------- */
+#app {
+  --cast-press: none;
+  --cast-lie: none;
+  --cast-lift: 0 1px 2px rgb(0 0 0 / 0.24), 0 1px 3px 1px rgb(0 0 0 / 0.1);
+  --cast-float: 0 1px 3px rgb(0 0 0 / 0.24), 0 4px 8px 3px rgb(0 0 0 / 0.1);
+  --cast-top: 0 2px 3px rgb(0 0 0 / 0.24), 0 6px 10px 4px rgb(0 0 0 / 0.12);
+  --cast-shape: drop-shadow(0 1px 1px rgb(0 0 0 / 0.2));
+  --cast-shape-float: drop-shadow(0 4px 6px rgb(0 0 0 / 0.24));
+  --lift-edge: 0 0 #0000;
+  --lift-1: none;
+  --lift-2: var(--cast-lift);
+  --light-core: transparent;
+  --light-rim: transparent;
+  --card-moves: 0;
+  --card-block: 0;
+  --card-lean: 0;
+  --shelf-lean: 0;
+  --card-round: var(--round-card);
+  --card-edge: 0 0 #0000;
+  --card-cast: none;
+  --card-gloss: none;
+  --switch-on-edge: none;
+  --tooltip-light: none;
+  --desktop-edge: linear-gradient(oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h) 0 0) 100% calc((var(--statusbar-height) - 26px) / 2) / 4px 26px no-repeat;
+  --event-cool: var(--system-accent);
+}
+
+/* ---------- What the theme makes no difference to ---------- */
+:root {
+  --blur-chip: none;
+  --blur-knob: none;
+  --blur-panel: none;
+  --switch-light: none;
+  --switch-top: 0.1;
+  --switch-bottom: 0.1;
+  --window-button-size: 26px;
+  --window-button-sign: 14px;
+  --window-button-gap: 5px;
+  --window-button-near: 1;
+  --window-button-under: 1;
+  --window-button-round: 50%;
+  --window-button-fill: 0.08;
+  --window-button-line: 0;
+  --window-button-edge: none;
+  --window-button-lit-line: transparent;
+  --window-button-lit-edge: none;
+  --window-button-lit-ink: #ffffff;
+  --danger: #c4302b;
+  --danger-on-dark: #ffb4ab;
+  --danger-on-light: #ba1a1a;
+  --warn: #f2b01e;
+  --event-warm: #d96a1c;
+  --event-green: #2c8a4b;
+  --light-size: 0px;
+  --light-near: 0px;
+  --light-in: 0s linear;
+  --light-out: 0s linear;
+  --light-spread: 0s linear;
+  --light-back: 0s linear;
+  --glow: 0;
+  --sign-light: none;
+  --dock-zoom: 0;
+  --aurora-light: 0;
+  --aurora-top: 1;
+  --aurora-fold: 1;
+  --aurora-pace: 0;
+  --grip: #ffffff;
+  --grip-lit: #ffffff;
+  --grip-glow: 0 0 0 1px rgb(0 0 0 / 0.3);
+  --grip-on-bright: #322f35;
+  --grip-on-bright-lit: #1d1b20;
+  --grip-on-bright-glow: none;
+  --island-ink: #f5f0f6;
+  --island-line: none;
+  --island-line-lit: none;
+  --island-edge: none;
+  --island-panel-line: transparent;
+  --tooltip-top: 1;
+  --tooltip-bottom: 1;
+  --wait-thin: 3px;
+  --wait-thick: 5px;
+  --wait-top: 0%;
+  --wait-bottom: 0%;
+  --wait-time: 4.55s;
+}
+
+/* ---------- Movement: springs (MOTION.md) ----------
+   ease-press, ease-spring and ease-apple are the fast, the usual and the slow spring for things that
+   move, each as long as it takes until it is at rest. */
+:root {
+  --time-change: 0.8s;
+  --ease-change: cubic-bezier(0.38, 1.21, 0.22, 1);
+  --time-press: 0.35s;
+  --time-short: 0.2s;
+  --time-move: 0.5s;
+  --time-long: 0.65s;
+  --time-light: 0.6s;
+  --ease-press: linear(0, 0.064, 0.188, 0.341, 0.501, 0.651, 0.782, 0.888, 0.968, 1.024, 1.059, 1.077, 1.082, 1.078, 1.069, 1.057, 1.044, 1.031, 1.02, 1.011, 1.004, 0.999, 0.996, 0.994, 0.993, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999, 1);
+  --ease-spring: linear(0, 0.035, 0.106, 0.198, 0.299, 0.401, 0.499, 0.588, 0.669, 0.738, 0.798, 0.847, 0.888, 0.92, 0.946, 0.966, 0.98, 0.991, 0.999, 1.004, 1.007, 1.009, 1.01, 1.01, 1.009, 1.008, 1.007, 1.006, 1.005, 1.005, 1.004, 1.003, 1);
+  --ease-apple: linear(0, 0.03, 0.094, 0.179, 0.274, 0.371, 0.466, 0.555, 0.636, 0.707, 0.769, 0.822, 0.866, 0.902, 0.931, 0.954, 0.971, 0.985, 0.995, 1.001, 1.006, 1.009, 1.011, 1.011, 1.011, 1.01, 1.01, 1.009, 1.007, 1.006, 1.005, 1.004, 1);
+  --enter-window: scale(0.88);
+  --enter-workspace: translateX(48px);
+  --enter-popup: translateY(-10px) scale(0.86);
+  --enter-menu: translateY(-6px) scale(0.8);
+  --enter-panel: translateY(28px) scale(0.92);
+  --leave-window: scale(0.88);
+}
+
+/* ============================================================
+   Forms
+   ------------------------------------------------------------
+   The rules carry !important, as they come before the styles of the system in the page.
+   The apps of other makers keep what is theirs.
+   ============================================================ */
+#app[data-visual-set="pebble"] :is(pointer-light, aurora-light) {
+  display: none !important;
+}
+
+#app#app[data-visual-set="pebble"] *:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  text-shadow: none !important;
+}
+
+/* ---------- Windows: one ground from the bar to the page ---------- */
+#app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass {
+  background: oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: var(--cast-lift) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass {
+  background: oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.397 min(calc(c * 0.2), 0.022) h), var(--cast-lift) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass {
+  box-shadow: var(--cast-top) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass {
+  box-shadow: inset 0 0 0 1px oklch(from var(--system-accent) 0.483 min(calc(c * 0.2), 0.022) h), var(--cast-top) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar {
+  background: none !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .window .button-board.titlebar {
+  background: oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window .button-board.titlebar {
+  background: oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .window-title {
+  font-weight: 600;
+}
+
+/* Round at rest; under the pointer and held they become squares with round corners. */
+#app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control,
+#app#app#app[data-visual-set="pebble"] .statusbar .statusbar-window-controls .win-control {
+  border: 0 !important;
+  border-radius: 13px !important;
+  background: oklch(from var(--system-accent) 0.888 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+  color: oklch(from var(--system-accent) 0.31 min(calc(c * 0.12), 0.014) h) !important;
+  opacity: 1 !important;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control,
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar .statusbar-window-controls .win-control {
+  border: 0 !important;
+  border-radius: 13px !important;
+  background: oklch(from var(--system-accent) 0.345 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+  color: oklch(from var(--system-accent) 0.914 min(calc(c * 0.12), 0.014) h) !important;
+  opacity: 1 !important;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control svg.icon,
+#app#app#app[data-visual-set="pebble"] .statusbar .statusbar-window-controls .win-control svg.icon {
+  color: inherit !important;
+  opacity: 1 !important;
+  stroke-width: 2.6;
+}
+
+#app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control.win-control:hover,
+#app#app#app[data-visual-set="pebble"] .statusbar .statusbar-window-controls .win-control.win-control:hover {
+  border-radius: 8px !important;
+  background: oklch(from var(--system-accent) 0.828 min(calc(c * 0.45), 0.05) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control.win-control:hover,
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar .statusbar-window-controls .win-control.win-control:hover {
+  border-radius: 8px !important;
+  background: oklch(from var(--system-accent) 0.483 min(calc(c * 0.45), 0.05) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control.win-close.win-close:hover,
+#app#app#app[data-visual-set="pebble"] .statusbar .statusbar-window-controls .win-control.win-close.win-close:hover {
+  background: #ba1a1a !important;
+  color: #ffffff !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control.win-close.win-close:hover,
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar .statusbar-window-controls .win-control.win-close.win-close:hover {
+  background: #ffb4ab !important;
+  color: #690005 !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button) {
+  border-radius: var(--round-full) !important;
+  box-shadow: none !important;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button) {
+  border-radius: var(--round-full) !important;
+  box-shadow: none !important;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button):is(:hover, :focus-visible, .is-menu-open) {
+  border-radius: 10px !important;
+  background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
+  color: var(--ink) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button):is(:hover, :focus-visible, .is-menu-open) {
+  border-radius: 10px !important;
+  background: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h) !important;
+  color: var(--ink) !important;
+}
+
+/* Tabs are a group of buttons: the one in use is a pill, the others have small corners. */
+#app#app#app[data-visual-set="pebble"] .csd-header .browser-tab.browser-tab {
+  border-radius: 8px !important;
+  background: oklch(from var(--system-accent) 0.983 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+  color: oklch(from var(--system-accent) 0.397 min(calc(c * 0.2), 0.022) h) !important;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .csd-header .browser-tab.browser-tab {
+  border-radius: 8px !important;
+  background: oklch(from var(--system-accent) 0.284 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+  color: oklch(from var(--system-accent) 0.828 min(calc(c * 0.2), 0.022) h) !important;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .csd-header .browser-tab.browser-tab.is-active {
+  border-radius: var(--round-full) !important;
+  background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
+  color: oklch(from var(--system-accent) 0.224 min(calc(c * 0.45), 0.05) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .csd-header .browser-tab.browser-tab.is-active {
+  border-radius: var(--round-full) !important;
+  background: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h) !important;
+  color: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .csd-header .browser-tab.browser-tab .tool-button {
+  color: inherit !important;
+}
+
+/* ---------- Bars ---------- */
+#app#app#app[data-visual-set="pebble"] .statusbar {
+  background: oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar {
+  background: oklch(from var(--system-accent) 0.188 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+}
+
+/* What lies on the bar has its colours, not those for lying on the wallpaper. */
+#app#app#app[data-visual-set="pebble"] .statusbar :is([data-status-zone], .statusbar-show-desktop-edge)[data-ink] {
+  --lg-tint: inherit;
+  --ink: inherit;
+  --ink-rgb: inherit;
+  --ink-strong-rgb: inherit;
+  --fill-rgb: inherit;
+}
+
+#app#app#app[data-visual-set="pebble"] .statusbar :is(.workspace-slot, .status-icon-btn, .tray-item, .tray-battery, .window-app-button) {
+  border-color: transparent !important;
+  border-radius: 14px !important;
+  background: none !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short), scale var(--time-press) var(--ease-press) !important;
+}
+
+/* The workspaces are a connected group. */
+#app#app#app[data-visual-set="pebble"] .statusbar .workspace-slot.workspace-slot {
+  border-radius: 6px !important;
+  background: oklch(from var(--system-accent) 0.888 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar .workspace-slot.workspace-slot {
+  border-radius: 6px !important;
+  background: oklch(from var(--system-accent) 0.328 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .statusbar .workspace-slot.workspace-slot.is-active {
+  border-radius: var(--round-full) !important;
+  background: oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h) !important;
+  color: #ffffff !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar .workspace-slot.workspace-slot.is-active {
+  border-radius: var(--round-full) !important;
+  background: oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h) !important;
+  color: oklch(from var(--system-accent) 0.31 min(calc(c * 1), 0.1) h) !important;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .statusbar .workspace-slot.is-active :is(.icon, .icon-slot, .slot-number) {
+  color: inherit !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .statusbar :is(.status-icon-btn, .tray-item):is(.is-active, .is-pressed, [aria-pressed="true"]) {
+  background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar :is(.status-icon-btn, .tray-item):is(.is-active, .is-pressed, [aria-pressed="true"]) {
+  background: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .statusbar :is(.workspace-slot, .status-icon-btn, .tray-item, .window-app-button):not(.is-active, .is-pressed, [aria-pressed="true"]):hover {
+  border-radius: 9px !important;
+  background: oklch(from var(--system-accent) 0.888 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar :is(.workspace-slot, .status-icon-btn, .tray-item, .window-app-button):not(.is-active, .is-pressed, [aria-pressed="true"]):hover {
+  border-radius: 9px !important;
+  background: oklch(from var(--system-accent) 0.345 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .statusbar :is(.dynamic-island.dynamic-island, .island-clock-button) {
+  border-radius: var(--round-full) !important;
+  background: oklch(from var(--system-accent) 0.31 min(calc(c * 0.12), 0.014) h) !important;
+  color: oklch(from var(--system-accent) 0.957 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .statusbar :is(.dynamic-island.dynamic-island, .island-clock-button) {
+  border-radius: var(--round-full) !important;
+  background: oklch(from var(--system-accent) 0.328 min(calc(c * 0.12), 0.014) h) !important;
+  color: oklch(from var(--system-accent) 0.914 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+/* ---------- Buttons: round, and less so while they are held ---------- */
+#app#app#app[data-visual-set="pebble"] :is(.push-button, .select-button):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  border-radius: 20px !important;
+  font-weight: 600;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .tool-button:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  border-radius: 18px;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] :is(.push-button, .select-button, .tool-button):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):not(:disabled):active {
+  border-radius: 8px !important;
+  scale: none !important;
+  transform: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] :is(.push-button, .select-button):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):not(:disabled):hover {
+  background-image: linear-gradient(rgb(var(--fill-rgb) / 0.08) 0 0) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] button:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):focus-visible {
+  outline: 3px solid oklch(from var(--system-accent) 0.483 min(calc(c * 0.45), 0.05) h) !important;
+  outline-offset: 2px !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) button:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):focus-visible {
+  outline: 3px solid oklch(from var(--system-accent) 0.828 min(calc(c * 0.45), 0.05) h) !important;
+  outline-offset: 2px !important;
+}
+
+/* A connected group: small corners inside, round ends, and the chosen one is round on both sides. */
+#app#app#app[data-visual-set="pebble"] .menu-mode-segment.menu-mode-segment:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  gap: 2px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .menu-mode-segment .menu-mode-option.menu-mode-option:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
+  box-shadow: none !important;
+  color: oklch(from var(--system-accent) 0.224 min(calc(c * 0.45), 0.05) h) !important;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .menu-mode-segment .menu-mode-option.menu-mode-option:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h) !important;
+  box-shadow: none !important;
+  color: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .menu-mode-segment .menu-mode-option.menu-mode-option:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):first-child {
+  border-start-start-radius: 20px !important;
+  border-end-start-radius: 20px !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .menu-mode-segment .menu-mode-option.menu-mode-option:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):last-child {
+  border-start-end-radius: 20px !important;
+  border-end-end-radius: 20px !important;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .menu-mode-segment .menu-mode-option.menu-mode-option:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):active {
+  border-radius: 4px !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .menu-mode-segment .menu-mode-option.menu-mode-option.is-active:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  border-radius: 20px !important;
+  background: oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h) !important;
+  color: #ffffff !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .menu-mode-segment .menu-mode-option.menu-mode-option.is-active:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  border-radius: 20px !important;
+  background: oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h) !important;
+  color: oklch(from var(--system-accent) 0.31 min(calc(c * 1), 0.1) h) !important;
+}
+
+#app#app[data-visual-set="pebble"] .menu-mode-segment glide-chip {
+  display: none !important;
+}
+
+/* A switch: a small dot with an outline when off, a large one with a check mark when on. */
+#app#app#app#app[data-visual-set="pebble"] .mock-toggle.mock-toggle.mock-toggle {
+  overflow: visible;
+  flex-basis: 46px;
+  width: 46px;
+  height: 28px;
+  border-radius: var(--round-full);
+  transition: background var(--time-short) !important;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .mock-toggle.mock-toggle.mock-toggle::after {
+  top: 7px;
+  left: 7px;
+  width: 14px;
+  height: 14px;
+  transition: transform var(--time-press) var(--ease-press), width var(--time-press) var(--ease-press), height var(--time-press) var(--ease-press), top var(--time-press) var(--ease-press), left var(--time-press) var(--ease-press) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .mock-toggle.mock-toggle.mock-toggle.is-on {
+  background: oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .mock-toggle.mock-toggle.mock-toggle.is-on {
+  background: oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h) !important;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .mock-toggle.mock-toggle.mock-toggle.is-on::after {
+  top: 3px;
+  left: 21px;
+  width: 22px;
+  height: 22px;
+  background: #ffffff !important;
+  transform: none;
+}
+
+#app#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .mock-toggle.mock-toggle.mock-toggle.is-on::after {
+  top: 3px;
+  left: 21px;
+  width: 22px;
+  height: 22px;
+  background: oklch(from var(--system-accent) 0.31 min(calc(c * 1), 0.1) h) !important;
+  transform: none;
+}
+
+/* ---------- Sliders: a thick bar in two parts with a gap, and an upright handle in it ---------- */
+#app#app#app[data-visual-set="pebble"] .player-range-wrap:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *)::before {
+  left: calc(var(--seek-at) + 8px) !important;
+  height: 12px !important;
+  border-radius: 2px 6px 6px 2px !important;
+  background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .player-range-wrap:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *)::before {
+  left: calc(var(--seek-at) + 8px) !important;
+  height: 12px !important;
+  border-radius: 2px 6px 6px 2px !important;
+  background: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .player-range-wrap:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *)::after {
+  width: calc(var(--seek-at) - 8px) !important;
+  height: 12px !important;
+  border-radius: 6px 2px 2px 6px !important;
+  background: oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .player-range-wrap:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *)::after {
+  width: calc(var(--seek-at) - 8px) !important;
+  height: 12px !important;
+  border-radius: 6px 2px 2px 6px !important;
+  background: oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .player-range-dot:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  width: 4px !important;
+  height: 22px !important;
+  border-radius: 2px !important;
+  background: oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .player-range-dot:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  width: 4px !important;
+  height: 22px !important;
+  border-radius: 2px !important;
+  background: oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .player-range:active + .player-range-dot:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  scale: 0.5 1 !important;
+}
+
+/* What plays is a wave that goes on, and lies down flat when it stops. */
+#app#app#app#app[data-visual-set="pebble"] .player-seek .player-range-wrap::after {
+  height: 14px !important;
+  border-radius: 0 !important;
+  background: oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h) !important;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='14'%3E%3Cpath d='M-8 7C-5.100 7-2.900 4 0 4 5.800 4 10.200 10 16 10 21.800 10 26.200 4 32 4 34.900 4 37.100 7 40 7' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 50% / 32px 14px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='14'%3E%3Cpath d='M-8 7C-5.100 7-2.900 4 0 4 5.800 4 10.200 10 16 10 21.800 10 26.200 4 32 4 34.900 4 37.100 7 40 7' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 50% / 32px 14px repeat-x;
+}
+
+#app#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .player-seek .player-range-wrap::after {
+  height: 14px !important;
+  border-radius: 0 !important;
+  background: oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h) !important;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='14'%3E%3Cpath d='M-8 7C-5.100 7-2.900 4 0 4 5.800 4 10.200 10 16 10 21.800 10 26.200 4 32 4 34.900 4 37.100 7 40 7' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 50% / 32px 14px repeat-x;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='14'%3E%3Cpath d='M-8 7C-5.100 7-2.900 4 0 4 5.800 4 10.200 10 16 10 21.800 10 26.200 4 32 4 34.900 4 37.100 7 40 7' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 50% / 32px 14px repeat-x;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"] .player-seek.is-playing .player-range-wrap::after {
+  animation: pebble-wave calc(var(--wait-time) / 3) linear infinite !important;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"] .player-seek.is-paused .player-range-wrap::after {
+  height: 4px !important;
+  border-radius: 2px !important;
+  -webkit-mask: none;
+  mask: none;
+}
+
+#app#app#app[data-visual-set="pebble"] .player-seek .player-range-wrap::before {
+  height: 4px !important;
+}
+
+@keyframes pebble-wave {
+  to { -webkit-mask-position-x: 32px; mask-position-x: 32px; }
+}
+
+/* ---------- Pages: a list is a stack of pieces with small gaps; only its ends are round ---------- */
+#app#app#app[data-visual-set="pebble"] .app-sheet:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  display: grid;
+  gap: 2px;
+  overflow: visible;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] :is(.window-body, .shelf-live-content, #app) .app-sheet > :is(.setting-row, .popup-row):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  margin: 0 !important;
+  padding-inline: 18px !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: var(--app-card-bg) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] :is(.window-body, .shelf-live-content, #app) .app-sheet > :is(.setting-row, .popup-row):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):first-child {
+  border-start-start-radius: 20px !important;
+  border-start-end-radius: 20px !important;
+}
+
+#app#app#app[data-visual-set="pebble"] :is(.window-body, .shelf-live-content, #app) .app-sheet > :is(.setting-row, .popup-row):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):last-child {
+  border-end-start-radius: 20px !important;
+  border-end-end-radius: 20px !important;
+}
+
+#app#app#app[data-visual-set="pebble"] :is(.sheet-heading, .gallery-heading, .help-pane h3, .music-home h3) {
+  color: oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h);
+  font-weight: 700;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) :is(.sheet-heading, .gallery-heading, .help-pane h3, .music-home h3) {
+  color: oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h);
+  font-weight: 700;
+}
+
+/* Beside a page: a rail of pills on the same ground */
+#app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside {
+  border-right: 0 !important;
+  background: oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"], [data-app-id^="burger"]) .window-body aside {
+  border-right: 0 !important;
+  background: oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] :is(.sidebar-row, .note-item, .result-row, .mail-row, .music-track, .monitor-row):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  border-radius: 16px !important;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .sidebar-row:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  border-radius: var(--round-full) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] :is(.sidebar-row, .note-item, .result-row, .mail-row, .music-track, .monitor-row):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *).is-active {
+  background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
+  box-shadow: none !important;
+  color: oklch(from var(--system-accent) 0.224 min(calc(c * 0.45), 0.05) h) !important;
+  font-weight: 600;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) :is(.sidebar-row, .note-item, .result-row, .mail-row, .music-track, .monitor-row):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *).is-active {
+  background: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h) !important;
+  box-shadow: none !important;
+  color: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
+  font-weight: 600;
+}
+
+#app#app#app[data-visual-set="pebble"] :is(.sidebar-row, .note-item, .result-row, .mail-row, .music-track, .monitor-row):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *).is-active :not(.app-icon *) {
+  color: inherit !important;
+}
+
+#app#app#app[data-visual-set="pebble"] :is(.sidebar-row, .note-item, .result-row, .file-item, .music-card, .music-track, .monitor-row, .mail-row, .cal-cell):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):not(.is-active, [aria-pressed="true"], [aria-selected="true"]):hover {
+  background: rgb(var(--fill-rgb) / 0.08) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* ---------- Fields ---------- */
+#app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) :is(.search-field, .browser-address, .text-field):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  border-radius: var(--round-full) !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) :is(.search-field, .browser-address, .text-field, .message-form input, .message-form textarea):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):is(:focus, :focus-within) {
+  box-shadow: inset 0 0 0 2px oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) :is(.search-field, .browser-address, .text-field, .message-form input, .message-form textarea):not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):is(:focus, :focus-within) {
+  box-shadow: inset 0 0 0 2px oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h) !important;
+}
+
+/* ---------- Menus and panels ----------
+   A menu is a rounded sheet whose entries have corners of their own; the panels let a little of
+   what is behind them through, unless the user wants none of it. */
+#app#app#app[data-visual-set="pebble"] :is(.context-menu, .select-menu, .popover:not(.is-expanded-island), .clipboard-panel, .workspace-panel) {
+  border-color: transparent !important;
+  background: oklch(from var(--system-accent) 0.966 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: var(--cast-float) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) :is(.context-menu, .select-menu, .popover:not(.is-expanded-island), .clipboard-panel, .workspace-panel) {
+  border-color: transparent !important;
+  background: oklch(from var(--system-accent) 0.284 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: var(--cast-float) !important;
+}
+
+#app#app#app#app[data-visual-set="pebble"]:not(.no-transparency) :is(.popover-control, .palette-panel):not(.is-expanded-island) {
+  -webkit-backdrop-filter: blur(28px) !important;
+  backdrop-filter: blur(28px) !important;
+  background: color-mix(in srgb, oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h) 86%, transparent) !important;
+}
+
+#app#app#app#app[data-visual-set="pebble"]:not(.no-transparency, [data-theme="light"], [data-theme="system-dark"]) :is(.popover-control, .palette-panel):not(.is-expanded-island) {
+  -webkit-backdrop-filter: blur(28px) !important;
+  backdrop-filter: blur(28px) !important;
+  background: color-mix(in srgb, oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h) 86%, transparent) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .menu-item:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  border-radius: 12px !important;
+  transition: border-radius var(--time-press) var(--ease-press) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .menu-item:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):not(:disabled):is(:hover, :focus-visible) {
+  border-radius: 12px !important;
+  background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+  outline: 0 !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .menu-item:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *):not(:disabled):is(:hover, :focus-visible) {
+  border-radius: 12px !important;
+  background: oklch(from var(--system-accent) 0.345 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+  outline: 0 !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .menu-item.is-active:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.7), 0.075) calc(h + 60)) !important;
+  color: oklch(from var(--system-accent) 0.224 min(calc(c * 0.7), 0.11) calc(h + 60)) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .menu-item.is-active:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) {
+  background: oklch(from var(--system-accent) 0.397 min(calc(c * 0.7), 0.11) calc(h + 60)) !important;
+  color: oklch(from var(--system-accent) 0.914 min(calc(c * 0.7), 0.075) calc(h + 60)) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .menu-item.is-active:not([data-app-id="blokk"] .window-body *, [data-app-id="relay"] .window-body *, [data-app-id="tally"] .window-body *, [data-app-id^="burger"] .window-body *) :not(.app-icon *) {
+  color: inherit !important;
+}
+
+/* ---------- The launcher ---------- */
+#app#app#app[data-visual-set="pebble"] .palette-panel {
+  border-color: transparent !important;
+  box-shadow: var(--cast-top) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .palette-panel {
+  border-color: transparent !important;
+  box-shadow: var(--cast-top) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .palette-results {
+  background: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .palette-search .search-field.search-field:is(*, :focus-within, #app *) {
+  background: oklch(from var(--system-accent) 0.983 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+  margin-right: 4px;
+  padding: 6px 14px;
+  border-radius: var(--round-full);
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .palette-search .search-field.search-field:is(*, :focus-within, #app *) {
+  background: oklch(from var(--system-accent) 0.345 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+  margin-right: 4px;
+  padding: 6px 14px;
+  border-radius: var(--round-full);
+}
+
+/* ---------- Control Center: what is on is a squarer piece in the full colour ---------- */
+/* The parts of the popup lie on it and have its inks, not some for lying on the wallpaper. */
+#app#app#app[data-visual-set="pebble"] .popover-control :is(.control-notifications, .control-main, .popover-head, .permission-title) {
+  --lg-tint: inherit !important;
+  --lg-alpha: inherit !important;
+  --lg-rim: inherit !important;
+  --lg-rim-strong: inherit !important;
+  --ink-rgb: inherit !important;
+  --ink-strong-rgb: inherit !important;
+  --fill-rgb: inherit !important;
+  --ink: inherit !important;
+  --ink-muted: inherit !important;
+  --ink-faint: inherit !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .popover-control :is(.notification-row, .session-row, .permission-group, .control-gallery) {
+  background: oklch(from var(--system-accent) 1 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+  border-radius: 20px !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .popover-control :is(.notification-row, .session-row, .permission-group, .control-gallery) {
+  background: oklch(from var(--system-accent) 0.328 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+  border-radius: 20px !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .popover-control .control-toggle.control-toggle {
+  border-radius: 28px !important;
+  background: oklch(from var(--system-accent) 1 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .popover-control .control-toggle.control-toggle {
+  border-radius: 28px !important;
+  background: oklch(from var(--system-accent) 0.328 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+  color: var(--ink) !important;
+  transition: border-radius var(--time-press) var(--ease-press), background var(--time-short) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .popover-control .control-toggle.control-toggle.is-on {
+  border-radius: 18px !important;
+  background: oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h) !important;
+  color: #ffffff !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .popover-control .control-toggle.control-toggle.is-on {
+  border-radius: 18px !important;
+  background: oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h) !important;
+  color: oklch(from var(--system-accent) 0.31 min(calc(c * 1), 0.1) h) !important;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .popover-control .control-toggle.is-on * {
+  color: inherit !important;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"] .popover-control .control-toggle.control-toggle:active {
+  border-radius: 12px !important;
+  scale: none !important;
+  transform: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .popover-control .power-menu {
+  background: oklch(from var(--system-accent) 0.931 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: var(--cast-float) !important;
+  border-radius: 16px !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .popover-control .power-menu {
+  background: oklch(from var(--system-accent) 0.345 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: var(--cast-float) !important;
+  border-radius: 16px !important;
+}
+
+/* Levels: the same two parts and the handle between them */
+#app#app#app[data-visual-set="pebble"] .level-slider.level-slider {
+  background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
+  box-shadow: none !important;
+  border-radius: 16px !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .level-slider.level-slider {
+  background: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h) !important;
+  box-shadow: none !important;
+  border-radius: 16px !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .level-fill {
+  background: linear-gradient(90deg, oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h) calc(100% - 10px), oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h) calc(100% - 10px) calc(100% - 4px), oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h) calc(100% - 4px)) !important;
+  box-shadow: 6px 0 0 oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h) !important;
+  border-radius: 0 !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .level-fill {
+  background: linear-gradient(90deg, oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h) calc(100% - 10px), oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h) calc(100% - 10px) calc(100% - 4px), oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h) calc(100% - 4px)) !important;
+  box-shadow: 6px 0 0 oklch(from var(--system-accent) 0.241 min(calc(c * 0.12), 0.014) h) !important;
+  border-radius: 0 !important;
+}
+
+#app#app#app#app[data-visual-set="pebble"] .level-slider .level-icon {
+  color: oklch(from var(--system-accent) 0.31 min(calc(c * 1), 0.1) h) !important;
+}
+
+#app[data-visual-set="pebble"] .level-light {
+  display: none !important;
+}
+
+/* ---------- What has a picture, code, messages ---------- */
+#app#app#app[data-visual-set="pebble"] .window .on-aurora {
+  background: oklch(from var(--system-accent) 0.914 min(calc(c * 1), 0.085) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .window .on-aurora {
+  background: oklch(from var(--system-accent) 0.397 min(calc(c * 1), 0.15) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .on-aurora :is(h2, p, .player-time, .icon) {
+  color: oklch(from var(--system-accent) 0.224 min(calc(c * 1), 0.1) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .on-aurora :is(h2, p, .player-time, .icon) {
+  color: oklch(from var(--system-accent) 0.914 min(calc(c * 1), 0.085) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .content-code .code-editor {
+  background: var(--app-card-bg) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] :is(.code-gutter, .code-tabs .code-tab.code-tab:not(.is-active)) {
+  color: var(--ink-muted) !important;
+}
+
+/* The app brings inks for a dark page of its own. */
+#app#app#app#app[data-visual-set="pebble"]:is([data-theme="light"], [data-theme="system-dark"]) .window :is(.code-gutter, .code-tabs .code-tab.code-tab:not(.is-active)),
+#app#app#app#app[data-visual-set="pebble"][data-theme="light"] .code-gutter {
+  color: #5c565e !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines .kw,
+#app#app#app[data-visual-set="pebble"][data-theme="light"] .code-lines .kw {
+  color: #6a3fa0 !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines .fn,
+#app#app#app[data-visual-set="pebble"][data-theme="light"] .code-lines .fn {
+  color: #8a3d00 !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines .str,
+#app#app#app[data-visual-set="pebble"][data-theme="light"] .code-lines .str {
+  color: #1d6b2c !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines .num,
+#app#app#app[data-visual-set="pebble"][data-theme="light"] .code-lines .num {
+  color: #0b5a8a !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:is([data-theme="light"], [data-theme="system-dark"]) .window .code-lines > span,
+#app#app#app[data-visual-set="pebble"][data-theme="light"] .code-lines > span {
+  color: #1d1b20 !important;
+}
+
+#app#app#app[data-visual-set="pebble"] :is(.content-terminal, .mini-terminal) {
+  background: #1d1b20 !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .message.is-own p {
+  background: oklch(from var(--system-accent) 0.483 min(calc(c * 1), 0.15) h) !important;
+  color: #ffffff !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .message.is-own p {
+  background: oklch(from var(--system-accent) 0.397 min(calc(c * 1), 0.15) h) !important;
+  color: oklch(from var(--system-accent) 0.914 min(calc(c * 1), 0.085) h) !important;
+}
+
+/* ---------- What says something for a moment is the other way round: light on dark, dark on light ---------- */
+#app#app#app[data-visual-set="pebble"] :is(.tooltip.tooltip, .toast) {
+  border-color: transparent !important;
+  border-radius: 8px !important;
+  background: oklch(from var(--system-accent) 0.31 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+  color: oklch(from var(--system-accent) 0.957 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) :is(.tooltip.tooltip, .toast) {
+  border-color: transparent !important;
+  border-radius: 8px !important;
+  background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: none !important;
+  color: oklch(from var(--system-accent) 0.31 min(calc(c * 0.12), 0.014) h) !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .toast :is(.icon, span, strong) {
+  color: inherit !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .toast :is(.icon, span, strong) {
+  color: inherit !important;
+}
+
+/* ---------- The box of the time ---------- */
+#app#app#app[data-visual-set="pebble"] :is(.island-shell, .permission-shell) {
+  border: 0 !important;
+  border-radius: 28px !important;
+  background: oklch(from var(--system-accent) 0.31 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: var(--cast-top) !important;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) :is(.island-shell, .permission-shell) {
+  border: 0 !important;
+  border-radius: 28px !important;
+  background: oklch(from var(--system-accent) 0.284 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: var(--cast-top) !important;
+}
+
+/* Cards on a shelf stand upright and are as bright as the windows they come from. */
+#app#app#app[data-visual-set="pebble"] .shelf-card {
+  filter: none !important;
+}
+
+#app#app#app[data-visual-set="pebble"] .shelf-card.shelf-card-clip:not(.has-image) {
+  background: var(--app-card-bg) !important;
+}
+
+/* It is dark in both themes, so what lies in it has the tones of the night. */
+#app#app#app#app#app[data-visual-set="pebble"] .island-shell .player-range-wrap::before {
+  background: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h) !important;
+}
+
+#app#app#app#app#app[data-visual-set="pebble"] .island-shell .player-range-wrap::after,
+#app#app#app#app#app[data-visual-set="pebble"] .island-shell .player-range-dot {
+  background: oklch(from var(--system-accent) 0.828 min(calc(c * 1), 0.12) h) !important;
+}
+
+/* ---------- Waiting: one shape that becomes the next, and turns meanwhile (shape-wait in styles.css) ---------- */
+#app#app#app#app[data-visual-set="pebble"] .wait-ring:not(.is-round) {
+  animation: none !important;
+}
+
+#app#app[data-visual-set="pebble"] .wait-ring:not(.is-round)::before {
+  content: none;
+}
+
+#app#app[data-visual-set="pebble"] .wait-ring:not(.is-round)::after {
+  border-radius: 0;
+  background: currentColor;
+  -webkit-mask: none;
+  mask: none;
+  clip-path: circle(42%);
+  animation: shape-wait var(--wait-time) var(--ease-spring) infinite;
+}
+
+/* ---------- The switcher over a shelf: a floating toolbar ---------- */
+#app#app#app[data-visual-set="pebble"] .shelf-workspace-switch:not([hidden]) {
+  border: 0 !important;
+  background: oklch(from var(--system-accent) 0.948 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: var(--cast-lift) !important;
+  height: 36px;
+  padding: 4px;
+  border-radius: var(--round-full);
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .shelf-workspace-switch:not([hidden]) {
+  border: 0 !important;
+  background: oklch(from var(--system-accent) 0.284 min(calc(c * 0.12), 0.014) h) !important;
+  box-shadow: var(--cast-lift) !important;
+  height: 36px;
+  padding: 4px;
+  border-radius: var(--round-full);
+}
+
+#app#app#app[data-visual-set="pebble"] .shelf-workspace-switch .shelf-ws-current {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+#app#app#app[data-visual-set="pebble"] .shelf-workspace-switch .shelf-ws-arrow.shelf-ws-arrow {
+  border-radius: 14px !important;
+  background: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
+  box-shadow: none !important;
+  color: oklch(from var(--system-accent) 0.224 min(calc(c * 0.45), 0.05) h) !important;
+  transition: border-radius var(--time-press) var(--ease-press) !important;
+  width: 32px;
+  height: 28px;
+}
+
+#app#app#app[data-visual-set="pebble"]:not([data-theme="light"], [data-theme="system-dark"]) .shelf-workspace-switch .shelf-ws-arrow.shelf-ws-arrow {
+  border-radius: 14px !important;
+  background: oklch(from var(--system-accent) 0.397 min(calc(c * 0.45), 0.05) h) !important;
+  box-shadow: none !important;
+  color: oklch(from var(--system-accent) 0.914 min(calc(c * 0.45), 0.05) h) !important;
+  transition: border-radius var(--time-press) var(--ease-press) !important;
+  width: 32px;
+  height: 28px;
+}
+
+#app#app#app[data-visual-set="pebble"] .shelf-workspace-switch .shelf-ws-arrow.shelf-ws-arrow:is(:hover, :active) {
+  border-radius: 8px !important;
+}

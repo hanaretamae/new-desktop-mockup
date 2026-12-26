@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { allStyles } from "./stylesheet.mjs";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { inkAreas, inkOn } from "../src/backdrop-ink.js";
 import { parseColor, relativeLuminance } from "../src/color.js";
 
@@ -38,5 +39,8 @@ test("both inks reach the zones of the bar and the pill, whatever the theme is",
   const css = allStyles();
   for (const ink of ["light", "dark"]) assert.match(css, new RegExp(`#app#app \\.statusbar :is\\(\\[data-status-zone\\], \\.statusbar-show-desktop-edge\\)\\[data-ink="${ink}"\\]`));
   assert.match(css, /#app#app \[data-ink="dark"\] \.pill-grip \{/);
+  assert.match(css, /#app#app \.shelf-workspace-switch\[data-ink\] :is\(\.shelf-ws-arrow, \.shelf-ws-current\) \{\s*color: #131c2e !important/, "the arrows as well as the name");
+  assert.match(css, /\.shelf-workspace-switch\[data-ink="light"\] :is\(\.shelf-ws-arrow, \.shelf-ws-current\) \{\s*color: #ffffff !important/);
+  assert.match(readFileSync(new URL("../src/main.js", import.meta.url), "utf8"), /element\.dataset\.ink = inkOnWallpaper\(/);
   assert.doesNotMatch(css, /data-desktop-tone[^{},]*\.statusbar/, "the wallpaper is looked at, not its flag");
 });

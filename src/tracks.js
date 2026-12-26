@@ -2,7 +2,7 @@
 // they always were; the others are original scores, the system and the game.
 import { scoreLength } from "./audio.js";
 import { LAOS_EFFECTS } from "./burger-laos-sound.js";
-import { EFFECTS, RAG, STORY_SCORES, barLength, barScore } from "./burger-sound.js";
+import { EFFECTS, STORY_SCORES, barLength, barScore, barsOf, tuneLength } from "./burger-sound.js";
 import { OST } from "./ost.js";
 import { WONDERS } from "./ost-wonders.js";
 import { SOUND_SETS, SYSTEM_SOUNDS, soundKit, soundNote } from "./sounds.js";
@@ -16,8 +16,8 @@ const whole = (score, tail = 2) => {
 };
 
 const rag = (tune, rounds) => ({
-  duration: Math.round(barLength(tune) * RAG.length * rounds),
-  part: (index) => (index < RAG.length * rounds ? { score: barScore(tune, index), length: barLength(tune) } : null),
+  duration: Math.round(tuneLength(tune, rounds)),
+  part: (index) => (index < barsOf(tune, rounds) ? { score: barScore(tune, index), length: barLength(tune, index) } : null),
 });
 
 // Every sound of the system once, in the order of a day: work comes in, a drive is used, things go
@@ -85,7 +85,7 @@ export const PLAYLISTS = [
   {
     name: "Sloppy Burger Laos OST",
     group: "Soundtracks",
-    tracks: [laos("Come and dance", rag("laosTitle", 2)), laos("Down the Mekong", rag("mekong", 2)), laos("Mist over the hills", rag("mekongMenu", 1)), laos("Lights of the night market", rag("market", 2)), laos("Before the stalls open", rag("marketMenu", 1)), laos("Too big for his basket", rag("laosBoss", 3)), laos("Grandmother's khaen", rag("laosSecret", 2)), laos("The jar on the boat", whole(STORY_SCORES[3], 1)), laos("Follow that khaen!", whole(STORY_SCORES[4], 1)), laos("Saep lai!", whole(LAOS_EFFECTS.won3, 1)), laos("Eggplants win…", whole(LAOS_EFFECTS.lost, 1))],
+    tracks: [laos("Come and dance", { ...rag("laosTitle", 2), made: true }), laos("Down the Mekong", rag("mekong", 2)), laos("Mist over the hills", rag("mekongMenu", 1)), laos("Lights of the night market", rag("market", 2)), laos("Before the stalls open", rag("marketMenu", 1)), laos("Too big for his basket", rag("laosBoss", 3)), laos("Grandmother's khaen", rag("laosSecret", 2)), laos("The jar on the boat", whole(STORY_SCORES[3], 1)), laos("Follow that khaen!", whole(STORY_SCORES[4], 1)), laos("Saep lai!", whole(LAOS_EFFECTS.won3, 1)), laos("Eggplants win…", whole(LAOS_EFFECTS.lost, 1))],
   },
 ];
 

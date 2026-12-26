@@ -3,12 +3,12 @@
 // paints itself wherever it is put, so thumbnails and copies show the game
 // as it stands.
 import { POKE_SECONDS, drawBody, drawBottle, drawBurger, drawHold, drawLand, drawPot, PLACES, drawSteam, drawString, drawTitle, drawWind, shape, titleFigure, titleFigureAt } from "./burger-art.js";
-import { HOME, lookAt, moveCamera, throughCamera } from "./burger-camera.js";
+import { HOME, VIEW, lookAt, moveCamera, throughCamera } from "./burger-camera.js";
 import { isNewTo, STORIES, storyLength } from "./burger-scenes.js";
 import { MELT_SECONDS, drawMelt, drawStory, stillTime } from "./burger-story.js";
 import { blinks, burgerMood, createFeelings, faceFor, feel, foeMood, gaze, hasFace, isMoved, nameOf, pullOf, seedOf } from "./burger-faces.js";
 import { OPENED, PRESSED, STACK_MS, WRAP_MS, logoLayers, logoMove } from "./burger-logo.js";
-import { bossHealth, BURGERS, EPISODES, FINALE_AT, LEVELS, episodesOf, SLING, WORLD, clampPull, createGame, flightPath, hasMovers, FOES, keepBest, launch, nextLevel, placeOf, readBest, starsFor, stepGame, storedBest, useAbility, waitingBurgers } from "./burger.js";
+import { bossHealth, BURGERS, EPISODES, FINALE_AT, LEVELS, episodesOf, SLING, WORLD, clampPull, createGame, flightPath, hasMovers, hurryOn, FOES, keepBest, landIndex, launch, nextLevel, placeOf, readBest, starsFor, stepGame, storedBest, useAbility, waitingBurgers } from "./burger.js";
 
 const REST = { dx: 0, dy: 0 };
 const AIM = { dx: -86, dy: 34 }; // where the keyboard starts to aim
@@ -332,7 +332,7 @@ const CONFETTI = ["#ff5a36", "#ffc928", "#7fcb45", "#fff3cf", "#e48bd3", "#58c3e
 function rainConfetti(session) {
   for (let index = 0; index < 110; index += 1) {
     session.drops.push({
-      x: Math.random() * WORLD.width,
+      x: VIEW.left + Math.random() * (VIEW.right - VIEW.left),
       y: -20 - Math.random() * 420,
       vx: (Math.random() - 0.5) * 60,
       vy: 120 + Math.random() * 110,
@@ -351,7 +351,7 @@ const RISE = 0.34; // as long as the whistle in its sound
 function skyTop(windowId) {
   const stage = [...stages].find((other) => other.dataset.window === windowId && other.clientWidth);
   if (!stage) return 0;
-  const { scale, y } = stageView(stage.clientWidth, stage.clientHeight);
+  const { scale, y } = throughCamera(stageView(stage.clientWidth, stage.clientHeight), HOME);
   return -y / scale;
 }
 
@@ -571,7 +571,7 @@ function drawStage(canvas, session) {
     canvas.height = Math.round(height * ratio);
   }
   const ctx = canvas.getContext("2d");
-  const view = throughCamera(stageView(width, height), session.camera);
+  const view = viewOf(session, width, height);
   ctx.setTransform(view.scale * ratio, 0, 0, view.scale * ratio, view.x * ratio, view.y * ratio);
   const area = [-view.x / view.scale, -view.y / view.scale, (width - view.x) / view.scale, (height - view.y) / view.scale];
   const { game, pull } = session;
@@ -582,7 +582,7 @@ function drawStage(canvas, session) {
   const { game: which } = EPISODES[session.episode];
   const scene = ["title", "episodes"].includes(session.screen) ? episodesOf(which)[0] : session.episode;
   const setting = session.screen === "play" ? placeOf(LEVELS[game.levelIndex]) : EPISODES[scene].place;
-  PLACES[setting](ctx, ...area, moodOf(session));
+  PLACES[setting](ctx, ...area, moodOf(session), session.screen === "play" ? landIndex(LEVELS[game.levelIndex]) : 0);
   if (session.screen === "play") drawLand(ctx, game.outlines, setting, moodOf(session));
   if (session.screen === "title") drawTitle(ctx, session.clock, session.pokes, which);
   if (session.screen !== "play") {
@@ -667,6 +667,9 @@ function stageView(width, height) {
   return { scale, x: (width - WORLD.width * scale) / 2, y: (height - WORLD.height * scale) * 0.6 };
 }
 
+// Only a level is seen through the camera; titles and movies fill the stage as they are.
+const viewOf = (session, width, height) => session.screen === "play" ? throughCamera(stageView(width, height), session.camera) : stageView(width, height);
+
 // ---------- The element ----------
 
 class SloppyBurger extends HTMLElement {
@@ -703,7 +706,7 @@ class SloppyBurger extends HTMLElement {
 
   worldPoint(event) {
     const box = this.getBoundingClientRect();
-    const view = throughCamera(stageView(box.width, box.height), this.session.camera);
+    const view = viewOf(this.session, box.width, box.height);
     return { x: (event.clientX - box.left - view.x) / view.scale, y: (event.clientY - box.top - view.y) / view.scale };
   }
 
@@ -813,7 +816,8 @@ class SloppyBurger extends HTMLElement {
 
   act() {
     const { game } = this.session;
-    if (!useAbility(game)) return;
+    // Once it can do nothing more, the same press goes on to the next burger.
+    if (!useAbility(game)) return void hurryOn(game);
     options.onChange(this.dataset.window);
   }
 }

@@ -69,7 +69,7 @@ export const TIMES = {
   light: 900, // light and whole surfaces
 };
 // Light, scenes, what repeats and apps of other makers have times of their own.
-export const OWN_TIMES = /\.bands|session|player-range|player-seek|music|screen-dim|overview-corner|no-effects|no-animations|\.burger|term-caret|is-typing|code-time|\.is-show-desktop|gallery-notices|blokk|relay|tally|warm-tint|\*/;
+export const OWN_TIMES = /\.bands|run-|shape-|session|player-range|player-seek|music|screen-dim|overview-corner|no-effects|no-animations|\.burger|term-caret|is-typing|code-time|\.is-show-desktop|gallery-notices|blokk|relay|tally|warm-tint|\*/;
 
 // What has sizes of its own: apps of other makers, games, small pictures of
 // windows, clipboards and widgets, the round window buttons, and drawings made

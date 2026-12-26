@@ -142,12 +142,16 @@ export function createSceneryFilm(app) {
 
   return {
     clear,
+    // Windows have come or gone, so the next look is due at once.
+    lookAgain() {
+      looked = -Infinity;
+    },
     // Whether there is a window that shows it. Looked up now and then.
     wanted(now) {
       if (now - looked > 250) {
         looked = now;
         const scenery = app.dataset.windowMaterial === "scenery" || app.dataset.ownMaterial === "scenery" || app.querySelector("[data-own-material=scenery]");
-        panes = scenery ? [...app.querySelectorAll(".window:not(.overview-workspace *) > .window-glass > .window-scenery")].filter((pane) => pane.checkVisibility()) : [];
+        panes = scenery ? [...app.querySelectorAll(".window > .window-glass > .window-scenery")].filter((pane) => pane.checkVisibility()) : [];
       }
       if (size !== `${window.innerWidth} ${window.innerHeight}`) {
         clear();

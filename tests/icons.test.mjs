@@ -248,3 +248,38 @@ test("things in Bevel stand on the floor: only their shadow has a tone that depe
   const { readFileSync } = await import("node:fs");
   assert.match(readFileSync(new URL("../src/visual-sets/bevel.css", import.meta.url), "utf8"), /\.dot-shade \{\s*fill:/);
 });
+
+test("each picture of Enamel names its own paints once and uses only those", async () => {
+  const { ENAMEL_ICONS } = await import("../src/icon-sets/enamel.js");
+  for (const kind of ["apps", "files", "users"]) for (const [name, draw] of Object.entries(ENAMEL_ICONS[kind])) {
+    const art = draw("one");
+    const names = [...art.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
+    assert.equal(new Set(names).size, names.length, name);
+    for (const [, id] of art.matchAll(/url\(#([^)]+)\)/g)) assert.ok(names.includes(id), `${name}: ${id}`);
+    assert.doesNotMatch(art, /NaN|undefined/, name);
+    assert.ok(!draw("two").includes('id="one'), name);
+  }
+});
+
+test("folders of the home differ in colour in Enamel, and glass has an aurora in it", async () => {
+  const { ENAMEL_ICONS } = await import("../src/icon-sets/enamel.js");
+  const homes = Object.keys(ENAMEL_ICONS.files).filter((name) => name.endsWith("Folder") && name !== "emptyFolder");
+  // The first paint is that of the shadow, the second that of the back cover.
+  const covers = homes.map((name) => ENAMEL_ICONS.files[name]("one").match(/<linearGradient id="one-1"[^>]*>(.*?)<\/linearGradient>/)[1]);
+  assert.ok(homes.length >= 9);
+  assert.equal(new Set(covers).size, homes.length);
+  const { LIGHTS } = await import("../src/icon-sets/enamel.js");
+  const lit = Object.entries(ENAMEL_ICONS.apps).filter(([, draw]) => Object.values(LIGHTS).some(([light]) => draw("one").includes(`stop-color="${light}"`) && light !== "#ffffff")).map(([name]) => name);
+  assert.deepEqual(Object.keys(ENAMEL_ICONS.apps).filter((name) => !lit.includes(name)), ["winver"], "all but the logo");
+});
+
+test("the places in the sidebar of Files are in colour where the Icon Set draws them, else symbols", async () => {
+  const { ICON_SETS, placeIcon, svgIcon } = await import("../src/icons.js");
+  const { FILE_VIEWS } = await import("../src/data.js");
+  const [first, enamel] = ["aurora", "enamel"].map((name) => ICON_SETS.find(({ id }) => id === name));
+  for (const { id, icon } of FILE_VIEWS) {
+    assert.equal(placeIcon(id, icon, first), svgIcon(icon, "", first), id);
+    assert.match(placeIcon(id, icon, enamel), /class="icon place-art"/, id);
+    assert.doesNotMatch(placeIcon(id, icon, enamel), /NaN|undefined/, id);
+  }
+});

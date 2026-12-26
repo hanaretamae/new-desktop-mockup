@@ -332,7 +332,8 @@ export const BROWSER_PAGES = {
   },
 };
 
-// Wallpapers. The legacy id "bloom" selects the drawn Aurora scene; the others
+// Wallpapers. The legacy id "bloom" selects the drawn Aurora scene and
+// "weave" the Stamps; the others
 // are CSS backgrounds in styles.css (`data-wallpaper`), made for checking how
 // glass, text and shadows hold up. `colors` is what the accent is picked from;
 // `dark` ones stay dark in every theme.
@@ -341,8 +342,10 @@ export const WALLPAPERS = [
   { id: "bloom", label: "Aurora", colors: null, moves: true },
   { id: "horn", label: "Shorthorn", colors: null, accents: ["#0f8c94"], moves: true },
   { id: "meadow", label: "Meadow", colors: null, accents: ["#1a9264"], moves: true },
-  { id: "weave", label: "Weave", colors: null, accents: ["#0f6f8c"] },
-  { id: "wash", label: "Wash", colors: null, accents: ["#2f6fd0"] },
+  { id: "pebbles", label: "Pebbles", colors: null, accents: ["#b23a74"], moves: true },
+  { id: "stage", label: "Stage", colors: null, dark: true, accents: ["#2b5fc4"], moves: true },
+  { id: "wash", label: "Wash", colors: null, accents: ["#2f6fd0"], moves: true },
+  { id: "weave", label: "Stamps", colors: null, accents: ["#0f6f8c"], moves: true },
   { id: "vivid", label: "Vivid", colors: ["#ff0a54", "#ff7b00", "#ffe600", "#00d26a", "#00b3ff", "#6a00ff", "#ff00d4"] },
   { id: "vivid-dark", label: "Vivid dark", dark: true, colors: ["#ff0a78", "#ff5a00", "#c6ff00", "#00e5a0", "#00a2ff", "#7a1cff"] },
   { id: "test", label: "Test chart", colors: ["#ffff00", "#00ffff", "#00ff00", "#ff00ff", "#ff0000", "#0000ff"] },

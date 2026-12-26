@@ -125,6 +125,10 @@ export function swipeEnds(dx, speed, width) {
 }
 
 // Where banners come up: a corner, or the middle of the upper or lower edge
+// How long a banner stays, in ms. Where its time runs down like sand (`countdown` of a Visual Set), a text of one line
+// goes sooner than a longer one, as in the guidelines for Longhorn.
+export const bannerStay = (runsDown = false, lines = 1) => (!runsDown ? 5200 : lines < 2 ? 4000 : 8000);
+
 export const BANNER_PLACES = ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"];
 export const bannerPlace = (value) => (BANNER_PLACES.includes(value) ? value : "top-right");
 

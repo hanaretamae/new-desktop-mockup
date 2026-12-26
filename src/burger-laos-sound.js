@@ -1,9 +1,10 @@
-// Music and sounds of Sloppy Burger Laos. The title has the rag of the first game, the other
-// melodies are new. They keep to the way music for the
+// Music and sounds of Sloppy Burger Laos. The title has the rag of the first game as a festival plays
+// it, with the people around it (burger-crowd.js); the other melodies are new. They keep to the way music for the
 // khaen is made: each stays in one of its five lai (the notes a piece may use), and under the
 // melody drones sound on while the breath marks a steady beat. Phin (a lute), lanat (wooden bars),
 // khong (gongs), sing (small cymbals) and a hand drum play along, as in the dances of a village.
 import { FINALE_AT, starAt } from "./burger.js";
+import { CROWD_SECONDS } from "./burger-crowd.js";
 import { STORIES } from "./burger-scenes.js";
 
 const note = (voice, at, key, len, gain, more) => ({ voice, at, key, len, gain, ...more });
@@ -112,6 +113,165 @@ function bossBar(beat, index) {
   return score;
 }
 
+// The people of burger-crowd.js. Each shout is there as a whole, and higher keys are shorter.
+const crowd = (name, at, gain, { key = 60, ...more } = {}) => ({ voice: `crowd.${name}`, made: true, at, key, len: CROWD_SECONDS[name] / 2 ** ((key - 60) / 12), gain, ...more });
+// What they sing: `who` is "leader" or "choir".
+const sings = (who, melody, at, gain, from = 0) => melody.flatMap((key, step) => (key ? [{ voice: `crowd.${who}`, made: true, at: at(from + step), key, len: (at(1) - at(0)) * lasts(melody, step) * 0.9, gain, ...(who === "leader" && { pan: -0.1 }) }] : []));
+
+// The day of the boat races, Boun Suang Heua, when the rains are over. `openingBar` tells it once: morning
+// on the river, where one sings a line, slowly, and all repeat it, as when a village walks to its festival;
+// the crews dip their paddles to a shout; they race and cross the line, and the beat has become faster with
+// every bar (`PACES`). Then everybody dances (`danceBar`): the rag, a part in which the singer and the
+// people answer each other, and the rag again, sung by all. The dance goes round and round.
+export const OPENING_BARS = 8;
+export const PACES = [0.46, 0.46, 0.46, 0.45, 0.44, 0.425, 0.41, 0.395]; // a beat in each bar of the opening
+export const FESTIVAL_BARS = 32;
+const FULL = 1.5;
+// What the lute runs through over each bass: notes of the lai
+const RIFFS = { 48: [72, 79, 76, 79], 45: [69, 76, 72, 76], 50: [74, 81, 79, 81], 43: [67, 74, 72, 74] };
+const riff = (at, root, gain) => Array.from({ length: 16 }, (_, step) => note("phin", at(step / 2), RIFFS[root][[0, 1, 2, 0, 1, 2, 0, 3][step % 8]], 0.13, gain * (step % 8 === 0 || step % 8 === 3 || step % 8 === 6 ? 1.6 : 0.8), { pan: 0.5 }));
+// The bass leaps ahead of the beat, three, three and two, so that nobody can stand still.
+const leaps = (at, [root, fifth], gain) => [[0, root, 1.2], [1.5, root + 12, 0.7], [3, fifth, 1], [4, root, 1.1], [5.5, root + 12, 0.7], [7, fifth, 1]].map(([step, key, loud]) => note("phin", at(step), key, (at(1) - at(0)) * 1.2, gain * loud));
+// Long drums: feet on the beat, hands between
+const feet = (at, gain) => [0, 2, 4, 6].map((step) => drum(at(step), 40, gain * (step % 4 ? 0.85 : 1), 0.2, 28));
+const HANDS = [[[1.5, 60], [2.5, 55], [3, 62], [4.5, 55], [5.5, 60], [7, 62], [7.5, 57]], [[1, 57], [1.5, 60], [3, 62], [3.5, 62], [5, 57], [5.5, 60], [6.5, 55], [7, 62]]];
+const hands = (at, bar, gain) => HANDS[bar % 2].map(([step, key]) => drum(at(step), key, gain * (key > 60 ? 1.25 : 0.8), 0.11, key - 6));
+const roll = (at, from, hits, gain) => Array.from({ length: hits }, (_, hit) => drum(at(from + ((8 - from) * hit) / hits), 47 + (hit % 4) * 4, gain * (0.6 + (0.6 * hit) / hits), 0.13));
+// A rattle that never rests
+const rattle = (at, gain) => Array.from({ length: 16 }, (_, step) => note("noise", at(step / 2), 8200, 0.035, gain * (step % 4 === 2 ? 2.5 : 1), { pan: 0.25 }));
+// Three steps up into the melody, so that it does not come from nowhere
+const upbeat = (at, gain) => [69, 72, 74].flatMap((key, step) => [["khaen", 0, 0.8], ["lanat", 12, 0.8], ["phin", 0, 1]].map(([voice, up, loud]) => note(voice, at(5 + step), key + up, at(1) * 0.9, gain * loud * (1 + step * 0.2))));
+// A paddle goes in, all of them at once.
+const stroke = (at, gain) => [note("noise", at, 1700, 0.17, gain, { to: 480, q: 0.8 }), drum(at, 44, gain * 1.1, 0.16, 34)];
+
+const MORNING = [76, 0, 79, 76, 74, 0, 72, 0];
+const CLIMB = [67, 69, 72, 74, 76, 79, 81, 84];
+function openingBar(beat, bar) {
+  const at = (eighth) => (eighth * beat) / 2;
+  const { drone, bars, basses } = SONGS.title;
+  const score = [];
+  // The river, until the drums are louder
+  if (bar < 5) score.push(note("noise", 0, 420, beat * 4, 0.02, { to: 640, q: 0.6, pan: bar % 2 ? 0.5 : -0.5 }));
+
+  // Morning: a khaen hums, one sings, and all repeat it. Nothing else but a soft drum and hands.
+  if (bar < 5) {
+    score.push(...pipes(0, drone, beat * 3.9, 0.009 + bar * 0.001));
+    if (bar === 0) {
+      score.push(note("khong", 0, 48, beat * 6, 0.1, { pan: -0.4 }));
+      MORNING.forEach((key, step) => {
+        if (key) score.push(note("khaen", at(step), key, lasts(MORNING, step) * at(1) * 0.96, 0.05, { pan: -0.12 }));
+      });
+    } else {
+      const answer = bar % 2 === 0;
+      score.push(...sings(answer ? "choir" : "leader", bars[bar < 3 ? 0 : 1], at, answer ? 0.24 : 0.3));
+      score.push(drum(0, 41, 0.05 + bar * 0.02, 0.26, 29), drum(at(4), 41, 0.04 + bar * 0.02, 0.26, 29));
+      if (bar === 1) score.push(crowd("party", 0, 0.1));
+      if (answer) for (const step of [2, 6]) score.push(crowd("claps", at(step), 0.06 + bar * 0.03));
+    }
+    // The drums wake up below the last answer.
+    if (bar === 4) score.push(...hands(at, bar, 0.06), ...leaps(at, basses[1], 0.06), ...roll(at, 6, 4, 0.12));
+  } else for (let step = 0; step < 8; step += 1) score.push(...pipes(at(step), drone, beat * 0.45, step % 2 ? 0.022 : 0.015));
+
+  // The crews: the call and its answer come closer, a shout with every stroke
+  if (bar === 5) {
+    const line = bars[8].slice(0, 4);
+    score.push(...sings("leader", line, at, 0.26), ...sings("choir", line, at, 0.24, 4));
+    for (const step of [0, 4]) score.push(...stroke(at(step), 0.18), crowd("hey", at(step), 0.16, { key: 57 }));
+    score.push(...feet(at, 0.22), ...hands(at, bar, 0.09), ...leaps(at, basses[8], 0.09), ...riff(at, basses[8][0], 0.024), ...rattle(at, 0.012));
+    for (const step of [2, 6]) score.push(crowd("claps", at(step), 0.26));
+    score.push(crowd("whoop", at(3), 0.09, { pan: 0.6 }));
+  }
+  // The race: twice as many strokes, higher and higher, and the banks begin to roar.
+  if (bar === 6) {
+    for (const step of [0, 2, 4, 5, 6, 7]) score.push(...stroke(at(step), 0.2));
+    for (const step of [0, 2, 4, 6]) score.push(crowd("hey", at(step), 0.24, { key: 57 + step }), crowd("claps", at(step), 0.3));
+    score.push(...feet(at, 0.28), ...rattle(at, 0.018), ...leaps(at, [43, 50], 0.12), ...roll(at, 0, 16, 0.15));
+    for (let step = 0; step < 8; step += 1) for (const [voice, gain, down, pan] of [["lanat", 0.08, 0, -0.3], ["phin", 0.085, 0, 0.4], ["khaen", 0.035, 12, -0.1]]) score.push(note(voice, at(step), CLIMB[step] - down, at(1) * 0.92, gain, { pan }));
+    score.push(crowd("cheer", 0, 0.24), crowd("whoop", at(5), 0.12, { key: 62, pan: 0.6 }));
+  }
+  // Over the line. All shout, and the band plays on beneath them, only softer. The cheer that rises from
+  // the shout is still there when the dance begins, and three steps lead up into it.
+  if (bar === 7) {
+    score.push(drum(0, 38, 0.4, 0.5, 26), note("khong", 0, 43, beat * 3.6, 0.18), ching(0, 0.08), crowd("hiw", at(1), 0.36), crowd("cheer", at(2), 0.32));
+    score.push(...feet(at, 0.24), ...hands(at, bar, 0.1), ...leaps(at, [43, 50], 0.09), ...riff(at, 43, 0.022), ...rattle(at, 0.016), ...roll(at, 5, 6, 0.17), ...upbeat(at, 0.06));
+    for (const step of [2, 6]) score.push(crowd("claps", at(step), 0.3));
+  }
+  return score;
+}
+
+// Where the melody takes a breath somebody fills it, [eighth, half steps from the middle].
+const HEYS = { 1: [[6, 0]], 3: [[4, 0], [6, 1]], 5: [[6, 0]], 9: [[6, 1]], 11: [[6, 1]], 14: [[7, 0]], 15: [[0, 0]] };
+const WHOOPS = { 2: [7, -0.6], 5: [7, 0.6], 8: [3, 0.7], 12: [7, -0.7], 14: [5, 0.5] };
+// The singer and the people: [who, which bar of the rag]
+const ANSWERS = { 16: ["leader", 0], 17: ["leader", 1], 18: ["choir", 0], 19: ["choir", 1], 20: ["leader", 8], 21: ["choir", 8], 22: ["leader", 10] };
+function danceBar(beat, index) {
+  const at = (eighth) => (eighth * beat) / 2;
+  const place = (index - OPENING_BARS) % FESTIVAL_BARS;
+  const { drone, bars, basses } = SONGS.title;
+  const answering = place >= 16 && place < 24;
+  const all = place >= 24; // the rag from the beginning, sung by everybody
+  const from = all ? place - 24 : place; // the bar of the rag
+  const [who, line] = ANSWERS[place] ?? [];
+  const bass = basses[answering ? (line ?? 9) : from];
+  const score = [];
+
+  // The breath of the khaen pushes between the steps.
+  for (let step = 0; step < 8; step += 1) score.push(...pipes(at(step), drone, beat * 0.42, step % 2 ? 0.021 : 0.011));
+  if (!answering) bars[from].forEach((key, step) => {
+    if (!key) return;
+    const eighths = lasts(bars[from], step);
+    const len = eighths * at(1);
+    score.push(note("khaen", at(step), key, len * 0.9, 0.075, { pan: -0.12 }), note("khaen", at(step), key - 12, len * 0.9, 0.035, { pan: 0.15 }));
+    // Two fingers in turn on the pipe an octave higher, as long as the tone lasts
+    if (eighths > 1 && place >= 8) for (let late = 0; late < eighths * 2; late += 1) score.push(note("khaen", at(step + late / 2), key + 12, 0.06, 0.018, { pan: -0.3 }));
+    score.push(note("phin", at(step), key, beat * 0.45, 0.09, { pan: 0.35 }), note("lanat", at(step), key, beat * 0.6, 0.06, { pan: -0.35 }), note("lanat", at(step), key + 12, beat * 0.6, 0.06, { pan: -0.5 }));
+  });
+  score.push(...riff(at, bass[0], answering ? 0.032 : 0.024));
+  score.push(...leaps(at, bass, 0.15), ...feet(at, 0.34), ...hands(at, place, 0.13));
+  // All pipes of the khaen at once push where the bass leaps, and a big drum carries the bar.
+  if (!answering) for (const step of [0, 3, 6]) score.push(...pipes(at(step), [bass[0] + 12, bass[0] + 19, bass[0] + 24], beat * 0.6, 0.022));
+  for (const step of [0, 4]) score.push(drum(at(step), 33, answering ? 0.2 : 0.32, 0.42, 24));
+  if (place % 8 === 7) score.push(...roll(at, 4, 8, 0.24));
+  else if (place % 4 === 3) score.push(...roll(at, 6, 4, 0.2));
+  // The cymbals open between the steps, a rattle runs, and everybody claps.
+  for (const step of [1, 3, 5, 7]) score.push((step % 4 === 3 ? ching : chap)(at(step), 0.05));
+  score.push(...rattle(at, 0.02));
+  for (const step of place >= 16 ? [0, 2, 4, 6] : [2, 6]) score.push(crowd("claps", at(step), step % 4 ? 0.42 : 0.28, { key: step % 4 ? 61 : 59 }));
+  if (place % 2 === 0) score.push(note("khong", 0, bass[0] + 12, beat * 3.6, 0.12, { pan: -0.4 }));
+
+  // The people
+  if (place % 8 === 0) score.push(crowd("party", 0, 0.3));
+  // The height of it: nobody can be held back. The cheer of the bar before goes on in this one.
+  if (index === OPENING_BARS) score.push(crowd("cheer", 0, 0.3, { key: 61 }), crowd("whoop", at(2), 0.14, { pan: -0.7 }), crowd("whoop", at(5), 0.13, { key: 63, pan: 0.7 }), ching(0, 0.12), drum(0, 36, 0.4, 0.6, 24));
+  if (place === 8) score.push(crowd("cheer", 0, 0.3, { key: 61 }));
+  if (place === 24) score.push(crowd("cheer", 0, 0.28), crowd("whoop", at(3), 0.13, { key: 62, pan: 0.7 }));
+  if (place === 4 || place === 12 || place === 28) score.push(crowd("cheer", at(4), 0.2, { key: 59 }));
+  if (!answering) {
+    score.push(...sings("choir", bars[from], at, all ? 0.3 : place >= 8 ? 0.2 : 0.14));
+    for (const [step, up] of HEYS[from] ?? []) score.push(crowd("hey", at(step), 0.32, { key: 60 + up }));
+    if (WHOOPS[from]) score.push(crowd("whoop", at(WHOOPS[from][0]), 0.11, { key: 60 + (from % 3), pan: WHOOPS[from][1] }));
+  } else if (who) {
+    score.push(...sings(who, bars[line], at, who === "leader" ? 0.32 : 0.28));
+    // Khaen and wooden bars stay with the voices, below them.
+    bars[line].forEach((key, step) => {
+      if (key) score.push(note("khaen", at(step), key - 12, lasts(bars[line], step) * at(1) * 0.9, 0.03, { pan: 0.15 }), note("lanat", at(step), key, beat * 0.6, 0.035, { pan: -0.35 }));
+    });
+  }
+  if (place === 17 || place === 19) score.push(crowd("hey", at(6), 0.32), crowd("hey", at(7), 0.26, { key: 62 }));
+  if (place === 21) score.push(crowd("hey", at(4), 0.3));
+  // He draws a long call, and the answer is the dance itself.
+  if (place === 22) score.push(crowd("call", at(4), 0.26, { key: 62 }));
+  if (place === 23) {
+    for (const step of [0, 2, 4, 6]) score.push(crowd("hey", at(step), 0.32 + step * 0.015, { key: 60 + step / 3 }));
+    score.push(crowd("cheer", at(3), 0.26), crowd("hiw", at(5), 0.32));
+  }
+  if (place === 31) score.push(crowd("hiw", at(4), 0.34, { key: 61 }));
+  if (place === 23 || place === 31) score.push(...upbeat(at, 0.05));
+  // The band gives all it has, more than on the way here.
+  return score.map((part) => (part.made ? part : { ...part, gain: Math.min(0.5, part.gain * FULL) }));
+}
+const festivalBar = (beat, index) => (index < OPENING_BARS ? openingBar : danceBar)(beat, index);
+
 // Alone at night, with the river going by
 function secretBar(beat, index) {
   const score = bar("secret", beat, index, { low: false });
@@ -121,7 +281,7 @@ function secretBar(beat, index) {
 }
 
 export const LAOS_TUNES = {
-  laosTitle: { beat: 0.46, arrange: (beat, index) => bar("title", beat, index, { dance: 2, bright: true }) },
+  laosTitle: { beat: 0.375, paces: PACES, opens: OPENING_BARS, bars: FESTIVAL_BARS, made: true, arrange: festivalBar },
   mekong: { beat: 0.5, arrange: (beat, index) => bar("mekong", beat, index, { dance: 1 }) },
   mekongMenu: { beat: 0.6, arrange: (beat, index) => bar("mekong", beat, index, { lead: "lanat" }) },
   market: { beat: 0.42, arrange: (beat, index) => bar("market", beat, index, { dance: 2 }) },

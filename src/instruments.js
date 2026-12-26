@@ -7,6 +7,7 @@
 // Tones are made for every `step`th key and shifted in between; those with a
 // `loop` [from, to] in seconds can be held. A `fixed` one has no pitch of its
 // own and is made at key 60. `touch`: played softer than this it is darker.
+import { CROWD } from "./burger-crowd.js";
 import { makeSystemSound } from "./cast-sound.js";
 import { SOUND_SETS, SYSTEM_SOUNDS, soundKit } from "./sounds.js";
 import { SUNG, TAU, analog, around, bars, blown, body, bowed, dice, drive, ended, filter, fixed, formed, gale, held, hiss, knock, level, loopable, metal, mix, players, pluck, ring, samples, scatter, shaped, sides, skin, struck, sung, sway } from "./synthesis.js";
@@ -272,7 +273,7 @@ const snow = {
 const systemKits = Object.fromEntries(SOUND_SETS.map(({ id }) => soundKit(id)).map((kit) => [kit, Object.fromEntries(Object.keys(SYSTEM_SOUNDS).map((name) => [name, fixed(0, (rate) => makeSystemSound(name, rate, kit), { loud: null })]))]));
 
 export const KITS = { clock, desert, abyss, redline, veranda, snow };
-export const INSTRUMENTS = Object.fromEntries(Object.entries({ ...KITS, ...systemKits, ...KIMI_KITS, ...DEEPSEEK_KITS, ...CLAUDE_KITS }).flatMap(([kit, players]) => Object.entries(players).map(([name, instrument]) => [`${kit}.${name}`, instrument])));
+export const INSTRUMENTS = Object.fromEntries(Object.entries({ ...KITS, crowd: CROWD, ...systemKits, ...KIMI_KITS, ...DEEPSEEK_KITS, ...CLAUDE_KITS }).flatMap(([kit, players]) => Object.entries(players).map(([name, instrument]) => [`${kit}.${name}`, instrument])));
 
 // Which made tone a key uses, and the sound itself
 export const madeKey = (name, key) => (INSTRUMENTS[name].fixed ? 60 : Math.round(key / INSTRUMENTS[name].step) * INSTRUMENTS[name].step);

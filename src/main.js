@@ -31,19 +31,19 @@ import { changeWithWave } from "./transitions.js";
 import { EPISODES as BURGER_EPISODES, LEVELS as BURGER_LEVELS } from "./burger.js";
 import { burgerHudMarkup, countUp } from "./burger-hud.js";
 import { burgerSession, forgetBurgerBest, installBurger, keepBurgerSessions, playBurger, pokeBurgerLogo, showBurgerEpisode, showBurgerScreen, startBurgerLevel } from "./burger-view.js";
-import { SYSTEM_LIGHT, osName, shorthornMark } from "./brand.js";
+import { SYSTEM_LIGHT, glassMark, osName, shorthornMark } from "./brand.js";
 import { installAurora } from "./aurora.js";
 import { firmwareDefaults, loadFirmware, saveFirmware } from "./firmware.js";
-import { formOf, SCREEN_AREAS, screenSet, useScreenSet } from "./screen-sets.js";
+import { groundMoves, hidesWallpaper, SCREEN_AREAS, screenSet, useScreenSet } from "./screen-sets.js";
 import { SET_KINDS, THEME_SETS, themeSetOf } from "./theme-sets.js";
 import { iconSetChoice, installSetPreviews, screenSetChoice, soundSetChoice, themeSetChoice, visualSetChoice } from "./set-previews.js";
 import { installLongNames } from "./long-names.js";
-import { installPictureCards, pictureCard } from "./picture-card.js";
+import { GLASS_COVER, installPictureCards, pictureCard } from "./picture-card.js";
 import { coverUrl } from "./covers.js";
-import { appIcon, backButton, bannerCountdown, choice, closeButton, colorField, controlTile, ICON_TILES, iconTileChoice, infoCard, keyCaps, levelSlider, lightAndDark, menuHead, menuItem, menuItems, menuSeparator, pageHead, pictureChoice, optionList, popupCard, popupRow, popupTitle, pushButton, seekBar, segment, selectButton, settingRow, sidebarButton, sidebarRow, slider, stepButton, switchButton, textField, toolButton, trayItem } from "./components.js";
+import { appIcon, backButton, bannerCountdown, bannerOptions, choice, closeButton, colorField, controlTile, ICON_TILES, iconTileChoice, infoCard, keyCaps, levelSlider, lightAndDark, menuHead, menuItem, menuItems, menuSeparator, pageHead, pictureChoice, optionList, popupCard, popupRow, popupTitle, pushButton, seekBar, segment, selectButton, settingRow, sidebarButton, sidebarRow, slider, stepButton, switchButton, textField, toolButton, trayItem } from "./components.js";
 import { CODE_FILES, highlightCode } from "./code-files.js";
 import { appForFile, linesOf, withOpened } from "./file-apps.js";
-import { cleanPath, driveItems, driveOf, filePath, filesAt, folderAt, freeSpace, fullPath, hasLocalName, isFolder, isFolderItem, isPath, joinPath, pathsIcon, pathIcon, setHomeUser } from "./folders.js";
+import { cleanPath, driveItems, driveOf, filePath, filesAt, folderAt, freeSpace, fullPath, hasLocalName, homeFolderOf, isFolder, isFolderItem, isPath, joinPath, pathsIcon, pathIcon, setHomeUser } from "./folders.js";
 import { fileAt, complete, runCommand } from "./shell.js";
 import { GALLERY_OPTIONS, GALLERY_SECTIONS, galleryDefaults, galleryMarkup, galleryMenuItems, galleryZoomMarkup, nextGalleryIcon, noticePlaceholder, notifierDefaults, seekTime } from "./gallery.js";
 import { driveSpace, driveUsage, filePreviewMarkup, noteMarkup, previewPlace, stepFile } from "./file-preview.js";
@@ -62,10 +62,10 @@ import { POINTER_LOOKS, POINTER_SIZES, defaultPointer, installPointer, normalize
 import { installHoldPick } from "./hold-pick.js";
 import { FRAMES_TAKE, echoChoice, flyBar, jumpFrames } from "./window-frames.js";
 import { installSwipe } from "./swipe.js";
-import { BANNER_PLACES, CODE_MS, RANDOM_SENDER, addNotice, answerNotice, bannerGrowth, bannerPlace, currentNotices, dismissNotices, groupKey, groupNotices, initialNotices, normalizeNoticeGroups, noticeAge, noticesToSend, pastNotices, removeNotice, restoreNotices, sampleCode, surplusBanners } from "./notices.js";
+import { BANNER_PLACES, CODE_MS, RANDOM_SENDER, addNotice, answerNotice, bannerGrowth, bannerPlace, bannerStay, currentNotices, dismissNotices, groupKey, groupNotices, initialNotices, normalizeNoticeGroups, noticeAge, noticesToSend, pastNotices, removeNotice, restoreNotices, sampleCode, surplusBanners } from "./notices.js";
 import { OS_BUILD, OS_NAME, wallpaperPlace } from "./session.js";
 import { avatarMarkup, currentUser, installSession, isBeforeSignIn, isDesktopShown, isLocked, isSafeStart, redrawPowerScreen, sessionAction, runningFor, setLockRevealed } from "./session-view.js";
-import { appIconArtwork, iconSet, svgIcon, tileValues, useIconSet } from "./icons.js";
+import { appIconArtwork, iconSet, placeIcon, svgIcon, tileValues, useIconSet } from "./icons.js";
 import { curve, forgetPace, pace } from "./pace.js";
 import { installWallpaperPicture } from "./wallpaper.js";
 import { installBackdropInk } from "./backdrop-ink.js";
@@ -84,7 +84,7 @@ import { BORDER_STYLES, BORDER_WIDTH, BUTTON_LAYOUTS, buttonGroups, defaultFrame
 import { BAR_SIZES, barProperties, defaultBars, normalizeBars, SHELF_CHOICES } from "./bars.js";
 import { createSceneryFilm, installScenery, windowMaterial, WINDOW_MATERIALS } from "./scenery.js";
 import { installOwnTheme } from "./own-theme.js";
-import { loadVisualSet, hasCountdown, hasDesktopButton, setAddress, hasFrames, hasPixelText, logoManner, setHas, setMoves, visualSet, VISUAL_SETS, useVisualSet } from "./visual-sets.js";
+import { loadVisualSet, hasCountdown, runsDown, hasDesktopButton, setAddress, hasFrames, hasPixelText, logoManner, setHas, setMoves, visualSet, VISUAL_SETS, useVisualSet } from "./visual-sets.js";
 import { pixelText } from "./pixel-font.js";
 import { classicMark, washMark } from "./classic-logo.js";
 import { installSwitcher } from "./switcher.js";
@@ -219,19 +219,19 @@ const NOTICES_STORAGE_KEY = "new-desktop-mockup/notices-v1";
 // system-dark: system UI (shelves, menus, launcher, dock, overlays) dark while
 // application windows stay light. Until one is chosen the browser's is used.
 const THEME_MODES = ["light", "dark", "system-dark"];
-const browserDark = window.matchMedia("(prefers-color-scheme: dark)");
-const browserTheme = () => (browserDark.matches ? "dark" : "light");
 const DEFAULT_SHELF_TILT = 26;
 const MAX_SHELF_TILT = 40;
 
 function normalizeTheme(value) {
-  return THEME_MODES.includes(value) ? value : browserTheme();
+  return THEME_MODES.includes(value) ? value : "light";
 }
 
 // The sign-in and the lock screen have a wallpaper of their own, or null for that
 // of the desktop.
 const normalizeScreenWallpapers = (value) => Object.fromEntries(["login", "lock"].map((place) => [place, WALLPAPERS.some(({ id }) => id === value?.[place]) ? value[place] : null]));
 
+// null is what the design has: movement, unless it goes without animations
+const normalizeScreenMoves = (value) => Object.fromEntries(["login", "lock"].map((place) => [place, typeof value?.[place] === "boolean" ? value[place] : null]));
 const wallpaperOf = (place) => ui.screenWallpapers[place] || ui.wallpaper;
 
 function normalizeWallpaper(value) {
@@ -240,11 +240,11 @@ function normalizeWallpaper(value) {
 
 function loadAppearance(stored) {
   ui.theme = normalizeTheme(stored?.theme);
-  ui.themeChosen = ui.theme === stored?.theme;
   ui.accent = normalizeAccent(stored?.accent);
   ui.wallpaper = normalizeWallpaper(stored?.wallpaper);
   ui.screenWallpapers = normalizeScreenWallpapers(stored?.screenWallpapers);
   ui.wallpaperMoves = stored?.wallpaperMoves === true;
+  ui.screenMoves = normalizeScreenMoves(stored?.screenMoves);
   ui.display = normalizeDisplayOptions(stored?.display);
   ui.iconTile = stored?.iconTile ?? "light";
   ui.bitmapText = stored?.bitmapText === true;
@@ -256,7 +256,6 @@ function loadAppearance(stored) {
   for (const area of SCREEN_AREAS) {
     ui[`${area}Set`] = screenSet(area, stored?.[`${area}Set`]);
     useScreenSet(area, ui[`${area}Set`]);
-  showWallpaperNote();
   }
   ui.windowMaterial = windowMaterial(stored?.windowMaterial);
   ui.pointer = normalizePointer(stored?.pointer);
@@ -265,7 +264,7 @@ function loadAppearance(stored) {
 function persistSettings() {
   saveSettings(window.localStorage, {
     language: getLanguage(),
-    appearance: { theme: ui.themeChosen ? ui.theme : null, accent: ui.accent, wallpaper: ui.wallpaper, screenWallpapers: ui.screenWallpapers, wallpaperMoves: ui.wallpaperMoves, display: ui.display, iconTile: ui.iconTile, bitmapText: ui.bitmapText, visualSet: ui.visualSet, iconSet: ui.iconSet, soundSet: ui.soundSet, bootSet: ui.bootSet, loginSet: ui.loginSet, lockSet: ui.lockSet, windowMaterial: ui.windowMaterial, pointer: ui.pointer },
+    appearance: { theme: ui.theme, accent: ui.accent, wallpaper: ui.wallpaper, screenWallpapers: ui.screenWallpapers, wallpaperMoves: ui.wallpaperMoves, screenMoves: ui.screenMoves, display: ui.display, iconTile: ui.iconTile, bitmapText: ui.bitmapText, visualSet: ui.visualSet, iconSet: ui.iconSet, soundSet: ui.soundSet, bootSet: ui.bootSet, loginSet: ui.loginSet, lockSet: ui.lockSet, windowMaterial: ui.windowMaterial, pointer: ui.pointer },
     layout: { launcherCategories: ui.launcherCategories, filesHidden: ui.filesHidden, tilingGap: ui.tilingGap, frame: ui.frame, bars: ui.bars, browserTabs: ui.browserTabs, focusFollowsPointer: ui.focusFollowsPointer, overviewBackdrop: ui.overviewBackdrop, bannerPlace: ui.bannerPlace, noticeGroups: ui.noticeGroups, shelfTilt: ui.shelfTilt, filesView: ui.filesView, filePane: ui.filePane, appNameDisplay: ui.appNameDisplay, desktopButton: ui.desktopButton, systemSounds: ui.systemSounds, heardSounds: ui.heardSounds, gameSound: ui.gameSound },
     customization: { ...ui.customization, known: State.CUSTOMIZABLE_CONTROLS },
     desktop: { appMenuMode: state.appMenuMode, shelves: state.shelves || "both" },
@@ -316,6 +315,7 @@ function applyDisplayOptions(options = ui.display) {
   for (const lens of document.querySelectorAll('[id^="transition-glass"] feDisplacementMap')) lens.setAttribute("scale", ui.display.effects ? "34" : "0");
   paintGalleryLook();
   if (ui.popover?.kind === "control") renderControlBlur();
+  showScreenMoves();
   wallpaperMotion?.refresh();
 }
 
@@ -689,6 +689,8 @@ function setScreenSet(area, value) {
   ui[`${area}Set`] = screenSet(area, value);
   useScreenSet(area, ui[`${area}Set`]);
   for (const button of document.querySelectorAll(`[data-${area}-set-choice]`)) markActive(button, button.dataset[`${area}SetChoice`] === ui[`${area}Set`]);
+  showWallpaperNote();
+  showScreenMoves();
 }
 
 // The sounds of the system. The new ones are made ahead, as at the start.
@@ -716,9 +718,8 @@ function setWindowMaterial(value) {
 
 let wallpaperMotion = null; // the wallpaper moves behind the sign-in
 
-// For the place chosen in Settings. Only that of the desktop is on the screen then.
-function setWallpaperFromUser(id, anchor) {
-  const place = ui.wallpaperTarget;
+// `place` is whose it is. Only that of the desktop is on the screen then.
+function setWallpaperFromUser(id, anchor, place = "desktop") {
   if (place !== "desktop") {
     ui.screenWallpapers = normalizeScreenWallpapers({ ...ui.screenWallpapers, [place]: id });
     persistSettings();
@@ -736,10 +737,11 @@ function setWallpaperFromUser(id, anchor) {
   }, { anchor, calm: prefersReducedMotion() });
 }
 
+const ownWallpaper = (place) => (place === "desktop" ? ui.wallpaper : ui.screenWallpapers[place]);
+
 function showWallpaperChoice() {
-  const chosen = ui.wallpaperTarget === "desktop" ? ui.wallpaper : ui.screenWallpapers[ui.wallpaperTarget] || "";
   document.querySelectorAll("[data-wallpaper-choice]").forEach((button) => {
-    const active = button.dataset.wallpaperChoice === chosen;
+    const active = button.dataset.wallpaperChoice === (ownWallpaper(button.dataset.wallpaperPlace) || "");
     button.classList.toggle("is-active", active);
     button.setAttribute("aria-pressed", String(active));
   });
@@ -748,6 +750,29 @@ function showWallpaperChoice() {
     if (row.nextElementSibling?.matches(".is-wallpaper-moves")) row.nextElementSibling.remove();
     row.insertAdjacentHTML("afterend", wallpaperMovesRow());
   }
+  showScreenMoves();
+}
+
+// The same for the sign-in and the lock screen, whose own ground may move as well
+function showScreenMoves() {
+  for (const row of document.querySelectorAll(".window .setting-row.is-screen-wallpaper")) {
+    if (row.nextElementSibling?.matches(".is-screen-moves")) row.nextElementSibling.remove();
+    row.insertAdjacentHTML("afterend", screenMovesRow(row.querySelector("[data-wallpaper-place]").dataset.wallpaperPlace));
+  }
+}
+
+const screenCanMove = (place) => groundMoves(place) || (!hidesWallpaper(place) && Boolean(WALLPAPERS.find(({ id }) => id === wallpaperOf(place))?.moves));
+const screenMoves = (place) => ui.screenMoves[place] ?? (setHas("animations") || ui.wallpaperMoves);
+const screenMovesRow = (place) => (screenCanMove(place) ? settingRow({ title: t("Moving background"), note: t("Whether what lies behind this screen moves. The other screens have a switch of their own."), className: "is-screen-moves", control: switchButton({ label: t("Moving background"), on: screenMoves(place), attrs: { "data-screen-moves": place } }) }) : "");
+
+function setScreenMoves(place, on) {
+  ui.screenMoves = { ...ui.screenMoves, [place]: on };
+  persistSettings();
+  for (const toggle of document.querySelectorAll(`[data-screen-moves="${place}"]`)) {
+    toggle.classList.toggle("is-on", on);
+    toggle.setAttribute("aria-checked", String(on));
+  }
+  wallpaperMotion?.refresh();
 }
 
 const wallpaperMovesRow = () => (wallpaperCanMove() ? settingRow({ title: t("Moving wallpaper on the desktop"), note: t("It moves on the desktop as it does behind the sign-in."), className: "is-wallpaper-moves", control: switchButton({ label: t("Moving wallpaper on the desktop"), on: ui.wallpaperMoves, attrs: { "data-wallpaper-moves": "" } }) }) : "");
@@ -755,22 +780,11 @@ const wallpaperMovesRow = () => (wallpaperCanMove() ? settingRow({ title: t("Mov
 const wallpaperCanMove = () => Boolean(WALLPAPERS.find(({ id }) => id === ui.wallpaper)?.moves);
 
 // The pages of some sets for signing in and locking cover the wallpaper.
-const wallpaperNote = () => t(formOf(ui.wallpaperTarget) ? "The set chosen for this screen has a ground of its own. The wallpaper shows with a set that leaves it free, as Aurora does." : "The vivid ones and the test chart show how glass and text hold up on a loud background.");
+const wallpaperNote = (place) => t(hidesWallpaper(place) ? "The set chosen for this screen has a ground of its own. The wallpaper shows with a set that leaves it free, as Aurora does." : place === "desktop" ? "The vivid ones and the test chart show how glass and text hold up on a loud background." : "What lies behind this screen. It can be the wallpaper of the desktop or one of its own.");
 function showWallpaperNote() {
-  for (const note of document.querySelectorAll(".setting-row.is-wallpaper > span:first-child > small")) note.textContent = wallpaperNote();
-}
-
-// The settings of another place in the same window, without losing one's place
-function setWallpaperTarget(place) {
-  ui.wallpaperTarget = place;
-  showWallpaperNote();
-  document.querySelectorAll("[data-wallpaper-target]").forEach((button) => {
-    markActive(button, button.dataset.wallpaperTarget === place);
-    if (button.closest(".select")) syncSelect(button.closest(".select"));
-  });
-  document.querySelectorAll(".wallpaper-pictures").forEach((list) => {
-    list.innerHTML = wallpaperChoiceMarkup();
-  });
+  for (const row of document.querySelectorAll(".setting-row.is-screen-wallpaper")) {
+    row.querySelector(":scope > span:first-child > small").textContent = wallpaperNote(row.querySelector("[data-wallpaper-place]").dataset.wallpaperPlace);
+  }
 }
 
 function setWallpaperMoves(on) {
@@ -780,6 +794,7 @@ function setWallpaperMoves(on) {
     toggle.classList.toggle("is-on", on);
     toggle.setAttribute("aria-checked", String(on));
   });
+  showScreenMoves();
   wallpaperMotion?.refresh();
 }
 
@@ -1007,8 +1022,6 @@ function formatPlayerTime(seconds) {
 let state = loadState();
 const ui = {
   theme: "light",
-  // Otherwise it follows the browser.
-  themeChosen: false,
   accent: normalizeAccent(null),
   player: { index: 0, position: 102, playing: true, heard: [0] }, // `heard`: the tracks played last
   timer: { running: false, seconds: 12 },
@@ -1123,8 +1136,8 @@ const ui = {
   wallpaper: WALLPAPERS[0].id,
   screenWallpapers: { login: null, lock: null },
   wallpaperPlace: "login", // where the screen is now: "desktop", "login" or "lock"
-  wallpaperTarget: "desktop", // whose wallpaper Settings shows
   wallpaperMoves: false, // on the desktop too
+  screenMoves: { login: null, lock: null },
   islandGhost: null,
   browser: new Map(),
   browserTabs: "top", // one of BROWSER_TABS
@@ -1265,10 +1278,10 @@ function syncBurgerSound() {
   const shown = heard ? [state.windows[state.focusedWindowId], ...Object.values(state.windows)].find(isBurgerShown) : null;
   if (!shown) return setBurgerTune(null);
   const { game, screen, clock, episode } = burgerSession(shown.id);
-  prepareBurgerSounds(burgerGameOf(shown.id));
   // The result has a tune of its own.
-  if (screen === "story") return setBurgerTune(`story${episode + 1}`, clock);
-  setBurgerTune(screen === "levels" ? menuTune(episode) : screen !== "play" ? titleTune(burgerGameOf(shown.id)) : game.phase === "won" || game.phase === "lost" ? null : levelTune(BURGER_LEVELS[game.levelIndex]));
+  if (screen === "story") setBurgerTune(`story${episode + 1}`, clock);
+  else setBurgerTune(screen === "levels" ? menuTune(episode) : screen !== "play" ? titleTune(burgerGameOf(shown.id)) : game.phase === "won" || game.phase === "lost" ? null : levelTune(BURGER_LEVELS[game.levelIndex]));
+  prepareBurgerSounds(burgerGameOf(shown.id)); // after the music, which is heard first
 }
 
 function handleBurgerSound(windowId, name) {
@@ -1603,7 +1616,6 @@ function exportSettings(id) {
 }
 
 function setThemeFromUser(mode, anchor) {
-  ui.themeChosen = true;
   if (normalizeTheme(mode) === ui.theme) return persistSettings();
   changeWithWave(els.app, () => {
     applyTheme(mode);
@@ -3641,6 +3653,14 @@ const windowMotion = createMotion({
   },
 });
 
+// A design without animations keeps the wallpaper still as well, until its movement is asked for:
+// the wallpaper belongs to the user and not to the design.
+function wallpaperRests() {
+  if (setHas("animations")) return prefersReducedMotion();
+  const moves = ui.wallpaperPlace === "desktop" ? ui.wallpaperMoves : screenMoves(ui.wallpaperPlace);
+  return !moves || isSafeStart() || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
 // `place` is where it moves: the gallery can have a setting of its own.
 function prefersReducedMotion(place) {
   const own = Boolean(place?.closest?.("[data-own-theme]"));
@@ -4689,13 +4709,14 @@ function renderFilesContent(win) {
   const place = filesFolder(win);
   const hidden = place && !ui.filesHidden ? filesAt(place, { hidden: true }).length - files.length : 0;
   const drives = files.some(({ drive }) => drive);
+  const home = homeFolderOf(place);
   const status = drives ? [t("{count} drives", { count: files.length })] : [t("{count} items", { count: files.length }), folders === 1 ? t("1 folder") : folders ? t("{count} folders", { count: folders }) : "", hidden ? t("{count} hidden", { count: hidden }) : ""];
   return `<div class="content content-files">
     ${sidebar({ label: t("Files"), className: "files-sidebar", groups: [
-      ...grouped(FILE_VIEWS, ({ id, label, icon }) => sidebarButton("sidebar-row", id, id === entry.id, `${svgIcon(icon)}<span>${escapeHtml(t(label))}</span>`)),
+      ...grouped(FILE_VIEWS, ({ id, label, icon }) => sidebarButton("sidebar-row", id, id === entry.id, `${placeIcon(id, icon)}<span>${escapeHtml(t(label))}</span>`)),
       [t("Tags"), FILE_TAGS.map(({ id, label, color }) => sidebarButton("sidebar-row", id, id === entry.id, `<i class="tag-dot" style="--tag:${color}"></i><span>${escapeHtml(t(label))}</span>`))],
     ] })}
-    <div class="files-main">
+    <div class="files-main"${home ? ` data-home="${home}"` : ""}>
       <div class="content-toolbar">
         ${opened ? `${backButton({ label: t("Back"), shape: "", attrs: { "data-files-back": true } })}${filesTrail(win, entry, opened)}` : `<span class="toolbar-title">${escapeHtml(t(entry.label))}</span>`}
         ${segment({ label: t("View"), className: "files-view", options: [["icons", "grid", "Icons"], ["list", "list", "List"]].map(([view, icon, label]) => ({ text: t(label), icon, active: ui.filesView === view, attrs: { "data-files-view": view } })) })}
@@ -4824,7 +4845,7 @@ const renderBurgerHud = (windowId) => burgerHudMarkup(windowId, ui.gameSound);
 function renderBurgerContent(win) {
   return `<div class="content content-burger">
     <sloppy-burger data-window="${win.id}" tabindex="0" role="application" aria-label="${escapeHtml(t("Sling: arrow keys aim, Space shoots and uses the burger's ability"))}"></sloppy-burger>
-    <div class="burger-hud">${renderBurgerHud(win.id)}</div>
+    <div class="burger-hud is-${burgerGameOf(win.id)}">${renderBurgerHud(win.id)}</div>
   </div>`;
 }
 
@@ -4976,11 +4997,11 @@ function followPlot(event) {
 }
 
 // The logo as the Visual Set has it: in one ink, or in the manner of another time
-const ownLogo = () => ({ classic: classicMark, wash: washMark })[logoManner()]?.() ?? shorthornMark();
+const ownLogo = (id) => ({ classic: classicMark, wash: washMark, glass: () => glassMark(id) })[logoManner()]?.() ?? shorthornMark();
 
 function renderWinverContent() {
   return `<div class="content content-winver">
-    <header class="on-aurora"><aurora-light colors="${SYSTEM_LIGHT.join(" ")}" small moving></aurora-light>${ownLogo()}<p>${osName({ manner: logoManner() })}</p></header>
+    <header class="on-aurora"><aurora-light colors="${SYSTEM_LIGHT.join(" ")}" small moving></aurora-light>${ownLogo("ox-winver")}<p>${osName({ manner: logoManner() })}</p></header>
     <div class="winver-text">
       <p>${OS_NAME}<br>${escapeHtml(t("Version {number}", { number: "6.0" }))} (${OS_BUILD})</p>
       <p>${escapeHtml(t("Evaluation copy"))}<br>${escapeHtml(t("Nothing in this system is real, and any likeness to an unfinished one from 2003 is meant kindly."))}</p>
@@ -5353,7 +5374,7 @@ function renderNotesContent(win) {
 
 const MUSIC_LISTS = [{ id: "home", group: "Pulse", label: "Home" }, ...PLAYLISTS.map(({ name, group }, index) => ({ id: `list-${index}`, group, label: name, index }))];
 
-const musicCard = (attrs, cover, title, note, className = "") => `<button class="music-card ${className}" type="button" ${attrs}><i style="--cover:${coverUrl(cover)}" aria-hidden="true"></i><b>${escapeHtml(title)}</b><small>${escapeHtml(note)}</small></button>`;
+const musicCard = (attrs, cover, title, note, className = "") => `<button class="music-card ${className}" type="button" ${attrs}><i style="--cover:${coverUrl(cover)}" aria-hidden="true">${GLASS_COVER}</i><b>${escapeHtml(title)}</b><small>${escapeHtml(note)}</small></button>`;
 
 // What was played last, the latest first
 const heardMarkup = () => ui.player.heard.map((index) => {
@@ -5714,16 +5735,22 @@ const SETTINGS_SECTIONS = [
     ${settingRow({ title: t("Theme Set"), note: t("A whole design at once: all its sets and its wallpaper. Each of them can be exchanged alone afterwards."), className: "setting-row-wide", control: themeSetChoice(themeSetOf(setsInUse())) })}
     ${settingRow({ title: t("Visual Set"), note: t("The look of the system as a whole: pages, glass, buttons, shadows and corners. The layout of apps stays the same."), className: "setting-row-wide", control: visualSetChoice(ui.visualSet) })}
     ${settingRow({ title: t("Icon Set"), note: t("Symbols, app icons, and files and folders. It can be chosen apart from the Visual Set."), className: "setting-row-wide", control: iconSetChoice(ui.iconSet) })}
-    ${settingRow({ title: t("Wallpaper"), note: wallpaperNote(), className: "setting-row-wide is-wallpaper", control: `<span class="wallpaper-setting">${choice({ label: t("Where"), options: WALLPAPER_PLACES.map(([place, label]) => ({ text: t(label), active: place === ui.wallpaperTarget, attrs: { "data-wallpaper-target": place } })) })}<span class="wallpaper-pictures">${wallpaperChoiceMarkup()}</span></span>` })}
+    ${settingRow({ title: t("Wallpaper"), note: wallpaperNote("desktop"), className: "setting-row-wide is-wallpaper", control: wallpaperChoiceMarkup("desktop") })}
     ${wallpaperMovesRow()}
     ${displayOptionRow("watermark", "Watermark", "Name and build of this test version in the lower right corner of the desktop, on every wallpaper.")}
     ${settingRow({ title: t("Bitmap text"), note: t("Letters with hard edges, as on old screens, in the font of the design. Logos and fields to write in stay as they are."), control: switchButton({ label: t("Bitmap text"), on: ui.bitmapText, attrs: { "data-bitmap-text": "" } }) })}
     ${settingRow({ title: t("Accent color"), note: t("Take it from the wallpaper, pick a template or choose your own."), className: "setting-row-wide", control: accentSettingMarkup() })}
     ${settingRow({ title: t("Background of app icons"), note: t("Light or dark, or whichever goes with the theme."), className: "setting-row-wide", control: iconTileChoice(ui.iconTile) })}`]] },
-  { id: "screens", group: "Screen and pointer", label: "Start and sign-in", icon: "lock", title: "Screens outside the desktop", sheets: () => [[null, `
-    ${settingRow({ title: t("Boot Set"), note: t("The look of the start, of shutting down and of restarting."), className: "setting-row-wide", control: screenSetChoice("boot", ui.bootSet) })}
+  { id: "screens", group: "Screen and pointer", label: "Start and sign-in", icon: "lock", title: "Screens outside the desktop", sheets: () => [["Start and end", `
+    ${settingRow({ title: t("Boot Set"), note: t("The look of the start, of shutting down and of restarting."), className: "setting-row-wide", control: screenSetChoice("boot", ui.bootSet) })}`],
+    ["Sign-in screen", `
     ${settingRow({ title: t("Login Set"), note: t("The look of the login manager: signing in and logging out."), className: "setting-row-wide", control: screenSetChoice("login", ui.loginSet, wallpaperOf("login")) })}
-    ${settingRow({ title: t("Lock Set"), note: t("The look of the lock screen, which belongs to the shell."), className: "setting-row-wide", control: screenSetChoice("lock", ui.lockSet, wallpaperOf("lock")) })}`, "The wallpaper behind the sign-in and the lock screen is chosen under Appearance."],
+    ${screenWallpaperRow("login")}
+    ${screenMovesRow("login")}`],
+    ["Lock screen", `
+    ${settingRow({ title: t("Lock Set"), note: t("The look of the lock screen, which belongs to the shell."), className: "setting-row-wide", control: screenSetChoice("lock", ui.lockSet, wallpaperOf("lock")) })}
+    ${screenWallpaperRow("lock")}
+    ${screenMovesRow("lock")}`],
     ["Computer", settingRow({ title: t("Setup of the firmware (UEFI)"), note: t("The logo at power-on, its color and whether it stays during the start are set there. F2 opens it as well, while the logo is shown."), control: pushButton({ label: t("Restart to setup"), icon: "restart", attrs: { "data-session-action": "restartToSetup" } }) })]] },
   { id: "display", group: "Screen and pointer", label: "Display", icon: "sparkle", title: "Glass and movement", sheets: () => [[null, !setHas("transparency") ? `${settingRow({ title: t("Nothing to set for glass"), note: t("The Visual Set in use has no glass and no light.") })}
     ${hasFrames() ? displayOptionRow("animations", "Animations", "Windows come and go as a frame that jumps from size to size.") : ""}` : `
@@ -5778,7 +5805,7 @@ const SETTINGS_SECTIONS = [
     ["All in one", settingRow({ title: EXPORT_NAME, note: t("One file with a node for each program and app."), control: pushButton({ label: t("Export all"), icon: "download", tone: "main", attrs: { "data-config-export": "all" } }) })],
   ] },
   { id: "about", group: "System", label: "About", icon: "info", title: OS_NAME, sheets: () => [[null, `
-    <div class="setting-row about-row">${ownLogo()}<span>${osName({ manner: logoManner() })}<small>${escapeHtml(t("Evaluation copy"))} ${OS_BUILD}</small></span></div>
+    <div class="setting-row about-row">${ownLogo("ox-about")}<span>${osName({ manner: logoManner() })}<small>${escapeHtml(t("Evaluation copy"))} ${OS_BUILD}</small></span></div>
     ${settingRow({ title: t("Reset mockup"), note: t("Puts windows, shelves and settings back to the initial state."), control: pushButton({ label: t("Reset"), tone: "danger", attrs: { "data-mockup-reset": true } }) })}`]] },
 ];
 
@@ -5789,17 +5816,18 @@ function pointerLookMarkup() {
 }
 
 // The wallpapers as they are, laid out for the whole screen and made small
-function wallpaperChoiceMarkup() {
+function wallpaperChoiceMarkup(place) {
   const scene = (id, tone = "") => `<i class="wallpaper-scene" data-scene="${id}" data-tone="${tone}"></i>`;
   const pictureOf = ({ id, colors }) => (colors ? scene(id) : lightAndDark((tone) => scene(id, tone)));
-  const own = ui.wallpaperTarget === "desktop" ? ui.wallpaper : ui.screenWallpapers[ui.wallpaperTarget];
+  const own = ownWallpaper(place);
+  const attrs = (id) => ({ "data-wallpaper-choice": id, "data-wallpaper-place": place });
   return pictureChoice({ label: t("Wallpaper"), options: [
-    ...(ui.wallpaperTarget === "desktop" ? [] : [{ text: t("Same as the desktop"), picture: pictureOf(WALLPAPERS.find(({ id }) => id === ui.wallpaper)), active: !own, attrs: { "data-wallpaper-choice": "" } }]),
-    ...WALLPAPERS.map((wallpaper) => ({ text: t(wallpaper.label), picture: pictureOf(wallpaper), active: wallpaper.id === own, attrs: { "data-wallpaper-choice": wallpaper.id } })),
+    ...(place === "desktop" ? [] : [{ text: t("Same as the desktop"), picture: pictureOf(WALLPAPERS.find(({ id }) => id === ui.wallpaper)), active: !own, attrs: attrs("") }]),
+    ...WALLPAPERS.map((wallpaper) => ({ text: t(wallpaper.label), picture: pictureOf(wallpaper), active: wallpaper.id === own, attrs: attrs(wallpaper.id) })),
   ] });
 }
 
-const WALLPAPER_PLACES = [["desktop", "Desktop"], ["login", "Sign-in screen"], ["lock", "Lock screen"]];
+const screenWallpaperRow = (place) => settingRow({ title: t("Wallpaper"), note: wallpaperNote(place), className: "setting-row-wide is-screen-wallpaper", control: wallpaperChoiceMarkup(place) });
 
 const bannerPlacesMarkup = () => `<span class="banner-places" role="group" aria-label="${escapeHtml(t("Position on the screen"))}">${BANNER_PLACES.map((place) => `<button type="button" data-banner-place-choice="${place}" aria-pressed="${ui.bannerPlace === place}" aria-label="${escapeHtml(t(BANNER_PLACE_LABELS[place]))}" title="${escapeHtml(t(BANNER_PLACE_LABELS[place]))}"></button>`).join("")}</span>`;
 
@@ -6420,8 +6448,7 @@ function createOverviewScene(workspaceId) {
   scene.setAttribute("role", "button");
   scene.tabIndex = 0;
   const wallpaper = document.querySelector(".wallpaper").cloneNode(true);
-  const moving = wallpaperMotion?.picture();
-  if (moving) wallpaper.append(moving);
+  wallpaperMotion?.follow(wallpaper);
   scene.innerHTML = `<div class="overview-label"></div><div class="overview-screen"></div><div class="overview-content"></div>`;
   scene.querySelector(".overview-screen").append(wallpaper, document.querySelector(".watermark").cloneNode(true));
   if (workspaceId === "new") {
@@ -6553,6 +6580,7 @@ function removeOverview() {
   els.workspaceOverlay.classList.remove("is-overview-overlay");
   els.workspaceOverlay.hidden = true;
   els.workspaceOverlay.innerHTML = "";
+  wallpaperMotion?.lookAgain();
 }
 
 function renderWorkspaceOverlay() {
@@ -7283,6 +7311,7 @@ const SHELF_SWITCH_BOTTOM = 22;
 // very bottom. It shows at the end nearer to the pointer, for a pointer near
 // a thumbnail or at the place of the switcher itself.
 const SHELF_SWITCH_REACH = 44;
+let inkOnWallpaper = null; // (area) => "light" or "dark", from backdrop-ink.js
 function showShelfWorkspaceSwitch(shelf, x, y) {
   if (!els.shelfWorkspaceSwitch || state.workspaces.length < 2 || ui.drag) return;
   if (!shelf) return;
@@ -7312,6 +7341,7 @@ function showShelfWorkspaceSwitch(shelf, x, y) {
   element.style.width = `${Math.round(shelfRect.width)}px`;
   element.style.left = `${Math.round(shelfRect.left)}px`;
   element.style.top = `${Math.round(top)}px`;
+  element.dataset.ink = inkOnWallpaper({ x: shelfRect.left, y: top, width: shelfRect.width, height: element.offsetHeight });
 }
 
 // Which permissions are in use now: a pill with just their icons, to the right
@@ -7397,7 +7427,7 @@ function animatePermissions(opening) {
   const size = `100% ${box.height}px`;
   return play(
     shell,
-    { left: `${small.left - box.left}px`, top: `${small.top - box.top}px`, width: `${small.width}px`, height: `${small.height}px`, borderRadius: `${small.height / 2}px`, backgroundSize: size },
+    { left: `${small.left - box.left}px`, top: `${small.top - box.top}px`, width: `${small.width}px`, height: `${small.height}px`, borderRadius: `${Math.min(parseFloat(getComputedStyle(pill).borderRadius), small.height / 2)}px`, backgroundSize: size },
     { left: "0px", top: "0px", width: `${box.width}px`, height: `${box.height}px`, borderRadius: getComputedStyle(shell).borderRadius, backgroundSize: size },
   );
 }
@@ -7660,23 +7690,34 @@ function startNoticeDrag(id, event) {
 
 function noticeContextMenu(event) {
   const id = event.target.closest(".notification-row")?.dataset.noticeId;
+  if (!ui.notices.some((entry) => entry.id === id)) return;
+  event.preventDefault();
+  openNoticeMenu(id, { x: event.clientX, y: event.clientY });
+}
+
+function openNoticeMenu(id, place) {
   const notice = ui.notices.find((entry) => entry.id === id);
   if (!notice) return;
-  event.preventDefault();
   const toShelf = (side) => ({
     label: t("Move to {side} shelf", { side: t(side) }),
     icon: side === "left" ? "toLeft" : "toRight",
-    action: () => shelveNotice(notice, { workspaceId: state.activeWorkspaceId, side }),
+    action: () => {
+      shelveNotice(notice, { workspaceId: state.activeWorkspaceId, side });
+      closeBanner(id);
+    },
   });
   const items = [
-    { label: t("Open now"), icon: "open", action: () => openNoticeFromList(id) },
+    { label: t("Open now"), icon: "open", action: () => {
+      closeBanner(id);
+      openNoticeFromList(id);
+    } },
     null,
     toShelf("left"),
     toShelf("right"),
     null,
     { label: t("Remove"), icon: "trash", danger: true, action: () => removeNoticeRow(id) },
   ];
-  ui.contextMenu = { x: event.clientX, y: event.clientY, items };
+  ui.contextMenu = { ...place, items };
   renderContextMenu();
 }
 
@@ -7695,7 +7736,6 @@ function setNotices(notices) {
 // ---------- Notification banners ----------
 // They wait under the status bar on the right: a banner goes by itself, an
 // alert waits for an answer. Focus keeps both away; the list gets them anyway.
-const BANNER_MS = 5200;
 const BANNER_REFILL = 6; // how much faster its light goes back under the pointer
 
 function notify({ title, text, appId, alert = false, reply, choices, code, target }) {
@@ -7724,7 +7764,7 @@ function showBanner(notice) {
   element.innerHTML = `<button class="banner-main" type="button" data-banner="open">${noticeWords(notice)}<time>${escapeHtml(t("now"))}</time></button>
     ${closeButton({ label: t("Close"), shape: "corner", className: "banner-close", attrs: { "data-banner": "close" } })}
     ${tools}${noticeMore(older.length, { "data-banner": "spread" })}
-    ${notice.alert && !tools ? `<div class="banner-actions">${pushButton({ label: t("Later"), attrs: { "data-banner": "close" } })}${pushButton({ label: t("Open now"), tone: "main", attrs: { "data-banner": "open" } })}</div>` : ""}${notice.alert ? "" : hasCountdown() ? bannerCountdown() : `<span class="banner-light" aria-hidden="true"><i></i></span>`}`;
+    ${notice.alert && !tools ? `<div class="banner-actions">${pushButton({ label: t("Later"), attrs: { "data-banner": "close" } })}${pushButton({ label: t("Open now"), tone: "main", attrs: { "data-banner": "open" } })}</div>` : ""}${notice.alert ? "" : hasCountdown() ? bannerCountdown() : `<span class="banner-light" aria-hidden="true"><i></i></span>`}${runsDown() ? bannerOptions() : ""}`;
   const banner = { id: notice.id, alert: notice.alert, notice, key: groupKey(notice), older, held: false, run: () => {}, stop: () => {} };
   shiftBanners(() => {
     if (under) {
@@ -7743,7 +7783,9 @@ function showBanner(notice) {
   // The light on its upper edge is the timer itself: it stays where it has
   // been, and when it has come to the right the banner goes. Under the pointer it returns to the left.
   // In sets with a countdown the timer is the value that its bar and its figures show.
-  const timing = { duration: BANNER_MS, fill: "both" };
+  const words = element.querySelector(".banner-main small");
+  const lines = Math.round(words.offsetHeight / parseFloat(getComputedStyle(words).lineHeight));
+  const timing = { duration: bannerStay(runsDown(), lines), fill: "both" };
   const light = element.querySelector(".banner-time")?.animate([{ "--time-left": 1 }, { "--time-left": 0 }], timing)
     ?? element.querySelector(".banner-light i").animate([{ transform: "translateX(-108%)" }, { transform: "none" }], timing);
   light.onfinish = () => {
@@ -7752,6 +7794,8 @@ function showBanner(notice) {
   banner.stop = () => light.cancel();
   banner.run = (rate) => {
     if (!element.isConnected) return;
+    // Sand does not run upwards: it only rests.
+    if (rate < 0 && runsDown()) return void light.pause();
     light.playbackRate = rate;
     // Already full: played backwards from the start it would jump to the end.
     if (rate > 0 || light.currentTime > 0) light.play();
@@ -7792,6 +7836,7 @@ const BANNER_GROW_MS = 760;
 
 function growBanner(element, timing) {
   if (prefersReducedMotion()) return null;
+  if (runsDown()) return element.animate([{ opacity: 0 }, { opacity: 1 }], { ...timing, duration: pace(timing.fill ? "long" : "move") });
   const rect = element.getBoundingClientRect();
   const away = isBannerBelow(ui.bannerPlace) ? window.innerHeight - rect.bottom + 32 : Math.max(30, rect.top - 6);
   const growth = bannerGrowth(ui.bannerPlace, { width: element.offsetWidth, height: element.offsetHeight, radius: parseFloat(getComputedStyle(element).borderTopLeftRadius) }, away);
@@ -7877,6 +7922,15 @@ function handleBannerClick(event) {
   const { noticeId } = event.target.closest(".banner").dataset;
   if (action === "open" && isLocked()) {
     setLockRevealed(true);
+    return;
+  }
+  if (action === "options") {
+    const { left, bottom } = event.target.closest("button").getBoundingClientRect();
+    openNoticeMenu(noticeId, { x: left, y: bottom + 4 });
+    // It waits for as long as the menu is open.
+    holdBanner(noticeId, true);
+    ui.menuBanner = noticeId;
+    els.contextMenu.classList.add("is-over-banners");
     return;
   }
   if (action === "spread") {
@@ -8241,7 +8295,7 @@ function renderIslandDetailsContent() {
         <div class="island-region-head"><span class="island-region-dot" aria-hidden="true"></span><span>${escapeHtml(t("Media & timer"))}</span></div>
         ${mediaSessionActive() ? `<div class="island-now-playing">
           <button class="island-media-link" type="button" data-popover-action="open-media">
-            <span class="island-media-art" data-track-thumb style="--cover:${coverUrl(track.cover)}"></span>
+            <span class="island-media-art" data-track-thumb style="--cover:${coverUrl(track.cover)}">${GLASS_COVER}</span>
             <span class="island-track"><strong data-player-title>${escapeHtml(t(track.title))}</strong><small data-player-subtitle>${escapeHtml(trackSubtitle(track))}</small></span>
           </button>
           ${renderPlayerControls("compact")}
@@ -8536,6 +8590,11 @@ function closeContextMenu() {
   dismissPopup(els.contextMenu);
   els.contextMenu.hidden = true;
   els.contextMenu.innerHTML = "";
+  if (!ui.menuBanner) return;
+  const id = ui.menuBanner;
+  ui.menuBanner = null;
+  els.contextMenu.classList.remove("is-over-banners");
+  holdBanner(id, false);
 }
 
 function togglePopover(kind, anchor, data = {}) {
@@ -9082,8 +9141,7 @@ function resetMockup() {
   setWindowMaterial("glass");
   ui.accent = normalizeAccent(null);
   ui.wallpaper = normalizeWallpaper(null);
-  Object.assign(ui, { screenWallpapers: normalizeScreenWallpapers(null), wallpaperTarget: "desktop", wallpaperMoves: false });
-  ui.themeChosen = false;
+  Object.assign(ui, { screenWallpapers: normalizeScreenWallpapers(null), wallpaperMoves: false, screenMoves: normalizeScreenMoves(null) });
   saveFirmware(window.localStorage, firmwareDefaults());
   // What the files of the defaults say goes over what the parts begin with.
   const first = defaultSettings();
@@ -9096,7 +9154,7 @@ function resetMockup() {
   setFilesView(ui.filesView);
   applySettings();
   applyDisplayOptions();
-  applyTheme(ui.themeChosen ? ui.theme : browserTheme());
+  applyTheme();
   try {
     window.localStorage.removeItem(DISPLAY_STORAGE_KEY);
   } catch {
@@ -12321,16 +12379,17 @@ function bindEvents() {
     }
     const wallpaperButton = event.target.closest("[data-wallpaper-choice]");
     if (wallpaperButton) {
-      setWallpaperFromUser(wallpaperButton.dataset.wallpaperChoice, wallpaperButton);
-      return;
-    }
-    const wallpaperTarget = event.target.closest("[data-wallpaper-target]");
-    if (wallpaperTarget) {
-      setWallpaperTarget(wallpaperTarget.dataset.wallpaperTarget);
+      setWallpaperFromUser(wallpaperButton.dataset.wallpaperChoice, wallpaperButton, wallpaperButton.dataset.wallpaperPlace);
       return;
     }
     if (event.target.closest("[data-wallpaper-moves]")) {
       setWallpaperMoves(!ui.wallpaperMoves);
+      return;
+    }
+    const screenToggle = event.target.closest("[data-screen-moves]");
+    if (screenToggle) {
+      const place = screenToggle.dataset.screenMoves;
+      setScreenMoves(place, !screenMoves(place));
       return;
     }
     const displayToggle = event.target.closest("[data-display-option]");
@@ -13128,20 +13187,21 @@ function init() {
   installDrawnPictures(els.app);
   installScenery(els.app, document.querySelector(".wallpaper"));
   const inkOver = (tone) => (tone === "light" ? "dark" : "light");
-  installBackdropInk({ app: els.app, wallpaper: document.querySelector(".wallpaper"), statusbar: els.statusbar, launcher: els.launcherZone, usual: () => inkOver(desktopTone()), covered: () => inkOver(backdropTone(els.launcherPill.getBoundingClientRect())) });
+  inkOnWallpaper = installBackdropInk({ app: els.app, wallpaper: document.querySelector(".wallpaper"), statusbar: els.statusbar, launcher: els.launcherZone, usual: () => inkOver(desktopTone()), covered: () => inkOver(backdropTone(els.launcherPill.getBoundingClientRect())) });
   applySettings();
   applyBrightness();
   // Before the desktop's own listeners, which rest while a stage is shown.
   wallpaperMotion = installWallpaperMotion(els.app, {
-    reduced: prefersReducedMotion,
+    reduced: wallpaperRests,
+    cuts: prefersReducedMotion,
     film: createSceneryFilm(els.app),
     onDesktop: () => ui.wallpaperMoves && wallpaperCanMove(),
-    // The overview shows copies of it.
-    held: () => ui.wallpaperPlace === "desktop" && els.app.matches(".is-overview, .is-overview-closing"),
+    onScreen: () => ui.wallpaperPlace === "desktop" || screenMoves(ui.wallpaperPlace),
+    covered: () => hidesWallpaper(ui.wallpaperPlace),
   });
   if (ui.systemSounds) prepareSystemSounds(Object.keys(SYSTEM_SOUNDS));
   document.fonts?.load('1em "Instrument Serif"'); // the name in Bevel, also when it is chosen later
-  installSession({ root: els.app, layer: els.session, keep: ".banners, .toast", reduced: prefersReducedMotion, soundRests: stageSoundRests, soundLasts, onStage: handleSessionStage, onRefuse: () => playSystemSound("error"),
+  installSession({ root: els.app, layer: els.session, keep: ".banners, .toast", reduced: prefersReducedMotion, groundMoves: (area) => screenMoves(area) && !wallpaperRests(), soundRests: stageSoundRests, soundLasts, onStage: handleSessionStage, onRefuse: () => playSystemSound("error"),
     choices: () => [
       { id: "reset", icon: "reset", label: escapeHtml(t("Reset mockup")) },
       ...["language", "theme"].map((id) => ({ id, icon: CYCLE_CONTROLS[id].icon, label: escapeHtml(t(CYCLE_CONTROLS[id].label)), value: escapeHtml(CYCLE_CONTROLS[id].value()) })),
@@ -13151,13 +13211,6 @@ function init() {
       resetMockup();
       redrawPowerScreen(); // the theme is back to the first one
     } });
-  browserDark.addEventListener("change", () => {
-    if (ui.themeChosen) return;
-    applyTheme(browserTheme());
-    renderTaskTray();
-    refreshAccentSettings();
-    redrawPowerScreen();
-  });
   bindEvents();
   installGlide(els.app, { reduced: prefersReducedMotion });
   // Tabs in a title bar move the window; parts being arranged are carried.

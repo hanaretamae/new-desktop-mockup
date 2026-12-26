@@ -7,7 +7,7 @@
 // it goes into the room around it. The voice "noise" has filter
 // frequencies in Hz in place of keys.
 
-import { playMade, prepareSounds, soundsOf } from "./sampler.js";
+import { madeFor, playMade, prepareSounds, soundsOf } from "./sampler.js";
 import { soundKit } from "./sounds.js";
 
 // Overtones [ratio, level, how much of the length it lasts, place from left to
@@ -422,7 +422,7 @@ export function prepareScores(entries) {
 // Parts of the music of a game, rendered ahead: what is heard directly in two channels and in
 // one more each what goes into the room, the hall and the echo, so that these stay the live ones.
 const SENDS = ["wet", "hall", "echo"];
-const KEPT = 24; // as many parts as the longest tune has before it repeats, and some more
+const KEPT = 38; // as many parts as the longest tune has before it repeats, and some more
 const parts = new Map(); // by their notes: { sound, buffer }
 
 function renderPart(score, amount, wanted) {
@@ -435,11 +435,11 @@ function renderPart(score, amount, wanted) {
   }
   const part = { buffer: null };
   parts.set(name, part);
-  part.sound = musicTurn(async () => {
+  part.sound = madeFor(score).then(() => musicTurn(async () => {
     // The piece has ended before its turn came.
     if (!wanted()) return parts.delete(name);
     const channels = 2 + SENDS.length;
-    const ctx = new OfflineAudioContext(channels, Math.ceil(Math.max(0.1, scoreLength(score)) * RATE), RATE);
+    const ctx = new OfflineAudioContext(channels, Math.ceil((Math.max(0.1, scoreLength(score)) + (score.some(({ made }) => made) ? 0.25 : 0)) * RATE), RATE);
     Object.assign(ctx.destination, { channelInterpretation: "discrete" });
     const merger = ctx.createChannelMerger(channels);
     merger.connect(ctx.destination);
@@ -460,7 +460,7 @@ function renderPart(score, amount, wanted) {
       if (parts.get(old).buffer) parts.delete(old);
     }
     return part;
-  });
+  }));
   return part;
 }
 
@@ -573,9 +573,11 @@ export const stageSoundRests = () => Math.max(0, (lasting?.end ?? 0) - performan
 // before they are due. A piece with `made` instruments begins when these are
 // ready. One with `own` spaces is cut off when it is stopped, unless it may
 // `ring` out. With `ahead` the parts are rendered before they are due, and only what is
-// not ready in time is made live; `waits` begins when the first is ready. Returns null while
+// not ready in time is made live, as is the first part, since such a piece begins at once: its
+// `made` instruments join in with the first part they are ready for. `made` may be the part that
+// names all of the instruments, for a piece that never ends. Returns null while
 // the browser allows no sound.
-export function playPiece(part, { from = 0, amount = 1, made = false, own = false, ahead = false, waits = false } = {}) {
+export function playPiece(part, { from = 0, amount = 1, made = false, own = false, ahead = false } = {}) {
   const bus = openBus(own);
   if (!bus) return null;
   let begin = null;
@@ -618,8 +620,8 @@ export function playPiece(part, { from = 0, amount = 1, made = false, own = fals
     feed();
     timer = window.setInterval(feed, 300);
   };
-  if (made) prepareSounds(bus.ctx, soundsOf(part, from)).then(start);
-  else if (ahead && waits) renderPart(part(0).score, amount, wanted).sound.then(start, start);
+  const people = made && prepareSounds(bus.ctx, soundsOf(made === true ? part : made, from));
+  if (people && !ahead) people.then(start);
   else start();
   return {
     position: () => (begin === null ? from : bus.ctx.currentTime - begin + from),

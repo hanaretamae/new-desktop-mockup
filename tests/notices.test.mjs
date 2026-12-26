@@ -174,9 +174,17 @@ test("a notification that is swiped away is never carried to a shelf by mistake"
   assert.equal(dragMeans(-20, -60), "carry");
 });
 
+test("where its time runs down like sand, a short text goes sooner than a long one", async () => {
+  const { bannerStay } = await import("../src/notices.js");
+  assert.deepEqual([bannerStay(), bannerStay(false, 3)], [5200, 5200]);
+  assert.deepEqual([1, 2, 3].map((lines) => bannerStay(true, lines)), [4000, 8000, 8000]);
+  const { VISUAL_SETS } = await import("../src/visual-sets.js");
+  assert.deepEqual(VISUAL_SETS.filter(({ countdown }) => countdown === "sand").map(({ id }) => id), ["enamel"]);
+});
+
 test("the sets without movement say in figures how long a banner stays", async () => {
   const { VISUAL_SETS } = await import("../src/visual-sets.js");
   const { bannerCountdown } = await import("../src/components.js");
-  assert.deepEqual(VISUAL_SETS.filter(({ countdown }) => countdown).map(({ id }) => id), ["aquarelle", "bevel"]);
+  assert.deepEqual(VISUAL_SETS.filter(({ countdown }) => countdown).map(({ id }) => id), ["enamel", "aquarelle", "bevel"]);
   assert.match(bannerCountdown(), /class="banner-time"[^>]*><i><b><\/b><\/i><span><em><\/em> s left<\/span>/);
 });

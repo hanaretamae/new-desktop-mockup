@@ -45,7 +45,11 @@ export function toolButton({ icon, label, active, hint = "", shape = "", classNa
 // How long a banner stays, as a bar and in figures; both read --time-left (1 to 0)
 export const bannerCountdown = () => `<span class="banner-time" aria-hidden="true"><i><b></b></i><span>${escapeText(t("{count} s left", { count: "\u0000" })).replace("\u0000", "<em></em>")}</span></span>`;
 
-export const waitRing = ({ size = "" } = {}) => `<i class="${classes("wait-ring", size && `is-${size}`)}" aria-hidden="true"></i>`;
+// What a banner shows below its words while the pointer is over it, in sets where its time runs down
+export const bannerOptions = () => `<span class="banner-options"><button type="button" data-banner="options" aria-haspopup="menu">${escapeText(t("More options"))}${svgIcon("chevronDown")}</button></span>`;
+
+// A Visual Set can have another sign of waiting in its place, but not where it is `round`.
+export const waitRing = ({ size = "", round = false } = {}) => `<i class="${classes("wait-ring", size && `is-${size}`, round && "is-round")}" aria-hidden="true"></i>`;
 
 export const closeButton = ({ label, shape = "round", ...rest }) => toolButton({ icon: "x", label, shape, ...rest });
 

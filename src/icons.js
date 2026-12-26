@@ -7,14 +7,18 @@
 import { APP_ICON_ART, FILE_ART, ICONS, LINE, POINTERS, SEATS, TILE } from "./icon-sets/aurora.js";
 import { AQUARELLE_ICONS } from "./icon-sets/aquarelle.js";
 import { BEVEL_ICONS } from "./icon-sets/bevel.js";
+import { ENAMEL_ICONS } from "./icon-sets/enamel.js";
+import { PEBBLE_ICONS } from "./icon-sets/pebble.js";
 
 export { FILE_ART, ICONS, MELTS, MOST_INSIDE, SEATS, TAB_END, cast } from "./icon-sets/aurora.js";
 
 // `symbols`: markup by name; `apps` and `files`: functions that draw with an id for
-// their definitions, `files` also with what is known about the file (file-art.js); `users`: pictures of the users, which fill the frame;
+// their definitions, `files` also with what is known about the file (file-art.js); `places`: the places in the sidebar of Files, if not as symbols; `users`: pictures of the users, which fill the frame;
 // `seats`: where the symbols of apps sit, [x, y, size]; `line`: how symbols are drawn
 export const ICON_SETS = [
   { id: "aurora", label: "Aurora", guide: "docs/design/aurora/ICONS.md", symbols: ICONS, apps: APP_ICON_ART, seats: SEATS, files: FILE_ART, tile: TILE, pointers: POINTERS, line: LINE },
+  { id: "pebble", label: "Pebble", guide: "docs/design/pebble/ICONS.md", ...PEBBLE_ICONS },
+  { id: "enamel", label: "Enamel", guide: "docs/design/enamel/ICONS.md", ...ENAMEL_ICONS },
   { id: "aquarelle", label: "Aquarelle", guide: "docs/design/aquarelle/ICONS.md", ...AQUARELLE_ICONS },
   { id: "bevel", label: "Bevel", guide: "docs/design/bevel/ICONS.md", ...BEVEL_ICONS },
 ];
@@ -54,6 +58,15 @@ export function svgIcon(name, className = "", set) {
 
 // The picture of a user, if the set has its own (avatars.js)
 export const userArt = (id, set) => drawn("users", id, set);
+
+let placeSequence = 0;
+// A place in the sidebar of Files: in colour where the set draws places, else its symbol
+export function placeIcon(id, symbol, set = current) {
+  const draw = set.places?.[id];
+  if (!draw) return svgIcon(symbol, "", set);
+  placeSequence += 1;
+  return `<svg class="icon place-art" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${draw(`place-${id}-${placeSequence}`)}</svg>`;
+}
 
 let fileArtSequence = 0;
 // What is known about the one file or folder (file-art.js): `photo`, `cover` or `label`

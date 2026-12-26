@@ -11,7 +11,7 @@ import { promisify } from "node:util";
 
 const ROOT = new URL("../", import.meta.url);
 const SPEC = new URL("docs/SPEC.md", ROOT);
-const FOLDERS = ["docs", "docs/design", "docs/design/aurora", "docs/design/bevel", "docs/design/aquarelle", "src", "src/design-texts", "src/icon-sets", "src/locales", "src/lock-sets", "src/login-sets", "src/sound-sets", "src/visual-sets", "scripts", "tests"];
+const FOLDERS = ["docs", "docs/design", "docs/design/aurora", "docs/design/pebble", "docs/design/enamel", "docs/design/aquarelle", "docs/design/bevel", "src", "src/boot-sets", "src/design-texts", "src/icon-sets", "src/locales", "src/lock-sets", "src/login-sets", "src/sound-sets", "src/visual-sets", "scripts", "tests"];
 const LISTED = /\.(m?js|css|html|md|nix|lock)$/;
 const MAP = /(## File Layout\n\n```text\n)([\s\S]*?)(```)/;
 

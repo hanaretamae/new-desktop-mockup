@@ -145,7 +145,7 @@ const APPS = {
   timer: painted(({ part, shade, ink }) => `${shade()}${part(slab(9.7, 1.6, 4, 2.7, 0.6), "orange", 0.7)}${part(path("m18.2 4.9 1.8 1.7-1.7 1.9-1.9-1.700z"), "orange", 0.7)}${part(disc(11.7, 12.5, 8.7), "orange")}${part(disc(11.7, 12.5, 6.3), "paper", 0.7)}${ink("M11.7 7.400v1M11.7 16.600v1M6.6 12.500h1M15.8 12.500h1", "#5f6f8e", 0.9)}${ink("M11.7 12.500V9M11.7 12.500l2.6 1.7", "#17418c", 1.3)}`),
   // The head before a square of colour, as on the logo
   // The logo itself
-  winver: painted(({ shade }, facts, id) => `${shade(12.5, 22, 7)}<g transform="translate(12 12) scale(1.02) translate(-12 -13.2)">${washShapes(`${id}-logo`)}</g>`),
+  winver: painted(({ shade }, facts, id) => `${shade(12.5, 22, 7)}<g transform="translate(12 12) scale(.94) translate(-12.3 -12.9)">${washShapes(`${id}-logo`)}</g>`),
   // A box of paints and the brush
   gallery: painted(({ part, shade }) => `${shade()}${part(slab(2, 7.5, 19, 12.8, 0.9), "paper")}${part(slab(3.6, 9.2, 4.3, 4, 0.5), "red", 0.6)}${part(slab(9.3, 9.2, 4.3, 4, 0.5), "yellow", 0.6)}${part(slab(15, 9.2, 4.3, 4, 0.5), "green", 0.6)}${part(slab(3.6, 14.7, 4.3, 4, 0.5), "blue", 0.6)}${part(slab(9.3, 14.7, 4.3, 4, 0.5), "violet", 0.6)}${part(slab(15, 14.7, 4.3, 4, 0.5), "teal", 0.6)}${part(path("M20.9 1.7 22.4 3l-7 8-2-1.700z"), "orange", 0.7)}${part(path("m13.4 9.3 2 1.700c-.7 1.6-2.2 2.6-4.7 2.4 1.2-1 1.3-2.9 2.7-4.100z"), "night", 0.7)}`),
   monitor: painted(({ part, shade, ink }) => `${shade()}${part(path("M8.5 17.500h7l1.3 3H7.200z"), "ivory", 0.7)}${part(slab(2, 2.8, 20, 15, 1), "ivory")}${part(slab(3.9, 4.7, 16.2, 11.2, 0.4), "night", 0.7)}${ink("M5 11.500h2.700l1.7-3.7 2.5 6 2-4.3 1 2h4.1", "#9fe07c", 1.3)}`),

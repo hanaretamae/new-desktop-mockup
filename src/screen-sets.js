@@ -13,17 +13,23 @@
 import { AQUARELLE_BOOT } from "./boot-sets/aquarelle.js";
 import { BOOT } from "./boot-sets/aurora.js";
 import { BEVEL_BOOT } from "./boot-sets/bevel.js";
+import { ENAMEL_BOOT } from "./boot-sets/enamel.js";
+import { PEBBLE_BOOT } from "./boot-sets/pebble.js";
 import { AQUARELLE_LOCK } from "./lock-sets/aquarelle.js";
 import { LOCK } from "./lock-sets/aurora.js";
 import { BEVEL_LOCK } from "./lock-sets/bevel.js";
+import { ENAMEL_LOCK } from "./lock-sets/enamel.js";
+import { PEBBLE_LOCK } from "./lock-sets/pebble.js";
 import { AQUARELLE_LOGIN } from "./login-sets/aquarelle.js";
 import { LOGIN } from "./login-sets/aurora.js";
 import { BEVEL_LOGIN } from "./login-sets/bevel.js";
+import { ENAMEL_LOGIN } from "./login-sets/enamel.js";
+import { PEBBLE_LOGIN } from "./login-sets/pebble.js";
 
 export const SCREEN_SETS = {
-  boot: [{ id: "aurora", label: "Aurora", guide: "docs/design/aurora/BOOT.md", values: BOOT }, { id: "aquarelle", label: "Aquarelle", guide: "docs/design/aquarelle/BOOT.md", values: AQUARELLE_BOOT, form: "bands" }, { id: "bevel", label: "Bevel", guide: "docs/design/bevel/BOOT.md", values: BEVEL_BOOT, panel: true }],
-  login: [{ id: "aurora", label: "Aurora", guide: "docs/design/aurora/LOGIN.md", values: LOGIN }, { id: "aquarelle", label: "Aquarelle", guide: "docs/design/aquarelle/LOGIN.md", values: AQUARELLE_LOGIN, form: "page" }, { id: "bevel", label: "Bevel", guide: "docs/design/bevel/LOGIN.md", values: BEVEL_LOGIN, panel: true, form: "plates" }],
-  lock: [{ id: "aurora", label: "Aurora", guide: "docs/design/aurora/LOCK.md", values: LOCK }, { id: "aquarelle", label: "Aquarelle", guide: "docs/design/aquarelle/LOCK.md", values: AQUARELLE_LOCK, form: "page" }, { id: "bevel", label: "Bevel", guide: "docs/design/bevel/LOCK.md", values: BEVEL_LOCK, form: "plates" }],
+  boot: [{ id: "aurora", label: "Aurora", guide: "docs/design/aurora/BOOT.md", values: BOOT }, { id: "pebble", label: "Pebble", guide: "docs/design/pebble/BOOT.md", values: PEBBLE_BOOT, form: "shapes" }, { id: "enamel", label: "Enamel", guide: "docs/design/enamel/BOOT.md", values: ENAMEL_BOOT, form: "run" }, { id: "aquarelle", label: "Aquarelle", guide: "docs/design/aquarelle/BOOT.md", values: AQUARELLE_BOOT, form: "bands" }, { id: "bevel", label: "Bevel", guide: "docs/design/bevel/BOOT.md", values: BEVEL_BOOT, panel: true }],
+  login: [{ id: "aurora", label: "Aurora", guide: "docs/design/aurora/LOGIN.md", values: LOGIN }, { id: "pebble", label: "Pebble", guide: "docs/design/pebble/LOGIN.md", values: PEBBLE_LOGIN, form: "shapes" }, { id: "enamel", label: "Enamel", guide: "docs/design/enamel/LOGIN.md", values: ENAMEL_LOGIN, form: "ledge" }, { id: "aquarelle", label: "Aquarelle", guide: "docs/design/aquarelle/LOGIN.md", values: AQUARELLE_LOGIN, form: "page" }, { id: "bevel", label: "Bevel", guide: "docs/design/bevel/LOGIN.md", values: BEVEL_LOGIN, panel: true, form: "plates" }],
+  lock: [{ id: "aurora", label: "Aurora", guide: "docs/design/aurora/LOCK.md", values: LOCK }, { id: "pebble", label: "Pebble", guide: "docs/design/pebble/LOCK.md", values: PEBBLE_LOCK, form: "shapes" }, { id: "enamel", label: "Enamel", guide: "docs/design/enamel/LOCK.md", values: ENAMEL_LOCK, form: "ledge" }, { id: "aquarelle", label: "Aquarelle", guide: "docs/design/aquarelle/LOCK.md", values: AQUARELLE_LOCK, form: "page" }, { id: "bevel", label: "Bevel", guide: "docs/design/bevel/LOCK.md", values: BEVEL_LOCK, form: "plates" }],
 };
 
 // What a set decides, by the kind of thing, as in SET_PARTS of visual-sets.js
@@ -73,9 +79,17 @@ export const screenValues = (area, set = current[area]) => ({ ...SCREEN_SETS[are
 // Whether the start, the end or logging out is a box with a bar (`panel`, start-panel.js)
 export const hasPanel = (area, set = current[area]) => Boolean(set.panel);
 
-// Whether they are laid out in another way: "bands" on the start and the end; when signing in and on
-// the lock screen "page", a sheet of paper, or "plates", the same places in grey plates (paper-screens.js)
+// Whether they are laid out in another way (paper-screens.js). The start and the end: "bands", "run" with
+// blocks in a groove, or "shapes". Signing in and the lock screen: "page", a sheet of paper, the same places
+// in grey "plates". The others have the parts of the first set: "shapes" with people in shapes, and "ledge" with
+// people, power and the time on a band along the foot of the screen.
 export const formOf = (area, set = current[area]) => set?.form ?? null;
+
+// Whether a set has a ground of its own, so that the wallpaper of the screen is not seen. False for the desktop.
+export const hidesWallpaper = (area, set = current[area]) => Boolean(set) && screenValues(area, set)["screen-ground"] !== "none";
+
+// Whether that ground moves (the beams behind the ledge), so that it can be asked to rest
+export const groundMoves = (area, set = current[area]) => formOf(area, set) === "ledge";
 
 // The same for a style attribute
 export const screenStyle = (area, set) => Object.entries(screenValues(area, set)).map(([name, value]) => `--${name}:${value}`).join(";");

@@ -7,7 +7,7 @@ import { t } from "./i18n.js";
 import { ICON_SETS, appIconArtwork, fileArtwork, svgIcon, tileValues } from "./icons.js";
 import { SOUND_SETS } from "./sounds.js";
 import { SCREEN_SETS, formOf, hasPanel, screenStyle } from "./screen-sets.js";
-import { bandsSample, pageSample } from "./paper-screens.js";
+import { BOOT_SAMPLES, beams, faceShapes, pageSample } from "./paper-screens.js";
 import { panelSample } from "./start-panel.js";
 import { THEME_SETS } from "./theme-sets.js";
 import { WALLPAPERS } from "./data.js";
@@ -41,10 +41,18 @@ export const iconSetChoice = (chosen) => choiceOf("Icon Set", "icon", ICON_SETS,
 // The start as it is, the lock screen as it is, the sign-in screen while one chooses who one is, small
 const PERSON = '<i class="screen-face"></i>';
 const quoted = (area, set) => screenStyle(area, set).replace(/"/g, "&quot;");
+// Words on a wallpaper that is dark in both themes are white in both.
+const toneOn = (wallpaper) => (WALLPAPERS.find(({ id }) => id === wallpaper)?.dark ? ";--session-tone:255 255 255" : "");
+// The clock large, and people in shapes
+const shapesSample = (area, set, wallpaper) => lightAndDark((tone) => `<i class="wallpaper-scene" data-scene="${wallpaper}" data-tone="${tone}"></i><i class="screen-sample is-shapes" data-tone="${tone}" style="${quoted(area, set)}${toneOn(wallpaper)}">${area === "lock"
+  ? "<b>09<br>41</b>"
+  : `<b>9:41</b><i class="screen-people">${[0, 1, 2].map((index) => `<i class="screen-face" style="${faceShapes(index)}"></i>`).join("")}</i><i class="screen-round"></i>`}</i>`);
+// A band along the foot with the people on it, and on the lock screen one of them above it
+const ledgeSample = (area, set, wallpaper) => lightAndDark((tone) => `<i class="wallpaper-scene" data-scene="${wallpaper}" data-tone="${tone}"></i><i class="screen-sample is-ledge" data-tone="${tone}" style="${quoted(area, set)}${toneOn(wallpaper)}">${beams}<i class="session-ledge"></i>${area === "lock" ? '<i class="screen-face"></i><i class="screen-line"></i>' : `<i class="screen-people">${PERSON.repeat(3)}</i>`}<i class="screen-round"></i><b>9:41</b></i>`);
 export const SCREEN_SET_NAMES = { boot: "Boot Set", login: "Login Set", lock: "Lock Set" };
 export const screenSetChoice = (area, chosen, wallpaper = "bloom") => choiceOf(SCREEN_SET_NAMES[area], area, SCREEN_SETS[area], chosen, (set) => area === "boot"
-  ? `<i class="boot-sample" style="${quoted(area, set)}">${hasPanel(area, set) ? panelSample() : formOf(area, set) ? bandsSample() : `${shorthornMark()}${waitRing()}`}</i>`
-  : lightAndDark((tone) => `<i class="wallpaper-scene" data-scene="${wallpaper}" data-tone="${tone}"></i><i class="screen-sample${formOf(area, set) ? ` is-page is-${formOf(area, set)}` : ""}" data-tone="${tone}" style="${quoted(area, set)}"><b>9:41</b>${formOf(area, set) ? pageSample({ asks: area === "login" }) : area === "lock"
+  ? `<i class="boot-sample" style="${quoted(area, set)}">${hasPanel(area, set) ? panelSample() : formOf(area, set) ? BOOT_SAMPLES[formOf(area, set)]() : `${shorthornMark()}${waitRing({ round: true })}`}</i>`
+  : formOf(area, set) === "shapes" ? shapesSample(area, set, wallpaper) : formOf(area, set) === "ledge" ? ledgeSample(area, set, wallpaper) : lightAndDark((tone) => `<i class="wallpaper-scene" data-scene="${wallpaper}" data-tone="${tone}"></i><i class="screen-sample${formOf(area, set) ? ` is-page is-${formOf(area, set)}` : ""}" data-tone="${tone}" style="${quoted(area, set)}${toneOn(wallpaper)}"><b>9:41</b>${formOf(area, set) ? pageSample({ asks: area === "login" }) : area === "lock"
     ? '<i class="screen-line"></i>'
     : `<i class="screen-people">${PERSON.repeat(3)}</i><i class="screen-round"></i>`}</i>`));
 

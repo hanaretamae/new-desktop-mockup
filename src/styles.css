@@ -770,15 +770,15 @@ input:focus-visible {
   opacity: 0.9;
 }
 
-.window-controls:hover .win-close {
+.window-controls:not(.statusbar-window-controls):hover .win-close {
   background: var(--danger);
 }
 
-.window-controls:hover .win-minimize {
+.window-controls:not(.statusbar-window-controls):hover .win-minimize {
   background: var(--warn);
 }
 
-.window-controls:hover .win-maximize {
+.window-controls:not(.statusbar-window-controls):hover .win-maximize {
   background: #6ee7b7;
 }
 
@@ -7915,6 +7915,7 @@ input:focus-visible {
 /* Dynamic Island music thumbnail */
 .dynamic-island .island-media-thumb,
 .island-media-art[data-track-thumb] {
+  position: relative;
   background:
     radial-gradient(circle at 28% 24%, rgba(255, 255, 255, 0.55), transparent 38%),
     radial-gradient(circle at 72% 78%, rgba(255, 255, 255, 0.22), transparent 44%),
@@ -9721,6 +9722,18 @@ body {
   color: rgb(var(--ink-rgb) / 0.8);
 }
 
+/* It lies on the wallpaper itself, so its ink is the one that can be read there (backdrop-ink.js),
+   whatever the theme. */
+#app#app .shelf-workspace-switch[data-ink] :is(.shelf-ws-arrow, .shelf-ws-current) {
+  color: #131c2e !important;
+  text-shadow: var(--shadow-dark-ink);
+}
+
+#app#app .shelf-workspace-switch[data-ink="light"] :is(.shelf-ws-arrow, .shelf-ws-current) {
+  color: #ffffff !important;
+  text-shadow: var(--shadow-light-ink);
+}
+
 /* ---------- Help app ---------- */
 .content-help {
   flex-direction: row;
@@ -10127,6 +10140,23 @@ body {
 #app .statusbar .statusbar-window-controls .win-control,
 #app .statusbar .statusbar-window-controls .win-control .icon {
   filter: none !important;
+}
+
+/* They lie on the glass of the bar, so they are glass with a trace of the accent. Only the one under the
+   pointer is filled, and only closing has the colour of danger. The other designs have rules of their own. */
+#app .statusbar .statusbar-window-controls:hover .win-control {
+  border-color: rgb(var(--fill-rgb) / 0.2);
+  background: color-mix(in srgb, var(--system-accent) 24%, rgb(var(--fill-rgb) / 0.08));
+  color: var(--ink);
+}
+
+#app .statusbar .statusbar-window-controls:hover .win-control:hover {
+  background: color-mix(in srgb, var(--system-accent) 56%, rgb(var(--fill-rgb) / 0.08));
+}
+
+#app .statusbar .statusbar-window-controls:hover .win-close:hover {
+  background: var(--danger);
+  color: var(--window-button-lit-ink);
 }
 
 /* Menus use only the Liquid Glass surface above: the older layered glass
@@ -12204,19 +12234,18 @@ body {
   background-image: var(--meadow-light);
 }
 
-/* The ground of the desktops of the nineties: one small tile over and over, in four flat
-   tones, here of woven bands (docs/design/bevel/LOOK.md) */
+/* The head of the ox pressed into one flat colour, again and again (stamp-wallpaper.js) */
 #app[data-wallpaper="weave"] .wallpaper,
 #app .wallpaper-scene[data-scene="weave"][data-tone] {
-  background: #17323d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' shape-rendering='crispEdges'%3E%3Cpath fill='%230d222b' d='M0 0h32v32H0z'/%3E%3Cpath fill='%231f4452' d='M0 0h16v5h-16zM0 5h16v5h-16zM0 10h16v5h-16zM16 0h5v16h-5zM21 0h5v16h-5zM26 0h5v16h-5zM0 16h5v16h-5zM5 16h5v16h-5zM10 16h5v16h-5zM16 16h16v5h-16zM16 21h16v5h-16zM16 26h16v5h-16z'/%3E%3Cpath fill='%23265060' d='M0 0h16v1h-16zM0 5h16v1h-16zM0 10h16v1h-16zM16 0h1v16h-1zM21 0h1v16h-1zM26 0h1v16h-1zM0 16h1v16h-1zM5 16h1v16h-1zM10 16h1v16h-1zM16 16h16v1h-16zM16 21h16v1h-16zM16 26h16v1h-16z'/%3E%3Cpath fill='%23193946' d='M0 4h16v1h-16zM0 9h16v1h-16zM0 14h16v1h-16zM20 0h1v16h-1zM25 0h1v16h-1zM30 0h1v16h-1zM4 16h1v16h-1zM9 16h1v16h-1zM14 16h1v16h-1zM16 20h16v1h-16zM16 25h16v1h-16zM16 30h16v1h-16z'/%3E%3C/svg%3E") 0 0 / 32px;
+  background: var(--weave-dark) center / cover no-repeat;
 }
 
 #app[data-wallpaper="weave"][data-theme="light"] .wallpaper,
 #app .wallpaper-scene[data-scene="weave"][data-tone="light"] {
-  background: #4a8796 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' shape-rendering='crispEdges'%3E%3Cpath fill='%233d7887' d='M0 0h32v32H0z'/%3E%3Cpath fill='%234f8d9c' d='M0 0h16v5h-16zM0 5h16v5h-16zM0 10h16v5h-16zM16 0h5v16h-5zM21 0h5v16h-5zM26 0h5v16h-5zM0 16h5v16h-5zM5 16h5v16h-5zM10 16h5v16h-5zM16 16h16v5h-16zM16 21h16v5h-16zM16 26h16v5h-16z'/%3E%3Cpath fill='%235a96a4' d='M0 0h16v1h-16zM0 5h16v1h-16zM0 10h16v1h-16zM16 0h1v16h-1zM21 0h1v16h-1zM26 0h1v16h-1zM0 16h1v16h-1zM5 16h1v16h-1zM10 16h1v16h-1zM16 16h16v1h-16zM16 21h16v1h-16zM16 26h16v1h-16z'/%3E%3Cpath fill='%23478493' d='M0 4h16v1h-16zM0 9h16v1h-16zM0 14h16v1h-16zM20 0h1v16h-1zM25 0h1v16h-1zM30 0h1v16h-1zM4 16h1v16h-1zM9 16h1v16h-1zM14 16h1v16h-1zM16 20h16v1h-16zM16 25h16v1h-16zM16 30h16v1h-16z'/%3E%3C/svg%3E") 0 0 / 32px;
+  background-image: var(--weave-light);
 }
 
-/* Three strokes of a wet brush (wash-wallpaper.js) */
+/* Light on wet paper, in one blue (wash-wallpaper.js) */
 #app[data-wallpaper="wash"] .wallpaper,
 #app .wallpaper-scene[data-scene="wash"][data-tone] {
   background: var(--wash-dark) center / cover no-repeat;
@@ -12225,6 +12254,28 @@ body {
 #app[data-wallpaper="wash"][data-theme="light"] .wallpaper,
 #app .wallpaper-scene[data-scene="wash"][data-tone="light"] {
   background-image: var(--wash-light);
+}
+
+/* A curtain of light over a polished floor (stage-wallpaper.js) */
+#app[data-wallpaper="stage"] .wallpaper,
+#app .wallpaper-scene[data-scene="stage"][data-tone] {
+  background: var(--stage-dark) center / cover no-repeat;
+}
+
+#app[data-wallpaper="stage"][data-theme="light"] .wallpaper,
+#app .wallpaper-scene[data-scene="stage"][data-tone="light"] {
+  background-image: var(--stage-light);
+}
+
+/* Large flat shapes over one another (pebble-wallpaper.js) */
+#app[data-wallpaper="pebbles"] .wallpaper,
+#app .wallpaper-scene[data-scene="pebbles"][data-tone] {
+  background: var(--pebbles-dark) center / cover no-repeat;
+}
+
+#app[data-wallpaper="pebbles"][data-theme="light"] .wallpaper,
+#app .wallpaper-scene[data-scene="pebbles"][data-tone="light"] {
+  background-image: var(--pebbles-light);
 }
 
 #app[data-wallpaper="test"] .wallpaper,
@@ -15352,16 +15403,35 @@ glide-chip {
   }
 }
 
-/* The third word of the game set in Laos, in the white and gold of the champa flower */
+/* The third word of the game set in Laos is drawn (burger-laos-word.js). */
 .burger-title h2.is-laos {
   font-size: min(12.5cqw, 13.5cqh);
 }
 
 .burger-title h2.is-laos span:nth-child(3) {
-  color: #fffaf0;
-  font-size: 0.9em;
-  letter-spacing: 0.08em;
+  position: relative;
+  margin-top: 0.1em;
+  font-size: 0.98em;
+  letter-spacing: 0;
+  line-height: 1;
   rotate: 1deg;
+}
+
+.burger-title h2.is-laos span:nth-child(3) svg {
+  display: block;
+  overflow: visible;
+}
+
+.burger-title h2.is-laos span:nth-child(3) i {
+  position: relative;
+  margin: 0 0.035em;
+}
+
+.burger-title .burger-sash {
+  position: absolute;
+  bottom: -0.2em;
+  left: -4%;
+  width: 108%;
 }
 
 @keyframes burger-land {
@@ -15493,25 +15563,12 @@ glide-chip {
   pointer-events: none;
 }
 
-.wallpaper-pictures > .picture-choice {
-  width: 100%;
-}
-
 /* The wallpaper before, fading out above the new one */
 .wallpaper-before {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-}
-
-.wallpaper-setting,
-.wallpaper-pictures {
-  display: grid;
-  gap: 14px;
-  justify-items: start;
-  min-width: 0;
-  width: 100%;
 }
 
 .wallpaper-motion[hidden] {
@@ -15548,6 +15605,17 @@ glide-chip {
 
 .session-stage.is-first:not(.is-leaving) {
   animation: none;
+}
+
+/* Below a screen with a ground of its own it stays as it is until it is covered: if both were half there, the
+   wallpaper would shine through for a moment. */
+.session-stage.is-leaving.is-covered {
+  animation: none;
+}
+
+/* The ground lies over what has no place of its own. */
+.is-ledge > .session-busy {
+  position: relative;
 }
 
 /* Behind the stages: the blurred wallpaper, or black while the machine
@@ -17130,6 +17198,7 @@ glide-chip {
   --card-corner: var(--screen-portrait-round);
   --card-shadow: var(--screen-portrait-shadow);
   --card-moves: var(--screen-portrait-moves);
+  --card-block: 0;
   z-index: 1;
   width: var(--slab);
   height: var(--slab);
@@ -17192,6 +17261,61 @@ picture-card.is-still {
 picture-card.is-still .slab-back,
 picture-card.is-still .slab-face::after {
   display: none;
+}
+
+/* Glass over a picture, bent as a whole in one shallow dome from rim to rim (picture-card.js). `--wide` is
+   the size of the picture. The layers are only the round side of it, all in one tone, so that no step and no corner shows. */
+.glass-layer {
+  position: absolute;
+  inset: calc(5% * var(--in));
+  border: calc(var(--wide) * 0.018) solid rgb(206 226 255 / 0.05);
+  border-radius: inherit;
+}
+
+/* The dome. Its shade runs from the rim to the middle without a line: light falls on it from above, and it turns away
+   towards the foot and the sides. One soft light lies on it, faint at the left while it faces the front. As the block
+   turns (`--turned`, from -1 to 1) it gets brighter, and one way it glides to the far side while the picture darkens. */
+.glass-cover {
+  --lit: max(var(--turned, 0), -1 * var(--turned, 0));
+  opacity: var(--card-block);
+  --across: calc(27% + 58% * max(0, var(--turned, 0)));
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse 15% 74% at var(--across) 48%, rgb(255 255 255 / calc(0.06 + 0.74 * var(--lit))) 12%, transparent),
+    radial-gradient(ellipse 40% 88% at var(--across) 46%, rgb(255 255 255 / calc(0.14 + 0.22 * var(--lit))), transparent),
+    radial-gradient(ellipse 78% 34% at 50% 0%, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.2) 45%, transparent),
+    radial-gradient(ellipse 60% 13% at 50% 100%, rgb(255 255 255 / 0.5), transparent),
+    radial-gradient(ellipse 74% 76% at 50% 44%, transparent 55%, rgb(10 24 82 / 0.16) 78%, rgb(10 24 82 / 0.5));
+}
+
+/* A card that is such a block: the picture lies at its back and is seen through the layers and the cover, against which
+   it shifts as the block turns. */
+.is-block .slab-face {
+  inset: 4%;
+  background: none;
+  box-shadow: none;
+  transform: translateZ(calc(var(--wide) * 0.08));
+  transform-style: flat;
+}
+
+.is-block .slab-face::after {
+  display: none;
+}
+
+picture-card.is-block .slab-back {
+  display: block;
+  background: linear-gradient(rgb(5 8 30 / calc(0.46 * max(0, var(--turned, 0)))) 0 0), var(--picture) center / cover;
+  box-shadow: none;
+  transform: translateZ(calc(var(--wide) * -0.08)) scale(0.985);
+  backface-visibility: visible;
+  filter: none;
+}
+
+.slab-sway > .glass-layer {
+  transform: translateZ(calc(var(--wide) * 0.16 * var(--at)));
 }
 
 /* Name and field stand close together, halfway up the picture. */
@@ -17723,6 +17847,7 @@ picture-card.is-still .slab-face::after {
 }
 
 #app .music-now .music-cover {
+  --wide: 132px;
   flex: 0 0 132px;
   width: 132px;
   height: 132px;
@@ -17839,6 +17964,7 @@ picture-card.is-still .slab-face::after {
 
 @container window (max-width: 520px) {
   #app .music-now .music-cover {
+    --wide: 84px;
     flex-basis: 84px;
     width: 84px;
     height: 84px;
@@ -18424,6 +18550,7 @@ sloppy-burger.is-on-figure {
   }
 
   #app .window-body .music-now .music-cover {
+    --wide: 64px;
     flex-basis: 64px;
     width: 64px;
     height: 64px;
@@ -18862,6 +18989,39 @@ sloppy-burger.is-on-figure {
   counter-reset: left min(5, round(up, calc(var(--time-left) * 5.2), 1));
   font-style: normal;
   content: counter(left);
+}
+
+/* It opens under the pointer and with the keyboard. */
+.banner-options {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--time-move) var(--ease-apple);
+}
+
+.banner-options > button {
+  display: flex;
+  gap: var(--room-touch);
+  align-items: center;
+  justify-self: start;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: var(--text-note);
+}
+
+.banner:is(:hover, :focus-within) .banner-options {
+  grid-template-rows: 1fr;
+}
+
+.context-menu.is-over-banners {
+  z-index: 186;
+}
+
+#app:not([data-session="desktop"]) .banner-options {
+  display: none;
 }
 
 #app#app#app#app .gallery-notices.is-timed .banner-time {
@@ -20636,6 +20796,69 @@ scroll-bar.is-x:is(.is-over, .is-dragged) > i {
   background: var(--wallpaper-light, linear-gradient(#cfeefa, #e8f0fb)) center / cover;
 }
 
+/* Parts of the shell, as they are but in their place on the page */
+#app .gallery-stage .statusbar {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  border-radius: 0;
+}
+
+#app .gallery-stage .statusbar .status-center {
+  --clock-half: 52px;
+}
+
+.gallery-workspaces {
+  display: flex;
+  gap: 4px;
+}
+
+#app .gallery-stage .button-board.titlebar {
+  position: relative;
+  width: min(100%, 460px);
+}
+
+.gallery-grid.is-wallpapers {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.gallery-grid .gallery-wallpaper {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  container-type: inline-size;
+  border-radius: var(--round-card);
+}
+
+.gallery-logo {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: var(--ink);
+}
+
+#app .gallery-logo .shorthorn {
+  flex: none;
+  width: 96px;
+  height: 96px;
+}
+
+#app .gallery-logo p {
+  margin: 0;
+}
+
+#app#app#app .gallery-logo .os-name.os-name.os-name small {
+  margin: 0;
+  font-size: var(--text-lead);
+}
+
+#app#app#app .gallery-logo .os-name.os-name .shorthorn-word {
+  font-size: var(--text-huge);
+}
+
 #app[data-theme="dark"] .gallery-stage {
   background: var(--wallpaper-dark, linear-gradient(#0c2f6b, #1b2350)) center / cover;
 }
@@ -21876,11 +22099,13 @@ aurora-light > canvas {
 }
 
 .gallery-aurora > picture-card {
+  --wide: 84px;
   width: 84px;
   height: 84px;
 }
 
 .gallery-cards > picture-card {
+  --wide: 68px;
   width: 68px;
   height: 68px;
 }
@@ -22157,7 +22382,8 @@ span.file-art {
   text-align: left;
 }
 
-.music-card i {
+.music-card > i {
+  position: relative;
   aspect-ratio: 1;
   margin-bottom: 6px;
   border-radius: var(--round-chip);
@@ -22256,6 +22482,20 @@ middle-name {
   --wait-line: var(--wait-thick);
 }
 
+/* Of the Boot and the Login Set Aurora: the same ring in every design */
+.wait-ring.is-round {
+  --wait-line: 5px;
+  --wait-top: 9%;
+  --wait-bottom: 24%;
+  --wait-time: 1.5s;
+}
+
+#app#app#app#app#app .wait-ring.is-round,
+#app#app#app#app#app .wait-ring.is-round::before,
+#app#app#app#app#app .wait-ring.is-round::after {
+  border-radius: 50% !important;
+}
+
 .wait-ring::before,
 .wait-ring::after {
   position: absolute;
@@ -22306,6 +22546,13 @@ middle-name {
   --wait-turn: 120deg;
   --wait-trail: 110deg;
   animation: none !important;
+}
+
+/* A Visual Set without animations does not stop the ring of the Aurora screens; only the user does. */
+@media (prefers-reduced-motion: no-preference) {
+  #app#app#app#app#app.is-still-design:not(.is-safe-start) .session .wait-ring.is-round {
+    animation: wait-turn var(--wait-time) linear infinite !important;
+  }
 }
 
 #app#app .is-rail .browser-tab {
@@ -22998,6 +23245,18 @@ html.is-covered::after {
 
 .boot-sample .wait-ring {
   zoom: 0.4;
+}
+
+/* Pictures to choose from: nothing in them moves. */
+#app#app#app#app#app .boot-sample *,
+#app#app#app#app#app .boot-sample *::before,
+#app#app#app#app#app .boot-sample *::after {
+  animation: none !important;
+}
+
+.boot-sample .wait-ring {
+  --wait-turn: 120deg;
+  --wait-trail: 110deg;
 }
 
 /* ---------- The frame of a window that comes or goes (window-frames.js) ----------
@@ -23722,9 +23981,9 @@ html.is-covered::after {
 }
 
 .bands > :nth-child(1) { --band: #f6ab2f; }
-.bands > :nth-child(2) { --band: #e4603a; }
-.bands > :nth-child(3) { --band: #f2a197; }
-.bands > :nth-child(4) { --band: #6ea9e4; }
+.bands > :nth-child(2) { --band: #f7b79c; }
+.bands > :nth-child(3) { --band: #7fb4f6; }
+.bands > :nth-child(4) { --band: #2f6fd0; }
 
 @keyframes band-light {
   0%, 84%, 100% { opacity: 0.22; }
@@ -24131,6 +24390,22 @@ html.is-covered::after {
   text-shadow: 2px 2px 0 #9a9a9a !important;
 }
 
+/* Who is using the computer, on the plate below the well */
+.is-plates .page-notice {
+  position: absolute;
+  top: 518px;
+  left: var(--column);
+  width: var(--inner);
+  margin: 0;
+  color: #000000;
+  font-size: var(--text-lead);
+  line-height: 1.5;
+}
+
+.is-plates .page-notice strong {
+  display: block;
+}
+
 /* The well with the list */
 .is-plates .session-shelf {
   top: 262px;
@@ -24309,6 +24584,10 @@ html.is-covered::after {
     font-size: var(--text-lead);
   }
 
+  .is-plates .page-notice {
+    top: 330px;
+  }
+
   .is-plates .session-shelf {
     top: 194px;
     min-height: 0;
@@ -24420,6 +24699,847 @@ html.is-covered::after {
 }
 
 /* ============================================================
+   Blocks in a groove, a ledge of light, and shapes (paper-screens.js)
+   ------------------------------------------------------------
+   For the forms "run", "ledge" and "shapes" of the sets for the screens outside the desktop.
+   ============================================================ */
+.run-screen,
+.shape-screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.run-plate {
+  display: grid;
+  justify-items: center;
+  text-shadow: none;
+}
+
+.run-plate > .shorthorn {
+  width: var(--screen-boot-mark);
+  color: #dfe6f2;
+}
+
+#app .run-plate .os-name.os-name {
+  display: grid;
+  justify-items: start;
+  margin-top: 26px;
+}
+
+#app .run-plate .os-name.os-name small {
+  margin: 0;
+  color: #aeb9cc;
+  font-size: var(--screen-boot-line);
+  font-weight: 500;
+}
+
+#app .run-plate .shorthorn-word.shorthorn-word {
+  color: #ffffff;
+  font-size: var(--screen-boot-name);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+
+/* A long rod of glass on black. The light in it has a tail in the accent colour and a green head. */
+.run-bar {
+  position: relative;
+  width: min(460px, 63vw);
+  height: 10px;
+  border-radius: var(--round-line);
+  background: linear-gradient(180deg, #2b3546, #0b0f17 45%, #05070b 60%, #1a2230);
+  overflow: hidden;
+}
+
+.run-bar > i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.1) 42%, rgb(0 0 0 / 0.24) 55%, rgb(255 255 255 / 0.2)), linear-gradient(90deg, oklch(from var(--system-accent) 0.3 min(c, 0.09) h), oklch(from var(--system-accent) 0.66 min(c, 0.14) h) 38%, oklch(0.8 0.13 200) 62%, oklch(0.84 0.21 148) 92%);
+  -webkit-mask: linear-gradient(90deg, transparent, #000000 45%, #000000 90%, transparent);
+  mask: linear-gradient(90deg, transparent, #000000 45%, #000000 90%, transparent);
+  animation: run-along 2.7s cubic-bezier(0.45, 0.2, 0.55, 0.8) infinite;
+}
+
+@keyframes run-along {
+  from { translate: -100% 0; }
+  to { translate: 100% 0; }
+}
+
+.run-plate > .run-bar {
+  margin-top: var(--screen-boot-gap);
+}
+
+.run-plate > p {
+  min-height: 1.5em;
+  margin: 14px 0 0;
+  color: #8d96a5;
+  font-size: var(--screen-busy-size);
+  text-align: center;
+}
+
+/* The logo on a shape that becomes the next one */
+.shape-plate {
+  display: grid;
+  justify-items: center;
+  color: var(--screen-boot-ink);
+  text-align: center;
+  text-shadow: none;
+}
+
+.shape-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--screen-boot-mark);
+  aspect-ratio: 1;
+}
+
+.shape-mark > i {
+  position: absolute;
+  inset: 0;
+  background: oklch(from var(--system-accent) 0.82 min(c, 0.11) h);
+  clip-path: circle(43%);
+  animation: shape-wait 4.55s cubic-bezier(0.38, 1.21, 0.22, 1) infinite;
+}
+
+.shape-mark > .shorthorn {
+  position: relative;
+  width: 54%;
+  color: oklch(from var(--system-accent) 0.27 min(c, 0.1) h);
+}
+
+.shape-plate > .os-name {
+  margin-top: var(--screen-boot-gap);
+}
+
+#app .shape-plate .os-name.os-name small {
+  color: color-mix(in srgb, currentColor 76%, transparent);
+  font-size: var(--screen-boot-line);
+  font-weight: 500;
+}
+
+#app .shape-plate .shorthorn-word.shorthorn-word {
+  font-size: var(--screen-boot-name);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.shape-plate > p {
+  min-height: 1.5em;
+  margin: 12px 0 0;
+  font-size: var(--screen-busy-size);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .session-stage .is-ending:is(.run-screen, .shape-screen) {
+    animation: session-out 0.7s ease var(--shown, 5.3s) forwards;
+  }
+}
+
+/* Logging out: the same shape in place of the ring */
+.session-stage.is-shapes .wait-ring.is-round {
+  animation: none;
+}
+
+.session-stage.is-shapes .wait-ring.is-round::before {
+  content: none;
+}
+
+.session-stage.is-shapes .wait-ring.is-round::after {
+  background: currentColor;
+  -webkit-mask: none;
+  mask: none;
+  animation: shape-wait 4.55s cubic-bezier(0.38, 1.21, 0.22, 1) infinite;
+}
+
+/* What waits goes through seven shapes: made with waitingSteps() of shapes.js, and a test compares them. */
+@keyframes shape-wait {
+  0% { clip-path: polygon(91.5% 50%, 92% 52.2%, 93.4% 54.6%, 95.2% 57.2%, 96.8% 60%, 97.7% 62.8%, 97.6% 65.5%, 96.1% 67.7%, 93.7% 69.5%, 90.8% 70.8%, 87.8% 71.8%, 85.3% 72.9%, 83.6% 74.4%, 82.7% 76.5%, 82.4% 79.2%, 82.4% 82.4%, 82% 85.6%, 81.1% 88.4%, 79.4% 90.5%, 76.9% 91.5%, 73.9% 91.5%, 70.8% 90.8%, 67.7% 89.9%, 65.1% 89.3%, 62.8% 89.5%, 60.9% 90.6%, 59.1% 92.7%, 57.2% 95.2%, 55% 97.6%, 52.6% 99.4%, 50% 100%, 47.4% 99.4%, 45% 97.6%, 42.8% 95.2%, 40.9% 92.7%, 39.1% 90.6%, 37.2% 89.5%, 34.9% 89.3%, 32.3% 89.9%, 29.2% 90.8%, 26.1% 91.5%, 23.1% 91.5%, 20.6% 90.5%, 18.9% 88.4%, 18% 85.6%, 17.6% 82.4%, 17.6% 79.2%, 17.3% 76.5%, 16.4% 74.4%, 14.7% 72.9%, 12.2% 71.8%, 9.2% 70.8%, 6.3% 69.5%, 3.9% 67.7%, 2.4% 65.5%, 2.3% 62.8%, 3.2% 60%, 4.8% 57.2%, 6.6% 54.6%, 8% 52.2%, 8.5% 50%, 8% 47.8%, 6.6% 45.4%, 4.8% 42.8%, 3.2% 40%, 2.3% 37.2%, 2.4% 34.5%, 3.9% 32.3%, 6.3% 30.5%, 9.2% 29.2%, 12.2% 28.2%, 14.7% 27.1%, 16.4% 25.6%, 17.3% 23.5%, 17.6% 20.8%, 17.6% 17.6%, 18% 14.4%, 18.9% 11.6%, 20.6% 9.5%, 23.1% 8.5%, 26.1% 8.5%, 29.2% 9.2%, 32.3% 10.1%, 34.9% 10.7%, 37.2% 10.5%, 39.1% 9.4%, 40.9% 7.3%, 42.8% 4.8%, 45% 2.4%, 47.4% 0.6%, 50% 0%, 52.6% 0.6%, 55% 2.4%, 57.2% 4.8%, 59.1% 7.3%, 60.9% 9.4%, 62.8% 10.5%, 65.1% 10.7%, 67.7% 10.1%, 70.8% 9.2%, 73.9% 8.5%, 76.9% 8.5%, 79.4% 9.5%, 81.1% 11.6%, 82% 14.4%, 82.4% 17.6%, 82.4% 20.8%, 82.7% 23.5%, 83.6% 25.6%, 85.3% 27.1%, 87.8% 28.2%, 90.8% 29.2%, 93.7% 30.5%, 96.1% 32.3%, 97.6% 34.5%, 97.7% 37.2%, 96.8% 40%, 95.2% 42.8%, 93.4% 45.4%, 92% 47.8%); rotate: 0deg; }
+  14.29% { clip-path: polygon(98.6% 50%, 97.6% 52.5%, 96.4% 54.9%, 95.3% 57.2%, 95% 59.6%, 95.4% 62.2%, 95.7% 64.8%, 95.6% 67.5%, 95.2% 70.1%, 94.4% 72.6%, 93.3% 75%, 91.8% 77.2%, 90.1% 79.1%, 88% 80.8%, 85.7% 82.1%, 83.2% 83.2%, 80.8% 84.2%, 78.9% 85.6%, 77.4% 87.7%, 76% 90%, 74.3% 92.1%, 72.4% 94%, 70.2% 95.5%, 67.9% 96.7%, 65.4% 97.5%, 62.9% 98%, 60.2% 98.1%, 57.6% 97.8%, 54.9% 97.1%, 52.4% 96.2%, 50% 95.8%, 47.6% 96.2%, 45.1% 97.1%, 42.4% 97.8%, 39.8% 98.1%, 37.1% 98%, 34.6% 97.5%, 32.1% 96.7%, 29.8% 95.5%, 27.6% 94%, 25.7% 92.1%, 24% 90%, 22.6% 87.7%, 21.1% 85.6%, 19.2% 84.2%, 16.8% 83.2%, 14.3% 82.1%, 12% 80.8%, 9.9% 79.1%, 8.2% 77.2%, 6.7% 75%, 5.6% 72.6%, 4.8% 70.1%, 4.4% 67.5%, 4.3% 64.8%, 4.6% 62.2%, 5% 59.6%, 4.7% 57.2%, 3.6% 54.9%, 2.4% 52.5%, 1.4% 50%, 0.7% 47.4%, 0.5% 44.8%, 0.6% 42.2%, 1.1% 39.6%, 2% 37.1%, 3.3% 34.8%, 4.9% 32.7%, 6.7% 30.7%, 8.7% 29%, 10.4% 27.1%, 11.2% 24.8%, 11.7% 22.2%, 12.4% 19.6%, 13.5% 17.1%, 14.9% 14.9%, 16.6% 12.9%, 18.5% 11.2%, 20.7% 9.7%, 23.1% 8.6%, 25.7% 7.9%, 28.3% 7.5%, 31% 7.4%, 33.6% 7.2%, 35.8% 6.2%, 37.8% 4.6%, 40% 3%, 42.4% 1.7%, 44.8% 0.8%, 47.4% 0.2%, 50% 0%, 52.6% 0.2%, 55.2% 0.8%, 57.6% 1.7%, 60% 3%, 62.2% 4.6%, 64.2% 6.2%, 66.4% 7.2%, 69% 7.4%, 71.7% 7.5%, 74.3% 7.9%, 76.9% 8.6%, 79.3% 9.7%, 81.5% 11.2%, 83.4% 12.9%, 85.1% 14.9%, 86.5% 17.1%, 87.6% 19.6%, 88.3% 22.2%, 88.8% 24.8%, 89.6% 27.1%, 91.3% 29%, 93.3% 30.7%, 95.1% 32.7%, 96.7% 34.8%, 98% 37.1%, 98.9% 39.6%, 99.4% 42.2%, 99.5% 44.8%, 99.3% 47.4%); rotate: 102.9deg; }
+  28.57% { clip-path: polygon(95.9% 50%, 95.1% 52.4%, 94.4% 54.7%, 93.7% 56.9%, 93% 59.1%, 92.3% 61.3%, 91.6% 63.5%, 90.8% 65.7%, 90.1% 67.9%, 89.4% 70.1%, 88.7% 72.3%, 87.9% 74.6%, 87.1% 77%, 86.3% 79.4%, 85.3% 81.8%, 84.2% 84.2%, 82.9% 86.6%, 81.3% 88.7%, 79.4% 90.5%, 77.1% 91.8%, 74.6% 92.6%, 72% 93.1%, 69.3% 93.4%, 66.7% 93.6%, 64.2% 93.6%, 61.7% 93.7%, 59.3% 93.7%, 56.9% 93.7%, 54.6% 93.7%, 52.3% 93.7%, 50% 93.7%, 47.7% 93.7%, 45.4% 93.7%, 43.1% 93.7%, 40.7% 93.7%, 38.3% 93.7%, 35.8% 93.6%, 33.3% 93.6%, 30.7% 93.4%, 28% 93.1%, 25.4% 92.6%, 22.9% 91.8%, 20.6% 90.5%, 18.7% 88.7%, 17.1% 86.6%, 15.8% 84.2%, 14.7% 81.8%, 13.7% 79.4%, 12.9% 77%, 12.1% 74.6%, 11.3% 72.3%, 10.6% 70.1%, 9.9% 67.9%, 9.2% 65.7%, 8.4% 63.5%, 7.7% 61.3%, 7% 59.1%, 6.3% 56.9%, 5.6% 54.7%, 4.9% 52.4%, 4.1% 50%, 3.4% 47.6%, 2.7% 45%, 2.2% 42.4%, 1.9% 39.8%, 1.9% 37.1%, 2.4% 34.5%, 3.5% 32.2%, 5.1% 30%, 6.9% 28%, 8.9% 26.2%, 10.9% 24.6%, 12.9% 23%, 14.9% 21.6%, 16.8% 20.1%, 18.7% 18.7%, 20.6% 17.4%, 22.5% 16%, 24.3% 14.7%, 26.2% 13.3%, 28% 12%, 29.9% 10.6%, 31.8% 9.2%, 33.8% 7.8%, 35.8% 6.4%, 37.9% 4.9%, 40.1% 3.5%, 42.4% 2.2%, 44.9% 1.1%, 47.4% 0.3%, 50% 0%, 52.6% 0.3%, 55.1% 1.1%, 57.6% 2.2%, 59.9% 3.5%, 62.1% 4.9%, 64.2% 6.4%, 66.2% 7.8%, 68.2% 9.2%, 70.1% 10.6%, 72% 12%, 73.8% 13.3%, 75.7% 14.7%, 77.5% 16%, 79.4% 17.4%, 81.3% 18.7%, 83.2% 20.1%, 85.1% 21.6%, 87.1% 23%, 89.1% 24.6%, 91.1% 26.2%, 93.1% 28%, 94.9% 30%, 96.5% 32.2%, 97.6% 34.5%, 98.1% 37.1%, 98.1% 39.8%, 97.8% 42.4%, 97.3% 45%, 96.6% 47.6%); rotate: 205.7deg; }
+  42.86% { clip-path: polygon(90.6% 50%, 89.4% 52.1%, 88% 54%, 86.6% 55.8%, 85% 57.4%, 83.5% 59%, 82% 60.4%, 80.7% 61.8%, 79.4% 63.1%, 78.1% 64.3%, 76.9% 65.5%, 75.7% 66.7%, 74.6% 67.9%, 73.4% 69%, 72.3% 70.1%, 71.2% 71.2%, 70.1% 72.3%, 69% 73.4%, 67.9% 74.6%, 66.7% 75.7%, 65.5% 76.9%, 64.3% 78.1%, 63.1% 79.4%, 61.8% 80.7%, 60.4% 82%, 59% 83.5%, 57.4% 85%, 55.8% 86.6%, 54% 88%, 52.1% 89.4%, 50% 90.6%, 47.8% 91.7%, 45.5% 92.5%, 43.2% 93.2%, 40.7% 93.7%, 38.2% 94.1%, 35.7% 94.1%, 33.1% 94%, 30.6% 93.7%, 28% 93.1%, 25.6% 92.3%, 23.2% 91.3%, 20.9% 90.1%, 18.6% 88.7%, 16.6% 87.1%, 14.6% 85.4%, 12.9% 83.4%, 11.3% 81.4%, 9.9% 79.1%, 8.7% 76.8%, 7.7% 74.4%, 6.9% 72%, 6.3% 69.4%, 6% 66.9%, 5.9% 64.3%, 5.9% 61.8%, 6.3% 59.3%, 6.8% 56.8%, 7.5% 54.5%, 8.3% 52.2%, 9.4% 50%, 10.6% 47.9%, 12% 46%, 13.4% 44.2%, 15% 42.6%, 16.5% 41%, 18% 39.6%, 19.3% 38.2%, 20.6% 36.9%, 21.9% 35.7%, 23.1% 34.5%, 24.3% 33.3%, 25.4% 32.1%, 26.6% 31%, 27.7% 29.9%, 28.8% 28.8%, 29.9% 27.7%, 31% 26.6%, 32.1% 25.4%, 33.3% 24.3%, 34.5% 23.1%, 35.7% 21.9%, 36.9% 20.6%, 38.2% 19.3%, 39.6% 18%, 41% 16.5%, 42.6% 15%, 44.2% 13.4%, 46% 12%, 47.9% 10.6%, 50% 9.4%, 52.2% 8.3%, 54.5% 7.5%, 56.8% 6.8%, 59.3% 6.3%, 61.8% 5.9%, 64.3% 5.9%, 66.9% 6%, 69.4% 6.3%, 72% 6.9%, 74.4% 7.7%, 76.8% 8.7%, 79.1% 9.9%, 81.4% 11.3%, 83.4% 12.9%, 85.4% 14.6%, 87.1% 16.6%, 88.7% 18.6%, 90.1% 20.9%, 91.3% 23.2%, 92.3% 25.6%, 93.1% 28%, 93.7% 30.6%, 94% 33.1%, 94.1% 35.7%, 94.1% 38.2%, 93.7% 40.7%, 93.2% 43.2%, 92.5% 45.5%, 91.7% 47.8%); rotate: 308.6deg; }
+  57.14% { clip-path: polygon(100% 50%, 99.7% 52.6%, 98.8% 55.1%, 97.5% 57.5%, 95.9% 59.8%, 94.3% 61.9%, 92.8% 63.9%, 91.6% 66%, 90.7% 68.1%, 90.1% 70.4%, 89.7% 72.9%, 89.4% 75.6%, 88.9% 78.3%, 88.2% 80.9%, 87% 83.3%, 85.4% 85.4%, 83.3% 87%, 80.9% 88.2%, 78.3% 88.9%, 75.6% 89.4%, 72.9% 89.7%, 70.4% 90.1%, 68.1% 90.7%, 66% 91.6%, 63.9% 92.8%, 61.9% 94.3%, 59.8% 95.9%, 57.5% 97.5%, 55.1% 98.8%, 52.6% 99.7%, 50% 100%, 47.4% 99.7%, 44.9% 98.8%, 42.5% 97.5%, 40.2% 95.9%, 38.1% 94.3%, 36.1% 92.8%, 34% 91.6%, 31.9% 90.7%, 29.6% 90.1%, 27.1% 89.7%, 24.4% 89.4%, 21.7% 88.9%, 19.1% 88.2%, 16.7% 87%, 14.6% 85.4%, 13% 83.3%, 11.8% 80.9%, 11.1% 78.3%, 10.6% 75.6%, 10.3% 72.9%, 9.9% 70.4%, 9.3% 68.1%, 8.4% 66%, 7.2% 63.9%, 5.7% 61.9%, 4.1% 59.8%, 2.5% 57.5%, 1.2% 55.1%, 0.3% 52.6%, 0% 50%, 0.3% 47.4%, 1.2% 44.9%, 2.5% 42.5%, 4.1% 40.2%, 5.7% 38.1%, 7.2% 36.1%, 8.4% 34%, 9.3% 31.9%, 9.9% 29.6%, 10.3% 27.1%, 10.6% 24.4%, 11.1% 21.7%, 11.8% 19.1%, 13% 16.7%, 14.6% 14.6%, 16.7% 13%, 19.1% 11.8%, 21.7% 11.1%, 24.4% 10.6%, 27.1% 10.3%, 29.6% 9.9%, 31.9% 9.3%, 34% 8.4%, 36.1% 7.2%, 38.1% 5.7%, 40.2% 4.1%, 42.5% 2.5%, 44.9% 1.2%, 47.4% 0.3%, 50% 0%, 52.6% 0.3%, 55.1% 1.2%, 57.5% 2.5%, 59.8% 4.1%, 61.9% 5.7%, 63.9% 7.2%, 66% 8.4%, 68.1% 9.3%, 70.4% 9.9%, 72.9% 10.3%, 75.6% 10.6%, 78.3% 11.1%, 80.9% 11.8%, 83.3% 13%, 85.4% 14.6%, 87% 16.7%, 88.2% 19.1%, 88.9% 21.7%, 89.4% 24.4%, 89.7% 27.1%, 90.1% 29.6%, 90.7% 31.9%, 91.6% 34%, 92.8% 36.1%, 94.3% 38.1%, 95.9% 40.2%, 97.5% 42.5%, 98.8% 44.9%, 99.7% 47.4%); rotate: 411.4deg; }
+  71.43% { clip-path: polygon(91% 50%, 91.3% 52.2%, 92% 54.4%, 92.7% 56.8%, 93.3% 59.2%, 93.7% 61.7%, 93.8% 64.2%, 93.8% 66.8%, 93.5% 69.4%, 93% 71.9%, 92.2% 74.4%, 91.3% 76.8%, 90.1% 79.1%, 88.7% 81.3%, 87.1% 83.4%, 85.4% 85.4%, 83.4% 87.1%, 81.3% 88.7%, 79.1% 90.1%, 76.8% 91.3%, 74.4% 92.2%, 71.9% 93%, 69.4% 93.5%, 66.8% 93.8%, 64.2% 93.8%, 61.7% 93.7%, 59.2% 93.3%, 56.8% 92.7%, 54.4% 92%, 52.2% 91.3%, 50% 91%, 47.8% 91.3%, 45.6% 92%, 43.2% 92.7%, 40.8% 93.3%, 38.3% 93.7%, 35.8% 93.8%, 33.2% 93.8%, 30.6% 93.5%, 28.1% 93%, 25.6% 92.2%, 23.2% 91.3%, 20.9% 90.1%, 18.7% 88.7%, 16.6% 87.1%, 14.6% 85.4%, 12.9% 83.4%, 11.3% 81.3%, 9.9% 79.1%, 8.7% 76.8%, 7.8% 74.4%, 7% 71.9%, 6.5% 69.4%, 6.2% 66.8%, 6.2% 64.2%, 6.3% 61.7%, 6.7% 59.2%, 7.3% 56.8%, 8% 54.4%, 8.7% 52.2%, 9% 50%, 8.7% 47.8%, 8% 45.6%, 7.3% 43.2%, 6.7% 40.8%, 6.3% 38.3%, 6.2% 35.8%, 6.2% 33.2%, 6.5% 30.6%, 7% 28.1%, 7.8% 25.6%, 8.7% 23.2%, 9.9% 20.9%, 11.3% 18.7%, 12.9% 16.6%, 14.6% 14.6%, 16.6% 12.9%, 18.7% 11.3%, 20.9% 9.9%, 23.2% 8.7%, 25.6% 7.8%, 28.1% 7%, 30.6% 6.5%, 33.2% 6.2%, 35.8% 6.2%, 38.3% 6.3%, 40.8% 6.7%, 43.2% 7.3%, 45.6% 8%, 47.8% 8.7%, 50% 9%, 52.2% 8.7%, 54.4% 8%, 56.8% 7.3%, 59.2% 6.7%, 61.7% 6.3%, 64.2% 6.2%, 66.8% 6.2%, 69.4% 6.5%, 71.9% 7%, 74.4% 7.8%, 76.8% 8.7%, 79.1% 9.9%, 81.3% 11.3%, 83.4% 12.9%, 85.4% 14.6%, 87.1% 16.6%, 88.7% 18.7%, 90.1% 20.9%, 91.3% 23.2%, 92.2% 25.6%, 93% 28.1%, 93.5% 30.6%, 93.8% 33.2%, 93.8% 35.8%, 93.7% 38.3%, 93.3% 40.8%, 92.7% 43.2%, 92% 45.6%, 91.3% 47.8%); rotate: 514.3deg; }
+  85.71% { clip-path: polygon(89% 50%, 88.1% 52%, 87.2% 53.9%, 86.3% 55.8%, 85.4% 57.5%, 84.4% 59.2%, 83.4% 60.8%, 82.4% 62.4%, 81.3% 63.9%, 80.2% 65.4%, 79.1% 66.8%, 78% 68.2%, 76.9% 69.5%, 75.7% 70.8%, 74.5% 72.1%, 73.3% 73.3%, 72.1% 74.5%, 70.8% 75.7%, 69.5% 76.9%, 68.2% 78%, 66.8% 79.1%, 65.4% 80.2%, 63.9% 81.3%, 62.4% 82.4%, 60.8% 83.4%, 59.2% 84.4%, 57.5% 85.4%, 55.8% 86.3%, 53.9% 87.2%, 52% 88.1%, 50% 89%, 47.9% 89.7%, 45.8% 90.4%, 43.5% 91%, 41.2% 91.6%, 38.8% 92%, 36.3% 92.2%, 33.7% 92.4%, 31.2% 92.3%, 28.6% 92%, 26% 91.5%, 23.5% 90.8%, 21.1% 89.8%, 18.8% 88.6%, 16.6% 87.1%, 14.6% 85.4%, 12.9% 83.4%, 11.4% 81.2%, 10.2% 78.9%, 9.2% 76.5%, 8.5% 74%, 8% 71.4%, 7.7% 68.8%, 7.6% 66.3%, 7.8% 63.7%, 8% 61.2%, 8.4% 58.8%, 9% 56.5%, 9.6% 54.2%, 10.3% 52.1%, 11% 50%, 11.9% 48%, 12.8% 46.1%, 13.7% 44.2%, 14.6% 42.5%, 15.6% 40.8%, 16.6% 39.2%, 17.6% 37.6%, 18.7% 36.1%, 19.8% 34.6%, 20.9% 33.2%, 22% 31.8%, 23.1% 30.5%, 24.3% 29.2%, 25.5% 27.9%, 26.7% 26.7%, 27.9% 25.5%, 29.2% 24.3%, 30.5% 23.1%, 31.8% 22%, 33.2% 20.9%, 34.6% 19.8%, 36.1% 18.7%, 37.6% 17.6%, 39.2% 16.6%, 40.8% 15.6%, 42.5% 14.6%, 44.2% 13.7%, 46.1% 12.8%, 48% 11.9%, 50% 11%, 52.1% 10.3%, 54.2% 9.6%, 56.5% 9%, 58.8% 8.4%, 61.2% 8%, 63.7% 7.8%, 66.3% 7.6%, 68.8% 7.7%, 71.4% 8%, 74% 8.5%, 76.5% 9.2%, 78.9% 10.2%, 81.2% 11.4%, 83.4% 12.9%, 85.4% 14.6%, 87.1% 16.6%, 88.6% 18.8%, 89.8% 21.1%, 90.8% 23.5%, 91.5% 26%, 92% 28.6%, 92.3% 31.2%, 92.4% 33.7%, 92.2% 36.3%, 92% 38.8%, 91.6% 41.2%, 91% 43.5%, 90.4% 45.8%, 89.7% 47.9%); rotate: 617.1deg; }
+  100% { clip-path: polygon(91.5% 50%, 92% 52.2%, 93.4% 54.6%, 95.2% 57.2%, 96.8% 60%, 97.7% 62.8%, 97.6% 65.5%, 96.1% 67.7%, 93.7% 69.5%, 90.8% 70.8%, 87.8% 71.8%, 85.3% 72.9%, 83.6% 74.4%, 82.7% 76.5%, 82.4% 79.2%, 82.4% 82.4%, 82% 85.6%, 81.1% 88.4%, 79.4% 90.5%, 76.9% 91.5%, 73.9% 91.5%, 70.8% 90.8%, 67.7% 89.9%, 65.1% 89.3%, 62.8% 89.5%, 60.9% 90.6%, 59.1% 92.7%, 57.2% 95.2%, 55% 97.6%, 52.6% 99.4%, 50% 100%, 47.4% 99.4%, 45% 97.6%, 42.8% 95.2%, 40.9% 92.7%, 39.1% 90.6%, 37.2% 89.5%, 34.9% 89.3%, 32.3% 89.9%, 29.2% 90.8%, 26.1% 91.5%, 23.1% 91.5%, 20.6% 90.5%, 18.9% 88.4%, 18% 85.6%, 17.6% 82.4%, 17.6% 79.2%, 17.3% 76.5%, 16.4% 74.4%, 14.7% 72.9%, 12.2% 71.8%, 9.2% 70.8%, 6.3% 69.5%, 3.9% 67.7%, 2.4% 65.5%, 2.3% 62.8%, 3.2% 60%, 4.8% 57.2%, 6.6% 54.6%, 8% 52.2%, 8.5% 50%, 8% 47.8%, 6.6% 45.4%, 4.8% 42.8%, 3.2% 40%, 2.3% 37.2%, 2.4% 34.5%, 3.9% 32.3%, 6.3% 30.5%, 9.2% 29.2%, 12.2% 28.2%, 14.7% 27.1%, 16.4% 25.6%, 17.3% 23.5%, 17.6% 20.8%, 17.6% 17.6%, 18% 14.4%, 18.9% 11.6%, 20.6% 9.5%, 23.1% 8.5%, 26.1% 8.5%, 29.2% 9.2%, 32.3% 10.1%, 34.9% 10.7%, 37.2% 10.5%, 39.1% 9.4%, 40.9% 7.3%, 42.8% 4.8%, 45% 2.4%, 47.4% 0.6%, 50% 0%, 52.6% 0.6%, 55% 2.4%, 57.2% 4.8%, 59.1% 7.3%, 60.9% 9.4%, 62.8% 10.5%, 65.1% 10.7%, 67.7% 10.1%, 70.8% 9.2%, 73.9% 8.5%, 76.9% 8.5%, 79.4% 9.5%, 81.1% 11.6%, 82% 14.4%, 82.4% 17.6%, 82.4% 20.8%, 82.7% 23.5%, 83.6% 25.6%, 85.3% 27.1%, 87.8% 28.2%, 90.8% 29.2%, 93.7% 30.5%, 96.1% 32.3%, 97.6% 34.5%, 97.7% 37.2%, 96.8% 40%, 95.2% 42.8%, 93.4% 45.4%, 92% 47.8%); rotate: 720deg; }
+}
+
+/* The ledge: a band of light along the foot of the screen, with people, power and the time on it */
+.is-ledge {
+  --ledge: clamp(156px, 22vh, 220px);
+  --ledge-coat: linear-gradient(100deg, oklch(from var(--system-accent) 0.5 min(c, 0.14) h), oklch(from var(--system-accent) 0.57 min(c, 0.13) h) 45%, oklch(from var(--system-accent) 0.62 min(c, 0.12) h));
+}
+
+/* The ground of signing in is a part of its own, so that it can fade on the way to the desktop. */
+.session-stage.is-ledge {
+  background: none;
+}
+
+.session-beams {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--screen-ground);
+}
+
+.session-beams :is(svg, canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The folds of light are drawn (silk-light.js); the beams are for where that cannot be done. */
+.session-beams.is-lit > svg {
+  display: none;
+}
+
+.session-beams path {
+  fill: oklch(from var(--system-accent) 0.56 min(c, 0.17) calc(h - 8));
+}
+
+/* First the glow, then the fibres in it */
+.session-beams g {
+  filter: blur(20px);
+}
+
+.session-beams g + g {
+  filter: blur(4.5px);
+}
+
+.session-beams .beam-1 {
+  fill: oklch(from var(--system-accent) 0.62 min(c, 0.13) calc(h + 20));
+}
+
+.session-beams .beam-2 {
+  fill: oklch(from var(--system-accent) 0.84 min(c, 0.085) calc(h - 36));
+}
+
+#app[data-theme="dark"] .session-beams {
+  filter: brightness(0.82);
+}
+
+.is-ledge > .session-ledge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--ledge);
+}
+
+/* The coat lets the wallpaper through, but never so much that white words would be lost. */
+.is-ledge > .session-ledge::before,
+.is-ledge > .session-ledge::after {
+  position: absolute;
+  inset: 0;
+  background: var(--ledge-coat);
+  opacity: 0.82;
+  content: "";
+}
+
+/* Its own ground is dark enough everywhere, so that the beams go on behind the band. */
+.is-ledge > .session-beams + .session-ledge::before {
+  background: linear-gradient(97deg, oklch(from var(--system-accent) 0.62 min(c, 0.13) h / 0.62), oklch(from var(--system-accent) 0.64 min(c, 0.13) h / 0.78) 45%, oklch(from var(--system-accent) 0.62 min(c, 0.14) calc(h - 12) / 0.6));
+}
+
+/* The line on top is brightest at the left and runs out. */
+.is-ledge > .session-ledge::after {
+  bottom: auto;
+  height: 1px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0.6) 60%, transparent);
+  opacity: 1;
+}
+
+#app[data-theme="dark"] .is-ledge > .session-ledge::before {
+  filter: brightness(0.82);
+}
+
+#app#app#app .session .is-ledge :is(.session-power, .session-user-name, .session-clock, .session-hint) {
+  color: #ffffff;
+  text-shadow: var(--shadow-light-ink);
+}
+
+/* On its own ground all words are white, whatever the wallpaper is. */
+#app#app#app .session .session-beams ~ :is(.session-brand, .session-pass) :is(*, .session-name, .session-note),
+#app#app#app .session .session-beams ~ .session-brand {
+  text-shadow: var(--shadow-light-ink);
+}
+
+/* People: small blocks of the same glass as the large picture, facing the front, in one colour. Who is pointed at
+   leans as on the shelf of Aurora and shows the colours of the picture, over a pool of light. */
+#app#app#app .session .is-ledge .session-user.session-user.session-user {
+  position: relative;
+  gap: 9px;
+  width: calc(var(--screen-users-size) + 22px);
+  padding: 7px 0 6px;
+  border-radius: 0;
+}
+
+.is-ledge .session-user::before {
+  position: absolute;
+  top: calc(var(--screen-users-size) - 12px);
+  right: -14px;
+  left: -14px;
+  height: 46px;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.85), rgb(206 240 255 / 0.45) 45%, transparent);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  content: "";
+  pointer-events: none;
+}
+
+.is-ledge .session-user:is(:hover, :focus-visible)::before {
+  opacity: 1;
+}
+
+.is-ledge .session-user > span {
+  position: relative;
+}
+
+.is-ledge .session-user.session-user .shelf-face.shelf-face {
+  --card-block: 1;
+  --wide: var(--screen-users-size);
+  transform-style: preserve-3d;
+}
+
+/* While the large picture is on its way back, there is no glass in its place either. */
+.is-ledge .session-user.is-arriving .shelf-face {
+  visibility: hidden;
+}
+
+/* No light moves on those nobody points at. */
+.is-ledge .session-user:not(:hover) .glass-cover {
+  --turned: 0;
+}
+
+.is-ledge .shelf-face > .glass-layer {
+  transform: translateZ(calc(var(--wide) * 0.16 * var(--at)));
+}
+
+.is-ledge .shelf-face > .glass-cover {
+  inset: 4%;
+  transform: translateZ(calc(var(--wide) * 0.08));
+}
+
+#app#app#app .session .is-ledge .shelf-face .user-avatar.user-avatar {
+  transform: translateZ(calc(var(--wide) * -0.08)) scale(0.985);
+  background: var(--picture) center / cover;
+  box-shadow: none;
+}
+
+/* The picture in one colour lies over the same picture in all of them: a deep blue in place of black, the rest in greys. */
+.is-ledge .session-user .user-avatar::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(oklch(from var(--system-accent) 0.45 min(c, 0.16) h) 0 0), var(--picture) center / cover, #808080;
+  background-blend-mode: screen, luminosity, normal;
+  filter: contrast(1.45) saturate(1.15);
+  transition: opacity 0.35s ease;
+  content: "";
+}
+
+.is-ledge .session-user:is(:hover, :focus-visible) .user-avatar::before {
+  opacity: 0;
+}
+
+/* Such glass is square, with corners that are only just rounded and four sides that are bent outwards a little. What is cut to this shape has no shadow
+   of its own; that lies on what is around it or below it. */
+#app {
+  --bowed: polygon(6.6% 2%, 17.45% 1.12%, 28.3% 0.5%, 39.15% 0.12%, 50% 0%, 60.85% 0.12%, 71.7% 0.5%, 82.55% 1.12%, 93.4% 2%, 95.26% 2.43%, 96.65% 3.35%, 97.57% 4.74%, 98% 6.6%, 98.88% 17.45%, 99.5% 28.3%, 99.88% 39.15%, 100% 50%, 99.88% 60.85%, 99.5% 71.7%, 98.88% 82.55%, 98% 93.4%, 97.57% 95.26%, 96.65% 96.65%, 95.26% 97.57%, 93.4% 98%, 82.55% 98.88%, 71.7% 99.5%, 60.85% 99.88%, 50% 100%, 39.15% 99.88%, 28.3% 99.5%, 17.45% 98.88%, 6.6% 98%, 4.74% 97.57%, 3.35% 96.65%, 2.43% 95.26%, 2% 93.4%, 1.12% 82.55%, 0.5% 71.7%, 0.12% 60.85%, 0% 50%, 0.12% 39.15%, 0.5% 28.3%, 1.12% 17.45%, 2% 6.6%, 2.43% 4.74%, 3.35% 3.35%, 4.74% 2.43%);
+}
+
+.is-block .slab-sway > i,
+#app#app#app .session .is-ledge .shelf-face > :is(.user-avatar.user-avatar, .glass-layer, .glass-cover),
+#app[data-visual-set="enamel"] .music-card > i::before,
+#app[data-visual-set="enamel"] .music-card .glass-cover,
+#app[data-visual-set="enamel"] .popover-island .island-media-art.island-media-art[data-track-thumb] {
+  border-radius: 0;
+  clip-path: var(--bowed);
+}
+
+/* The shadow comes from a plate that is smaller and rounder than the glass, so that no edge of it is seen beside it. */
+.is-block .slab-sway::before {
+  position: absolute;
+  inset: 7%;
+  border-radius: 9%;
+  box-shadow: var(--card-shadow);
+  transform: translateZ(calc(var(--wide) * -0.085));
+  content: "";
+}
+
+.is-ledge .shelf-face::before {
+  position: absolute;
+  inset: 6%;
+  border-radius: 9%;
+  box-shadow: 0 2px 7px oklch(from var(--system-accent) 0.3 min(c, 0.13) h / 0.6);
+  transform: translateZ(calc(var(--wide) * -0.085));
+  content: "";
+}
+
+#app[data-visual-set="enamel"] .music-card > i {
+  background: none;
+  box-shadow: none;
+  filter: drop-shadow(0 1px 3px oklch(from var(--system-accent) 0.3 min(c, 0.1) h / 0.45));
+}
+
+#app[data-visual-set="enamel"] .music-card > i::before {
+  position: absolute;
+  inset: 0;
+  background: var(--cover) center / cover;
+  content: "";
+}
+
+#app#app#app .session .is-ledge .session-user-name.session-user-name {
+  font-size: var(--text-lead);
+  font-weight: 500;
+}
+
+#app#app#app .session .is-ledge .session-divider {
+  background: rgb(255 255 255 / 0.5);
+}
+
+/* Power at the left, the time at the right */
+#app#app#app .session .is-ledge .session-power.session-power:not(.session-switch) {
+  right: auto;
+  bottom: calc((var(--ledge) - 90px) / 2);
+  left: 32px;
+}
+
+#app#app#app .session .is-ledge .session-switch.session-switch {
+  bottom: calc((var(--ledge) - 90px) / 2);
+}
+
+/* Power is a ball in the plain blue, lit from above and below. */
+#app#app#app .session .is-ledge .session-power button {
+  min-width: 92px;
+  font-size: var(--text-lead);
+}
+
+#app#app#app .session .is-ledge .session-power i {
+  width: 52px;
+  height: 52px;
+  background: radial-gradient(ellipse 56% 34% at 50% 20%, rgb(255 255 255 / 0.8), transparent), radial-gradient(circle at 50% 100%, oklch(from var(--system-accent) 0.82 min(c, 0.09) h), oklch(from var(--system-accent) 0.56 min(c, 0.17) h) 60%, oklch(from var(--system-accent) 0.44 min(c, 0.17) h)) !important;
+  box-shadow: 0 0 0 1px oklch(from var(--system-accent) 0.78 min(c, 0.09) h / 0.6), 0 2px 6px oklch(from var(--system-accent) 0.3 min(c, 0.13) h / 0.5) !important;
+  backdrop-filter: none;
+}
+
+#app#app#app .session .is-ledge .session-power button:is(:hover, :focus-visible) i,
+#app#app#app .session .is-ledge .session-enter.session-enter.session-enter:hover {
+  filter: brightness(1.18);
+}
+
+/* A small box of glass with a bright end on each side */
+#app#app#app .session .is-ledge > .session-clock {
+  top: auto;
+  right: 40px;
+  bottom: calc((var(--ledge) - 84px) / 2);
+  left: auto;
+}
+
+/* Beside the people it is only the time. */
+#app#app#app .session .is-ledge:not(.session-stage-lock) > .session-clock {
+  bottom: calc((var(--ledge) - 54px) / 2);
+}
+
+#app#app#app .session .is-ledge:not(.session-stage-lock) > .session-clock span {
+  display: none;
+}
+
+#app#app#app .session .is-ledge > .session-clock strong {
+  width: max-content;
+  margin-left: auto;
+  padding: 9px 40px 9px 38px;
+  border-radius: var(--round-chip);
+  background: linear-gradient(74deg, transparent 6px, rgb(255 255 255 / 0.5) 7px, rgb(255 255 255 / 0.1) 26px, transparent 27px), linear-gradient(90deg, transparent calc(100% - 22px), rgb(255 255 255 / 0.26) calc(100% - 21px), rgb(255 255 255 / 0.6)), rgb(255 255 255 / 0.13);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16);
+  color: oklch(from var(--system-accent) 0.96 min(c, 0.03) h / 0.92);
+  font-size: var(--text-large);
+  line-height: 36px;
+}
+
+#app#app#app .session .is-ledge > .session-clock span {
+  margin-top: 8px;
+  text-align: right;
+}
+
+/* The name beside the logo of glass in osver, Settings and the gallery: thin and large, the small line at its start,
+   as while the system starts (.run-plate) */
+#app#app#app .os-name.is-glass.is-glass.is-glass .shorthorn-word {
+  justify-self: start;
+  font-size: var(--text-huge);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+
+#app#app#app .os-name.is-glass.is-glass.is-glass small {
+  font-size: var(--text-lead);
+}
+
+#app#app#app .content-winver .os-name.is-glass.is-glass.is-glass .shorthorn-word {
+  font-size: var(--text-poster);
+}
+
+/* The logo above the name at the upper right, set as while the system starts (.run-plate) */
+.is-ledge.session-stage > .session-brand {
+  display: grid;
+  top: 6.6vh;
+  right: 7vw;
+  bottom: auto;
+  left: auto;
+  justify-items: center;
+  gap: 16px;
+}
+
+.is-ledge > .session-brand > .shorthorn {
+  width: 84px;
+  filter: drop-shadow(0 0 10px rgb(200 226 255 / 0.4));
+}
+
+#app .is-ledge > .session-brand > span,
+#app .is-ledge > .session-brand .os-name {
+  display: grid;
+  justify-items: start;
+}
+
+#app .is-ledge > .session-brand .os-name.os-name .shorthorn-word {
+  justify-self: start;
+  font-size: var(--text-poster);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+  text-shadow: 0 0 14px rgb(200 226 255 / 0.4);
+}
+
+.is-ledge > .session-brand small {
+  margin: 0;
+}
+
+.is-ledge .session-who .session-note {
+  left: 0;
+}
+
+/* The picture as a thick plate that stands aslant; name and field beside it */
+.is-ledge .session-pass {
+  gap: 44px;
+}
+
+.is-ledge .session-slab {
+  --card-lean: 1.6;
+  --card-block: 1;
+  --wide: var(--screen-portrait);
+  z-index: 1;
+  perspective: 760px;
+}
+
+/* The same tilt from whatever side it is seen */
+.is-ledge .slab-turn {
+  rotate: -5deg;
+}
+
+.is-ledge .session-who {
+  transform-origin: 0 50%;
+  gap: 40px;
+  width: 262px;
+  padding-top: 26px;
+}
+
+/* What is asked for stands above the field, small and pale. */
+.session-ask {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 1px;
+  color: rgb(255 255 255 / 0.86);
+  font-size: var(--text-note);
+  white-space: nowrap;
+}
+
+#app#app#app .session .is-ledge .session-form {
+  align-items: center;
+  gap: 8px;
+}
+
+#app#app#app .session .is-ledge .session-password.session-password {
+  padding: 0 38px 0 13px;
+  backdrop-filter: none;
+  font-size: var(--text-lead);
+}
+
+#app#app#app .session .is-ledge .session-password.session-password:focus {
+  box-shadow: var(--screen-field-edge);
+}
+
+/* A hidden password is a row of blue beads. */
+#app#app#app .session .is-ledge .session-form:not(.is-shown) .session-password.session-password:not(:placeholder-shown) {
+  color: oklch(from var(--system-accent) 0.5 min(c, 0.15) h);
+  letter-spacing: 0.14em;
+}
+
+#app#app#app .session .is-ledge .session-enter.session-enter.session-enter:not(.is-wide) {
+  position: static;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  background: var(--screen-button-bg) !important;
+  box-shadow: var(--screen-button-edge) !important;
+  color: var(--screen-button-ink) !important;
+}
+
+#app#app#app .session .is-ledge .session-show.session-show {
+  top: 3px;
+  right: 50px;
+}
+
+.is-ledge .session-pass.is-welcome .session-name {
+  translate: 0 -2px;
+}
+
+/* First the band with power and the time, then the people on it */
+.session-stage-login.is-ledge:not(.is-leaving) > .session-shelf {
+  animation: ledge-comes 0.6s ease 0.5s backwards;
+}
+
+/* Power and time go at once, ground and logo while the picture is on its way (sinkAway in session-view.js). */
+.session-stage.is-ledge.is-flying :is(.session-power, .session-clock) {
+  animation: session-out 0.08s ease both;
+}
+
+.session-stage.is-ledge.is-flying > :is(.session-beams, .session-brand) {
+  animation: session-out 0.5s ease 0.3s both;
+}
+
+@keyframes ledge-comes {
+  from {
+    opacity: 0;
+  }
+}
+
+/* In a narrow window the people stand above power and time. */
+@media (max-width: 760px) {
+  .is-ledge {
+    --ledge: 262px;
+  }
+
+  #app#app#app .session .is-ledge > .session-shelf {
+    bottom: 104px;
+  }
+
+  #app#app#app .session .is-ledge .session-power.session-power:not(.session-switch) {
+    bottom: 8px;
+    left: 8px;
+  }
+
+  #app#app#app .session .is-ledge .session-switch.session-switch {
+    bottom: 124px;
+  }
+
+  #app#app#app .session .is-ledge:not(.session-stage-lock) > .session-clock {
+    bottom: 26px;
+  }
+
+  #app#app#app .session .is-ledge > .session-clock {
+    right: 16px;
+  }
+
+  .is-ledge.session-stage > .session-brand {
+    top: 20px;
+    right: 20px;
+    gap: 8px;
+  }
+
+  .is-ledge > .session-brand > .shorthorn {
+    width: 56px;
+  }
+
+  #app .is-ledge > .session-brand .os-name.os-name .shorthorn-word {
+    font-size: var(--text-display);
+  }
+
+  .is-ledge .session-who {
+    width: min(262px, calc(100vw - 200px));
+  }
+}
+
+@media (max-height: 640px) {
+  #app#app#app .session .is-ledge > .session-clock {
+    zoom: 1;
+  }
+
+  #app#app#app .session .is-ledge > .session-shelf {
+    bottom: 20px;
+  }
+
+  #app#app#app .session .is-ledge .shelf-face.shelf-face {
+    zoom: 1;
+  }
+
+  .is-ledge.session-stage > .session-brand {
+    top: 18px;
+  }
+}
+
+/* People in shapes, and a clock as large as one */
+.is-shapes .session-clock strong {
+  color: color-mix(in oklab, rgb(var(--session-tone)) 86%, var(--system-accent));
+  font-family: var(--font-display);
+}
+
+.is-shapes .session-clock strong i {
+  font-style: normal;
+}
+
+.is-shapes .session-clock span {
+  font-weight: 600;
+}
+
+/* The hours above the minutes, until someone comes */
+.session:not(.is-revealed) .session-stage-lock.is-shapes:not(.was-revealed, .is-flying) .session-clock strong {
+  font-size: clamp(120px, 31vh, 340px);
+  line-height: 0.84;
+}
+
+.session:not(.is-revealed) .session-stage-lock.is-shapes:not(.was-revealed, .is-flying) .session-clock strong i {
+  display: block;
+  height: 0;
+  overflow: hidden;
+}
+
+.session:not(.is-revealed) .session-stage-lock.is-shapes:not(.was-revealed, .is-flying) .session-clock span {
+  margin-top: 28px;
+}
+
+#app .session .is-shapes .session-user .user-avatar.user-avatar,
+.is-shapes .session-slab .slab-face {
+  box-shadow: none;
+  clip-path: var(--face);
+  transition: clip-path var(--time-long) var(--ease-spring);
+}
+
+#app .session .is-shapes .session-user:is(:hover, :focus-visible, :active) .user-avatar.user-avatar,
+.is-shapes .session-pass:is(:hover, .is-welcome) .slab-face {
+  clip-path: var(--face-lit);
+}
+
+.is-shapes .session-power i,
+#app .session .is-shapes .session-enter.session-enter.session-enter {
+  transition: border-radius var(--time-press) var(--ease-press);
+}
+
+.is-shapes .session-power i {
+  box-shadow: none;
+}
+
+.is-shapes .session-power button:is(:hover, :focus-visible) i {
+  border-radius: var(--round-chip);
+}
+
+.is-shapes .session-power button:active i,
+#app .session .is-shapes .session-enter.session-enter.session-enter:active {
+  border-radius: var(--round-small);
+}
+
+/* In the pictures of the sets */
+.boot-sample > .run-plate {
+  column-gap: 6px;
+  font-style: normal;
+}
+
+.boot-sample > .run-plate > .shorthorn {
+  width: 25px;
+}
+
+#app .boot-sample > .run-plate .shorthorn-word.shorthorn-word {
+  font-size: var(--text-lead);
+}
+
+.boot-sample .run-bar {
+  width: 84px;
+  height: 3px;
+  margin-top: 12px;
+  border-radius: var(--round-line);
+}
+
+.boot-sample .run-bar > i {
+  animation: none;
+  translate: 0 0;
+}
+
+.boot-sample > .shape-mark {
+  width: 62px;
+  background: oklch(from var(--system-accent) 0.82 min(c, 0.11) h);
+}
+
+.boot-sample > .shape-mark > .shorthorn {
+  width: 54%;
+}
+
+/* The band is a fifth of the picture. */
+.screen-sample.is-ledge {
+  --ledge: 26cqh;
+}
+
+.screen-sample.is-ledge .screen-people {
+  bottom: 7cqh;
+}
+
+.screen-sample.is-ledge .screen-face {
+  width: 8cqw;
+  border-radius: var(--round-line);
+  background: oklch(from var(--system-accent) 0.84 min(c, 0.07) h);
+  box-shadow: 0 0 0 0.75px #ffffff;
+}
+
+.screen-sample.is-ledge > .screen-face {
+  position: absolute;
+  top: 26cqh;
+  left: 30cqw;
+  width: 17cqw;
+  background: oklch(from var(--system-accent) 0.72 min(c, 0.13) h);
+  box-shadow: -1px 1px 0 oklch(from var(--system-accent) 0.88 min(c, 0.08) h);
+  rotate: -4deg;
+}
+
+.screen-sample.is-ledge .screen-line {
+  top: 40cqh;
+  bottom: auto;
+  left: 52cqw;
+  background: #ffffff;
+  opacity: 1;
+}
+
+.screen-sample.is-ledge .screen-round {
+  right: auto;
+  bottom: 8cqh;
+  left: 5cqw;
+}
+
+.screen-sample.is-ledge > b {
+  top: auto;
+  right: 5cqw;
+  bottom: 10cqh;
+  left: auto;
+  color: #ffffff;
+  font-size: 6cqh;
+}
+
+.screen-sample.is-shapes .screen-face {
+  border-radius: 0;
+  background: oklch(from var(--system-accent) 0.72 min(c, 0.12) h);
+  box-shadow: none;
+  clip-path: var(--face);
+}
+
+.screen-sample.is-shapes > b:has(br) {
+  top: 22%;
+  font-size: 34cqh;
+  line-height: 0.82;
+}
+
+/* ============================================================
    The button that shows the desktop, with its picture (Settings › Status bar)
    ============================================================ */
 #app .statusbar-show-desktop-edge > .status-icon-btn {
@@ -24464,4 +25584,166 @@ html.is-covered::after {
    A soft shadow would turn into a hard one. */
 #app[data-dot-text] dot-text {
   text-shadow: none;
+}
+
+/* ============================================================
+   The signs and buttons of Sloppy Burger Laos: bamboo, silk with
+   woven hems, champa flowers (see also burger-laos-word.js)
+   ============================================================ */
+.burger-hud.is-laos {
+  --laos-weave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14'%3E%3Cpath fill='%23ffd977' d='M7 1h2v2h2v2h2v4h-2v2H9v2H7v-2H5V9H3V5h2V3h2zM0 6h1v2H0zM15 6h1v2h-1z'/%3E%3Cpath fill='%23fffaf0' d='M7 6h2v2H7z'/%3E%3C/svg%3E");
+  --laos-weave-red: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14'%3E%3Cpath fill='%23b3203a' d='M7 1h2v2h2v2h2v4h-2v2H9v2H7v-2H5V9H3V5h2V3h2zM0 6h1v2H0zM15 6h1v2h-1z'/%3E%3Cpath fill='%232b3f94' d='M7 6h2v2H7z'/%3E%3C/svg%3E");
+  --laos-champa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-42 -42 84 84'%3E%3Cg transform='rotate(0)'%3E%3Cpath d='M0 2C-18-6-20-28-5-36 10-39 19-20 0 2z' fill='%23fffaf0' stroke='%233a1d12' stroke-width='4'/%3E%3Cpath d='M0 1C-10-5-10-17-3-24 5-22 9-10 0 1z' fill='%23ffc53a'/%3E%3C/g%3E%3Cg transform='rotate(72)'%3E%3Cpath d='M0 2C-18-6-20-28-5-36 10-39 19-20 0 2z' fill='%23fffaf0' stroke='%233a1d12' stroke-width='4'/%3E%3Cpath d='M0 1C-10-5-10-17-3-24 5-22 9-10 0 1z' fill='%23ffc53a'/%3E%3C/g%3E%3Cg transform='rotate(144)'%3E%3Cpath d='M0 2C-18-6-20-28-5-36 10-39 19-20 0 2z' fill='%23fffaf0' stroke='%233a1d12' stroke-width='4'/%3E%3Cpath d='M0 1C-10-5-10-17-3-24 5-22 9-10 0 1z' fill='%23ffc53a'/%3E%3C/g%3E%3Cg transform='rotate(216)'%3E%3Cpath d='M0 2C-18-6-20-28-5-36 10-39 19-20 0 2z' fill='%23fffaf0' stroke='%233a1d12' stroke-width='4'/%3E%3Cpath d='M0 1C-10-5-10-17-3-24 5-22 9-10 0 1z' fill='%23ffc53a'/%3E%3C/g%3E%3Cg transform='rotate(288)'%3E%3Cpath d='M0 2C-18-6-20-28-5-36 10-39 19-20 0 2z' fill='%23fffaf0' stroke='%233a1d12' stroke-width='4'/%3E%3Cpath d='M0 1C-10-5-10-17-3-24 5-22 9-10 0 1z' fill='%23ffc53a'/%3E%3C/g%3E%3C/svg%3E");
+  --laos-gold: #f6c445;
+}
+
+/* Bamboo, with its lighter rim */
+#app .content-burger .is-laos .burger-button.burger-button.burger-button.burger-button {
+  background: linear-gradient(#fbeeb8, #e3be68) !important;
+  box-shadow: inset 0 0 0 2px rgb(255 252 226 / 0.75), 0 3px 0 #3a1d12 !important;
+}
+
+#app .content-burger .is-laos .burger-button.burger-button.burger-button.burger-button:active {
+  box-shadow: inset 0 0 0 2px rgb(255 252 226 / 0.75), 0 1px 0 #3a1d12 !important;
+}
+
+/* Silk with a hem of gold */
+#app .content-burger .is-laos .burger-button.burger-button.burger-button.burger-button:is(.is-current, .is-main) {
+  background: linear-gradient(#cf2f4a, #9c1a33) !important;
+  box-shadow: inset 0 0 0 2px var(--laos-gold), 0 3px 0 #3a1d12 !important;
+  color: #fff6df !important;
+}
+
+/* "Play!": a whole cloth, with its pattern at both edges and a flower at each end */
+#app .content-burger .is-laos .burger-button.burger-button.burger-button.burger-button.is-large {
+  position: relative;
+  height: 74px;
+  padding: 0 64px;
+  overflow: visible;
+  border-radius: 14px;
+  background:
+    var(--laos-weave) 50% 3px / 16px 14px repeat-x,
+    var(--laos-weave) 50% calc(100% - 3px) / 16px 14px repeat-x,
+    linear-gradient(#24357f 0 18px, var(--laos-gold) 18px 20px, #c92a45 20px, #a51d37 calc(100% - 20px), var(--laos-gold) calc(100% - 20px) calc(100% - 18px), #24357f calc(100% - 18px)) !important;
+  box-shadow: inset 0 0 0 2px var(--laos-gold), 0 5px 0 #3a1d12 !important;
+  line-height: 1;
+  text-shadow: 0 2px 0 #5c0f20;
+}
+
+#app .content-burger .is-laos .burger-button.burger-button.burger-button.burger-button.is-large:active {
+  box-shadow: inset 0 0 0 2px var(--laos-gold), 0 3px 0 #3a1d12 !important;
+}
+
+#app .content-burger .is-laos .burger-button.burger-button.burger-button.burger-button.is-large::before,
+#app .content-burger .is-laos .burger-button.burger-button.burger-button.burger-button.is-large::after {
+  position: absolute;
+  top: 50%;
+  left: -23px;
+  display: block;
+  width: 50px;
+  height: 50px;
+  border: 0;
+  background: var(--laos-champa) 50% / contain no-repeat;
+  box-shadow: none;
+  content: "";
+  opacity: 1;
+  transform: translateY(-50%);
+  transition: rotate 0.6s var(--ease-apple);
+}
+
+#app .content-burger .is-laos .burger-button.burger-button.burger-button.burger-button.is-large::after {
+  right: -23px;
+  left: auto;
+}
+
+#app .content-burger .is-laos .burger-button.burger-button.burger-button.burger-button.is-large:hover::before { rotate: 72deg; }
+#app .content-burger .is-laos .burger-button.burger-button.burger-button.burger-button.is-large:hover::after { rotate: -72deg; }
+
+.is-laos .burger-plate {
+  background: linear-gradient(#fdf4d2, #efd38c);
+}
+
+.is-laos .burger-plate.is-menu {
+  background: linear-gradient(#34499f, #22316f);
+  box-shadow: inset 0 0 0 2px var(--laos-gold), 0 3px 0 #3a1d12;
+}
+
+/* A label of banana leaf */
+.is-laos .burger-order {
+  border-radius: 10px 26px;
+  background: repeating-linear-gradient(104deg, rgb(255 255 255 / 0.1) 0 2px, transparent 2px 13px), linear-gradient(#5fa544, #3b7a31);
+  color: #fffbe8;
+}
+
+.is-laos .burger-order small {
+  color: #f1f7d2;
+}
+
+.is-laos .burger-order.is-ready {
+  background: linear-gradient(#ffd64a, #ff9d2e);
+  color: #3a1d12;
+}
+
+.is-laos .burger-order.is-ready small {
+  color: #3a1d12;
+}
+
+/* The number of a level stands on the hem of a sinh; what is won has one of gold. */
+#app .content-burger .is-laos .burger-card.burger-card b {
+  background: var(--laos-weave) 50% / 16px 14px repeat-x, linear-gradient(transparent 3px, var(--laos-gold) 3px 5px, transparent 5px calc(100% - 5px), var(--laos-gold) calc(100% - 5px) calc(100% - 3px), transparent calc(100% - 3px)), linear-gradient(#1f7a6c, #17604f);
+}
+
+#app .content-burger .is-laos .burger-card.is-done b {
+  background: var(--laos-weave-red) 50% / 16px 14px repeat-x, linear-gradient(transparent 3px, #b3203a 3px 5px, transparent 5px calc(100% - 5px), #b3203a calc(100% - 5px) calc(100% - 3px), transparent calc(100% - 3px)), linear-gradient(#ffd45a, #f0ab2c);
+}
+
+#app .content-burger .is-laos .burger-button.burger-button.burger-button.burger-button.burger-card {
+  background: linear-gradient(#fffaf0, #f7e3ad) !important;
+}
+
+.is-laos .burger-paper {
+  padding-bottom: 38px;
+  background: var(--laos-weave) 50% calc(100% - 3px) / 16px 14px repeat-x, linear-gradient(transparent calc(100% - 22px), var(--laos-gold) calc(100% - 22px) calc(100% - 20px), #24357f calc(100% - 20px)), linear-gradient(#fffaf0, #f7e3ad);
+}
+
+.is-laos .is-won:not(.is-perfect) .burger-ribbon.burger-ribbon {
+  background: linear-gradient(transparent 0 4px, var(--laos-gold) 4px 6px, transparent 6px calc(100% - 6px), var(--laos-gold) calc(100% - 6px) calc(100% - 4px), transparent calc(100% - 4px)), linear-gradient(#cf2f4a, #9c1a33);
+}
+
+/* ---------- The folders that everybody has at home ----------
+   Each has a colour, that of its picture. A Visual Set can give it to the bar over what is in the folder. */
+.files-main[data-home="desktop"] {
+  --home-tone: oklch(0.6 0.12 235);
+}
+
+.files-main[data-home="documents"] {
+  --home-tone: oklch(0.6 0.11 78);
+}
+
+.files-main[data-home="downloads"] {
+  --home-tone: oklch(0.6 0.14 142);
+}
+
+.files-main[data-home="music"] {
+  --home-tone: oklch(0.6 0.15 355);
+}
+
+.files-main[data-home="pictures"] {
+  --home-tone: oklch(0.6 0.14 322);
+}
+
+.files-main[data-home="projects"] {
+  --home-tone: oklch(0.6 0.15 290);
+}
+
+.files-main[data-home="public"] {
+  --home-tone: oklch(0.6 0.14 48);
+}
+
+.files-main[data-home="templates"] {
+  --home-tone: oklch(0.6 0.09 185);
+}
+
+.files-main[data-home="videos"] {
+  --home-tone: oklch(0.6 0.15 25);
 }

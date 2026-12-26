@@ -12,9 +12,13 @@
 import AQUARELLE_TEXTS from "./design-texts/aquarelle.js";
 import AURORA_TEXTS from "./design-texts/aurora.js";
 import BEVEL_TEXTS from "./design-texts/bevel.js";
+import ENAMEL_TEXTS from "./design-texts/enamel.js";
+import PEBBLE_TEXTS from "./design-texts/pebble.js";
 
 export const VISUAL_SETS = [
   { id: "aurora", label: "Aurora", stylesheet: "aurora.css", guide: "docs/design/aurora/LOOK.md", texts: AURORA_TEXTS },
+  { id: "pebble", label: "Pebble", stylesheet: "pebble.css", guide: "docs/design/pebble/LOOK.md", texts: PEBBLE_TEXTS, without: ["effects", "shelfTilt"] },
+  { id: "enamel", label: "Enamel", stylesheet: "enamel.css", guide: "docs/design/enamel/LOOK.md", texts: ENAMEL_TEXTS, without: ["transparency", "effects", "shelfTilt"], moves: ["fade"], countdown: "sand", logo: "glass" },
   { id: "aquarelle", label: "Aquarelle", stylesheet: "aquarelle.css", guide: "docs/design/aquarelle/LOOK.md", texts: AQUARELLE_TEXTS, without: ["transparency", "effects", "shelfTilt"], moves: ["bar", "choice", "fade"], countdown: true, desktopButton: true, logo: "wash" },
   { id: "bevel", label: "Bevel", stylesheet: "bevel.css", guide: "docs/design/bevel/LOOK.md", texts: BEVEL_TEXTS, without: ["transparency", "effects", "animations", "shelfTilt"], frames: true, countdown: true, pixelText: true, desktopButton: true, logo: "classic" },
 ];
@@ -29,7 +33,7 @@ export const SET_PARTS = {
   "Shadows": ["cast-press", "cast-lie", "cast-lift", "cast-float", "cast-top", "cast-shape", "cast-shape-float", "lift-edge", "lift-1", "lift-2"],
   "Light under the pointer": ["light-core", "light-rim", "light-size", "light-near", "light-in", "light-out", "light-spread", "light-back"],
   "Halos": ["glow", "sign-light"],
-  "Picture cards": ["card-moves", "card-lean", "card-round", "card-edge", "card-cast", "card-gloss"],
+  "Picture cards": ["card-moves", "card-block", "card-lean", "card-round", "card-edge", "card-cast", "card-gloss"],
   "Shelves": ["shelf-lean"],
   "Aurora behind pictures": ["aurora-light", "aurora-top", "aurora-fold", "aurora-pace"],
   "Typefaces": ["font-sans", "font-mono", "font-display"],
@@ -70,6 +74,9 @@ export const logoManner = () => current.logo;
 
 // Whether a banner says in figures and with a bar how long it stays (`countdown`), and not with a light on its edge
 export const hasCountdown = () => Boolean(current.countdown);
+// "sand": the bar stands upright at the end of the banner and runs down, without figures. It rests under the pointer,
+// where the banner opens and offers what can be done with it.
+export const runsDown = () => current.countdown === "sand";
 
 // Whether the lines in the corner of the desktop are set dot by dot (pixel-font.js): `pixelText`
 export const hasPixelText = () => Boolean(current.pixelText);

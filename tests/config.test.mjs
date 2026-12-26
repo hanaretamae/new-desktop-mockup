@@ -8,7 +8,7 @@ import { nodeAt } from "../src/folders.js";
 
 const settings = {
   language: "ja",
-  appearance: { theme: "dark", accent: { mode: "custom", value: "#12abef" }, wallpaper: "meadow", screenWallpapers: { login: "horn", lock: "bloom" }, wallpaperMoves: true, display: { transparency: true, animations: false, notificationBadge: false }, pointer: { look: "contrast", size: "huge", shake: false } },
+  appearance: { theme: "dark", accent: { mode: "custom", value: "#12abef" }, wallpaper: "meadow", screenWallpapers: { login: "horn", lock: "bloom" }, wallpaperMoves: true, screenMoves: { login: false, lock: null }, display: { transparency: true, animations: false, notificationBadge: false }, pointer: { look: "contrast", size: "huge", shake: false } },
   layout: { tilingGap: 0, frame: { titlebar: false, titlebarSize: 40, focusedColor: "#3d8bff" }, bars: { statusbar: 42, dock: 70, shelf: 250 }, filesView: "list" },
   customization: { tray: ["wifi"], center: ["wifi", "theme"], dock: [], status: { left: ["app"], center: [], right: ["tray"] } },
   desktop: { appMenuMode: "lim", shelves: "left" },
@@ -91,6 +91,8 @@ test("the defaults are KDL files with every setting, and what the user has goes 
   }
   for (const [place, value] of [["tilingGap", 8], ["filesView", "icons"], ["browserTabs", "top"], ["gameSound", true]]) assert.equal(first.layout[place], value, place);
   assert.equal(loadSettings(storage()).layout.tilingGap, 8);
+  assert.equal(first.appearance.theme, "light", "whatever the browser prefers");
+  assert.doesNotMatch(readFileSync(new URL("../src/main.js", import.meta.url), "utf8"), /prefers-color-scheme/);
   const own = loadSettings(storage({ "new-desktop-mockup/config/aurora": "layout { gaps 3; }", "new-desktop-mockup/config/horness": "theme { mode #null; }" }));
   assert.equal(own.layout.tilingGap, 3);
   assert.equal(own.layout.filesView, "icons");

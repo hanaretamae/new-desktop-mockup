@@ -1,7 +1,7 @@
 // Draws the stages of session.js over the desktop: firmware, start, sign-in,
 // lock screen and the way out. The wallpaper behind them is the desktop's own.
 import { avatarUrl } from "./avatars.js";
-import { osName, shorthornMark } from "./brand.js";
+import { glassMark, osName, shorthornMark } from "./brand.js";
 import { classicMark, washMark } from "./classic-logo.js";
 import { waitRing } from "./components.js";
 import { getLanguage, t } from "./i18n.js";
@@ -9,14 +9,15 @@ import { bootMenuMarkup, openBootMenu } from "./boot-menu.js";
 import { firmwareMarkup, makerLogo, openSetup } from "./firmware-view.js";
 import { firmwareSettings, keepsLogo } from "./firmware.js";
 import { svgIcon } from "./icons.js";
-import { beginsAnew, endTimes, OS_BUILD, OS_NAME, STAGES, acceptsPassword, act, advance, isRenewal, restoreSession, shelfUsers, userById, timed } from "./session.js";
+import { beginsAnew, endTimes, OS_BUILD, OS_NAME, STAGES, USERS, acceptsPassword, act, advance, isRenewal, restoreSession, shelfUsers, userById, timed } from "./session.js";
 import { hasLog, logAt } from "./boot-log.js";
 import { milliseconds } from "./pace.js";
-import { pictureCard } from "./picture-card.js";
-import { bands, bandsMarkup, pageFoot, pageMarkup, pageStrip } from "./paper-screens.js";
+import { SMALL_BLOCK, pictureCard } from "./picture-card.js";
+import { bands, beams, BOOT_FORMS, faceShapes, pageFoot, pageMarkup, pageStrip } from "./paper-screens.js";
 import { areaOf, formOf, hasPanel, screenStyle, screenValues } from "./screen-sets.js";
 import { endMarkup, startMarkup, waitMarkup, waitBar } from "./start-panel.js";
-import { slabExit, slabFlight, slabLean, slabReturn, slabTurn } from "./slab.js";
+import { lightSilk } from "./silk-light.js";
+import { blockRise, slabExit, slabFlight, slabLean, slabReturn, slabTurn } from "./slab.js";
 
 const STORAGE_KEY = "new-desktop-mockup/session-v1";
 const RENEW_KEY = "new-desktop-mockup/renewing"; // read in index.html
@@ -57,9 +58,18 @@ export const isLocked = () => session?.stage === "lock";
 // Started without glass, light and animations (boot-menu.js)
 export const isSafeStart = () => Boolean(session?.safe);
 // Signing in and the lock screen on a sheet of paper or in plates (paper-screens.js)
-const pageForm = (stage) => ["page", "plates"].find((form) => form === formOf(areaOf(stage)));
+const PAGE_FORMS = ["page", "plates"];
+const pageForm = (stage) => PAGE_FORMS.find((form) => form === formOf(areaOf(stage)));
 const isPage = (stage = session.stage) => Boolean(pageForm(stage));
-const pageLogo = (area) => (formOf(area) === "plates" ? { mark: classicMark() } : {});
+const PAGE_LOGOS = { plates: classicMark, page: washMark };
+const pageLogo = (area) => ({ mark: PAGE_LOGOS[formOf(area)]() });
+// Those with the parts of the first set in another manner: people in shapes, or on a ledge along the foot of the screen
+const PART_FORMS = ["shapes", "ledge"];
+const partForm = (stage = session.stage) => PART_FORMS.find((form) => form === formOf(areaOf(stage)));
+const onLedge = () => partForm() === "ledge";
+// Behind it is a ground of its own.
+const ledge = () => `${beams}<i class="session-ledge" aria-hidden="true"></i>`;
+const faceOf = (user) => (partForm() === "shapes" ? ` style="${faceShapes(USERS.indexOf(user))}"` : "");
 
 export function sessionAction(action) {
   if (action === "startConsole") consoleOn = true;
@@ -108,8 +118,9 @@ export function avatarMarkup(user) {
 function passwordMarkup(user) {
   if (user.open) return `<form class="session-form" data-session-form><button class="session-enter is-wide" type="submit">${t("Sign in")}</button></form>`;
   // No type="password": browsers would offer to save it.
-  return `<form class="session-form" data-session-form autocomplete="off">
-    <input class="session-password" type="text" name="mock-pass" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" placeholder="${t("Password")}" aria-label="${t("Password")}">
+  // On the ledge the words that ask for it stand above the field and not in it.
+  return `<form class="session-form" data-session-form autocomplete="off">${onLedge() ? `<span class="session-ask" aria-hidden="true">${t("Enter your password to begin")}</span>` : ""}
+    <input class="session-password" type="text" name="mock-pass" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" placeholder="${onLedge() ? " " : t("Password")}" aria-label="${t("Password")}">
     <button class="session-show" type="button" data-session-action="showPassword" aria-pressed="false" aria-label="${t("Show password")}" title="${t("Show password")}">${svgIcon("eye")}</button>
     <button class="session-enter" type="submit" aria-label="${t("Sign in")}">${svgIcon("arrowRight")}</button>
     <p class="session-note" role="status">${t("Any password works in this mockup.")}</p></form>`;
@@ -125,8 +136,8 @@ const switchMarkup = () => `<div class="session-power session-switch"><button cl
 // The logo and the name go with the time a Login Set is from.
 const LOGIN_MANNERS = { plates: "classic", page: "wash" };
 const loginLogo = () => ({ classic: classicMark, wash: washMark })[LOGIN_MANNERS[formOf("login")]]?.() ?? shorthornMark();
-const brandMarkup = () => `<p class="session-brand">${loginLogo()}<span>${osName({ manner: LOGIN_MANNERS[formOf("login")] })}<small>${t("Evaluation copy")} ${OS_BUILD}</small></span></p>`;
-const busyMarkup = ({ label }) => `<div class="session-busy" role="status">${waitRing({ size: "large" })}<p>${label}</p></div>`;
+const brandMarkup = () => `<p class="session-brand">${onLedge() ? glassMark("ox-login") : loginLogo()}<span>${osName({ manner: LOGIN_MANNERS[formOf("login")] })}<small>${t("Evaluation copy")} ${OS_BUILD}</small></span></p>`;
+const busyMarkup = ({ label }) => `<div class="session-busy" role="status">${onLedge() ? "" : waitRing({ size: "large", round: true })}<p>${label}</p></div>`;
 
 const CLOCK = '<div class="session-clock" data-session-clock></div>';
 
@@ -134,14 +145,14 @@ const CLOCK = '<div class="session-clock" data-session-clock></div>';
 // field, halfway up the picture.
 // Said beside the name of whoever is signed in while someone chooses a user; the greeting takes its place.
 const isInside = (user) => session.stage === "login" && (session.signedIn ?? []).includes(user.id);
-const passMarkup = (user) => `<div class="session-pass${isInside(user) ? " is-inside" : ""}">
+const passMarkup = (user) => `<div class="session-pass${isInside(user) ? " is-inside" : ""}"${faceOf(user)}>
   ${pictureCard(avatarUrl(user.id), { className: "session-slab" })}
   <div class="session-who"><div class="session-name"><strong>${t(user.name)}</strong><p>${isInside(user) ? t("Signed in") : ""}</p></div>${passwordMarkup(user)}</div></div>`;
 
 // The users wait on a shelf at the bottom, all facing the front: first those who are signed in, then a line and the others.
 // A list on paper says so beside the name too; on the shelf it is said once the card is taken.
 // The one who is asked for the password is not on it.
-const tileMarkup = (user, isIn) => `<button class="session-user" type="button"${isIn ? ` aria-label="${t("{name}, signed in", { name: t(user.name) })}"` : ""} tabindex="${user === currentUser() ? 0 : -1}" data-session-user="${user.id}"><span class="shelf-face">${avatarMarkup(user)}</span><span class="session-user-name">${t(user.name)}${isIn && isPage() ? `<small>${t("Signed in")}</small>` : ""}</span></button>`;
+const tileMarkup = (user, isIn) => `<button class="session-user" type="button"${isIn ? ` aria-label="${t("{name}, signed in", { name: t(user.name) })}"` : ""} tabindex="${user === currentUser() ? 0 : -1}" data-session-user="${user.id}"${faceOf(user)}><span class="shelf-face">${avatarMarkup(user)}${onLedge() ? SMALL_BLOCK : ""}</span><span class="session-user-name">${t(user.name)}${isIn && isPage() ? `<small>${t("Signed in")}</small>` : ""}</span></button>`;
 const shelfMarkup = () => {
   const [inside, others] = shelfUsers(session);
   const line = inside.length && others.length ? '<i class="session-divider" role="separator" aria-orientation="vertical"></i>' : "";
@@ -150,7 +161,9 @@ const shelfMarkup = () => {
 
 // On paper the users are a list, and the one who is asked opens in it. The heading says what to do.
 const loginPage = (inside) => `${pageMarkup({ heading: t("Welcome"), note: t("To sign in, click your name."), ...pageLogo("login") })}${CLOCK}${inside}${powerMarkup()}${pageFoot()}`;
-const lockPage = () => `${pageMarkup({ heading: t("Locked"), note: t("Click or press any key to unlock"), then: t("Type your password to go on."), ...pageLogo("lock") })}${CLOCK}
+// On the plates it says as well who is using the computer, as Windows NT did.
+const lockNotice = () => formOf("lock") === "plates" ? `<p class="page-notice"><strong>${t("This computer is in use and has been locked.")}</strong>${t("Only {name} can unlock it.", { name: t(currentUser().name) })}</p>` : "";
+const lockPage = () => `${pageMarkup({ heading: t("Locked"), note: t("Click or press any key to unlock"), then: t("Type your password to go on."), ...pageLogo("lock") })}${CLOCK}${lockNotice()}
   <div class="session-unlock" inert><div class="session-shelf">${passMarkup(currentUser())}</div>${switchMarkup()}${powerMarkup()}</div>`;
 const passPage = (user) => loginPage(`<div class="session-shelf">${passMarkup(user)}</div>`);
 
@@ -165,20 +178,20 @@ const VIEWS = {
   boot: () => {
     const label = t("Starting {name}", { name: OS_NAME });
     if (hasPanel("boot") && !keepsLogo(firmwareSettings())) return startMarkup({ label, takes: STAGES.boot.after });
-    if (formOf("boot") && !keepsLogo(firmwareSettings())) return bandsMarkup({ label, takes: STAGES.boot.after });
+    if (formOf("boot") && !keepsLogo(firmwareSettings())) return BOOT_FORMS[formOf("boot")]({ label, takes: STAGES.boot.after });
     const status = `role="status" aria-label="${label}"`;
     return keepsLogo(firmwareSettings())
-      ? `<div class="session-firmware is-starting" ${status}>${makerLogo(firmwareSettings())}${waitRing({ size: "large" })}<footer class="session-boot-os">${shorthornMark()}<span>${osName()}</span></footer></div>`
-      : `<div class="session-boot" ${status}>${shorthornMark()}<p>${osName()}</p>${waitRing({ size: "large" })}</div>`;
+      ? `<div class="session-firmware is-starting" ${status}>${makerLogo(firmwareSettings())}${waitRing({ size: "large", round: !hasPanel("boot") && !formOf("boot") })}<footer class="session-boot-os">${shorthornMark()}<span>${osName()}</span></footer></div>`
+      : `<div class="session-boot" ${status}>${shorthornMark()}<p>${osName()}</p>${waitRing({ size: "large", round: true })}</div>`;
   },
-  login: () => isPage() ? loginPage(shelfMarkup()) : `${CLOCK}${brandMarkup()}${shelfMarkup()}${powerMarkup()}`,
+  login: () => isPage() ? loginPage(shelfMarkup()) : `${onLedge() ? ledge() : ""}${CLOCK}${brandMarkup()}${shelfMarkup()}${powerMarkup()}`,
   // Only drawn if there is no sign-in screen to stay on
-  welcome: () => isPage() ? passPage(currentUser()) : `${CLOCK}${brandMarkup()}${passMarkup(currentUser())}`,
-  lock: () => isPage() ? lockPage() : `${CLOCK}<p class="session-hint" data-session-reveal>${svgIcon("lock")} ${t("Click or press any key to unlock")}</p>
+  welcome: () => isPage() ? passPage(currentUser()) : `${onLedge() ? ledge() : ""}${CLOCK}${brandMarkup()}${passMarkup(currentUser())}`,
+  lock: () => isPage() ? lockPage() : `${onLedge() ? ledge() + brandMarkup() : ""}${CLOCK}<p class="session-hint" data-session-reveal>${svgIcon("lock")} ${t("Click or press any key to unlock")}</p>
     <div class="session-unlock" inert>${passMarkup(currentUser())}${switchMarkup()}${powerMarkup()}</div>`,
   logout: () => {
-    if (isPage() && !hasPanel("login")) return pageMarkup({ heading: t("Logging out…") });
-    return `${isPage() ? pageStrip() : ""}${(hasPanel("login") ? waitMarkup : busyMarkup)({ label: t("Logging out…"), takes: STAGES.logout.after })}`;
+    if (isPage() && !hasPanel("login")) return `${pageMarkup({ heading: t("Logging out…"), ...pageLogo("login") })}`;
+    return `${isPage() ? pageStrip() : onLedge() ? ledge() + brandMarkup() : ""}${(hasPanel("login") ? waitMarkup : busyMarkup)({ label: t("Logging out…"), takes: STAGES.logout.after })}`;
   },
   shutdown: () => endView({ label: t("Shutting down…"), takes: lastsOf("shutdown"), last: t("You can now switch off the computer.") }),
   restart: () => endView({ label: t("Restarting…"), takes: lastsOf("restart") }),
@@ -190,7 +203,7 @@ const lastsOf = (stage) => (isRenewal(stage) ? endOf(stage).after : STAGES[stage
 
 // The end follows the start.
 function endView(said) {
-  if (formOf("boot")) return bandsMarkup({ ...said, ending: true });
+  if (formOf("boot")) return BOOT_FORMS[formOf("boot")]({ ...said, ending: true });
   return (hasPanel("boot") ? endMarkup : busyMarkup)(said);
 }
 
@@ -204,7 +217,7 @@ function tickClock() {
     const date = now.toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" });
     if (clock.dataset.shown === time + date) continue;
     clock.dataset.shown = time + date;
-    clock.innerHTML = `<strong>${time}</strong><span>${date}</span>`;
+    clock.innerHTML = `<strong>${time.replace(":", "<i>:</i>")}</strong><span>${date}</span>`;
   }
 }
 
@@ -275,16 +288,19 @@ function draw() {
   layer.classList.remove("is-revealed");
   // Welcome is said on the sign-in screen itself.
   const staying = stage === "welcome" ? shownStage()?.querySelector(".session-pass") : null;
+  // A screen with a ground of its own hides the one before, which stays below until then.
+  const covers = stage !== "desktop" && (isPage() || onLedge());
   let leaving = 0;
   for (const old of staying ? [] : layer.querySelectorAll(".session-stage")) {
     if (old.classList.contains("is-leaving")) continue;
-    leaving = Math.max(leaving, timeOf("leave", old.dataset.area));
+    leaving = Math.max(leaving, covers ? timeOf("enter") + 60 : timeOf("leave", old.dataset.area));
     const flying = stage === "desktop" && !calm && !old.matches(".is-page") && old.querySelector(".session-pass");
     if (flying) {
       flyAway(old);
       leaving = timeOf("exit", old.dataset.area);
     }
     old.classList.add("is-leaving");
+    old.classList.toggle("is-covered", covers);
     old.inert = true;
     window.setTimeout(() => old.remove(), calm ? 0 : leaving);
   }
@@ -304,12 +320,14 @@ function draw() {
   if (staying) welcome(staying, calm);
   else if (away) {
     const view = document.createElement("section");
-    view.className = `session-stage session-stage-${stage}${first ? " is-first" : ""}${isPage() ? ` is-page is-${pageForm(stage)}` : ""}`;
+    view.className = `session-stage session-stage-${stage}${first ? " is-first" : ""}${isPage() ? ` is-page is-${pageForm(stage)}` : partForm(stage) ? ` is-${partForm(stage)}` : ""}`;
     view.dataset.area = areaOf(stage);
     view.style.cssText = screenStyle(areaOf(stage)); // kept while it leaves
     if (isRenewal(stage)) view.style.setProperty("--shown", `${endOf(stage).shown}ms`);
     view.innerHTML = VIEWS[stage]();
     layer.append(view);
+    const ground = view.querySelector(".session-beams");
+    if (ground) lightSilk(ground, { moves: Boolean(options.groundMoves?.(areaOf(stage))) });
     if (stage === "welcome") lean();
     tickClock();
     ownKeys = stage === "setup" ? openSetup(view, { leave: () => sessionAction("leaveSetup") }) : stage === "menu" ? openBootMenu(view, { leave: () => sessionAction("leaveMenu") }) : null;
@@ -359,6 +377,7 @@ function tiltTile(tile) {
   const { turn, nod } = slabLean(0, { x: across(pointer.x, left, width), y: across(pointer.y, top, height) });
   tile.style.setProperty("--turn", `${turn.toFixed(1)}deg`);
   tile.style.setProperty("--nod", `${nod.toFixed(1)}deg`);
+  tile.style.setProperty("--turned", (turn / 27).toFixed(3));
 }
 
 // The slab flies from `tile` (a rectangle) to its place, turning once, and the
@@ -442,9 +461,90 @@ function closeRow(focus = false) {
   if (focus) view.querySelector(".session-shelf").focus({ preventScroll: true });
 }
 
+// The large picture comes up out of the small one on the ledge as a block of glass that turns round once, and goes
+// back the same way.
+function rise(from, slab, timing) {
+  const { flight, turn, shine } = blockRise(from, slab.getBoundingClientRect());
+  const flown = slab.animate(flight, timing);
+  slab.animate([{ opacity: 0 }, { opacity: 0.6, offset: 0.06 }, { opacity: 1, offset: 0.24 }, { opacity: 1 }], timing);
+  if (!slab.classList.contains("is-still")) {
+    slab.querySelector(".slab-turn").animate(turn, timing);
+    for (const side of slab.querySelectorAll(".slab-face, .slab-back")) side.animate(shine, timing);
+  }
+  return flown;
+}
+
+// On the ledge the small picture itself comes up: its place closes, and opens again when it goes back.
+function bringUp(id) {
+  const tile = shownStage().querySelector(`[data-session-user="${id}"]`);
+  // Called back on its way down, it turns round where it is.
+  const returning = shownStage().querySelector(`[data-returning="${id}"]`);
+  const from = returning ? returning.querySelector(".session-slab").getBoundingClientRect() : flatRect(tile.querySelector(".user-avatar"));
+  if (returning) {
+    returning.remove();
+    arrive(tile);
+  }
+  if (picked) letGo(false, tile);
+  else shiftTiles(() => tile.classList.add("is-away"), 620);
+  picked = id;
+  session = { ...session, userId: userById(id).id };
+  save();
+  const view = shownStage();
+  view.insertAdjacentHTML("beforeend", passMarkup(currentUser()));
+  lean(0);
+  if (!options.reduced()) {
+    const time = timeOf("flight");
+    rise(from, view.lastElementChild.querySelector(".session-slab"), { duration: time, fill: "backwards" });
+    // Name and field shoot in from the left, behind the block, drawn out by their speed.
+    view.lastElementChild.querySelector(".session-who").animate([
+      { opacity: 0, transform: "translateX(-90vw) scaleX(3)", filter: "blur(5px)" },
+      { opacity: 0.75, transform: "translateX(-6vw) scaleX(2.4)", filter: "blur(4px)", offset: 0.5, easing: "cubic-bezier(0.1, 0.7, 0.3, 1)" },
+      { opacity: 1, transform: "none", filter: "blur(0px)" },
+    ], { duration: time * 0.36, delay: time * 0.6, fill: "both" }).finished.then((animation) => animation.cancel(), () => {});
+  }
+  focusWallpaper();
+  focusField();
+}
+
+// `leaving` may come up meanwhile, so that the others move only once.
+function letGo(focus = false, leaving = null) {
+  if (!picked) return;
+  const view = shownStage();
+  const pass = view.querySelector(".session-pass:not(.is-returning)");
+  const home = view.querySelector(`[data-session-user="${picked}"]`);
+  pass.dataset.returning = picked;
+  picked = null;
+  focusWallpaper();
+  shiftTiles(() => {
+    home.classList.remove("is-away");
+    leaving?.classList.add("is-away");
+  }, 620);
+  for (const tile of view.querySelectorAll(".session-user")) tile.tabIndex = tile === home ? 0 : -1;
+  if (focus) view.querySelector(".session-shelf").focus({ preventScroll: true });
+  if (options.reduced()) return void pass.remove();
+  pass.classList.add("is-returning");
+  pass.inert = true;
+  const picture = home.querySelector(".user-avatar");
+  const slab = pass.querySelector(".session-slab");
+  // Measured at rest: it may still be on its way up.
+  for (const animation of slab.getAnimations({ subtree: true })) if (!(animation instanceof CSSAnimation)) animation.cancel();
+  picture.style.visibility = "hidden";
+  home.classList.add("is-arriving");
+  const flown = rise(flatRect(picture), slab, { duration: timeOf("return"), direction: "reverse", fill: "both" });
+  pass.querySelector(".session-who").animate([{ opacity: 1 }, { opacity: 0 }], { duration: timeOf("return") * 0.6, fill: "forwards" });
+  flown.finished.then(() => {
+    // Picked again meanwhile
+    if (!pass.isConnected) return;
+    pass.remove();
+    arrive(home);
+    if (!home.matches(":hover")) home.querySelector(".user-avatar").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out", pseudoElement: "::before" });
+  }, () => {});
+}
+
 function pickUser(id) {
   if (id === picked) return focusField();
   if (isPage()) return openRow(id);
+  if (onLedge()) return bringUp(id);
   const view = shownStage();
   const tile = view.querySelector(`[data-session-user="${id}"]`);
   // Called back on its way to the shelf, it turns round where it is.
@@ -477,6 +577,7 @@ function arrive(tile) {
 // The slab returns to its tile, while `leaving` may go from the shelf.
 function putBack(focus = false, leaving = null) {
   if (isPage()) return closeRow(focus);
+  if (onLedge()) return letGo(focus);
   if (!picked) return;
   const view = shownStage();
   const tile = view.querySelector(`[data-session-user="${picked}"]`);
@@ -534,27 +635,47 @@ function welcome(pass, calm) {
   pass.querySelector(".session-name p").textContent = t(isPage() ? "Signing in…" : "Welcome"); // the page has welcomed everyone
   pass.classList.add("is-welcome");
   // In a page it says so where the field was, with what the start of the set waits with.
-  if (isPage()) pass.querySelector(".session-name").insertAdjacentHTML("beforeend", pageForm("login") === "plates" ? waitBar(STAGES.welcome.after) : bands);
+  if (isPage()) pass.querySelector(".session-name").insertAdjacentHTML("beforeend", { plates: waitBar(STAGES.welcome.after) }[pageForm("login")] ?? bands);
   pass.inert = true;
   if (!calm) form.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: "forwards", easing: "ease-out" });
+}
+
+// Power and time are gone at once. The ledge sinks with all who stand on it, as one piece, while the picture
+// flies up to the Control Center, small and blurred by its speed. The name stays until it is on its way.
+// Ground and logo fade meanwhile (styles.css).
+function sinkAway(view) {
+  const ledge = view.querySelector(".session-ledge");
+  const down = [{ transform: "translateY(0)" }, { transform: `translateY(${ledge.offsetHeight}px)` }];
+  for (const part of [ledge, view.querySelector(".session-shelf")]) part?.animate(down, { duration: 380, delay: 40, fill: "both", easing: "cubic-bezier(0.45, 0.1, 0.85, 0.6)", composite: "add" });
+  view.querySelector(".session-who").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, delay: 200, fill: "both" });
+  const slab = view.querySelector(".session-slab");
+  const timing = { duration: timeOf("exit", view.dataset.area) - 100, delay: 40, fill: "both" };
+  slab.animate(slabExit(wayToCenter(slab)).flight, timing);
+  slab.animate([{ filter: "blur(0px)" }, { filter: "blur(0px)", offset: 0.25 }, { filter: "blur(7px)", offset: 0.55 }, { filter: "blur(3px)" }], timing);
+}
+
+// From the picture to the button of the Control Center, where the user is found from now on
+function wayToCenter(slab) {
+  const from = slab.getBoundingClientRect();
+  const button = options.root.querySelector("#control-center-button").getBoundingClientRect();
+  return {
+    x: button.left + button.width / 2 - (from.left + from.width / 2),
+    y: button.top + button.height / 2 - (from.top + from.height / 2),
+    size: 26 / from.width,
+  };
 }
 
 // Everything leaves on its own: the shelf sinks away one by one, and
 // the slab flies to the Control Center, where the user is found from now on.
 function flyAway(view) {
   view.classList.add("is-flying");
+  if (view.matches(".is-ledge")) return sinkAway(view);
   view.querySelectorAll(".session-user:not(.is-away)").forEach((part, index) => {
     part.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(150px)" }], { duration: 340, delay: index * 50, fill: "both", easing: "cubic-bezier(0.5, 0, 0.8, 0.4)" });
   });
   view.querySelector(".session-who").animate([{ opacity: 1 }, { opacity: 0, transform: "translateX(24px)", filter: "blur(6px)" }], { duration: 220, fill: "forwards", easing: "ease-in" });
   const slab = view.querySelector(".session-slab");
-  const from = slab.getBoundingClientRect();
-  const button = options.root.querySelector("#control-center-button").getBoundingClientRect();
-  const { flight, turn } = slabExit({
-    x: button.left + button.width / 2 - (from.left + from.width / 2),
-    y: button.top + button.height / 2 - (from.top + from.height / 2),
-    size: 26 / from.width,
-  });
+  const { flight, turn } = slabExit(wayToCenter(slab));
   const timing = { duration: timeOf("exit", view.dataset.area) - 60, fill: "forwards" };
   slab.animate(flight, timing);
   if (!slab.classList.contains("is-still")) slab.querySelector(".slab-turn").animate(turn, timing);

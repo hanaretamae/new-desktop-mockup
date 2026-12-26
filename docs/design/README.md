@@ -7,8 +7,12 @@ How the system looks and sounds is exchangeable. Each design is written down in 
 | Design | Look (Visual Set) | Shadows | Icons (Icon Set) | Sounds (Sound Set) | Start and end (Boot Set) | Login manager (Login Set) | Lock screen (Lock Set) |
 |---|---|---|---|---|---|---|---|
 | Aurora, the default | [LOOK.md](aurora/LOOK.md) | [SHADOWS.md](aurora/SHADOWS.md), Five Heights | [ICONS.md](aurora/ICONS.md), Cast Glass | [SOUNDS.md](aurora/SOUNDS.md), The Way of the Light | [BOOT.md](aurora/BOOT.md) | [LOGIN.md](aurora/LOGIN.md) | [LOCK.md](aurora/LOCK.md) |
-| Bevel, in the manner of the nineties | [LOOK.md](bevel/LOOK.md), [MOTION.md](bevel/MOTION.md) | [SHADOWS.md](bevel/SHADOWS.md) | [ICONS.md](bevel/ICONS.md) | [SOUNDS.md](bevel/SOUNDS.md) | [BOOT.md](bevel/BOOT.md) | [LOGIN.md](bevel/LOGIN.md) | [LOCK.md](bevel/LOCK.md) |
+| Pebble, flat shapes with springs | [LOOK.md](pebble/LOOK.md), [MOTION.md](pebble/MOTION.md) | [SHADOWS.md](pebble/SHADOWS.md) | [ICONS.md](pebble/ICONS.md) | [SOUNDS.md](pebble/SOUNDS.md) | [BOOT.md](pebble/BOOT.md) | [LOGIN.md](pebble/LOGIN.md) | [LOCK.md](pebble/LOCK.md) |
+| Enamel, in the manner of 2002 and 2003 | [LOOK.md](enamel/LOOK.md), [MOTION.md](enamel/MOTION.md) | [SHADOWS.md](enamel/SHADOWS.md) | [ICONS.md](enamel/ICONS.md) | [SOUNDS.md](enamel/SOUNDS.md) | [BOOT.md](enamel/BOOT.md) | [LOGIN.md](enamel/LOGIN.md) | [LOCK.md](enamel/LOCK.md) |
 | Aquarelle, between the nineties and today | [LOOK.md](aquarelle/LOOK.md), [MOTION.md](aquarelle/MOTION.md) | [SHADOWS.md](aquarelle/SHADOWS.md) | [ICONS.md](aquarelle/ICONS.md) | [SOUNDS.md](aquarelle/SOUNDS.md) | [BOOT.md](aquarelle/BOOT.md) | [LOGIN.md](aquarelle/LOGIN.md) | [LOCK.md](aquarelle/LOCK.md) |
+| Bevel, in the manner of the nineties | [LOOK.md](bevel/LOOK.md), [MOTION.md](bevel/MOTION.md) | [SHADOWS.md](bevel/SHADOWS.md) | [ICONS.md](bevel/ICONS.md) | [SOUNDS.md](bevel/SOUNDS.md) | [BOOT.md](bevel/BOOT.md) | [LOGIN.md](bevel/LOGIN.md) | [LOCK.md](bevel/LOCK.md) |
+
+This is their order everywhere, in the settings, the Design Gallery, the code and the documents: Aurora, Pebble, Enamel, Aquarelle, Bevel. Their wallpapers follow it.
 
 Which sets belong together, and with which wallpaper, is saved as a **Theme Set** in `src/theme-sets.js`. Choosing one in the settings chooses all of them; each can be exchanged alone afterwards.
 
@@ -31,6 +35,8 @@ The ideas they draw on are in [REFERENCES.md](REFERENCES.md).
 
 A design may have any of the six sets; they can be chosen apart from each other. One that has all of them gets an entry in `THEME_SETS`.
 
+What went wrong with earlier ones, and how to avoid it, is in [What to watch out for](THEME_DEVELOPMENT.md).
+
 1. Write the idea down first, in one paragraph, and then the rules that follow from it, in `docs/design/<name>/`. Use the headings of Aurora as questions to answer, not its answers.
 2. Visual Set: a stylesheet with all values of `SET_PARTS` in `src/visual-sets/`, what the Design Gallery says about it in `src/design-texts/<name>.js` with the Japanese in `<name>.ja.js`, and an entry in `VISUAL_SETS`. What the design has none of at all (`transparency`, `effects`, `animations`, `shelfTilt`) goes into its `without`: it is then switched off for good and left out of the settings. If values alone are not enough, the stylesheet may have rules below `#app[data-visual-set="<id>"]`; prefer a new value in `SET_PARTS`.
 3. Icon Set: a module in `src/icon-sets/` with symbols, app icons, files and folders, the tile and the pointers, and an entry in `ICON_SETS`. What it does not draw comes from Aurora.
@@ -49,11 +55,11 @@ A Visual Set decides how a part with a picture is filled. `--aurora-light` is th
 | Only the ground, deeper towards the top | 0 | 0.42 |
 | Filled with one colour | 0 | 1 |
 
-The colour is that of the picture in each case, dark enough for white words. The Design Gallery shows all three under Aurora.
+Enamel has curtains too, with narrower folds before a deeper sky. The colour is that of the picture in each case, dark enough for white words. The Design Gallery shows all three under Aurora.
 
 ## Cards or thumbnails
 
-A Visual Set decides with `--card-moves` whether covers and people are cards that lean, sway and can be turned (1) or plain thumbnails (0), and with `--card-lean`, `--card-round`, `--card-edge`, `--card-cast` and `--card-gloss` how they look. The picture beside the password belongs to the Login Set and the Lock Set (`--screen-portrait-*`). The Design Gallery shows examples under Picture cards.
+A Visual Set decides with `--card-moves` whether covers and people are cards that lean, sway and can be turned (1) or plain thumbnails (0), with `--card-block` whether they are thick blocks of clear glass with the picture at the back, and with `--card-lean`, `--card-round`, `--card-edge`, `--card-cast` and `--card-gloss` how they look. The picture beside the password belongs to the Login Set and the Lock Set (`--screen-portrait-*`). The Design Gallery shows examples under Picture cards.
 
 ## Window buttons and shelves
 

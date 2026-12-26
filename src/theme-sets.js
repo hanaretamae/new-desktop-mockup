@@ -9,6 +9,8 @@
 // To add one: a line here with an id of each kind of set, and a row in docs/design/README.md.
 export const THEME_SETS = [
   { id: "aurora", label: "Aurora", sets: { visual: "aurora", icon: "aurora", sound: "aurora", boot: "aurora", login: "aurora", lock: "aurora" }, wallpaper: "bloom" },
+  { id: "pebble", label: "Pebble", sets: { visual: "pebble", icon: "pebble", sound: "pebble", boot: "pebble", login: "pebble", lock: "pebble" }, wallpaper: "pebbles" },
+  { id: "enamel", label: "Enamel", sets: { visual: "enamel", icon: "enamel", sound: "enamel", boot: "enamel", login: "enamel", lock: "enamel" }, wallpaper: "stage" },
   { id: "aquarelle", label: "Aquarelle", sets: { visual: "aquarelle", icon: "aquarelle", sound: "aquarelle", boot: "aquarelle", login: "aquarelle", lock: "aquarelle" }, wallpaper: "wash" },
   { id: "bevel", label: "Bevel", sets: { visual: "bevel", icon: "bevel", sound: "bevel", boot: "bevel", login: "bevel", lock: "bevel" }, wallpaper: "weave" },
 ];

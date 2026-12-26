@@ -33,7 +33,10 @@ export function soundsOf(part, from = 0) {
 // Ready when the first `soon` of them are; the others follow in time.
 export function prepareSounds(ctx, { wanted, soon = wanted.length }) {
   const names = new Set(wanted.map(([voice, key]) => nameOf(voice, key)));
-  for (const name of sounds.keys()) if (!names.has(name)) sounds.delete(name);
+  for (const [name, sound] of sounds) if (!names.has(name)) {
+    sound.done(); // nobody waits for it any longer
+    sounds.delete(name);
+  }
   const made = wanted.map(([voice, key]) => {
     const name = nameOf(voice, key);
     if (!sounds.has(name)) {
@@ -49,6 +52,9 @@ export function prepareSounds(ctx, { wanted, soon = wanted.length }) {
   for (const helper of workers) if (!helper.busy) askNext(helper, ctx);
   return Promise.all(made.slice(0, soon).map(({ ready }) => ready));
 }
+
+// Ready when those a score needs are, as far as they were asked for
+export const madeFor = (score) => Promise.all(score.filter(({ made }) => made).map(({ voice, key }) => sounds.get(nameOf(voice, madeKey(voice, key)))?.ready));
 
 function askNext(helper, ctx) {
   const sound = waiting.shift();

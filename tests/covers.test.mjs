@@ -6,7 +6,7 @@ import { PLAYLISTS, TRACKS, stepTrack } from "../src/tracks.js";
 
 test("every track has a cover that fits into a style attribute", () => {
   const covers = new Set(TRACKS.map((track) => coverUrl(track.cover)));
-  assert.equal(covers.size, 32);
+  assert.equal(covers.size, 34);
   for (const cover of covers) {
     assert.ok(!cover.includes("undefined"));
     assert.ok(!cover.includes('"'));

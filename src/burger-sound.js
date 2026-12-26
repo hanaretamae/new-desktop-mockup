@@ -245,9 +245,12 @@ function secretBar(beat, index) {
   return score;
 }
 
+// How long a beat is; what opens a piece may have a pace for each bar (`paces`).
+const beatOf = (tune, index) => TUNES[tune].paces?.[index] ?? TUNES[tune].beat;
+
 export function barScore(tune, index) {
   const { beat, band, arrange } = TUNES[tune];
-  if (arrange) return arrange(beat, index, band);
+  if (arrange) return arrange(beatOf(tune, index), index, band);
   const bar = index % RAG.length;
   const [chord, melody] = RAG[bar];
   const [root, fifth, stab] = CHORDS[chord];
@@ -274,7 +277,10 @@ export function barScore(tune, index) {
   return score;
 }
 
-export const barLength = (tune) => TUNES[tune].beat * 4;
+// How many bars a tune has: what comes only once before it (`opens`), and what is played again and again
+export const barsOf = (tune, rounds = 1) => (TUNES[tune].opens ?? 0) + (TUNES[tune].bars ?? RAG.length) * rounds;
+export const barLength = (tune, index = barsOf(tune)) => beatOf(tune, index) * 4;
+export const tuneLength = (tune, rounds) => Array.from({ length: barsOf(tune, rounds) }, (_, bar) => barLength(tune, bar)).reduce((sum, length) => sum + length, 0);
 
 const run = (voice, keys, step, len, gain, start = 0) => keys.map((key, index) => note(voice, start + index * step, key, len, gain));
 const chord = (voice, at, keys, len, gain) => keys.map((key, index) => note(voice, at, key, len, gain, { pan: (index / (keys.length - 1) - 0.5) * 1.2 }));
@@ -523,7 +529,9 @@ export function setBurgerTune(tune, from = 0) {
   if ((music?.tune ?? null) === tune) return;
   music?.piece.stop();
   const story = Number(/^story(\d+)$/.exec(tune ?? "")?.[1] ?? 0) - 1;
-  const part = story >= 0 ? (index) => storyPart(story, index) : (index) => ({ score: barScore(tune, index), length: barLength(tune) });
-  const piece = tune && playPiece(part, { from, amount: MUSIC_LEVEL * (story >= 0 ? 1.5 : 1), ahead: true, waits: story < 0 });
+  const part = story >= 0 ? (index) => storyPart(story, index) : (index) => ({ score: barScore(tune, index), length: barLength(tune, index) });
+  // It begins at once. The people of a festival are computed meanwhile: those up to the end of the first
+  // round are all of them.
+  const piece = tune && playPiece(part, { made: Boolean(TUNES[tune]?.made) && ((index) => (index < barsOf(tune) ? part(index) : null)), from, amount: MUSIC_LEVEL * (story >= 0 ? 1.5 : 1), ahead: true });
   music = piece ? { tune, piece } : null;
 }

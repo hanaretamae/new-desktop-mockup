@@ -32,12 +32,13 @@ test("the logo of the nineties is the head of the logo in flat inks, with smooth
   assert.equal(classicMark("here"), markup);
 });
 
-test("the logo after them is three shapes without shine, each logo with colours of its own", async () => {
+test("the logo after them is few shapes in blue and warm colours without shine, each logo with colours of its own", async () => {
   const { washMark } = await import("../src/classic-logo.js");
   const [one, other] = [washMark(), washMark()];
   assert.doesNotMatch(one, /undefined|NaN/);
   const names = (markup) => [...markup.matchAll(/id="([^"]+)"/g)].map(([, name]) => name);
-  assert.equal(names(one).length, 3);
+  assert.equal(names(one).length, 10);
+  assert.match(one, /#2f6fd0[\s\S]*<ellipse/, "a blue face with eyes");
   assert.doesNotMatch(one, /opacity|#fff\b|filter/);
   for (const [, name] of one.matchAll(/url\(#([^)]+)\)/g)) assert.ok(names(one).includes(name), name);
   assert.ok(names(one).every((name) => !names(other).includes(name)), "a hidden logo would take the colours along");

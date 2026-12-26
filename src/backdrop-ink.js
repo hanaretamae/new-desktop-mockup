@@ -1,4 +1,5 @@
 // Whether what lies directly on the wallpaper is black or white: the status bar
+// the switcher over a shelf
 // and the pill of the launcher. The wallpaper is looked at where they lie, not
 // guessed from the theme. Each third of the status bar has an ink of its own, as a
 // picture can be bright on one side and dark on the other.
@@ -31,7 +32,8 @@ export function inkAreas(width, height, bar, pill) {
   };
 }
 
-async function look(wallpaper, drawn, areas) {
+// Returns what tells the ink for an area of the screen.
+async function look(wallpaper, drawn) {
   const { innerWidth, innerHeight } = window;
   const pictures = [await loadPicture(backgroundPicture(getComputedStyle(wallpaper), innerWidth, innerHeight))];
   if (drawn) pictures.push(await loadPicture(drawn));
@@ -39,20 +41,20 @@ async function look(wallpaper, drawn, areas) {
   const canvas = Object.assign(document.createElement("canvas"), { width: WIDE, height: Math.max(1, Math.round(innerHeight * scale)) });
   const context = canvas.getContext("2d", { willReadFrequently: true });
   for (const picture of pictures) drawCovering(context, picture, canvas.width, canvas.height);
-  return Object.fromEntries(Object.entries(areas).map(([name, area]) => {
+  return (area) => {
     const [x, y] = [Math.floor(area.x * scale), Math.min(canvas.height - 1, Math.floor(area.y * scale))];
     const [width, height] = [Math.max(1, Math.round(area.width * scale)), Math.max(1, Math.min(canvas.height - y, Math.round(area.height * scale)))];
-    return [name, inkOn(context.getImageData(x, y, width, height).data)];
-  }));
+    return inkOn(context.getImageData(x, y, width, height).data);
+  };
 }
 
 // Sets `data-ink` on the three zones of `statusbar` and on `launcher`. `usual()` is
 // the ink that suits the theme and the wallpaper as a whole: it is taken until the
 // picture has been looked at, and in the overview, which veils it. `covered()` is the
-// ink for the pill while a window lies behind it.
+// ink for the pill while a window lies behind it. Returns the ink for any other area that shows the wallpaper.
 export function installBackdropInk({ app, wallpaper, statusbar, launcher, usual, covered }) {
   const known = new Map();
-  let inks = null;
+  let inks = null; // { at(area), left, center, right, pill }
   let shown = "";
 
   const set = (element, ink) => {
@@ -78,7 +80,9 @@ export function installBackdropInk({ app, wallpaper, statusbar, launcher, usual,
       shown = key;
       inks = known.get(key) || null;
       if (!inks) {
-        look(wallpaper, drawn, inkAreas(innerWidth, innerHeight, bar, { width: 100, height: 16 })).then((found) => {
+        look(wallpaper, drawn).then((at) => {
+          const areas = inkAreas(innerWidth, innerHeight, bar, { width: 100, height: 16 });
+          const found = { at, ...Object.fromEntries(Object.entries(areas).map(([name, area]) => [name, at(area)])) };
           known.set(key, found);
           if (key !== shown) return;
           inks = found;
@@ -95,4 +99,5 @@ export function installBackdropInk({ app, wallpaper, statusbar, launcher, usual,
   watcher.observe(launcher, { attributes: true, attributeFilter: ["class"] });
   window.addEventListener("resize", update);
   update();
+  return (area) => inks?.at(area) ?? usual();
 }

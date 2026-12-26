@@ -1082,8 +1082,9 @@ export function drawKitchen(ctx, left, top, right, bottom, wanted = "day") {
   }
 }
 
-// `mood`: "day", "night" for the secret level, "dusk" for the masters
-export function drawPlace(ctx, left, top, right, bottom, mood = "day") {
+// `mood`: "day", "night" for the secret level, "dusk" for the masters. `turn` tells which level of the
+// place it is: the hills far off lie otherwise in each.
+export function drawPlace(ctx, left, top, right, bottom, mood = "day", turn = 0) {
   const night = mood === "night";
   const { sky: air, cloud, hills, trees } = { day: DAY, night: NIGHT, dusk: DUSK }[mood];
   const sky = ctx.createLinearGradient(0, Math.min(0, top), 0, WORLD.ground);
@@ -1111,7 +1112,10 @@ export function drawPlace(ctx, left, top, right, bottom, mood = "day") {
     }, null);
   }
   for (const [color, base, height, length] of [[hills[0], 400, 46, 330], [hills[1], 440, 34, 250]]) {
-    const hill = (x) => base - Math.sin((x + base) / (length / 6.28)) * height * 0.5;
+    const high = turn ? 0.7 + ((turn * 4 + base) % 7) * 0.24 : 1;
+    const wide = turn ? 0.7 + ((turn * 3) % 5) * 0.22 : 1;
+    // Higher ones stand further up, or the valleys would be below the cloth.
+    const hill = (x) => base - Math.max(0, high - 1) * height * 0.45 - Math.sin((x + base + turn * 173) / ((length * wide) / 6.28)) * height * 0.5 * high - (turn ? Math.sin((x + turn * 61) / (length * 0.075)) * height * 0.14 : 0);
     shape(ctx, color, () => {
       ctx.moveTo(left, bottom);
       for (let x = left; x <= right + 20; x += 20) ctx.lineTo(x, hill(x));

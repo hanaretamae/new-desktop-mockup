@@ -33,6 +33,7 @@ The desktop is **a stack of glass sheets under one light**, in front of a wallpa
 3. What is chosen is a chip of glass tinted with the accent. It glides from one choice to the next.
 4. What cannot be moved has neither glass nor shadow.
 5. In windows that are not in use the accent is almost grey.
+6. The buttons of a window that fills the screen lie on the glass of the status bar: glass with a trace of the accent, more of it under the pointer, and red only for closing.
 
 ## 4. Light
 

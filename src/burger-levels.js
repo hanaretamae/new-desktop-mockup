@@ -233,4 +233,7 @@ export const LEVELS = [PICNIC, KITCHEN, SECRET, MEKONG, MARKET, RECIPE].flatMap(
 
 export const placeOf = ({ place, episode }) => place ?? EPISODES[episode].place;
 
+// Which one it is among all levels at its place, for the shape of the land
+export const landIndex = (level) => LEVELS.filter((other) => placeOf(other) === placeOf(level)).indexOf(level);
+
 export const nextLevel = (index) => (LEVELS[index + 1]?.episode === LEVELS[index].episode ? index + 1 : null);

@@ -1,0 +1,38 @@
+// The Lock Set Pebble (docs/design/pebble/LOCK.md): the clock fills the screen, hours above minutes, until
+// someone comes (`form` in screen-sets.js). For the lock screen of the shell. screen-sets.js puts a set to use.
+export const PEBBLE_LOCK = {
+  "screen-ground": "none",
+  "screen-ink": "var(--session-tone)",
+  // Where a word is asked for, the picture behind steps back.
+  "screen-veil": "blur(24px)",
+  "screen-veil-time": "0.5s",
+  "screen-clock-top": "8%",
+  // The clock is the largest shape on the screen.
+  "screen-clock-size": "15",
+  "screen-clock-weight": "800",
+  "screen-clock-spacing": "-0.05em",
+  "screen-date-size": "var(--text-title)",
+  "screen-pass-top": "53%",
+  "screen-portrait": "176px",
+  "screen-portrait-round": "0px",
+  "screen-portrait-shadow": "none",
+  "screen-portrait-moves": "0",
+  "screen-name-size": "var(--text-display)",
+  "screen-name-weight": "700",
+  "screen-field-height": "56px",
+  "screen-field-round": "28px",
+  "screen-field-bg": "var(--opaque-bg)",
+  "screen-field-ink": "var(--ink)",
+  "screen-field-edge": "none",
+  "screen-button-size": "56px",
+  "screen-button-round": "28px",
+  "screen-button-bg": "var(--button-plain)",
+  "screen-button-ink": "var(--pick-ink)",
+  "screen-button-edge": "none",
+  "screen-hint": "flex",
+  "screen-hint-bottom": "56px",
+  "screen-enter": "0.5s",
+  "screen-leave": "0.35s",
+  "screen-rise": "0.5s",
+  "screen-exit": "0.8s",
+};

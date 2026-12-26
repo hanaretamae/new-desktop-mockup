@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 
 import { VOICES, keyToHz } from "../src/audio.js";
-import { EFFECTS, RAG, TUNES, barLength, barScore } from "../src/burger-sound.js";
+import { EFFECTS, RAG, TUNES, barLength, barScore, barsOf } from "../src/burger-sound.js";
+import { INSTRUMENTS } from "../src/instruments.js";
 import { bloom, makeSystemSound, recordingsOf } from "../src/cast-sound.js";
 import { PLAYERS, loadRecordings, nearestNote, playRecording } from "../src/recordings.js";
 import { BEAT, SOUND_KINDS, SYSTEM_SOUNDS, soundForStage } from "../src/sounds.js";
@@ -13,9 +14,9 @@ import { filter } from "../src/synthesis.js";
 function checkScore(name, score) {
   assert.ok(score.length, name);
   for (const note of score) {
-    assert.ok(VOICES[note.voice], `${name}: ${note.voice}`);
+    assert.ok(note.made ? INSTRUMENTS[note.voice] : VOICES[note.voice], `${name}: ${note.voice}`);
     assert.ok(note.at >= 0 && note.len > 0 && note.gain > 0 && note.gain <= 0.5, name);
-    const hz = [note.key, note.to ?? note.key].map((key) => (!VOICES[note.voice].parts ? key : keyToHz(key)));
+    const hz = [note.key, note.to ?? note.key].map((key) => (!note.made && !VOICES[note.voice].parts ? key : keyToHz(key)));
     for (const value of hz) assert.ok(value > 20 && value < 12000, `${name}: ${value} Hz`);
   }
 }
@@ -231,13 +232,15 @@ test("the session sounds at its stages", () => {
 
 test("the game's music fits its bars", () => {
   for (const tune of Object.keys(TUNES)) {
-    for (let bar = 0; bar < RAG.length; bar += 1) {
-      assert.equal(RAG[bar][1].length, 8);
+    for (let bar = 0; bar < barsOf(tune); bar += 1) {
+      if (RAG[bar]) assert.equal(RAG[bar][1].length, 8);
       const score = barScore(tune, bar);
       checkScore(`${tune} ${bar}`, score);
-      assert.ok(Math.max(...score.map((note) => note.at)) < barLength(tune));
+      assert.ok(Math.max(...score.map((note) => note.at)) < barLength(tune, bar));
     }
-    assert.deepEqual(barScore(tune, RAG.length), barScore(tune, 0));
+    // What opens a piece comes once; the round after it returns.
+    assert.deepEqual(barScore(tune, barsOf(tune, 2)), barScore(tune, barsOf(tune, 1)));
+    assert.deepEqual(barScore(tune, barsOf(tune, 1) + 1), barScore(tune, barsOf(tune, 0) + 1));
   }
 });
 
@@ -261,7 +264,6 @@ test("the title has a tune of its own, not the rag of the game", () => {
 
 test("sounds are sets of their own, and what one lacks comes from the first", async () => {
   const { SOUND_SETS, soundIn, soundKit, soundSet } = await import("../src/sounds.js");
-  const { INSTRUMENTS } = await import("../src/instruments.js");
   const { recordingsOf } = await import("../src/cast-sound.js");
   const [first] = SOUND_SETS;
   assert.equal(soundSet("nothing like it"), first.id);
@@ -342,9 +344,9 @@ test("each brief sound has a gesture of its own, which can be measured", () => {
   assert.ok(Math.max(...flicker.slice(flicker.indexOf(dip), 14)) > 1.4 * dip);
 });
 
-test("the starts and ends of Bevel and Aquarelle change their chord, are whole and end softly", async () => {
+test("the starts and ends of the designs with beds change their chord, are whole and end softly", async () => {
   const { SOUND_SETS, soundIn, soundKit } = await import("../src/sounds.js");
-  for (const id of ["bevel", "aquarelle"]) {
+  for (const id of ["pebble", "enamel", "aquarelle", "bevel"]) {
     const kit = soundKit(id);
     await loadRecordings(["startup", "shutdown"].flatMap((name) => recordingsOf(name, kit)), readNote);
     for (const name of ["startup", "shutdown"]) {
@@ -362,6 +364,24 @@ test("the starts and ends of Bevel and Aquarelle change their chord, are whole a
   }
   const lasts = (id, name) => soundIn(soundKit(id), name).length;
   assert.ok(lasts("bevel", "startup") > 10 && lasts("bevel", "shutdown") > 7, "machines of that kind took their time");
+});
+
+test("the sounds of Enamel and Pebble are complete, short and on their beat", async () => {
+  const { SOUND_SETS } = await import("../src/sounds.js");
+  for (const id of ["enamel", "pebble"]) {
+    const { sounds, kinds } = SOUND_SETS.find((set) => set.id === id);
+    assert.deepEqual(Object.keys(sounds).sort(), Object.keys(SYSTEM_SOUNDS).sort(), id);
+    for (const [name, { kind, strokes, length }] of Object.entries(sounds)) {
+      const { beat, longest, played } = kinds[kind];
+      assert.ok(length <= longest, `${id} ${name}`);
+      for (const [at] of strokes) assert.ok(at <= played && Math.abs(at / beat - Math.round(at / beat)) < 0.02, `${id} ${name} ${at}`);
+    }
+    for (const name of ["notify", "error", "message", "trash", "volume", "timer"]) {
+      const [left, right] = makeSystemSound(name, 12000, `system-${id}`);
+      assert.ok(left.every(Number.isFinite) && right.every(Number.isFinite), `${id} ${name}`);
+      assert.ok(left.some((value) => Math.abs(value) > 0.03) && Math.abs(left[0]) < 0.001 && Math.abs(left.at(-1)) < 0.005, `${id} ${name} is heard, and begins and ends in silence`);
+    }
+  }
 });
 
 test("the start and the end of Bevel share a theme: a call that sinks back, and then goes up", async () => {

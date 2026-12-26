@@ -216,3 +216,31 @@ test("no constant hides the function it is made with", () => {
   const hidden = [...main.matchAll(/^\s+(?:const|let) (\w+) = ([\s\S]{0,160}?);/gm)].filter(([, name, value]) => new RegExp(`(?<![.\\w"'\`-])${name}\\(`).test(value));
   assert.deepEqual(hidden.map(([, name]) => name), []);
 });
+
+test("the gallery shows the logo, all wallpapers, the status bar and the title bar of the design", async () => {
+  const { WALLPAPERS } = await import("../src/data.js");
+  const { ja } = { ja: (await import("../src/locales/ja.js")).default };
+  const page = (id) => galleryMarkup(GALLERY_SECTIONS.find((section) => section.id === id), galleryDefaults());
+  const wallpapers = page("wallpapers");
+  for (const { id } of WALLPAPERS) assert.ok(wallpapers.includes(`data-scene="${id}"`), id);
+  assert.doesNotMatch(wallpapers, /undefined/, "each has a line about it");
+  assert.match(page("statusbar"), /class="statusbar" inert>[\s\S]*island-clock-button[\s\S]*has-dynamic[\s\S]*dynamic-island/);
+  assert.match(page("decorations"), /class="titlebar button-board"[^>]* inert>[\s\S]*window-app-button is-menu-open/);
+  assert.match(page("icons"), /class="gallery-logo"><svg class="shorthorn/);
+  const source = readFileSync(new URL("../src/gallery.js", import.meta.url), "utf8");
+  for (const [, line] of source.slice(source.indexOf("const WALLPAPER_NOTES"), source.indexOf("const wallpaperSample")).matchAll(/: "([^"]+)"/g)) assert.ok(ja[line], line);
+});
+
+test("the round ring of the Aurora screens is not exchanged by a Visual Set", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { waitRing: ring } = await import("../src/components.js");
+  assert.match(ring({ round: true }), /class="wait-ring is-round"/);
+  assert.doesNotMatch(ring(), /is-round/);
+  for (const id of ["pebble", "enamel", "aquarelle", "bevel"]) {
+    const css = readFileSync(new URL(`../src/visual-sets/${id}.css`, import.meta.url), "utf8");
+    assert.ok(css.includes(".wait-ring:not(.is-round)"));
+    assert.doesNotMatch(css, /\.wait-ring(?!:not\(\.is-round\))/);
+  }
+  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  for (const [call] of view.matchAll(/waitRing\([^;`]*?\}\)/g)) assert.match(call, /round: /);
+});

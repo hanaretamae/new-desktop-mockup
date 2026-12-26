@@ -2,22 +2,23 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { HOME, SMALLEST, lookAt, moveCamera, throughCamera } from "../src/burger-camera.js";
-import { bossHealth, BURGERS, EPISODES, episodesOf, FAR, FOES, LEVELS, knownBurgers, nextLevel, placeOf, readBest, storedBest, SLING, clampPull, createGame, keepBest, launch, WORLD, starsFor, stepGame, useAbility, waitingBurgers, FINALE_AT, starAt } from "../src/burger.js";
-import { LAOS_EFFECTS, LAOS_SONGS } from "../src/burger-laos-sound.js";
+import { bossHealth, BURGERS, EPISODES, episodesOf, FAR, FOES, GRACE, hurryOn, LEVELS, knownBurgers, nextLevel, placeOf, readBest, storedBest, SLING, clampPull, createGame, keepBest, launch, WORLD, starsFor, stepGame, useAbility, waitingBurgers, FINALE_AT, starAt } from "../src/burger.js";
+import { CROWD, CROWD_SECONDS } from "../src/burger-crowd.js";
+import { FESTIVAL_BARS, LAI, LAOS_EFFECTS, LAOS_SONGS, OPENING_BARS } from "../src/burger-laos-sound.js";
 import { logoLayers, logoMove } from "../src/burger-logo.js";
-import { EFFECTS, RAG, TUNES, levelTune, menuTune } from "../src/burger-sound.js";
+import { EFFECTS, RAG, TUNES, levelTune, menuTune, barLength } from "../src/burger-sound.js";
 
 // Full pulls that clear each level: [angle, frame in which the ability is used].
 const WINNING = [
-  [[-9, 0], [13.5, 0]], [[31.5, 0]], [[18, 0], [18, 52]], [[18, 20], [0, 36]], [[45, 52], [-9, 0]], [[22.5, 52], [-4.5, 20]], [[36, 68], [27, 20]],
-  [[13.5, 0], [0, 36]], [[40.5, 0]], [[13.5, 52], [0, 20]], [[4.5, 0], [31.5, 20]], [[27, 0]], [[4.5, 36], [31.5, 68]], [[27, 0], [31.5, 52]],
-  [[31.5, 68]], [[31.5, 0], [-9, 0]], [[40.5, 0], [4.5, 0]], [[54, 0], [13.5, 0]], [[49.5, 20], [13.5, 0]], [[40.5, 68], [27, 68], [-4.5, 20]], [[18, 36], [9, 0], [-9, 0], [13.5, 0]],
-  [[36, 0], [22.5, 52]],
+  [[-9, 0], [13.5, 0]], [[27, 36]], [[18, 0], [18, 52]], [[18, 20], [0, 36]], [[45, 52], [-9, 0]], [[22.5, 52], [-9, 0], [31.5, 68], [31.5, 68]],
+  [[36, 68], [49.5, 68], [4.5, 36]], [[36, 52], [31.5, 20]], [[40.5, 68]], [[31.5, 0], [45, 36], [0, 52]], [[4.5, 0], [40.5, 0]], [[27, 0]],
+  [[4.5, 36], [31.5, 68]], [[27, 0], [45, 68], [-9, 0], [36, 68]], [[31.5, 68]], [[31.5, 0], [-9, 0]], [[40.5, 0], [4.5, 0]], [[54, 0], [13.5, 52]],
+  [[49.5, 20], [13.5, 0]], [[40.5, 68], [54, 0], [45, 52], [40.5, 0]], [[18, 36], [9, 0], [-9, 0], [13.5, 0]], [[49.5, 36], [36, 0]],
   // Laos
-  [[9, 36]], [[27, 0], [27, 52]], [[4.5, 0], [40.5, 0]], [[40.5, 0]], [[18, 20]], [[31.5, 52]], [[36, 36], [45, 0]],
-  [[0, 36], [31.5, 68]], [[27, 68]], [[36, 68], [40.5, 68], [36, 68]], [[27, 68], [-4.5, 20]], [[58.5, 20], [-9, 20]], [[0, 68]], [[-4.5, 0]],
-  [[40.5, 68]], [[18, 36], [9, 20]], [[18, 52]], [[45, 52]], [[31.5, 68]], [[36, 68], [4.5, 52], [22.5, 68]], [[36, 68], [27, 20]],
-  [[18, 20], [4.5, 0], [0, 52]],
+  [[9, 36]], [[27, 0], [27, 52]], [[4.5, 0], [45, 0]], [[-4.5, 52], [18, 36], [27, 0], [22.5, 20]], [[36, 20]], [[31.5, 52]],
+  [[36, 36], [45, 0]], [[0, 36], [31.5, 68]], [[27, 68]], [[45, 52], [0, 36], [54, 68], [54, 68], [45, 52]], [[27, 68], [-4.5, 20]], [[36, 20], [22.5, 20], [0, 52]],
+  [[0, 68]], [[-4.5, 0]], [[40.5, 68]], [[-4.5, 52], [18, 36], [49.5, 36]], [[18, 52]], [[45, 36]],
+  [[31.5, 68]], [[22.5, 52], [31.5, 20], [4.5, 68]], [[45, 36], [31.5, 20]], [[18, 20], [4.5, 0], [0, 52]],
 ];
 const levelAt = (name) => LEVELS.findIndex((level) => level.name === name);
 
@@ -416,6 +417,61 @@ test("the camera glides to its goal and comes to rest there", () => {
   assert.equal(moveCamera(HOME, goal, 1 / 60, true).still, true, "at once with reduced motion");
 });
 
+test("the next burger is ready once what counts is over, and does not wait for what only rolls on", () => {
+  const land = (change) => {
+    const game = createGame(0);
+    launch(game, 0, -SLING.reach);
+    const burger = game.bodies.find((body) => body.thrown);
+    let seconds = 0;
+    for (; game.phase === "flying" && seconds < 20; seconds += 1 / 60) {
+      change(burger, game, seconds);
+      stepGame(game, 1 / 60);
+    }
+    return { game, seconds };
+  };
+  const rolling = (speed) => land((burger, game) => {
+    game.ready = false;
+    Object.assign(burger, { airborne: false, x: 300, y: -400, vx: speed, vy: 0 });
+  });
+  const slow = rolling(30);
+  assert.ok(slow.seconds > 0.4 && slow.seconds < 0.7, String(slow.seconds));
+  assert.equal(slow.game.phase, "aim");
+  const fast = rolling(200);
+  assert.ok(fast.seconds > 4.9 && fast.seconds < 5.2, "fast ones have a time of their own: " + fast.seconds);
+
+  // By hand it goes on at once, but not in the air, not before its ability is used up and not with the last burger.
+  const { game } = land((burger, now, seconds) => {
+    if (seconds < 0.5) assert.equal(hurryOn(now), false);
+    if (seconds > 0.5) Object.assign(burger, { airborne: false, x: 300, y: -400, vx: 200, vy: 0 });
+    if (seconds > 0.6 && now.landed < 0.3) assert.equal(hurryOn(now), false);
+    if (seconds > 0.7) now.ready = false;
+    if (seconds > 1) assert.equal(hurryOn(now), true);
+  });
+  assert.equal(game.phase, "aim");
+  Object.assign(game, { phase: "flying", burgers: 0, landed: 2, ready: false });
+  assert.equal(hurryOn(game), false);
+});
+
+test("a burger that still moves is waited for, and one that comes back stays", () => {
+  const fly = (move) => {
+    const game = createGame(0);
+    launch(game, 0, -SLING.reach);
+    const burger = game.bodies.find((body) => body.thrown);
+    let seconds = 0;
+    for (; game.phase === "flying" && seconds < 20; seconds += 1 / 60) {
+      move(burger, seconds);
+      stepGame(game, 1 / 60);
+    }
+    return seconds;
+  };
+  // High up it circles for ever: longer than the usual nine seconds, but not without an end.
+  const circling = fly((burger, seconds) => Object.assign(burger, { x: 500, y: -400, vx: Math.sin(seconds * 5) > 0 ? 90 : -90, vy: 0 }));
+  assert.ok(circling > 13 && circling < 15, String(circling));
+  // Over the edge and back again within its time
+  const back = fly((burger, seconds) => Object.assign(burger, { x: seconds > 1 && seconds < 1 + GRACE - 0.5 ? FAR.burger + 50 : 500, y: -400, vx: 90, vy: 0 }));
+  assert.ok(back > 13, String(back));
+});
+
 test("what goes too far is gone, foes and burgers alike", () => {
   // Without the land, which would hold them
   const { game, foe } = withFoeAt(FAR.right - 1, 440, 900);
@@ -423,7 +479,10 @@ test("what goes too far is gone, foes and burgers alike", () => {
   launch(game, -80, 20);
   Object.assign(game.bodies.at(-1), { x: FAR.back + 1, y: 200, vx: -900 });
   game.awake = true;
-  for (let frame = 0; frame < 5; frame += 1) stepGame(game, 1 / 60);
+  // Not at the edge itself: what moves has a little time.
+  for (let frame = 0; frame < 9; frame += 1) stepGame(game, 1 / 60);
+  assert.ok(foe.x > FAR.right && game.bodies.includes(foe) && game.bodies.some((body) => body.thrown));
+  for (let frame = 0; frame < 60 * GRACE; frame += 1) stepGame(game, 1 / 60);
   assert.ok(!game.bodies.includes(foe) && !game.bodies.some((body) => body.thrown));
   assert.deepEqual(game.events.filter(({ type }) => type === "gone").map(({ kind }) => kind).sort(), ["burger", foe.kind].sort());
   // Out of reach and at rest: nobody could hit it any more.
@@ -489,6 +548,69 @@ test("the title of the Laos game has the rag of the first game, in the notes of 
     if (own) assert.ok([0, 2, 4, 7, 9].includes(own % 12), `bar ${bar}, ${step}`);
   }));
   // The bass moves with the chords.
-  const low = (bar) => TUNES.laosTitle.arrange(1, bar).filter(({ voice, key }) => voice === "phin" && key < 55).map(({ key }) => key);
+  const low = (bar) => TUNES.laosTitle.arrange(1, OPENING_BARS + bar).filter(({ voice, key }) => voice === "phin" && key < 55).map(({ key }) => key);
   assert.deepEqual([low(0)[0], low(1)[0], low(2)[0], low(3)[0]], [48, 45, 50, 43]);
+});
+
+test("the title of the Laos game is a festival: faster than the rag, with people who cheer and answer", () => {
+  const { beat, arrange } = TUNES.laosTitle;
+  assert.ok(beat < TUNES.menu.beat && beat < TUNES.play.beat && 60 / beat > 150);
+  const opening = Array.from({ length: OPENING_BARS }, (_, bar) => arrange(beat, bar));
+  const score = Array.from({ length: FESTIVAL_BARS }, (_, bar) => arrange(beat, OPENING_BARS + bar));
+  const said = (bar) => score[bar].filter(({ made }) => made).map(({ voice }) => voice.replace("crowd.", ""));
+  // Every note of the khaen, the lute and the wooden bars is in its lai, that of the people's bars too.
+  for (const { voice, key } of [...opening, ...score].flat()) if (["khaen", "phin", "lanat", "crowd.leader", "crowd.choir"].includes(voice)) assert.ok(LAI.title.includes(key % 12), `${voice} ${key}`);
+  // The melody is the one of the title, bar by bar.
+  LAOS_SONGS.title.bars.forEach((melody, bar) => {
+    const heard = new Set(score[bar].filter(({ voice, gain }) => voice === "khaen" && gain > 0.07).map(({ at, key }) => `${Math.round((at / beat) * 2)}:${key}`));
+    assert.deepEqual([...heard], melody.flatMap((key, step) => (key ? [`${step}:${key}`] : [])), `bar ${bar}`);
+  });
+  // Before it a khaen and people who sing, slowly; what plays beside them stays below the voices.
+  const level = (part) => part.reduce((sum, { gain }) => sum + gain, 0);
+  assert.ok(opening[0].every(({ voice }) => ["khaen", "khong", "noise"].includes(voice)), "nothing that has to be computed first");
+  for (const bar of [1, 2, 3]) {
+    const [people, band] = [true, false].map((made) => Math.max(...opening[bar].filter((one) => Boolean(one.made) === made).map(({ gain }) => gain)));
+    assert.ok(people > band * 2, `bar ${bar}`);
+  }
+  // From there it grows with every bar and becomes faster, up to the dance.
+  for (const bar of [4, 5, 6]) assert.ok(level(opening[bar]) > level(opening[bar - 1]), `bar ${bar}`);
+  assert.ok(level(score[0]) > level(opening[7]));
+  const paces = Array.from({ length: OPENING_BARS + 1 }, (_, bar) => barLength("laosTitle", bar));
+  for (let bar = 1; bar < paces.length; bar += 1) assert.ok(paces[bar] <= paces[bar - 1] && paces[bar] > paces[bar - 1] * 0.94, `bar ${bar}`);
+  assert.ok(paces.at(-1) < paces[0] && barLength("laosTitle", 20) === beat * 4);
+  // Nothing stops for the shouts: the drums, the bass, the lute and the khaen play on beneath them, and
+  // the cheer before the dance lasts into it.
+  const steps = (part) => new Set(part.filter(({ voice }) => voice === "drum").map(({ at }) => Math.floor(at / beat + 1e-6))).size;
+  for (const [bar, part] of [...opening.slice(5), ...score].entries()) assert.equal(steps(part), 4, `bar ${bar + 5}`);
+  for (const part of [opening[7], score[22], score[23]]) for (const voice of ["khaen", "phin", "lanat"]) assert.ok(part.some((one) => one.voice === voice && one.at >= beat * 2), voice);
+  for (const part of [opening[7], score[23]]) assert.ok(part.some(({ voice, at, len }) => voice === "crowd.cheer" && at > 0 && at + len > beat * 5));
+  assert.ok(!opening.slice(0, 6).flat().some(({ voice }) => voice === "crowd.cheer"));
+  // One sings a line and all repeat it, before the race and in the middle of the dance.
+  const sung = (part, who) => part.filter(({ voice }) => voice === `crowd.${who}`).map(({ key }) => key);
+  for (const [one, two] of [[opening[1], opening[2]], [opening[3], opening[4]], [score[16], score[18]], [score[17], score[19]], [score[20], score[21]]]) {
+    assert.ok(sung(one, "leader").length && !sung(one, "choir").length);
+    assert.deepEqual(sung(two, "choir"), sung(one, "leader"));
+  }
+  assert.deepEqual(sung(opening[5], "choir"), sung(opening[5], "leader"));
+  // At the end everybody sings the rag from its beginning.
+  for (let bar = 0; bar < 8; bar += 1) assert.deepEqual(sung(score[24 + bar], "choir"), LAOS_SONGS.title.bars[bar].filter(Boolean));
+  for (const bar of [0, 8, 24]) assert.ok(arrange(beat, OPENING_BARS + bar).some(({ voice }) => voice === "crowd.cheer"));
+  assert.ok(score.every((_, bar) => said(bar).includes("claps")));
+  assert.deepEqual(Object.keys(CROWD).filter((name) => !score.flat().some(({ voice }) => voice === `crowd.${name}`)), []);
+  // A note is as long as its sound, or it would break off.
+  for (const [name, { make, fixed }] of Object.entries(CROWD)) if (fixed) assert.ok(Math.abs(make(8000)[0].length / 8000 - CROWD_SECONDS[name]) < 0.01, name);
+});
+
+test("the third word of the logo is drawn, letter by letter, and can be there several times", async () => {
+  const { LAOS_SASH, laosLetter } = await import("../src/burger-laos-word.js");
+  const letters = [..."Laos"].map(laosLetter);
+  assert.equal(new Set(letters).size, 4);
+  for (const picture of [...letters, LAOS_SASH]) {
+    assert.match(picture, /^<svg [^>]*aria-hidden="true">.*<\/svg>$/);
+    assert.doesNotMatch(picture, / id=|url\(|NaN|undefined/);
+  }
+  // The flower turns round while the others sway, and ends as it began.
+  const [sway, bloom] = [1, 2].map((index) => logoMove("laos", index, 0, "laos").frames);
+  assert.notDeepEqual(sway, bloom);
+  assert.match(bloom.at(-2).transform, /rotate\(720deg\)/);
 });

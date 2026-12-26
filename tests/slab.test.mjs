@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { pictureCard } from "../src/picture-card.js";
-import { slabExit, slabFlight, slabLean, slabReturn, slabTurn, slabTurns } from "../src/slab.js";
+import { GLASS_COVER, SMALL_BLOCK, pictureCard } from "../src/picture-card.js";
+import { blockRise, slabExit, slabFlight, slabLean, slabReturn, slabTurn, slabTurns } from "../src/slab.js";
 
 const numbers = ({ transform }) => transform.match(/-?[\d.]+(?=px|\)|deg)/g).map(Number);
 
@@ -71,4 +71,20 @@ test("covers and people are the same card", () => {
   assert.match(card, /^<picture-card class="picture-card is-cover"[^>]* swaying [^>]*>.*--picture:url\('a'\).*slab-back.*slab-face/);
   assert.doesNotMatch(pictureCard("url('a')"), /swaying/);
   for (const name of ["main", "session-view", "gallery"]) assert.match(readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"), /pictureCard\(/, name);
+});
+
+test("the block of glass on the ledge starts on the small picture, turns round once and faces the front at rest", () => {
+  const { flight, turn, shine } = blockRise({ left: 400, top: 800, width: 68, height: 68 }, { left: 300, top: 250, width: 196, height: 196 });
+  assert.match(flight[0].transform, /^translate\(36\.00px, 486\.00px\) scale\(0\.3469\)$/);
+  assert.equal(flight.at(-1).transform, "translate(0.00px, 0.00px) scale(1.0000)");
+  const angles = turn.map(({ transform }) => Number(transform.match(/-?[\d.]+/)[0]));
+  assert.deepEqual([angles[0], angles.at(-1)], [0, 360]);
+  assert.ok(angles.every((angle, index) => !index || angle >= angles[index - 1]), "always the same way round");
+  assert.deepEqual([shine[0].offset, shine.at(-1).offset, shine.at(-1).filter], [0, 1, "brightness(1)"]);
+  const card = readFileSync(new URL("../src/picture-card.js", import.meta.url), "utf8");
+  assert.match(card, /"--card-block"\)\.trim\(\) === "1"/, "the set decides, for covers as for people");
+  assert.match(GLASS_COVER, /glass-cover/);
+  for (const [name, glass] of [["main", /\$\{.*GLASS_COVER/], ["session-view", /\$\{.*SMALL_BLOCK/]]) assert.match(readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"), glass, "small pictures have the same glass");
+  assert.equal(SMALL_BLOCK.match(/glass-layer/g).length, 12);
+  assert.doesNotMatch(pictureCard("url('a')"), /glass-layer|glass-cover/, "elsewhere a card is thin");
 });

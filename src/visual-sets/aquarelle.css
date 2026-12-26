@@ -141,6 +141,7 @@
   --light-core: transparent;
   --light-rim: transparent;
   --card-moves: 0;
+  --card-block: 0;
   --card-lean: 0;
   --shelf-lean: 0;
   --card-round: 2px;
@@ -263,7 +264,7 @@
 #app#app[data-visual-set="aquarelle"]:is([data-theme="light"], [data-theme="system-dark"]) .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass,
 #app#app[data-visual-set="aquarelle"]:is([data-theme="light"], [data-theme="system-dark"]) .window.window .button-board.titlebar {
   background:
-    linear-gradient(90deg, color-mix(in srgb, var(--system-accent) 65%, #6fb0ff) calc(100% - var(--wash-at) - 36px), color-mix(in srgb, var(--system-accent) 88%, #0b2a66) calc(100% - var(--wash-at) - 10px)) 0 0 / 100% calc(var(--bar-size) + var(--bar-border)) no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--system-accent) 65%, #6fb0ff) calc(100% - var(--wash-at) - 50px), color-mix(in srgb, var(--system-accent) 88%, #0b2a66) calc(100% - var(--wash-at) - 10px)) 0 0 / 100% calc(var(--bar-size) + var(--bar-border)) no-repeat,
     linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 65%, #6fb0ff) var(--bar-size), color-mix(in srgb, var(--system-accent) 88%, #0b2a66) 60%) 0 0 / 6px 100% no-repeat,
     color-mix(in srgb, var(--system-accent) 88%, #0b2a66) !important;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--system-accent) 65%, #6fb0ff) 62%, #ffffff), var(--cast-float) !important;
@@ -277,7 +278,7 @@
 #app#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass,
 #app#app[data-visual-set="aquarelle"]:not([data-theme="light"], [data-theme="system-dark"]) .window.window .button-board.titlebar {
   background:
-    linear-gradient(90deg, color-mix(in srgb, var(--system-accent) 62%, #1f52b0) calc(100% - var(--wash-at) - 36px), color-mix(in srgb, var(--system-accent) 44%, #0f3585) calc(100% - var(--wash-at) - 10px)) 0 0 / 100% calc(var(--bar-size) + var(--bar-border)) no-repeat,
+    linear-gradient(90deg, color-mix(in srgb, var(--system-accent) 62%, #1f52b0) calc(100% - var(--wash-at) - 50px), color-mix(in srgb, var(--system-accent) 44%, #0f3585) calc(100% - var(--wash-at) - 10px)) 0 0 / 100% calc(var(--bar-size) + var(--bar-border)) no-repeat,
     linear-gradient(180deg, color-mix(in srgb, var(--system-accent) 62%, #1f52b0) var(--bar-size), color-mix(in srgb, var(--system-accent) 44%, #0f3585) 60%) 0 0 / 6px 100% no-repeat,
     color-mix(in srgb, var(--system-accent) 44%, #0f3585) !important;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--system-accent) 62%, #1f52b0) 62%, #ffffff), var(--cast-float) !important;
@@ -288,8 +289,8 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--lively-accent) 30%, #0b2a66) 70%, #ffffff), var(--cast-lift) !important;
 }
 
-/* The squares, as on the bar this look comes from: eleven of them in five columns and four rows, in
-   four tones and with a soft shadow at the lower right. The rows share the height of the bar,
+/* The squares, an ox that goes to the left: horns, head and muzzle, the back, two legs and the raised tail, with a
+   cut that goes aslant through its rear, where it breaks up. Fifteen of them in seven columns and four rows, in four tones and with a soft shadow at the lower right. The rows share the height of the bar,
    whatever it is, so the picture is the same in every one. */
 #app#app[data-visual-set="aquarelle"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .window-glass::before,
 #app#app[data-visual-set="aquarelle"] .window.is-csd.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .csd-drag-space::before,
@@ -300,22 +301,26 @@
   right: var(--wash-at);
   left: auto;
   bottom: auto;
-  width: calc(5 * round(down, (var(--bar-size) - 4px) / 4, 1px));
+  width: calc(7 * round(down, (var(--bar-size) - 4px) / 4, 1px));
   height: auto;
-  aspect-ratio: 5 / 4;
+  aspect-ratio: 7 / 4;
   translate: 0 round(-50%, 1px);
   background:
-    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 62%, #ffffff) 0 0) 0% 0% / 16% 20% no-repeat,
-    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 23.81% 0% / 16% 20% no-repeat,
-    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 70%, #8fa6cc) 0 0) 71.43% 0% / 16% 20% no-repeat,
-    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 62%, #ffffff) 0 0) 23.81% 31.25% / 16% 20% no-repeat,
-    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 47.62% 31.25% / 16% 20% no-repeat,
-    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 92%, #ffffff) 0 0) 95.24% 31.25% / 16% 20% no-repeat,
-    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 23.81% 62.5% / 16% 20% no-repeat,
-    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 71.43% 62.5% / 16% 20% no-repeat,
-    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 62%, #ffffff) 0 0) 23.81% 93.75% / 16% 20% no-repeat,
-    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 47.62% 93.75% / 16% 20% no-repeat,
-    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 95.24% 93.75% / 16% 20% no-repeat;
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 62%, #ffffff) 0 0) 0% 0% / 11.43% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 62%, #ffffff) 0 0) 32.26% 0% / 11.43% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 92%, #ffffff) 0 0) 80.65% 0% / 11.43% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 62%, #ffffff) 0 0) 0% 31.25% / 11.43% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 62%, #ffffff) 0 0) 16.13% 31.25% / 11.43% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 32.26% 31.25% / 11.43% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 70%, #8fa6cc) 0 0) 48.39% 31.25% / 11.43% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 64.52% 31.25% / 11.43% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 92%, #ffffff) 0 0) 96.77% 31.25% / 11.43% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 62%, #ffffff) 0 0) 16.13% 62.5% / 11.43% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 32.26% 62.5% / 11.43% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 48.39% 62.5% / 11.43% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 70%, #8fa6cc) 0 0) 80.65% 62.5% / 11.43% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 84%, #ffffff) 0 0) 48.39% 93.75% / 11.43% 20% no-repeat,
+    linear-gradient(color-mix(in srgb, color-mix(in srgb, var(--system-accent) 64%, #4a86dc) 92%, #ffffff) 0 0) 96.77% 93.75% / 11.43% 20% no-repeat;
   filter: drop-shadow(1px 1px 1px rgb(8 34 96 / 0.34));
   pointer-events: none;
 }
@@ -329,7 +334,7 @@
 
 #app#app[data-visual-set="aquarelle"] .window.is-csd:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .csd-drag-space {
   position: relative;
-  flex: 1 0 calc(5 * round(down, (var(--bar-size) - 4px) / 4, 1px) + 2px + var(--to-wash));
+  flex: 1 0 calc(7 * round(down, (var(--bar-size) - 4px) / 4, 1px) + 2px + var(--to-wash));
 }
 
 #app#app#app[data-visual-set="aquarelle"] .window.is-csd.is-focused .csd-drag-space::before {
@@ -337,7 +342,7 @@
   right: var(--to-wash);
 }
 
-@container window (max-width: 390px) {
+@container window (max-width: 410px) {
   #app#app#app[data-visual-set="aquarelle"] .window.is-csd:not(.is-maximized) .csd-drag-space {
     flex-basis: 8px;
   }
@@ -349,7 +354,7 @@
 
 /* A long title ends before the squares. The buttons at the end stand in that room already. */
 #app#app[data-visual-set="aquarelle"]:not([data-title-place="end"], [data-title-place="center"]) .window:not(.is-csd, .is-maximized) > .titlebar > .window-app-button {
-  margin-inline-end: calc(var(--wash-at) + 5 * round(down, (var(--bar-size) - 4px) / 4, 1px) - var(--end-controls) * 24px - 14px);
+  margin-inline-end: calc(var(--wash-at) + 7 * round(down, (var(--bar-size) - 4px) / 4, 1px) - var(--end-controls) * 24px + 8px);
 }
 
 /* A title at the right would lie on the squares: there the one blue runs into the other. */
@@ -390,6 +395,11 @@
 
 #app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .window-title {
   font-weight: 700;
+}
+
+/* A picture of a bar is blue in a maximized window too, whose own bar is not. */
+#app#app#app[data-visual-set="aquarelle"] .window .button-board.titlebar .window-app-button:not(.is-menu-open) :is(*, .window-title) {
+  color: #ffffff !important;
 }
 
 /* That the title opens a menu shows when the pointer is there. */
@@ -460,7 +470,7 @@
 }
 
 #app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button).is-menu-open,
-#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button).is-menu-open .icon {
+#app#app#app#app[data-visual-set="aquarelle"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button).is-menu-open :is(.icon, .window-title) {
   border-radius: 3px !important;
   background: rgb(var(--lg-tint)) !important;
   color: var(--ink) !important;
@@ -514,6 +524,76 @@
   border-radius: 2px !important;
   background: none !important;
   box-shadow: none !important;
+  color: var(--ink) !important;
+}
+
+/* The clock lies on the deep colour, also when nothing goes on beside it. */
+#app#app#app[data-visual-set="aquarelle"] .statusbar .status-center:not(.has-dynamic) .island-clock-button.island-clock-button {
+  color: var(--island-ink) !important;
+}
+
+/* The buttons of a window that fills the screen are the outlines of its title bar, in ink as they lie on paper.
+   The sign for its former size is two sheets. */
+#app#app#app[data-visual-set="aquarelle"] .statusbar .statusbar-window-controls .win-control {
+  position: relative;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--ink-rgb) / 0.42) !important;
+  color: rgb(var(--ink-rgb) / 0.76) !important;
+  opacity: 1 !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .statusbar .statusbar-window-controls .win-control.win-close {
+  color: var(--ink) !important;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .statusbar .statusbar-window-controls .win-control svg.icon {
+  color: inherit !important;
+  opacity: 1 !important;
+  stroke-width: 3.4;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .statusbar .statusbar-window-controls :is(.win-minimize, .win-maximize) svg.icon {
+  display: none;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .statusbar .statusbar-window-controls :is(.win-minimize, .win-maximize)::before,
+#app#app#app[data-visual-set="aquarelle"] .statusbar .statusbar-window-controls .win-maximize::after {
+  position: absolute;
+  box-sizing: border-box;
+  content: "";
+}
+
+#app#app#app[data-visual-set="aquarelle"] .statusbar .statusbar-window-controls .win-minimize::before {
+  bottom: 5px;
+  left: 5px;
+  width: 7px;
+  height: 2px;
+  background: currentColor;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .statusbar .statusbar-window-controls .win-maximize::before {
+  bottom: 5px;
+  left: 5px;
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+  border-top-width: 2px;
+}
+
+#app#app#app[data-visual-set="aquarelle"] .statusbar .statusbar-window-controls .win-maximize::after {
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 2px 1px 0 0;
+}
+
+#app#app#app#app[data-visual-set="aquarelle"] .statusbar .statusbar-window-controls .win-control:hover {
+  background: color-mix(in srgb, #f5b75a 22%, var(--opaque-bg)) !important;
+  box-shadow: inset 0 0 0 1px #d98a1c !important;
   color: var(--ink) !important;
 }
 
@@ -864,7 +944,7 @@
 }
 
 /* ---------- Waiting: a stroke that runs through a groove ---------- */
-#app#app#app#app[data-visual-set="aquarelle"] .wait-ring {
+#app#app#app#app[data-visual-set="aquarelle"] .wait-ring:not(.is-round) {
   width: calc(var(--wait-size) * 2);
   height: max(6px, calc(var(--wait-size) * 0.24));
   overflow: hidden;
@@ -873,11 +953,11 @@
   animation: none !important;
 }
 
-#app#app[data-visual-set="aquarelle"] .wait-ring::before {
+#app#app[data-visual-set="aquarelle"] .wait-ring:not(.is-round)::before {
   content: none;
 }
 
-#app#app[data-visual-set="aquarelle"] .wait-ring::after {
+#app#app[data-visual-set="aquarelle"] .wait-ring:not(.is-round)::after {
   inset: 2px;
   -webkit-mask: none;
   mask: none;

@@ -462,6 +462,7 @@
    line around them, their shadow, and the light that wanders over them */
 #app {
   --card-moves: 1;
+  --card-block: 0;
   --card-lean: 1;
   --shelf-lean: 1;
   --card-round: var(--round-panel);

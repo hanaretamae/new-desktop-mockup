@@ -31,7 +31,21 @@ export default {
     ["maximize", "No aurora", "Where others have curtains of light there is one plain dark tone of the accent color, like the ground of a screen."],
     ["text", "White words on it", "It is dark enough for white words in both themes, and it never moves."],
   ],
+  titlebars: [
+    ["window", "Stripes say who is in use", "The bar of the window in use has fine stripes in the accent color. All others are gray."],
+    ["check", "The title keeps its plate", "With its menu open the plate is light and pushed in, with dark words."],
+    ["maximize", "Large buttons", "At full size from the start, close together, and with their signs in every window."],
+  ],
+  statusbar: [
+    ["window", "A gray plate", "Everything on it that can be pressed is a plate of its own. What is on is pushed in."],
+    ["timer", "The clock is a display", "Dark and sunken in both themes, with light words, whether something goes on beside it or not."],
+  ],
+  wallpaper: [
+    ["stack", "One color, one stamp", "Most desktops of the time were one plain color. Some had their mark pressed into it, tile by tile, in tones of the same color."],
+    ["grid", "Whole dots", "It is drawn anew for each size of the screen, so no dot is blurred. If it moves, the stamps are pushed in one after the other, as buttons are."],
+  ],
   notes: {
+    logo: "The head cut from a thick plate and turned a little, before a disc in two blues. It is printed, so its edges are smooth.",
     switchOff: "Flat, without an edge. It still shows whether it is on. A setting that means nothing at all here is left out instead.",
     options: "One of a few, in a sunken groove. The chosen one is filled with the accent color.",
     color: "One of your own, with its value, on a square field.",

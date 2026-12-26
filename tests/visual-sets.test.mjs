@@ -315,5 +315,57 @@ test("nothing lies over the scroll bar of a window", async () => {
 
 test("the sets stand in the same order everywhere", async () => {
   const [{ ICON_SETS }, { SOUND_SETS }, { THEME_SETS }, { SCREEN_SETS }] = await Promise.all(["icons", "sounds", "theme-sets", "screen-sets"].map((name) => import(`../src/${name}.js`)));
-  for (const sets of [VISUAL_SETS, ICON_SETS, SOUND_SETS, THEME_SETS, SCREEN_SETS.boot, SCREEN_SETS.login, SCREEN_SETS.lock]) assert.deepEqual(sets.map(({ id }) => id), ["aurora", "aquarelle", "bevel"]);
+  for (const sets of [VISUAL_SETS, ICON_SETS, SOUND_SETS, THEME_SETS, SCREEN_SETS.boot, SCREEN_SETS.login, SCREEN_SETS.lock]) assert.deepEqual(sets.map(({ id }) => id), ["aurora", "pebble", "enamel", "aquarelle", "bevel"]);
+});
+
+test("Enamel coats everything in the accent, and clipboard cards have the inks of a page by day", () => {
+  const css = readFileSync(new URL("../src/visual-sets/enamel.css", import.meta.url), "utf8");
+  const tints = [...css.matchAll(/--lg-tint: ([^;]+);/g)].map(([, value]) => value).filter((value) => !value.startsWith("inherit"));
+  assert.equal(tints.length, 4);
+  for (const tint of tints) assert.match(tint, /^from oklch\(from var\(--system-accent\) .* r g b$/);
+  assert.match(css, /\[data-theme="light"\] :is\([^)]*\.shelf-card-clip:not\(\.has-image\)\),[^{]*\{[^}]*--ink: #0c121d;/);
+});
+
+test("sets with a light page for code give its numbers and tabs dark inks", () => {
+  for (const id of ["pebble", "enamel", "aquarelle"]) {
+    const css = readFileSync(new URL(`../src/visual-sets/${id}.css`, import.meta.url), "utf8");
+    assert.match(css, /\[data-theme="light"\] \.code-gutter \{\s*color: #[4-6][0-9a-f]{5} !important;/, id);
+  }
+});
+
+test("Enamel has an aurora and thick pictures, and hides only the light under the pointer", () => {
+  const css = readFileSync(new URL("../src/visual-sets/enamel.css", import.meta.url), "utf8");
+  assert.match(css, /--aurora-light: 1;/);
+  assert.match(css, /--card-moves: 1;/);
+  assert.doesNotMatch(css, /aurora-light\) \{|\.on-aurora \{\s*background/, "nothing covers it");
+});
+
+test("the pictures of the screens have white words on a wallpaper that is dark in both themes", async () => {
+  const { screenSetChoice } = await import("../src/set-previews.js");
+  assert.match(screenSetChoice("lock", "aurora", "stage"), /data-tone="light" style="[^"]*--session-tone:255 255 255"/);
+  assert.doesNotMatch(screenSetChoice("lock", "aurora", "bloom"), /--session-tone:255/);
+});
+
+test("the buttons of a maximized window have the colours of the design in the status bar", () => {
+  const base = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  for (const name of ["close", "minimize", "maximize"]) assert.ok(!base.includes(`\n.window-controls:hover .win-${name} {`), name);
+  assert.match(base, /\.statusbar-window-controls:hover \.win-control \{[^}]*var\(--system-accent\)/);
+  for (const { id, stylesheet } of VISUAL_SETS.slice(1)) {
+    const css = readFileSync(new URL(`../src/visual-sets/${stylesheet}`, import.meta.url), "utf8");
+    assert.match(css, /\.statusbar \.statusbar-window-controls \.win-control[^{]*\{[^}]*background: [^;]*!important/, id);
+  }
+});
+
+test("the mark at the edge that shows the desktop lies in the status bar", () => {
+  // It is drawn in a box that is higher than the bar, so a place in percent would be below it.
+  for (const { id, stylesheet } of VISUAL_SETS) {
+    const css = readFileSync(new URL(`../src/visual-sets/${stylesheet}`, import.meta.url), "utf8");
+    for (const [, value] of css.matchAll(/--desktop-edge: ([^;]*);/g)) assert.match(value, /\/ 100% 42px no-repeat|var\(--statusbar-height\)/, id);
+  }
+});
+
+test("Enamel: window buttons take two thirds of the bar, and the permissions in use are a lit pane", () => {
+  const css = readFileSync(new URL("../src/visual-sets/enamel.css", import.meta.url), "utf8");
+  assert.match(css, /\.titlebar \{\s*--window-button-size: round\(calc\(var\(--titlebar-size\) \* 0\.68\), 2px\);/);
+  assert.match(css, /\.permission-summary \{[^}]*border-radius: 3px;/);
 });

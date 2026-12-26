@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import { CLIPBOARD_DEFS, FILES } from "../src/data.js";
 import { artInside, extensionOf, fileIcon, thumbnailOf } from "../src/file-art.js";
-import { driveItems, driveOf, freeSpace, fileArtName, filePath, filesAt, folderAt, isFolder, joinPath, pathIcon, pathsIcon } from "../src/folders.js";
+import { driveItems, driveOf, freeSpace, fileArtName, filePath, homeFolderOf, filesAt, folderAt, isFolder, joinPath, pathIcon, pathsIcon } from "../src/folders.js";
 import { ICONS } from "../src/icons.js";
 import ja from "../src/locales/ja.js";
 import { addDroppedEntries, createInitialState } from "../src/state.js";
@@ -140,4 +140,13 @@ test("the drives are folders that say how full they are", async () => {
   }
   assert.deepEqual(["~/Documents", "/boot/EFI", "/bootleg", "/media/HIRUNDO/Backups"].map((path) => driveOf(path).name), ["Shorthorn", "EFI", "Shorthorn", "HIRUNDO"]);
   assert.deepEqual(drives.map(fileArtName), ["drive", "drive", "externalDrive"]);
+});
+
+test("the bar over a folder of the home knows which one it lies in", async () => {
+  assert.deepEqual(["~/Music", "~/Music/Demos/One", "~/Musical", "~", "/etc", undefined].map(homeFolderOf), ["music", "music", null, null, null, null]);
+  const { readFileSync } = await import("node:fs");
+  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const homes = folderAt("~").filter((item) => /Folder$/.test(fileArtName({ ...item, count: item.count ?? 1, path: `~/${item.name}` })) && homeFolderOf(`~/${item.name}`)).map(({ name }) => name.toLowerCase());
+  assert.ok(homes.length >= 8);
+  for (const home of homes) assert.ok(css.includes(`.files-main[data-home="${home}"] {`), home);
 });

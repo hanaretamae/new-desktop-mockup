@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { allStyles } from "./stylesheet.mjs";
 import { readFileSync } from "node:fs";
+import { OS_LINES } from "../src/session.js";
 
 import { auroraScene, hangSheet, renderPearl, renderSculpture, rgb, sculptureMesh } from "../src/prism-wallpaper.js";
 import { parseColor, pickWallpaperAccent, relativeLuminance } from "../src/color.js";
@@ -9,7 +10,9 @@ import { WALLPAPERS } from "../src/data.js";
 import { auroraColors } from "../src/aurora.js";
 import { SYSTEM_LIGHT } from "../src/brand.js";
 import { MEADOW_LAYERS, meadowScene } from "../src/meadow-wallpaper.js";
-import { washScene } from "../src/wash-wallpaper.js";
+import { STAMP_FRAGMENT, STAMP_TURNS, stampScene, stampTurn } from "../src/stamp-wallpaper.js";
+import { washLight } from "../src/wash-light.js";
+import { washOx } from "../src/wash-wallpaper.js";
 import { HORN_LAYERS, PRESSED, hornScene } from "../src/horn-wallpaper.js";
 import { WALLPAPER_COLORS, groupPalettes, pictureSize } from "../src/wallpaper.js";
 
@@ -187,6 +190,26 @@ test("the Meadow wallpaper is the same meadow every time, whole and in layers", 
   assert.ok(pickWallpaperAccent(WALLPAPERS.find(({ id }) => id === "meadow").accents));
 });
 
+test("the Stage and Pebbles wallpapers are the same every time, whole and in layers", async () => {
+  const { STAGE_LAYERS, stageScene } = await import("../src/stage-wallpaper.js");
+  const { PEBBLE_FRAGMENT, PEBBLE_LAYERS, pebbleScene } = await import("../src/pebble-wallpaper.js");
+  for (const [id, scene, layers] of [["stage", stageScene, STAGE_LAYERS], ["pebbles", pebbleScene, PEBBLE_LAYERS]]) {
+    for (const tone of ["light", "dark"]) for (const only of ["", ...layers]) {
+      const svg = scene(tone, only);
+      assert.equal(svg, scene(tone, only));
+      assert.doesNotMatch(svg, /undefined|NaN/, `${id} ${only}`);
+      for (const [, name] of svg.matchAll(/url\(#([\w-]+)\)/g)) assert.ok(svg.includes(`id="${name}"`), name);
+    }
+    assert.ok(css.includes(`data-wallpaper="${id}"][data-theme="light"] .wallpaper`), id);
+    assert.ok(pickWallpaperAccent(WALLPAPERS.find((wallpaper) => wallpaper.id === id).accents), id);
+  }
+  const plate = stageScene("light", "plate");
+  assert.equal(plate.match(/<path transform="translate\(/g).length, 2 * OS_LINES[1].length, "each letter of the name, and its glow");
+  assert.doesNotMatch(plate, /<text/, "a picture has no fonts to rely on");
+  assert.doesNotMatch(PEBBLE_FRAGMENT, /undefined|NaN/);
+  assert.equal(WALLPAPERS.find(({ id }) => id === "stage").dark, true, "words on it are white in both themes");
+});
+
 test("the worker hands over pictures that outlive it", () => {
   assert.doesNotMatch(worker, /transferToImageBitmap/, "such a picture can be lost when the worker ends");
 });
@@ -198,15 +221,67 @@ test("a window on its way out of a shelf does not hide that shelf", () => {
   assert.match(main, /onfinish = flight\.oncancel = \(\) => \{\s*element\.classList\.remove\("is-from-shelf"\);\s*scheduleShelfOcclusion\(\)/);
 });
 
-test("the Wash wallpaper is the same wash every time, and does not move", async () => {
+test("the Wash wallpaper is soft blue light with a trace of the warm colours of the logo", async () => {
   const { DRAWN_MOTIONS } = await import("../src/drawn-wallpaper.js");
-  assert.notEqual(washScene("light"), washScene("dark"));
+  const [width, height] = [320, 200];
   for (const tone of ["light", "dark"]) {
-    assert.equal(washScene(tone), washScene(tone));
-    assert.match(washScene(tone), /^<svg [\s\S]*<\/svg>$/);
-    assert.doesNotMatch(washScene(tone), /NaN|undefined/);
+    const whole = washLight(tone, width, height);
+    assert.deepEqual(washLight(tone, width, height), whole, "the same every time");
+    let [blue, warm, jump] = [0, 0, 0];
+    for (let at = 0; at < whole.length; at += 4) {
+      const more = whole[at + 2] - whole[at];
+      if (more > 20) blue += 1;
+      else if (more < 0) warm += 1;
+      if ((at / 4) % width) for (let part = 0; part < 3; part += 1) jump = Math.max(jump, Math.abs(whole[at + part] - whole[at + part - 4]));
+    }
+    const all = width * height;
+    assert.ok(blue / all > 0.5, `${tone}: blue ${blue / all}`);
+    assert.ok(warm / all > 0.001 && warm / all < 0.04, `${tone}: warm ${warm / all}`);
+    assert.ok(jump < 24, `${tone}: nothing in it has an edge, ${jump}`);
+    // Several helpers work out a part of the rows each; the layers of the movement lie over each other as the whole does.
+    const lower = washLight(tone, width, height, { top: 70 });
+    assert.ok(lower.every((value, at) => Math.abs(value - whole[70 * width * 4 + at]) <= 1));
+    const [sky, veil] = ["sky", "veil"].map((layer) => washLight(tone, width, height, { layer }));
+    assert.ok(whole.every((value, at) => {
+      if (at % 4 === 3) return value === 255;
+      const alpha = veil[at - (at % 4) + 3] / 255;
+      return Math.abs(sky[at] * (1 - alpha) + veil[at] * alpha - value) <= 3;
+    }), tone);
+    assert.doesNotMatch(washOx(tone, undefined, true), /NaN|undefined/);
   }
-  assert.ok(DRAWN_MOTIONS.meadow && !DRAWN_MOTIONS.wash);
+  assert.deepEqual(DRAWN_MOTIONS.wash.layers, ["sky", "veil", "ox"]);
+  assert.match(washOx("light", { width: 1432, height: 830 }), /^<svg [^>]*width="1432" height="830"/, "a layer has the shape of the screen, or it would be squashed");
+  assert.match(washOx("light"), /M1306 92h29/, "the ox stays at the upper right");
   assert.match(css, /data-wallpaper="wash"\]\[data-theme="light"\] \.wallpaper/);
   assert.ok(pickWallpaperAccent(WALLPAPERS.find(({ id }) => id === "wash").accents));
+});
+
+test("the Stamps are one colour in few tones and whole dots, for any size of screen, and are pushed in by steps", async () => {
+  const { DRAWN_MOTIONS } = await import("../src/drawn-wallpaper.js");
+  for (const tone of ["light", "dark"]) {
+    const scene = stampScene(tone, "", { width: 1441, height: 901 });
+    assert.equal(scene, stampScene(tone, "", { width: 1441, height: 901 }));
+    assert.match(scene, /^<svg [^>]*viewBox="0 0 1441 901" width="1441" height="901" shape-rendering="crispEdges">/);
+    assert.doesNotMatch(scene, /NaN|undefined|Gradient|filter|opacity|d=""/);
+    for (const [, x, y] of scene.matchAll(/<use [^>]*x="([^"]+)" y="([^"]+)"/g)) assert.ok(Number.isInteger(+x) && Number.isInteger(+y));
+    assert.equal(new Set(scene.match(/fill="#\w+"/g)).size, 7, "the ground, three lit and three dim");
+  }
+  assert.notEqual(stampTurn(0, 0), stampTurn(1, 0));
+  for (const [column, row] of [[-9, -7], [0, 0], [30, 12]]) assert.ok(stampTurn(column, row) >= 0 && stampTurn(column, row) < STAMP_TURNS);
+  assert.match(STAMP_FRAGMENT, /floor\(time \* 4\.0\)/, "by steps");
+  assert.deepEqual(DRAWN_MOTIONS.weave.layers, ["form"]);
+});
+
+test("a design without animations lets the wallpaper move once that is asked for", () => {
+  const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.match(main, /function wallpaperRests\(\) \{\s*if \(setHas\("animations"\)\) return prefersReducedMotion\(\);\s*const moves = ui\.wallpaperPlace === "desktop" \? ui\.wallpaperMoves : screenMoves\(ui\.wallpaperPlace\);\s*return !moves/);
+  assert.match(main, /reduced: wallpaperRests,\s*cuts: prefersReducedMotion/);
+});
+
+test("the clock on a solid bar can be read whatever the wallpaper is like", () => {
+  const css = ["aquarelle", "bevel"].map((id) => readFileSync(new URL(`../src/visual-sets/${id}.css`, import.meta.url), "utf8")).join("");
+  assert.match(css, /data-visual-set="bevel"\] \.status-center \.island-clock-button::before \{\s*opacity: 1;/, "a display of its own");
+  assert.match(css, /data-visual-set="aquarelle"\] \.statusbar \.status-center:not\(\.has-dynamic\) [^{]*\{\s*color: var\(--island-ink\)/);
+  assert.match(css, /\.is-menu-open :is\(\.icon, \.window-title\) \{[^}]*color: var\(--ink\)/, "nor is the title white on paper while its menu is open");
+  assert.match(css, /data-visual-set="bevel"\]\[data-theme="light"\] \.popover-island \{[^}]*--ink: #000000;[^}]*--island-bg: #c6c6c6/, "black on grey in the panel of the clock too");
 });

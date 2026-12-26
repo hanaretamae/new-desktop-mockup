@@ -20,6 +20,27 @@ export const SHORTHORN_HEAD = `M${HALF[0].join(" ")}${HALF.slice(1).map((curve) 
 // gaps between horns, ears and muzzle alone show the head.
 export const shorthornMark = (className = "") => `<svg class="shorthorn ${className}" viewBox="1.4 2.1 21.2 21.2" fill="currentColor" aria-hidden="true" focusable="false"><path d="${SHORTHORN_HEAD}"/></svg>`;
 
+// The logo of the design Enamel: the head cast from thick clear glass. Light falls in at the brow and gathers in the
+// muzzle; between them the glass is deep blue along its wall, and a fine line runs where the wall ends within. No ball
+// and no gloss with an edge.
+// `id` goes before the names within it: a page may show several, and a hidden one must not lend its own.
+const HEAD = `<path d="${SHORTHORN_HEAD}" stroke-linejoin="round"`;
+const stops = (list) => list.map(([offset, color, opacity = 1]) => `<stop offset="${offset}" stop-color="${color}" stop-opacity="${opacity}"/>`).join("");
+const GLASS = {
+  body: [[0, "#a9d4fb", 0.85], [0.4, "#5ea4ee", 0.7], [0.72, "#4a93e6", 0.72], [1, "#b8efff", 0.95]],
+  wall: [[0, "#1c50ae", 0.95], [0.55, "#123f98", 0.9], [0.85, "#2a78d2", 0.6], [1, "#58c2f0", 0.3]],
+  line: [[0, "#fff"], [0.3, "#fff", 0.75], [0.6, "#fff", 0.2], [1, "#fff", 0.75]],
+};
+export const glassMark = (id = "ox") => `<svg class="shorthorn is-glass" viewBox="1.1 1.8 21.8 21.8" aria-hidden="true" focusable="false"><defs>
+  ${Object.entries(GLASS).map(([name, list]) => `<linearGradient id="${id}-${name}" x2="0" y2="1">${stops(list)}</linearGradient>`).join("")}
+  <radialGradient id="${id}-pool" cx=".5" cy="1" r=".62">${stops([[0, "#e2fcff", 0.95], [0.45, "#8fe0fb", 0.55], [1, "#8fe0fb", 0]])}</radialGradient>
+  <radialGradient id="${id}-brow" cx=".5" cy=".02" r=".5" gradientTransform="scale(1 .62)">${stops([[0, "#fff", 0.6], [1, "#fff", 0]])}</radialGradient>
+  <filter id="${id}-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation=".34"/></filter>
+  <mask id="${id}-within" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">${HEAD} fill="none" stroke="#fff" stroke-width="2.3"/>${HEAD} fill="none" stroke="#000" stroke-width="1.7"/></mask>
+  <clipPath id="${id}-shape">${HEAD}/></clipPath></defs>
+  <g clip-path="url(#${id}-shape)">${HEAD} fill="url(#${id}-body)"/>${HEAD} fill="url(#${id}-pool)"/>${HEAD} fill="none" stroke="url(#${id}-wall)" stroke-width="2" filter="url(#${id}-soft)"/>${HEAD} fill="url(#${id}-brow)"/>${HEAD} fill="url(#${id}-line)" mask="url(#${id}-within)"/>${HEAD} fill="none" stroke="#d6f0ff" stroke-opacity=".9" stroke-width=".7"/></g>
+  ${HEAD} fill="none" stroke="#1b50a6" stroke-opacity=".8" stroke-width=".3"/></svg>`;
+
 // The name as set in the logo: the lines end together, the n of Shorthorn under
 // the last e of Codename (styles.css).
 // Set as in other times (`manner`), it goes with the logos of classic-logo.js: "classic", a narrow face

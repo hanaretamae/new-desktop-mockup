@@ -5,7 +5,7 @@
 
 language "en"
 theme {
-    mode #null
+    mode "light"
     visual-set "aurora"
     icon-set "aurora"
     sound-set "aurora"
@@ -19,6 +19,7 @@ wallpaper {
     desktop "bloom"
     lock-screen #null
     moves-on-desktop #false
+    moves-on-lock-screen #null
     watermark #true
 }
 bar {

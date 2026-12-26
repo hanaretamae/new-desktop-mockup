@@ -134,6 +134,8 @@ export const isFolderItem = (file) => file?.count !== undefined;
 // their own, and so does a link to one.
 const HOME_FOLDERS = ["Desktop", "Documents", "Downloads", "Music", "Pictures", "Projects", "Public", "Templates", "Videos"];
 export const isHomeFolder = (file) => isFolderItem(file) && HOME_FOLDERS.some((name) => cleanPath(file.to || file.path || "") === `~/${name}`);
+// In which of them a path lies, itself included: "music" for ~/Music/Demos, or null
+export const homeFolderOf = (path) => HOME_FOLDERS.find((name) => path && `${cleanPath(path)}/`.startsWith(`~/${name}/`))?.toLowerCase() ?? null;
 export function fileArtName(file) {
   if (file.drive) return file.drive.removable ? "externalDrive" : "drive";
   if (!isFolderItem(file)) return file.icon;

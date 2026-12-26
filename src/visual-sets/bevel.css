@@ -139,6 +139,7 @@
   --light-core: transparent;
   --light-rim: transparent;
   --card-moves: 0;
+  --card-block: 0;
   --card-lean: 0;
   --shelf-lean: 0;
   --card-round: 0px;
@@ -267,18 +268,21 @@
   box-shadow: var(--edge-small) !important;
 }
 
-#app[data-visual-set="bevel"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar {
+#app[data-visual-set="bevel"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar,
+#app#app#app[data-visual-set="bevel"] .gallery-stage .titlebar.button-board {
   background: repeating-linear-gradient(0deg, color-mix(in srgb, var(--system-accent) 78%, #ffffff) 0 1px, color-mix(in srgb, var(--system-accent) 64%, #000000) 1px 4px) !important;
   color: #ffffff;
 }
 
 /* A plate behind the words, as the stripes would cross them */
-#app[data-visual-set="bevel"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button) {
+#app[data-visual-set="bevel"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar :is(.window-app-button, .lim-menu-button),
+#app[data-visual-set="bevel"] .gallery-stage .titlebar.button-board .window-app-button {
   background: color-mix(in srgb, var(--system-accent) 58%, #000000) !important;
   color: #ffffff !important;
 }
 
 #app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control,
+#app[data-visual-set="bevel"] .statusbar .statusbar-window-controls .win-control,
 #app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .sidebar-toggle {
   background: rgb(var(--lg-tint)) !important;
   box-shadow: var(--edge-window) !important;
@@ -286,7 +290,8 @@
   opacity: 1 !important;
 }
 
-#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control:active {
+#app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .win-control:active,
+#app[data-visual-set="bevel"] .statusbar .statusbar-window-controls .win-control:active {
   box-shadow: var(--app-card-shadow) !important;
 }
 
@@ -315,6 +320,7 @@
 }
 
 /* Their signs can always be read, in every window. */
+#app[data-visual-set="bevel"] .statusbar .statusbar-window-controls .win-control svg.icon,
 #app[data-visual-set="bevel"] .window:not([data-app-id="blokk"], [data-app-id="tally"]) .win-control svg.icon {
   color: var(--ink) !important;
   opacity: 1 !important;
@@ -345,6 +351,22 @@
   box-shadow: var(--island-edge) !important;
 }
 
+/* The clock is one also when nothing plays beside it. */
+#app#app#app[data-visual-set="bevel"] .status-center .island-clock-button.island-clock-button {
+  color: var(--island-ink) !important;
+}
+
+#app#app#app[data-visual-set="bevel"] .status-center .island-clock-button::before {
+  opacity: 1;
+  scale: 1;
+  filter: none;
+}
+
+/* The days of the other months and the names of the days can be read on it. */
+#app#app#app[data-visual-set="bevel"] .popover-island :is(.island-cal-weekdays span, .island-cal-cell.is-outside) {
+  color: #a6a9b4;
+}
+
 #app[data-visual-set="bevel"] .popover-island {
   box-shadow: inset 1px 1px 0 #9699a4, inset -1px -1px 0 #15161a, var(--cast-top) !important;
 }
@@ -358,6 +380,44 @@
   --edge-small: inset 1px 1px 0 #9699a4, inset -1px -1px 0 #15161a;
   --edge-picture: inset 1px 1px 0 #000000, inset -1px -1px 0 #9699a4;
   --app-card-shadow: inset 1px 1px 0 #26272c, inset -1px -1px 0 #9699a4, inset 2px 2px 0 #15161a, inset -2px -2px 0 #5c5e68;
+}
+
+/* In the light theme the panel is a plate as every other one, with black words, and the month
+   lies in a white field. */
+#app#app#app[data-visual-set="bevel"][data-theme="light"] .popover-island {
+  --lg-tint: 198 198 198;
+  --lg-rim: #000000;
+  --lg-rim-strong: #ffffff;
+  --ink-rgb: 16 16 16;
+  --ink-strong-rgb: 0 0 0;
+  --fill-rgb: 0 0 0;
+  --ink: #000000;
+  --ink-muted: #303030;
+  --ink-faint: #505050;
+  --app-card-bg: #ffffff;
+  --app-card-shadow: inset 1px 1px 0 #7a7a7a, inset -1px -1px 0 #ffffff, inset 2px 2px 0 #000000, inset -2px -2px 0 #dedede;
+  --edge-window: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #000000, inset 2px 2px 0 #dedede, inset -2px -2px 0 #7a7a7a;
+  --edge-small: inset 1px 1px 0 #ffffff, inset -1px -1px 0 #7a7a7a;
+  --edge-picture: inset 1px 1px 0 #7a7a7a, inset -1px -1px 0 #ffffff;
+  --island-bg: #c6c6c6;
+  --island-ink: #000000;
+  --island-panel: #ffffff;
+  box-shadow: var(--edge-window), var(--cast-top) !important;
+  color: #000000;
+}
+
+#app#app#app[data-visual-set="bevel"][data-theme="light"] .popover-island :is(.island-cal-weekdays span, .island-cal-cell.is-outside) {
+  color: #505050;
+}
+
+#app#app#app[data-visual-set="bevel"][data-theme="light"] .popover-island :is(.island-region-head, small, .island-cal-day, .island-cal-day *, .player-progress span) {
+  color: #303030 !important;
+}
+
+#app#app#app[data-visual-set="bevel"][data-theme="light"] .popover-island .island-cal-grid {
+  background: #ffffff;
+  box-shadow: var(--app-card-shadow);
+  padding: 4px;
 }
 
 #app#app#app[data-visual-set="bevel"] .popover-island :is(.island-now-playing, .island-timer-panel, .island-cal-day) {
@@ -784,18 +844,18 @@
 }
 
 /* ---------- Waiting: a barber's pole ---------- */
-#app#app#app#app[data-visual-set="bevel"] .wait-ring {
+#app#app#app#app[data-visual-set="bevel"] .wait-ring:not(.is-round) {
   width: calc(var(--wait-size) * 1.8);
   height: calc(var(--wait-size) * 0.45);
   border: 1px solid currentColor;
   animation: none !important;
 }
 
-#app#app[data-visual-set="bevel"] .wait-ring::before {
+#app#app[data-visual-set="bevel"] .wait-ring:not(.is-round)::before {
   content: none;
 }
 
-#app#app[data-visual-set="bevel"] .wait-ring::after {
+#app#app[data-visual-set="bevel"] .wait-ring:not(.is-round)::after {
   -webkit-mask: none;
   mask: none;
   background: repeating-linear-gradient(135deg, currentColor 0 4px, transparent 4px 8px) 0 0 / calc(100% + 12px) 100%;
@@ -804,7 +864,7 @@
 
 /* The one thing that goes on by itself, although the design has no animations. */
 @media (prefers-reduced-motion: no-preference) {
-  #app#app#app#app[data-visual-set="bevel"] .wait-ring::after {
+  #app#app#app#app[data-visual-set="bevel"] .wait-ring:not(.is-round)::after {
     animation-duration: 0.48s !important;
     animation-iteration-count: infinite !important;
   }
@@ -817,7 +877,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #app#app[data-visual-set="bevel"] .wait-ring::after {
+  #app#app[data-visual-set="bevel"] .wait-ring:not(.is-round)::after {
     animation: none;
   }
 }
@@ -977,7 +1037,8 @@
   opacity: 1;
 }
 
-#app#app#app[data-visual-set="bevel"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .window-app-button .window-menu-arrow .icon {
+#app#app#app[data-visual-set="bevel"] .window.is-focused:not(.is-maximized):not([data-app-id="blokk"], [data-app-id="relay"], [data-app-id="tally"]) .titlebar .window-app-button .window-menu-arrow .icon,
+#app#app#app[data-visual-set="bevel"] .gallery-stage .titlebar.button-board .window-app-button:not(.is-menu-open) .window-menu-arrow .icon {
   color: #ffffff !important;
   opacity: 1;
 }
@@ -1178,4 +1239,34 @@
 #app[data-visual-set="bevel"] .banner-time b {
   width: min(100%, round(up, calc(var(--time-left) * 100%), 10px));
   background: repeating-linear-gradient(90deg, var(--pick-bg) 0 8px, transparent 8px 10px);
+}
+
+/* ---------- The switcher over a shelf: a plate with two buttons ---------- */
+#app#app#app#app#app[data-visual-set="bevel"] .shelf-workspace-switch:not([hidden]) {
+  height: 32px;
+  padding: 4px;
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window), var(--card-edge) !important;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .shelf-workspace-switch .shelf-ws-current {
+  overflow: hidden;
+  color: var(--ink);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  text-shadow: none;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .shelf-workspace-switch .shelf-ws-arrow {
+  width: 28px;
+  height: 24px;
+  background: rgb(var(--lg-tint)) !important;
+  box-shadow: var(--edge-window) !important;
+  color: var(--ink) !important;
+  text-shadow: none;
+  transform: none;
+}
+
+#app#app#app#app#app[data-visual-set="bevel"] .shelf-workspace-switch .shelf-ws-arrow:active {
+  box-shadow: var(--app-card-shadow) !important;
 }

@@ -58,6 +58,7 @@ const SETTINGS = [
   ["horness", "wallpaper/desktop", "appearance/wallpaper"],
   ["horness", "wallpaper/lock-screen", "appearance/screenWallpapers/lock"],
   ["horness", "wallpaper/moves-on-desktop", "appearance/wallpaperMoves"],
+  ["horness", "wallpaper/moves-on-lock-screen", "appearance/screenMoves/lock"],
   ["horness", "wallpaper/watermark", "appearance/display/watermark"],
   ["horness", "bar/height", "layout/bars/statusbar"],
   ["horness", "bar/app-name", "layout/appNameDisplay"],
@@ -105,6 +106,7 @@ const SETTINGS = [
 
   ["long-login", "login-set", "appearance/loginSet"],
   ["long-login", "wallpaper", "appearance/screenWallpapers/login"],
+  ["long-login", "background-moves", "appearance/screenMoves/login"],
   ["first-light", "boot-set", "appearance/bootSet"],
 
   ["files", "view", "layout/filesView"],

@@ -1,26 +1,28 @@
-// The logo of the system as other times would have had it. The head (SHORTHORN_HEAD) stays, the
-// manner is that of the time; both have smooth edges, as a logo was drawn for paper first.
-// `classicMark` is for the nineties (docs/design/bevel/LOOK.md): the head cut from a thick plate and
+// The logo of the system as other times would have had it. Each is in the
+// manner of its time; both have smooth edges, as a logo was drawn for paper first.
+// `classicMark` is for the nineties (docs/design/bevel/LOOK.md): the head (SHORTHORN_HEAD) cut from a thick plate and
 // turned a little, before a disc of two blues. `washMark` is for the years after them
-// (docs/design/aquarelle/LOOK.md): as three simple
-// shapes that wave. `logoPieces` is the first as polygons, from which the Icon Set Bevel sets it dot by dot. No DOM.
+// (docs/design/aquarelle/LOOK.md): a head of its own
+// in few simple shapes. `logoPieces` is the first as polygons, from which the Icon Set Bevel sets it dot by dot. No DOM.
 import { SHORTHORN_HEAD } from "./brand.js";
 
-// The outline as a polygon
-function outline() {
-  const [x, y, ...rest] = SHORTHORN_HEAD.match(/-?[\d.]+/g).map(Number);
+// An outline of curves as a polygon with `fine` points for each
+export function pointsOf(path, fine = 8) {
+  const [x, y, ...rest] = path.match(/-?[\d.]+/g).map(Number);
   const points = [[x, y]];
   for (let at = 0; at < rest.length; at += 6) {
     const [ax, ay, bx, by, cx, cy] = rest.slice(at, at + 6);
     const [ox, oy] = points.at(-1);
-    for (let step = 1; step <= 8; step += 1) {
-      const t = step / 8;
+    for (let step = 1; step <= fine; step += 1) {
+      const t = step / fine;
       const s = 1 - t;
       points.push([s ** 3 * ox + 3 * s * s * t * ax + 3 * s * t * t * bx + t ** 3 * cx, s ** 3 * oy + 3 * s * s * t * ay + 3 * s * t * t * by + t ** 3 * cy]);
     }
   }
   return points;
 }
+
+export const headOutline = () => pointsOf(SHORTHORN_HEAD);
 
 // What of a polygon lies on the side of a line where `side` is not negative
 function cut(points, side) {
@@ -35,7 +37,7 @@ function cut(points, side) {
 
 // The parts of the head, each once for the side in the light and once for the other
 function parts() {
-  const head = outline();
+  const head = headOutline();
   const half = (points, side) => cut(points, ([x]) => (x - 12) * side);
   const away = ([x]) => Math.abs(x - 12);
   return [-1, 1].map((side) => ({
@@ -64,6 +66,11 @@ const round = (from, to, steps) => Array.from({ length: steps + 1 }, (_, index) 
   return [12.9 + Math.cos(angle) * 10.2, 14 + Math.sin(angle) * 10.2];
 });
 
+// The eyes and the nostrils, each once for both sides, before the head is turned
+const spot = (x, y, wide, high) => Array.from({ length: 24 }, (_, index) => [x + Math.cos((index * Math.PI) / 12) * wide, y + Math.sin((index * Math.PI) / 12) * high]);
+const EYES = [-1, 1].map((side) => spot(12 + side * 2.35, 12.3, 0.52, 0.8));
+const NOSTRILS = [-1, 1].map((side) => spot(12 + side * 1.25, 19.2, 0.42, 0.58));
+
 let pieces;
 // [polygon, ink], what lies behind first, in a box of 24 by 24
 export function logoPieces() {
@@ -71,8 +78,9 @@ export function logoPieces() {
   const [left, right] = parts();
   pieces = [
     [round(0, 360, 72), "discDark"], [round(90, 270, 36), "disc"],
-    ...edge(turned(outline()), [2.2, -1.1]),
+    ...edge(turned(headOutline()), [2.2, -1.1]),
     ...[["coat", left, "coat"], ["coat", right, "coatDark"], ["horn", left, "ivory"], ["horn", right, "ivoryDark"], ["nose", left, "ivory"], ["nose", right, "ivoryDark"]].map(([part, side, ink]) => [turned(side[part]), ink]),
+    ...[...EYES, ...NOSTRILS].map((points) => [turned(points), "side"]),
   ];
   return pieces;
 }
@@ -88,51 +96,34 @@ export function classicMark(className = "") {
   return `<svg class="shorthorn is-classic ${className}" ${classic}`;
 }
 
-// [light, full, edge] of the three parts, in friendly colours of the animal: the horns with the brow
-// between them, the face with the ears, the muzzle. They are on the boot screen too (styles.css, .bands).
-const PARTS = [["#ffd98a", "#f6ab2f", "#b4690f"], ["#f58a55", "#d9482a", "#8c2413"], ["#ffc9bd", "#f08f84", "#b0544f"]];
-const GAP = 0.33;
-// The lines between them: an arch below the brow, a flat one above the muzzle
-const brow = (x) => Math.min(9.32, 6.7 + ((x - 12) / 4.7) ** 2 * 2.6);
-const lip = (x) => 17 - Math.cos((x - 12) / 4) * 0.9;
+// [light, full, edge] of the parts of the other one, what lies behind first: the horns, the two ears,
+// the face and the muzzle, with the middle and the reach of the lighter spot in each. The blues are
+// those of a title bar in Aquarelle, pale at the left and full at the right; the horns and the muzzle
+// are the warm side of them. They are on the boot screen too (styles.css, .bands).
+const PARTS = [
+  { colors: ["#ffe09a", "#f6ab2f", "#b4690f"], middle: [9, 6, 12], shape: "M2.4 2.4C3.6 6.2 7.2 8 12 7.8C16.8 7.6 20.3 5.6 21.4 1.8C23.2 7.4 18.6 11.1 12.2 11.2C5.8 11.3 1 8.1 2.4 2.4Z" },
+  { colors: ["#d6e8ff", "#9cc4f6", "#4a78bd"], middle: [3, 13, 4], shape: "M4.6 11.8C2.8 11.4 1.4 12.1 .6 13.8C2.2 15.7 4 15.8 5.2 15.2Z" },
+  { colors: ["#4d8ae4", "#2355ab", "#122f6e"], middle: [21, 12, 4], shape: "M19.6 11.2C21.4 10.6 22.8 11.2 23.8 12.8C22.4 14.8 20.6 15.2 19.3 14.7Z" },
+  { colors: ["#7fb4f6", "#2f6fd0", "#163a86"], middle: [9, 13, 11], shape: "M5.2 11.4C7.2 12.4 9.4 12.4 12 12.3C14.8 12.2 17 12 18.9 10.9C20 14.6 18 20.6 12.2 20.8C6.4 21 4.2 15.2 5.2 11.4Z" },
+  { colors: ["#ffe3d2", "#f7b79c", "#b8705a"], middle: [11, 19, 7], shape: "M12.2 16.6C15.8 16.5 18 18.2 17.9 20.3C17.8 22.6 15.4 23.9 12.4 23.9C9.2 23.9 6.9 22.7 6.8 20.5C6.7 18.3 8.8 16.7 12.2 16.6Z" },
+];
+const SPOTS = [[9, 14.8, 0.55, 0.85, "#0f2a63"], [15.3, 14.6, 0.55, 0.85, "#0f2a63"], [10.6, 20.3, 0.45, 0.62, "#8f4a3c"], [14, 20.2, 0.45, 0.62, "#8f4a3c"]];
+const GAP = 0.4;
 
-// The outline with points close to each other, so that it can be bent
-const fine = (points) => points.flatMap((to, index) => {
-  const from = points.at(index - 1);
-  const steps = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 0.3));
-  return Array.from({ length: steps }, (_, step) => to.map((value, axis) => from[axis] + ((value - from[axis]) * (step + 1)) / steps));
-});
-// What of it lies below a curve, or with `side` -1 above it
-const beside = (points, curve, side) => fine(cut(points.map(([x, y]) => [x, y - curve(x)]), ([, y]) => side * y)).map(([x, y]) => [x, y + curve(x)]);
-// It waves like a flag and leans a little.
-const waving = (points) => points
-  .map(([x, y]) => [x + Math.sin((y - 4) / 5.5) * 0.35, y + Math.sin((x - 3) / 3.3) * 0.6])
-  .map(([x, y]) => [x + (13 - y) * 0.09, y - (x - 12) * 0.05]);
-
-let washed = null;
 // As marks of 2001 were made: few simple shapes with the ground between them, each in one full colour
 // that is only a little lighter in its middle, and a thin dark edge at the lower right. Nothing
-// shines and nothing is see-through. `id` names the colours. No two logos may share them, as a hidden
-// one would take them along.
+// shines and nothing is see-through. What lies behind keeps its distance from what is before it.
+// `id` names the colours. No two logos may share them, as a hidden one would take them along.
 export function washShapes(id) {
-  washed ??= (() => {
-    const head = fine(outline());
-    const above = (points, curve) => beside(points, (x) => curve(x) - GAP, -1);
-    const below = (points, curve) => beside(points, (x) => curve(x) + GAP, 1);
-    return [above(head, brow), above(below(head, brow), lip), below(head, lip)].map((part, index) => {
-      const points = waving(part);
-      const [left, right, top, end] = [0, 1].flatMap((axis) => [Math.min, Math.max].map((most) => most(...points.map((point) => point[axis]))));
-      const middle = [(left + right) / 2 - 0.8, (top + end) / 2 - 1, Math.max(right - left, end - top) * 0.62].map((value) => value.toFixed(2));
-      return { middle, colors: PARTS[index], shape: path(points, "").match(/ d="([^"]+)"/)[1] };
-    });
-  })();
-  const defs = washed.map(({ middle: [x, y, radius], colors: [light, full] }, index) => `<radialGradient id="${id}-${index}" gradientUnits="userSpaceOnUse" cx="${x}" cy="${y}" r="${radius}"><stop offset="0" stop-color="${light}"/><stop offset="1" stop-color="${full}"/></radialGradient>`).join("");
-  const edges = washed.map(({ colors: [, , edge], shape }) => `<path fill="${edge}" d="${shape}"/>`).join("");
-  return `<defs>${defs}</defs><g transform="translate(.22 .3)">${edges}</g>${washed.map(({ shape }, index) => `<path fill="url(#${id}-${index})" d="${shape}"/>`).join("")}`;
+  const defs = PARTS.map(({ colors: [light, full], middle: [x, y, reach] }, index) => `<radialGradient id="${id}-${index}" gradientUnits="userSpaceOnUse" cx="${x}" cy="${y}" r="${reach}"><stop offset="0" stop-color="${light}"/><stop offset="1" stop-color="${full}"/></radialGradient>
+<mask id="${id}-gap-${index}" maskUnits="userSpaceOnUse" x="-1" y="-1" width="27" height="27"><path fill="white" d="M-1-1h27v27h-27z"/>${PARTS.slice(index + 1).map(({ shape }) => `<path stroke="black" stroke-width="${GAP * 2}" d="${shape}"/>`).join("")}</mask>`).join("");
+  const parts = PARTS.map(({ colors: [, , edge], shape }, index) => `<g mask="url(#${id}-gap-${index})"><path transform="translate(.22 .3)" fill="${edge}" d="${shape}"/><path fill="url(#${id}-${index})" d="${shape}"/></g>`).join("");
+  const face = SPOTS.map(([x, y, wide, high, ink]) => `<ellipse cx="${x}" cy="${y}" rx="${wide}" ry="${high}" fill="${ink}"/>`).join("");
+  return `<defs>${defs}</defs><g transform="rotate(-4 12 13)">${parts}${face}</g>`;
 }
 
 let washSequence = 0;
 export function washMark(className = "") {
   washSequence += 1;
-  return `<svg class="shorthorn is-wash ${className}" viewBox="0.9 2.2 22.2 22.2" aria-hidden="true" focusable="false">${washShapes(`wash-mark-${washSequence}`)}</svg>`;
+  return `<svg class="shorthorn is-wash ${className}" viewBox="0.1 0.7 24.4 24.4" aria-hidden="true" focusable="false">${washShapes(`wash-mark-${washSequence}`)}</svg>`;
 }

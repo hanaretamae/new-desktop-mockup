@@ -1,44 +1,84 @@
-// The Wash wallpaper, made for the design Aquarelle (docs/design/aquarelle/LOOK.md): three
-// strokes of a broad wet brush on paper. As paint does when it dries, each is darkest along
-// its edge, uneven inside and lets the one below shine through. It does not move.
+// The Wash wallpaper, made for the design Aquarelle (docs/design/aquarelle/LOOK.md): an aurora that never
+// was, in broad daylight. Curtains of blue light, with a trace of the amber and the peach of the logo at
+// one fold, dissolve in a white that is too bright. The light itself is in wash-light.js; here are the ox
+// of the title bar, which goes at the upper right in the same squares, and the movement: the curtains sway
+// and flare up slowly, while the ox stays.
+
 const TONES = {
-  light: { paper: ["#fbfaf5", "#e9eef8"], strokes: [["#2f6fd0", 0.66], ["#8278dc", 0.5], ["#f58f3a", 0.6]], edge: 0.5, light: "#ffffff" },
-  dark: { paper: ["#121a30", "#0a1020"], strokes: [["#2f6ad0", 0.6], ["#6456c4", 0.5], ["#d0702e", 0.5]], edge: 0.42, light: "#1d2948" },
+  light: { squares: ["#a9c6f5", "#86adee", "#8ea8d4", "#5e92e2"], shadow: "#0b2a66", fade: ["#6f9af0", "#d3e0fd", "#f2f6ff"] },
+  dark: { squares: ["#7fa9ee", "#5f8cd8", "#5873a6", "#416fc0"], shadow: "#030815", fade: ["#1c3b8c", "#10204c", "#1a3068"] },
 };
 
-// How paint runs: the outline is torn by large noise, the inside clouded by a finer one
-// that stays within it, and the pigment gathers at the edge.
-const wet = (id, seed, tear, edge) => `<filter id="${id}" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
-<feTurbulence type="fractalNoise" baseFrequency=".0026 .0042" numOctaves="4" seed="${seed}" result="large"/>
-<feDisplacementMap in="SourceGraphic" in2="large" scale="${tear}" xChannelSelector="R" yChannelSelector="G" result="run"/>
-<feGaussianBlur in="run" stdDeviation="1.6" result="shape"/>
-<feTurbulence type="fractalNoise" baseFrequency=".0065 .011" numOctaves="4" seed="${seed + 9}" result="cloud"/>
-<feColorMatrix in="cloud" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.6 0 0 0 -.72" result="thin"/>
-<feComposite in="shape" in2="thin" operator="in" result="pools"/>
-<feComponentTransfer in="shape" result="body"><feFuncA type="linear" slope=".55"/></feComponentTransfer>
-<feGaussianBlur in="shape" stdDeviation="9" result="soft"/>
-<feComposite in="shape" in2="soft" operator="out" result="rim"/>
-<feComponentTransfer in="rim" result="gathered"><feFuncA type="linear" slope="${edge * 2}"/></feComponentTransfer>
-<feMerge><feMergeNode in="body"/><feMergeNode in="pools"/><feMergeNode in="gathered"/></feMerge></filter>`;
+// The ox in the squares of the bar (aquarelle.css): which of the four tones each has
+const OX = ["0.0..3.", "00121.3", ".011.2.", "...1..3"];
+const CELL = 36;
+const LEFT = 1306;
 
-const STROKES = [
-  // From the left edge across the lower half, thinning out to the right
-  "M-200 470C120 330 420 420 700 540S1240 640 1820 380L1820 860C1420 1010 1050 930 760 890S180 850-200 1120Z",
-  // Above it, going up to the right
-  "M-200 90C180-20 520 110 820 230S1350 300 1820-40L1820 420C1500 610 1130 590 830 560S200 440-200 640Z",
-  // The warm one comes down from the upper right
-  "M1010-260C1080 0 1200 130 1330 250S1560 560 1640 860L2000 900 2000-260Z",
-];
-
-export function washScene(tone) {
-  const { paper, strokes, edge, light } = TONES[tone];
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="1600" height="1000" preserveAspectRatio="xMidYMid slice"><defs>
-<linearGradient id="paper" x2=".7" y2="1"><stop stop-color="${paper[0]}"/><stop offset="1" stop-color="${paper[1]}"/></linearGradient>
-<radialGradient id="drop"><stop stop-color="${light}" stop-opacity=".85"/><stop offset="1" stop-color="${light}" stop-opacity="0"/></radialGradient>
-${strokes.map(([color], index) => `<linearGradient id="ink-${index}" x1="${index === 2 ? 1 : 0}" x2="${index === 2 ? 0.2 : 1}" y2=".3"><stop stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity=".3"/></linearGradient>${wet(`wet-${index}`, 4 + index * 7, 190, edge)}`).join("\n")}
-<filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 -.2"/></filter></defs>
-<path fill="url(#paper)" d="M0 0h1600v1000H0z"/>
-${STROKES.map((path, index) => `<g opacity="${strokes[index][1]}"><path d="${path}" fill="url(#ink-${index})" filter="url(#wet-${index})"/></g>`).join("\n")}
-<ellipse cx="520" cy="560" rx="420" ry="230" fill="url(#drop)" opacity=".4"/>
-<path filter="url(#grain)" opacity=".16" d="M0 0h1600v1000H0z"/></svg>`;
+// The ox alone, or with `sky` on simple tones, which are there until the light is
+export function washOx(tone, { width = 1600, height = 1000 } = {}, sky = false) {
+  const { squares, shadow, fade } = TONES[tone];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"><defs><filter id="lie" x="-20%" y="-20%" width="150%" height="150%"><feDropShadow dx="3" dy="3" stdDeviation="2.5" flood-color="${shadow}" flood-opacity=".3"/></filter></defs>
+${sky ? `<linearGradient id="fade" x2="0" y2="1">${fade.map((color, at) => `<stop offset="${[0, 0.25, 1][at]}" stop-color="${color}"/>`).join("")}</linearGradient><path fill="url(#fade)" d="M0 0h1600v1000H0z"/>` : ""}<g filter="url(#lie)" shape-rendering="crispEdges">${OX.flatMap((line, row) => [...line].map((ink, column) => ink === "." ? "" : `<path fill="${squares[ink]}" d="M${LEFT + column * CELL} ${92 + row * CELL}h${CELL - 7}v${CELL - 7}h${7 - CELL}z"/>`)).join("")}</g></svg>`;
 }
+
+// Bands of rows, worked out by as many helpers at once, joined to one canvas
+const HELPERS = 3;
+let helpers = null;
+let asked = 0;
+function dotsOf(layer, tone, { width, height }) {
+  helpers ||= Array.from({ length: HELPERS }, () => new Worker(new URL("./wash-worker.js", import.meta.url), { type: "module" }));
+  const canvas = document.createElement("canvas");
+  Object.assign(canvas, { width, height });
+  const ctx = canvas.getContext("2d");
+  return Promise.all(helpers.map((helper, index) => new Promise((done, fail) => {
+    const [top, bottom] = [index, index + 1].map((part) => Math.round((height * part) / HELPERS));
+    const id = (asked += 1);
+    const heard = ({ data }) => {
+      if (data.id !== id) return;
+      helper.removeEventListener("message", heard);
+      ctx.putImageData(new ImageData(data.dots, width, bottom - top), 0, top);
+      done();
+    };
+    helper.addEventListener("message", heard);
+    helper.addEventListener("error", fail, { once: true });
+    helper.postMessage({ id, layer, tone, width, height, top, bottom });
+  }))).then(() => canvas);
+}
+
+// One canvas of each layer is kept, as the same is asked for again when the still picture changes.
+const kept = new Map();
+export function washDots(layer, tone, size) {
+  const name = `${tone} ${size.width} ${size.height}`;
+  if (kept.get(layer)?.name !== name) {
+    const canvas = dotsOf(layer, tone, size);
+    kept.set(layer, { name, canvas });
+    canvas.catch(() => kept.delete(layer));
+  }
+  return kept.get(layer).canvas;
+}
+
+export const WASH_LAYERS = ["sky", "veil", "ox"];
+// Long waves run down the curtains, the lower the further, and never come round in the same way; one part
+// after the other flares up. The sky breathes a little.
+export const WASH_FRAGMENT = `
+void main() {
+  vec2 at = scene();
+  float late = time - at.y * 0.0042;
+  float down = 0.35 + at.y * 0.0011;
+  float sway = 46.0 * sin(at.x * 0.0031 - late * 0.31 + 0.8) + 24.0 * sin(at.x * 0.0067 + late * 0.23 + 2.1) + 9.0 * sin(at.x * 0.013 - late * 0.52);
+  float hem = 30.0 * sin(at.x * 0.0043 + time * 0.27) + 16.0 * sin(at.x * 0.0091 - time * 0.36 + 1.3);
+  vec4 light = pick(veil, at + amount * vec2(sway * down, hem));
+  float slow = sin(at.x * 0.0046 - late * 0.42 + 1.4 * sin(at.x * 0.0019 + time * 0.17));
+  float flare = max(0.0, sin(at.x * 0.0027 - late * 0.26 + 2.0));
+  light = min(light * (1.0 + amount * (0.16 * slow + 0.2 * flare * flare * flare)), vec4(1.0));
+  vec3 color = pick(sky, at + amount * vec2(22.0 * sin(time * 0.13 + at.y * 0.003), 14.0 * sin(time * 0.17 + at.x * 0.0024))).rgb;
+  color = over(color, light);
+  vec4 above = pick(ox, at);
+  float cell = floor((at.x - ${LEFT}.0) / ${CELL}.0);
+  float within = step(0.0, cell) * step(cell, 6.0) * step(at.y, 240.0);
+  above *= 1.0 - within * amount * 0.32 * (0.5 + 0.5 * sin(time * 0.9 - cell * 0.8));
+  color = over(color, above);
+  // So that no steps are seen in such soft tones
+  color += (fract(sin(dot(place * size, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
+  finish(color);
+}`;

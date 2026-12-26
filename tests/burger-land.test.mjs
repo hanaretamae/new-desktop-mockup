@@ -2,14 +2,47 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { FOES, LEVELS, SLING, WORLD, createGame, launch, stepGame } from "../src/burger.js";
-import { SHAPES, footOf } from "../src/burger-land.js";
+import { FOES, LEVELS, placeOf, SLING, WORLD, createGame, launch, stepGame } from "../src/burger.js";
+import { SHAPES, footOf, landOf, shapeOf } from "../src/burger-land.js";
+import * as art from "../src/burger-art.js";
 import { inTurn } from "../src/audio.js";
 import { storyLength } from "../src/burger-scenes.js";
 import { STORY_SCORES, storyPart } from "../src/burger-sound.js";
 
+// It is as high as a foe can be thrown, near enough for the fork.
+const high200 = (shape) => shape.some(([far, high]) => far <= 240 && high >= 155);
+
+test("every level has land of its own, at both ends", () => {
+  const lands = LEVELS.map((_, index) => createGame(index).outlines);
+  const looks = lands.map(([right], index) => `${placeOf(LEVELS[index])} ${right.map(({ x, y }) => `${Math.round((x - right[0].x) * 10)},${y}`)}`);
+  assert.equal(new Set(looks).size, LEVELS.length);
+  for (const place of Object.keys(SHAPES)) assert.equal(SHAPES[place].length, LEVELS.filter((level) => placeOf(level) === place).length, place);
+  // Not the same shape twice in one picture
+  for (const [right, left] of lands) assert.notDeepEqual(right.map(({ y }) => y), left.map(({ y }) => y));
+  assert.deepEqual(landOf("picnic", [], 3), landOf("picnic", [], 3));
+});
+
+test("the hills far off are others in each level", () => {
+  const { PLACES } = art;
+  for (const place of ["picnic", "mekong", "market"]) {
+    const seen = SHAPES[place].map((_, turn) => {
+      const lines = [];
+      const gradient = { addColorStop() {} };
+      const ctx = new Proxy({}, { get: (_, name) => (/^create/.test(name) ? () => gradient : (...values) => { if (/^(lineTo|bezierCurveTo)$/.test(name)) lines.push(values.map((value) => Math.round(value))); }), set: () => true });
+      PLACES[place](ctx, 0, 0, 960, 540, "day", turn);
+      return JSON.stringify(lines);
+    });
+    assert.equal(new Set(seen).size, seen.length, place);
+  }
+});
+
 test("the land only rises, from behind the last thing of a level", () => {
-  for (const [place, shape] of Object.entries(SHAPES)) shape.slice(1).forEach(([far, high], index) => assert.ok(far > shape[index][0] && high > shape[index][1], place));
+  for (const [place, shapes] of Object.entries(SHAPES)) shapes.forEach((_, index) => {
+    const shape = shapeOf(place, index);
+    // Nowhere so level that something round would stay
+    shape.slice(1).forEach(([far, high], piece) => assert.ok(far > shape[piece][0] && high - shape[piece][1] >= (far - shape[piece][0]) * 0.4, `${place} ${index}, ${piece}`));
+    assert.ok(high200(shape), `${place} ${index}`);
+  });
   for (const { name, bodies } of LEVELS) {
     for (const { x, y, r = 0 } of bodies.filter((body) => FOES.includes(body.kind))) assert.ok(x + r <= footOf(bodies) || y < WORLD.ground - 100, name);
   }

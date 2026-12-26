@@ -3,7 +3,7 @@
 // The parts and lines are those of aurora.js.
 export default {
   principles: [
-    ["brush", "A wash of color", "The bar of a window begins in a light blue and changes into a fuller one before the buttons. Where the two meet, ten small squares form the head of the ox."],
+    ["brush", "A wash of color", "The bar of a window begins in a light blue and changes into a fuller one before the buttons. Where the two meet, small squares form an ox that goes to the left."],
     ["file", "White paper on ivory", "What one reads and writes is on white paper. The bars and tools around it are ivory and stay quiet."],
     ["maximize", "Thin lines", "The plates of the years before have become a line of one dot. It says where something ends, not how high it is."],
     ["theme", "One color in three depths", "The accent color: light and full on the window in use, deep on all the others and for what is chosen, pale for the ground beside a list."],
@@ -30,7 +30,21 @@ export default {
     ["brush", "A wash, no aurora", "Where others have curtains of light the deep color runs from the left to the right and gets thinner. It stands still."],
     ["text", "White words on it", "It is dark enough for white words in both themes."],
   ],
+  titlebars: [
+    ["brush", "The ox in the squares", "Two horns, head, back, legs and a raised tail, going to the left. A cut goes aslant through its rear, where the light blue breaks up into the full one."],
+    ["file", "The title is a button", "Under the pointer it has a line. While its menu is open it is ivory paper with dark words."],
+    ["maximize", "Buttons are outlines", "Thin squares without a fill, evenly apart. The one that closes has the brightest sign."],
+  ],
+  statusbar: [
+    ["file", "A strip of ivory paper", "Dark words and signs without plates. What is on has the pale blue."],
+    ["timer", "The clock lies on blue", "White figures on the deep color, whether something goes on beside it or not."],
+  ],
+  wallpaper: [
+    ["brush", "Light on wet paper", "A soft, pale picture: the horns of the logo as large sweeps of one blue, which run into each other around a bright middle. At the upper right goes the ox of the title bar. If it moves, the wet paint runs slowly."],
+    ["sun", "No orange in it", "Orange says where the pointer is, so the picture does without."],
+  ],
   notes: {
+    logo: "A few simple shapes: the two blues of the title bar in the face, amber horns and a peach muzzle beside them. The ground shows between them, and nothing shines.",
     switchOff: "Without color, with its line. It still shows whether it is on. A setting that means nothing here is left out instead.",
     options: "One of a few, side by side. The chosen one is filled with the deep color.",
     color: "One of your own, with its value, in a frame with a thin line.",

@@ -639,7 +639,7 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
     ctx.restore();
   }
 
-  function drawMekong(ctx, left, top, right, bottom, mood = "day") {
+  function drawMekong(ctx, left, top, right, bottom, mood = "day", turn = 0) {
     const look = RIVER[mood] ?? RIVER.day;
     const sky = ctx.createLinearGradient(0, Math.min(0, top), 0, 360);
     look.sky.forEach((color, at) => sky.addColorStop(at / 2, color));
@@ -654,15 +654,17 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
     ctx.fillRect(left, top, right - left, 400 - top);
     dot(ctx, look.sun, sx, sy, mood === "night" ? 26 : 38);
     if (mood === "night") for (let index = 0; index < 60; index += 1) dot(ctx, `rgb(255 255 255 / ${0.35 + (index % 4) * 0.15})`, left + ((index * 137.5) % (right - left)), top + ((index * 83.3) % (260 - top)), 1 + (index % 3) * 0.5);
-    // Steep limestone hills, one row behind the other, with mist between them
+    // Steep limestone hills, one row behind the other, with mist between them. Each level (`turn`) has
+    // others: slender or broad ones, in another order.
     look.far.forEach((color, row) => {
       const base = 362 + row * 8;
-      const width = 170 - row * 22;
+      const width = (170 - row * 22) * (turn ? 0.66 + ((turn * 3 + row) % 6) * 0.17 : 1);
+      const tall = turn ? 0.75 + ((turn * 5 + row * 2) % 6) * 0.13 : 1;
       shape(ctx, color, () => {
         ctx.moveTo(left, base);
         for (let at = Math.floor(left / width) - 1; at <= Math.ceil(right / width); at += 1) {
-          const high = (150 - row * 44) * (0.55 + (((at * 7 + row * 3) % 5) + 5) % 5 * 0.12);
-          const x = at * width + row * 37;
+          const high = (150 - row * 44) * tall * (0.55 + (((at * 7 + row * 3 + turn * at * at) % 5) + 5) % 5 * 0.12);
+          const x = at * width + row * 37 + ((turn * 47) % width);
           ctx.bezierCurveTo(x + width * 0.22, base - high * 0.2, x + width * 0.24, base - high, x + width * 0.5, base - high);
           ctx.bezierCurveTo(x + width * 0.72, base - high, x + width * 0.78, base - high * 0.25, x + width, base - 6);
         }
@@ -708,7 +710,7 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
   const STALLS = [["#d23c3c", "#f4f0e4"], ["#2f6fb4", "#f4f0e4"], ["#d23c3c", "#f2b63c"], ["#2f8f7c", "#f4f0e4"]];
 
   // The night market: tents in a row, and lanterns over the street
-  function drawMarket(ctx, left, top, right, bottom, mood = "day") {
+  function drawMarket(ctx, left, top, right, bottom, mood = "day", turn = 0) {
     const late = mood === "dusk";
     const sky = ctx.createLinearGradient(0, Math.min(0, top), 0, 380);
     for (const [at, color] of late ? [[0, "#1a0f33"], [0.6, "#4a2352"], [1, "#8a3f52"]] : [[0, "#16275a"], [0.6, "#4a4a92"], [1, "#e08a7a"]]) sky.addColorStop(at, color);
@@ -716,10 +718,11 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
     ctx.fillRect(left, top, right - left, bottom - top);
     for (let index = 0; index < 34; index += 1) dot(ctx, `rgb(255 255 255 / ${0.3 + (index % 4) * 0.15})`, left + ((index * 137.5) % (right - left)), top + ((index * 61.3) % (190 - top)), 1 + (index % 3) * 0.5);
     dot(ctx, "#fff4cf", 820, 70, 24);
-    // The hill in the middle of the town, trees upon trees
+    // The hill in the middle of the town, trees upon trees, from another side in each level
+    const [wide, tall] = turn ? [560 + ((turn * 5) % 7) * 120, 105 + ((turn * 3) % 5) * 22] : [960, 120];
     shape(ctx, late ? "#2a1838" : "#2b3568", () => {
       ctx.moveTo(left, 380);
-      for (let x = left; x <= right + 16; x += 16) ctx.lineTo(x, 330 - Math.sin(((x + 260) / 960) * Math.PI) ** 2 * 120 - Math.abs(Math.sin(x / 19)) * 7);
+      for (let x = left; x <= right + 16; x += 16) ctx.lineTo(x, 330 - Math.sin(((x + 260 + turn * 190) / wide) * Math.PI) ** 2 * tall - Math.abs(Math.sin(x / 19)) * 7);
       ctx.lineTo(right, 380);
     }, null);
     // Old houses with shutters

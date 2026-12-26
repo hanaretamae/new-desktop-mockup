@@ -1,22 +1,33 @@
 // Rules and physics of the game Sloppy Burger, free of the DOM and of chance:
 // the same shots always end the same way. Lengths are in world units (the
 // stage is WORLD.width wide), y points down, times are in seconds.
-import { EPISODES, LEVELS, WORLD, episodesOf, nextLevel, placeOf } from "./burger-levels.js";
+import { EPISODES, LEVELS, WORLD, episodesOf, landIndex, nextLevel, placeOf } from "./burger-levels.js";
 import { landBoxes, landOf } from "./burger-land.js";
 
-export { EPISODES, LEVELS, WORLD, episodesOf, nextLevel, placeOf };
+export { EPISODES, LEVELS, WORLD, episodesOf, landIndex, nextLevel, placeOf };
 export const SLING = { x: 168, y: 352, reach: 104, power: 6.5 };
-// Whatever gets farther than this is gone. A foe that comes to rest out of the reach of the fork
-// has run away and is gone, too.
-// A burger goes sooner, so that the next one does not have to wait for it.
-export const FAR = { left: -900, right: 2500, reach: 1240, burger: 1200, back: -240 };
+// Beyond these edges things vanish, but not at once: what still moves there may come back down the
+// slope for `GRACE` seconds. Behind `end` there is no land any more. A foe that comes to rest out
+// of the reach of the fork has run away and is gone, too.
+// The edges for a burger are nearer, about where the camera sees the last of it.
+export const FAR = { left: -1500, right: 3000, reach: 1240, burger: 1700, back: -750, end: { left: -2300, right: 3200 } };
+export const GRACE = 3;
 const GRAVITY = 900;
 // Burgers fall more slowly until they hit something, so they can be followed
 // with the eyes and still fly far.
 const AIR_GRAVITY = 470;
 const STEP = 1 / 120;
 const ITERATIONS = 14;
+// With the last burger the level waits so many seconds at the most, and longer while it or a foe still moves.
 const FLIGHT_LIMIT = 9;
+const LONGEST_FLIGHT = 14;
+// Before that the next burger does not wait until all is still: it is ready once nothing that counts has happened for
+// `QUIET` seconds (isStirring), or `TURN_LIMIT` after its first hit. What trembles or rolls slowly goes on meanwhile.
+const QUIET = 0.45;
+const TURN_LIMIT = 5;
+const SLOW = 75;
+// So long after its first hit a burger can be left behind by hand.
+const HURRY_AFTER = 0.35;
 // How fast something has to be stopped or pushed before it hurts.
 const HURT_SPEED = 130;
 
@@ -145,7 +156,7 @@ const GROUND = { id: -1, kind: "ground", x: WORLD.width / 2, y: WORLD.ground + 2
 
 export function createGame(levelIndex = 0) {
   const level = LEVELS[levelIndex];
-  const outlines = landOf(placeOf(level), level.bodies);
+  const outlines = landOf(placeOf(level), level.bodies, landIndex(level));
   return {
     levelIndex,
     phase: "aim", // aim | flying | won | lost
@@ -209,6 +220,9 @@ export function launch(game, dx, dy) {
   game.phase = "flying";
   game.flight = 0;
   game.calm = 0;
+  game.quiet = 0;
+  game.landed = 0;
+  game.hurried = false;
   game.ready = true;
   game.flaps = FLAP.times;
   return true;
@@ -693,7 +707,20 @@ function hurt(game, contacts) {
     if (blast) blastAt(game, body.x, body.y, blast, body);
     if (heat) heatAt(game, body, heat, body);
   }
-  game.bodies = game.bodies.filter((body) => body.health > 0 && !leaves(game, body, body.x < (body.thrown ? FAR.back : FAR.left) || body.x > (body.thrown ? FAR.burger : FAR.right)));
+  game.bodies = game.bodies.filter((body) => body.health > 0 && !leaves(game, body, isLost(body)));
+}
+
+const isMoving = (body) => Math.hypot(body.vx, body.vy) >= 14 || Math.abs(body.w) >= 0.4;
+
+// Beyond the edge for too long, or lying still there
+function isLost(body) {
+  const { x, thrown } = body;
+  if (x >= (thrown ? FAR.back : FAR.left) && x <= (thrown ? FAR.burger : FAR.right)) {
+    body.away = 0;
+    return false;
+  }
+  body.away = (body.away || 0) + STEP;
+  return x < FAR.end.left || x > FAR.end.right || body.away > GRACE || (body.away > 0.4 && !isMoving(body));
 }
 
 function leaves(game, body, gone) {
@@ -737,6 +764,7 @@ function float(game, body) {
 
 function tick(game) {
   game.flight += STEP;
+  const before = game.score;
   swing(game);
   // What is built stands still until something touches it.
   const moving = game.awake ? game.bodies : game.bodies.filter((body) => body.thrown);
@@ -772,7 +800,10 @@ function tick(game) {
   if (game.awake) hurt(game, contacts);
   else hurt(game, contacts.filter(({ b }) => b.thrown));
 
-  const calm = game.bodies.every((body) => !canMove(body) || Math.hypot(body.vx, body.vy) < 14 && Math.abs(body.w) < 0.4);
+  const burger = game.bodies.find((body) => body.thrown);
+  if (burger && !burger.airborne) game.landed += STEP;
+  game.quiet = isStirring(game, before) ? 0 : game.quiet + STEP;
+  const calm = game.bodies.every((body) => !canMove(body) || !isMoving(body));
   game.calm = calm ? game.calm + STEP : 0;
   const foes = hasFoes(game);
   if (!foes) game.rest += STEP;
@@ -786,7 +817,7 @@ function tick(game) {
       // If that was the last one, the time to the result goes on.
       if (hasFoes(game)) sleep(game);
     }
-  } else if (foes && (game.calm > 0.4 || game.flight > FLIGHT_LIMIT || (game.burgers > 0 && !game.bodies.some((body) => body.thrown)))) {
+  } else if (foes && (game.calm > 0.4 || (game.burgers > 0 ? isTurnOver(game) : game.flight > LONGEST_FLIGHT || (game.flight > FLIGHT_LIMIT && !isExciting(game))))) {
     // The next burger is ready. What still moves goes on; with the last burger
     // the level waits for it, as a foe may yet fall.
     const thrown = game.bodies.some((body) => body.thrown);
@@ -799,6 +830,22 @@ function tick(game) {
     game.string = null;
     game.phase = game.burgers > 0 ? "aim" : "lost";
   }
+}
+
+// The last burger is still on its way, or a foe is.
+const isExciting = (game) => game.bodies.some((body) => (body.thrown || FOES.includes(body.kind)) && isMoving(body));
+
+// Something that counts goes on: the burger flies, it or a foe is fast, floats or hangs on a string, or there were points.
+const isStirring = (game, before) => game.score !== before || Boolean(game.string) || game.bodies.some((body) => body.airborne
+  || ((body.thrown || FOES.includes(body.kind)) && (body.bubble > 0 || Math.hypot(body.vx, body.vy) >= SLOW)));
+
+const isTurnOver = (game) => game.hurried || game.quiet > QUIET || game.landed > TURN_LIMIT || game.flight > LONGEST_FLIGHT || !game.bodies.some((body) => body.thrown);
+
+// The player does not want to wait for a burger that has hit something and can do nothing more. Not with the last one.
+export function hurryOn(game) {
+  if (game.phase !== "flying" || game.ready || game.burgers === 0 || game.landed < HURRY_AFTER) return false;
+  game.hurried = true;
+  return true;
 }
 
 export const hasMovers = (game) => game.bodies.some((body) => body.move || body.spin);

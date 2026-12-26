@@ -82,6 +82,25 @@ export function slabTurns(speed) {
   return Math.sign(speed) * Math.min(6, Math.max(2, Math.round(Math.abs(speed) * 1.6)));
 }
 
+// The block of glass on the ledge: it is up after a third of the time, while it turns round once at an even
+// pace, and gets its full size as it faces the front again. `shine` is how bright it is on
+// the way: dark from the side, and a flash as the front comes round.
+export function blockRise(tile, rest) {
+  const x = tile.left + tile.width / 2 - rest.left - rest.width / 2;
+  const y = tile.top + tile.height / 2 - rest.top - rest.height / 2;
+  const small = tile.width / rest.width;
+  const [flight, turn] = [[], []];
+  for (let step = 0; step <= STEPS * 2; step += 1) {
+    const offset = step / (STEPS * 2);
+    const part = Math.max(0, (offset - 0.06) / 0.94);
+    const up = ease(Math.min(1, part / 0.46));
+    flight.push({ offset, transform: `translate(${(x * (1 - up)).toFixed(2)}px, ${(y * (1 - up)).toFixed(2)}px) scale(${(small + (1 - small) * (up * 0.86 + smooth(part) * 0.14)).toFixed(4)})` });
+    turn.push({ offset, transform: `rotateY(${(360 * (1 - (1 - part) ** 1.35)).toFixed(1)}deg)` });
+  }
+  const bright = [[0, 1], [0.2, 0.45], [0.4, 1.3], [0.52, 0.8], [0.66, 0.4], [0.76, 1.7], [0.86, 1.4], [1, 1]];
+  return { flight, turn, shine: bright.map(([offset, value]) => ({ offset, filter: `brightness(${value})` })) };
+}
+
 // One turn about the upright axis on the way, slowing down as it arrives
 export function slabTurn() {
   const wait = 0.2;
