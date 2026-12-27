@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { allStyles } from "./stylesheet.mjs";
 import { readFileSync } from "node:fs";
 import { APPS, APP_ABOUT } from "../src/data.js";
-import { menuPlace } from "../src/select.js";
-import { attributes, backButton, choice, closeButton, levelSlider, menuHead, menuItem, menuItems, pushButton, seekBar, segment, settingRow, slider, stepButton, switchButton, textField, toolButton, optionList, popupCard, trayItem } from "../src/components.js";
-import { GALLERY_SECTIONS, galleryDefaults, galleryMarkup, nextGalleryIcon } from "../src/gallery.js";
-import { FILE_ART, ICONS } from "../src/icons.js";
+import { menuPlace } from "../src/ui/select.js";
+import { attributes, backButton, choice, closeButton, levelSlider, menuHead, menuItem, menuItems, pushButton, seekBar, segment, settingRow, slider, stepButton, switchButton, textField, toolButton, optionList, popupCard, trayItem } from "../src/ui/components.js";
+import { GALLERY_SECTIONS, galleryDefaults, galleryMarkup, nextGalleryIcon } from "../src/apps/gallery.js";
+import { FILE_ART, ICONS } from "../src/design/icons.js";
 import ja from "../src/locales/ja.js";
 
 const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
@@ -109,7 +109,7 @@ test("apps take their controls from the shared parts", () => {
 test("the gallery is an app that shows every shared part, all icons and all apps", () => {
   assert.ok(APPS.gallery);
   const all = GALLERY_SECTIONS.map((section) => galleryMarkup(section, galleryDefaults())).join("");
-  for (const part of ["push-button is-main", "push-button is-danger", "is-large", "tool-button", "mock-toggle", "mock-toggle is-on\" type=\"button\" role=\"switch\" disabled", "menu-mode-option", "setting-slider", "level-slider", "player-seek", "search-field", "context-menu", "menu-item is-danger", "menu-separator", "text-field", "setting-row", "help-card", "control-toggle is-on", "tray-item is-active", "popup-card", "popup-row is-wide", "option-list", "color-field", "popover-head", "gallery-scroll", "wait-ring is-large", "picture-option", "data-icon-tile-choice", "sidebar-row", "eyebrow", "<kbd>"]) {
+  for (const part of ["push-button is-main", "push-button is-danger", "is-large", "tool-button", "mock-toggle", "mock-toggle is-on\" type=\"button\" role=\"switch\" disabled", "menu-mode-option", "setting-slider", "level-slider", "player-seek", "search-field", "context-menu", "menu-item is-danger", "menu-separator", "text-field", "setting-row", "help-card", "control-toggle is-on", "tray-item is-active", "popup-card", "popup-row is-wide", "option-list", "color-field", "popover-head", "gallery-scroll", "wait-ring is-large", "class=\"check\"", "radio-group", "text-area", "form-field", "number-field", "date-field", "combo-field", "data-table", "tree-view", "disclosure", "class=\"way\"", "page-note", "empty-state", "dialog-card", "progress-bar\"", "progress-bar is-open", "browser-tabs", "code-tabs", "picture-option", "data-icon-tile-choice", "sidebar-row", "eyebrow", "<kbd>"]) {
     assert.ok(all.includes(part), part);
   }
   for (const name of Object.keys(ICONS)) assert.ok(all.includes(`data-gallery-zoom="symbol:${name}"`), name);
@@ -156,7 +156,7 @@ test("every icon can be enlarged, and the next one follows", () => {
 
 test("the colours in the gallery are those of the stylesheet, its texts are translated", () => {
   const css = allStyles();
-  const source = readFileSync(new URL("../src/gallery.js", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../src/apps/gallery.js", import.meta.url), "utf8");
   for (const [, token] of source.matchAll(/"(--[a-z0-9-]+)"/g)) assert.ok(css.includes(`${token}:`), token);
   for (const { label, title } of GALLERY_SECTIONS) for (const value of [label, title]) assert.ok(ja[value], value);
   const icons = [...source.matchAll(/icon: "(\w+)"/g), ...source.matchAll(/^  \["([a-z]\w*)", "[A-Z]/gm)].map(([, name]) => name);
@@ -201,7 +201,7 @@ test("the name at the top of a menu is a button only where it opens details", ()
 });
 
 test("a level follows the hand without lagging or stepping", async () => {
-  const { levelSlider } = await import("../src/components.js");
+  const { levelSlider } = await import("../src/ui/components.js");
   assert.match(levelSlider({ label: "Volume", icon: "volume", value: 40 }), /<input type="range" step="any"/, "in between whole figures as well");
   const { systemStyles } = await import("./stylesheet.mjs");
   assert.match(systemStyles(), /\.level-slider:active :is\(\.level-fill, \.level-light\) \{\s*transition-duration: 0s;/);
@@ -224,23 +224,66 @@ test("the gallery shows the logo, all wallpapers, the status bar and the title b
   const wallpapers = page("wallpapers");
   for (const { id } of WALLPAPERS) assert.ok(wallpapers.includes(`data-scene="${id}"`), id);
   assert.doesNotMatch(wallpapers, /undefined/, "each has a line about it");
-  assert.match(page("statusbar"), /class="statusbar" inert>[\s\S]*island-clock-button[\s\S]*has-dynamic[\s\S]*dynamic-island/);
-  assert.match(page("decorations"), /class="titlebar button-board"[^>]* inert>[\s\S]*window-app-button is-menu-open/);
+  const bars = galleryMarkup(GALLERY_SECTIONS.find(({ id }) => id === "statusbar"), { ...galleryDefaults(), barSample: (playing) => (playing ? "BAR WITH MUSIC" : "BAR") });
+  assert.match(bars, /data-bar-sample="quiet">BAR<[\s\S]*data-bar-sample="playing">BAR WITH MUSIC</, "the bar of the desktop, not one written for the gallery");
+  assert.match(page("decorations"), /<set-preview [^>]*>[\s\S]*class="titlebar"[\s\S]*window-menubar[\s\S]*window-app-button is-menu-open/, "real windows, with their bar of menus");
   assert.match(page("icons"), /class="gallery-logo"><svg class="shorthorn/);
-  const source = readFileSync(new URL("../src/gallery.js", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../src/apps/gallery.js", import.meta.url), "utf8");
   for (const [, line] of source.slice(source.indexOf("const WALLPAPER_NOTES"), source.indexOf("const wallpaperSample")).matchAll(/: "([^"]+)"/g)) assert.ok(ja[line], line);
 });
 
 test("the round ring of the Aurora screens is not exchanged by a Visual Set", async () => {
   const { readFileSync } = await import("node:fs");
-  const { waitRing: ring } = await import("../src/components.js");
+  const { waitRing: ring } = await import("../src/ui/components.js");
   assert.match(ring({ round: true }), /class="wait-ring is-round"/);
   assert.doesNotMatch(ring(), /is-round/);
   for (const id of ["pebble", "enamel", "aquarelle", "bevel"]) {
-    const css = readFileSync(new URL(`../src/visual-sets/${id}.css`, import.meta.url), "utf8");
+    const css = readFileSync(new URL(`../src/design/visual-sets/${id}.css`, import.meta.url), "utf8");
     assert.ok(css.includes(".wait-ring:not(.is-round)"));
     assert.doesNotMatch(css, /\.wait-ring(?!:not\(\.is-round\))/);
   }
-  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  const view = readFileSync(new URL("../src/session/session-view.js", import.meta.url), "utf8");
   for (const [call] of view.matchAll(/waitRing\([^;`]*?\}\)/g)) assert.match(call, /round: /);
+});
+
+test("a bar for loading says how far it is, or that nobody knows", async () => {
+  const { progressBar } = await import("../src/ui/components.js");
+  assert.match(progressBar({ label: "L", value: 30, max: 120 }), /role="progressbar" style="--done:0\.250" aria-label="L" aria-valuemin="0" aria-valuemax="120" aria-valuenow="30"/);
+  assert.match(progressBar({ label: "L", value: 0 }), /class="progress-bar" [^>]*aria-valuenow="0"/);
+  const open = progressBar({ label: "L" });
+  assert.match(open, /class="progress-bar is-open"/);
+  assert.doesNotMatch(open, /aria-value|--done/);
+});
+
+test("what fails to load stops where it was, says why, and offers a way on", async () => {
+  const { loadStatus, progressBar, waitFailed } = await import("../src/ui/components.js");
+  const bar = progressBar({ label: "L", value: 64, failed: "No <net>" });
+  assert.match(bar, /class="progress-bar is-failed" [^>]*--done:0\.640/);
+  assert.match(bar, /aria-valuenow="64" aria-valuetext="No &lt;net&gt;"/);
+  assert.match(progressBar({ label: "L", value: 100 }), /class="progress-bar is-done"/);
+  assert.match(progressBar({ label: "L", failed: "x" }), /class="progress-bar is-failed"/, "nothing runs on");
+  const failed = loadStatus({ label: "a<b", value: 64, note: "Lost", failed: true, action: "<button></button>" });
+  assert.match(failed, /class="load-status is-failed"><strong>a&lt;b<\/strong>.*<p role="alert">Lost<\/p><button>/);
+  const running = loadStatus({ label: "a", value: 10, note: "10%" });
+  assert.match(running, /role="status">10%/);
+  assert.doesNotMatch(running, /is-failed|aria-valuetext/);
+  assert.match(waitFailed({ size: "large" }), /class="wait-failed is-large" aria-hidden="true"/);
+});
+
+test("the tabs of the browser, of Orbit Code and of the gallery are one part", async () => {
+  const { tabList, pageTabs } = await import("../src/ui/components.js");
+  const list = tabList({ label: "Tabs", tabs: [{ title: "A <b>", color: "red", active: true, attrs: { "data-x": 1 }, close: { label: "Close A", attrs: { "data-y": 1 } } }, { title: "B", color: "blue" }] });
+  assert.match(list, /role="tablist" aria-label="Tabs" aria-orientation="horizontal"><div class="browser-tab is-active">\s*<button class="browser-tab-main" type="button" role="tab" aria-selected="true" data-x="1" title="A &lt;b&gt;"/);
+  assert.equal(list.match(/browser-tab-close/g).length, 1, "only where it can be closed");
+  assert.match(pageTabs({ label: "Tabs", tabs: [{ title: "a.js", active: true }] }), /class="code-tab is-active" type="button" role="tab" aria-selected="true">a\.js</);
+  const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.doesNotMatch(main, /class="(browser-tab|code-tab)/);
+});
+
+test("a copy for the gallery keeps the look of a part and none of what the desktop finds it by", async () => {
+  const { isKept } = await import("../src/ui/still-copy.js");
+  for (const name of ["class", "style", "hidden", "aria-label", "data-status-zone", "data-ink", "data-material", "data-island-side"]) assert.ok(isKept(name), name);
+  for (const name of ["id", "title", "aria-controls", "data-tray-action", "data-control-detail", "data-status-app-menu", "data-status-win-action", "data-merged"]) assert.ok(!isKept(name), name);
+  const source = readFileSync(new URL("../src/ui/still-copy.js", import.meta.url), "utf8");
+  assert.match(source, /copy\.setAttribute\("inert", ""\)/);
 });

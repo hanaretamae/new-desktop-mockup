@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { APPS } from "../src/data.js";
-import { cleanPath, filesAt, folderAt, fullPath, hasLocalName, isFolderItem, nodeAt } from "../src/folders.js";
-import { File, desktopId } from "../src/file-tree.js";
+import { cleanPath, filesAt, folderAt, fullPath, hasLocalName, isFolderItem, nodeAt } from "../src/apps/folders.js";
+import { File, desktopId } from "../src/apps/file-tree.js";
 import ja from "../src/locales/ja.js";
-import { complete, fileAt, runCommand, words } from "../src/shell.js";
-import { SYSTEM_SOUNDS } from "../src/sounds.js";
-import { TRACKS } from "../src/tracks.js";
+import { complete, fileAt, runCommand, words } from "../src/apps/shell.js";
+import { SYSTEM_SOUNDS } from "../src/sound/sounds.js";
+import { TRACKS } from "../src/music/tracks.js";
 
 const all = [];
 const visit = (path) => {

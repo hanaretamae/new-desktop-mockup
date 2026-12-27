@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { APP_ABOUT, APP_LINKS, APP_RELEASES, APPS, SYSTEM_MAKER } from "../src/data.js";
-import { ICONS } from "../src/icons.js";
+import { ICONS } from "../src/design/icons.js";
 import ja from "../src/locales/ja.js";
-import { MEMORY, MONITOR_SECTIONS, SAMPLES, addSample, appLoad, latest, monitorMarkup, plotMarkup, plotPoints, plotTable, sampleAt, sampleOf } from "../src/monitor.js";
+import { MEMORY, MONITOR_SECTIONS, SAMPLES, addSample, appLoad, latest, monitorMarkup, plotMarkup, plotPoints, plotTable, sampleAt, sampleOf } from "../src/apps/monitor.js";
 import * as State from "../src/state.js";
 import { twoWindows } from "./two-windows.mjs";
 

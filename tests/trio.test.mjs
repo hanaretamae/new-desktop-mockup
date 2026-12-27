@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { keyToHz } from "../src/audio.js";
-import { INSTRUMENTS, KITS as WINDOWS_KITS, madeKey, makeSound } from "../src/instruments.js";
+import { keyToHz } from "../src/sound/synthesis.js";
+import { INSTRUMENTS, KITS as WINDOWS_KITS, madeKey, makeSound } from "../src/sound/instruments.js";
 import ja from "../src/locales/ja.js";
-import { TRIO } from "../src/trio.js";
-import { KITS as CLAUDE } from "../src/trio-claude.js";
-import { KITS as DEEPSEEK } from "../src/trio-deepseek.js";
-import { KITS as KIMI } from "../src/trio-kimi.js";
+import { TRIO } from "../src/music/trio.js";
+import { KITS as CLAUDE } from "../src/music/trio-claude.js";
+import { KITS as DEEPSEEK } from "../src/music/trio-deepseek.js";
+import { KITS as KIMI } from "../src/music/trio-kimi.js";
 
 const KITS = { ...CLAUDE, ...DEEPSEEK, ...KIMI };
 const notesOf = ({ part }) => {

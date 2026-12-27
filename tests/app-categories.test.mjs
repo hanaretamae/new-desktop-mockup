@@ -2,11 +2,11 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { APP_CATEGORIES, MAIN_CATEGORIES, NO_CATEGORY, appsByCategory, appsByName, categoryName } from "../src/app-categories.js";
+import { APP_CATEGORIES, MAIN_CATEGORIES, NO_CATEGORY, appsByCategory, appsByName, categoryName } from "../src/apps/app-categories.js";
 import { APP_ABOUT, APPS } from "../src/data.js";
 import { setLanguage, t } from "../src/i18n.js";
 import { defaultSettings, loadDefaults } from "../src/config.js";
-import { ICONS } from "../src/icons.js";
+import { ICONS } from "../src/design/icons.js";
 import ja from "../src/locales/ja.js";
 import { createInitialState, searchState } from "../src/state.js";
 

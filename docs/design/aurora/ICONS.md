@@ -1,6 +1,6 @@
 # Cast Glass: the design language of the app icons
 
-This document is the source of truth for the icons of the first-party apps. They are drawn in `src/icon-sets/aurora.js`, the default Icon Set, and shown in the Design Gallery under Symbols and app icons. Flat third-party icons (BLOKK, Relay, Tally, Sloppy Burger) follow their own brands and are outside this language; the tile behind all icons follows FR-1k.
+This document is the source of truth for the icons of the first-party apps. They are drawn in `src/design/icon-sets/aurora.js`, the default Icon Set, and shown in the Design Gallery under Symbols and app icons. Flat third-party icons (BLOKK, Relay, Tally, Sloppy Burger) follow their own brands and are outside this language; the tile behind all icons follows FR-1k.
 
 ## Idea
 
@@ -45,7 +45,11 @@ An icon has exactly one glass piece. It is large, a third of the symbol or more 
 | Photos | Sky and sun | The mountain before them |
 | Settings | Large wheel | The wheel that drives it |
 | Help | Question mark | Its point, the answer |
-| Timer | Caps and sand | The hourglass that measures |
+| Clock | Dial with its hour hand | The piece of time that is measured |
+| Matinee | Strip of film | The sign that starts it |
+| Bale | Bale of straw | The band that holds it together |
+| Calculator | Keys | The display over them |
+| System Information | Chip | The lens that looks at it |
 | osver | Small window of the system | The Shorthorn, larger than the window |
 | Messages | Bubble that was sent | The answer before it |
 | System Monitor | Bars of load | The pulse that runs across them |
@@ -70,15 +74,15 @@ A colour is a **melt** of three tones: the shade of its rim, its body, and the g
 | Melt | Shade | Body | Glow | Leads |
 |---|---|---|---|---|
 | Lagoon | `#0b3f9e` | `#2174ea` | `#5fe3ff` | Mail |
-| Aurora | `#073a66` | `#0a78a8` | `#7bf7ae` | Aurora, Messages |
+| Aurora | `#073a66` | `#0a78a8` | `#7bf7ae` | Aurora, Messages, System Information |
 | Dusk | `#2c3c8f` | `#4a66d8` | `#8fc4ff` | Orbit Code |
-| Ember | `#a32a10` | `#ee5a2a` | `#ffc24a` | Timer |
-| Honey | `#a35a05` | `#f0a01c` | `#ffe873` | Notes, Photos |
+| Ember | `#a32a10` | `#ee5a2a` | `#ffc24a` | Clock |
+| Honey | `#a35a05` | `#f0a01c` | `#ffe873` | Notes, Photos, Bale |
 | Berry | `#7d1244` | `#d62f68` | `#ff9a72` | Pulse, Calendar, Design Gallery |
 | Fern | `#0c4f3c` | `#1a9264` | `#c0f27a` | Help, System Monitor |
 | Tide | `#07474f` | `#0f8c94` | `#86f0c4` | Terminal, osver |
-| Iris | `#46208f` | `#8148e0` | `#e6a2ff` | Porthole; the folder of videos |
-| Slate | `#3a4660` | `#69799a` | `#b9cbe6` | Settings |
+| Iris | `#46208f` | `#8148e0` | `#e6a2ff` | Porthole, Matinee; the folder of videos |
+| Slate | `#3a4660` | `#69799a` | `#b9cbe6` | Settings, Calculator |
 | Milk | `#a3adc2` | `#dbe2ef` | `#ffffff` | Paper; never leads |
 
 1. One melt leads. One other may stand against it; slate, milk and white are free. The sky of Photos shows more, as that is what it is.
@@ -99,7 +103,7 @@ A colour is a **melt** of three tones: the shade of its rim, its body, and the g
 
 ## 7. Pictures of the users
 
-The pictures of the users (`src/avatars.js`) speak the same language: one thing that says what the name means, one glass piece with a job, the same melts and the same light. They fill their frame, so instead of a tile there is a place: a sky, an evening, a meadow, as one calm gradient.
+The pictures of the users (`src/session/avatars.js`) speak the same language: one thing that says what the name means, one glass piece with a job, the same melts and the same light. They fill their frame, so instead of a tile there is a place: a sky, an evening, a meadow, as one calm gradient.
 
 | User | Place and solid | Glass and its job |
 |---|---|---|
@@ -118,12 +122,12 @@ The Shorthorn and Meadow wallpapers speak this language on the size of a screen.
 
 ## 9. Files and folders
 
-What lies in the Files app speaks this language too (`FILE_ART` in `src/icon-sets/aurora.js`), without a tile.
+What lies in the Files app speaks this language too (`FILE_ART` in `src/design/icon-sets/aurora.js`), without a tile.
 
 1. **Straight from the front.** Nothing leans or is turned, unlike in the app icons. In a grid of many they so stand quietly beside each other.
 2. **A file is its kind.** The whole sheet says what it is: a photo is a print, a film a frame of film, an archive is zipped up. Nothing is put over it. A single piece of glass is what matters most in it, and what the sheet has on it goes on underneath and shows through: lines of text, staves, the teeth of the zip.
 3. **What a file looks like comes before its kind.** If there is a thumbnail, it is the icon: pictures as a print with a white border, wider than tall; music as its cover, a square. Neither has glass or letters.
-4. **Else the extension is on the sheet** (`extensionOf` in `src/file-art.js`): in capitals along the lower edge, in the colour of the kind, as if printed; what shows the kind stands above it. This is the one exception from "no words". A file without an extension has the drawing alone.
+4. **Else the extension is on the sheet** (`extensionOf` in `src/apps/file-art.js`): in capitals along the lower edge, in the colour of the kind, as if printed; what shows the kind stands above it. This is the one exception from "no words". A file without an extension has the drawing alone.
 5. **A folder is a back with a tab and a cover in front.** This holds for every folder, also for those with a sign. The back is darker and plain, the cover is the glass. Closed, the cover reaches up to just below the tab, so both can be told apart; the edge of the back shows through it, and with a sign also a sheet, softly enough for the sign to stay clear. With something in it, it is open: the cover has come down, and up to three things stand between the two.
 6. **The tab is always free.** The things stand like stairs, lowest at the left, and none reaches above the lower end of the tab (`TAB_END`).
 7. **What looks out is really in there** (`artInside`), thumbnails included: files before folders, and one of each kind before a second. They are the same drawings as the files themselves, in plain colour instead of glass, as an icon has one piece only, and without letters. Behind the cover they go on, blurred and tinted by it (section 4), and are large enough to be recognised as the same things.

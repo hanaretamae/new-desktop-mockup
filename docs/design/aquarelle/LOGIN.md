@@ -1,6 +1,6 @@
 # Aquarelle: the login manager
 
-The Login Set of the design Aquarelle (`src/login-sets/aquarelle.js`, form "page" in `src/paper-screens.js`).
+The Login Set of the design Aquarelle (`src/session/login-sets/aquarelle.js`, form "page" in `src/session/paper-screens.js`).
 
 1. **A sheet of paper instead of the wallpaper,** with a coloured strip along its left edge in which the name stands.
 2. **The logo and a bold greeting,** below them one line that says what to do.

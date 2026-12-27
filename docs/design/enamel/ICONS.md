@@ -1,6 +1,6 @@
 # Enamel: the icons
 
-The Icon Set of the design Enamel. The pictures are in `src/icon-sets/enamel.js`; how icons are put to use is in `src/icons.js`.
+The Icon Set of the design Enamel. The pictures are in `src/design/icon-sets/enamel.js`; how icons are put to use is in `src/design/icons.js`.
 
 ## Idea
 
@@ -22,8 +22,4 @@ Real things of thick glass with an aurora in them, as in Windows Vista: the ligh
 12. **Symbols** are those of Aurora with a line of 1.9 and small corners.
 13. **People have scenes** in the same light (`users`), which fill their frame.
 14. The brands (Blokk, Relay, Tally, Sloppy Burger) keep their icons.
-15. **What stands on the status bar is a small thing in colour** (`signs`, `src/icon-sets/bar-signs.js`) on a grid of 16, bright, with an edge of deep blue: a loudspeaker of steel, a yellow bell, a battery with a green charge.
-
-## Pointers
-
-The arrow with a tail of those years, white with a thin deep blue line (`POINTERS`). The side that is turned away from the light is pale blue, and a short soft shadow lies below it, as below everything that floats. White is the look of its own; in black it is deep blue.
+15. **What stands on the status bar is a small thing in colour** (`signs`, `src/design/icon-sets/bar-signs.js`) on a grid of 16, bright, with an edge of deep blue: a loudspeaker of steel, a yellow bell, a battery with a green charge.

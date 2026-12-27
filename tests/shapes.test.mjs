@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { POINTS, SHAPES, WAITING_SHAPES, outline, shapePath, shapePolygon, waitingSteps } from "../src/shapes.js";
+import { POINTS, SHAPES, WAITING_SHAPES, outline, shapePath, shapePolygon, waitingSteps } from "../src/design/shapes.js";
 
 const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
 
@@ -20,12 +20,12 @@ test("every shape fits its circle, reaches it, and can become any other", () => 
 test("what waits goes through the shapes in the order of the module and ends where it began", () => {
   assert.ok(WAITING_SHAPES.length === 7 && WAITING_SHAPES.every((name) => SHAPES.includes(name)));
   assert.ok(css.includes(`@keyframes shape-wait {\n${waitingSteps()}\n}`), "make the keyframes again with waitingSteps()");
-  assert.match(readFileSync(new URL("../src/visual-sets/pebble.css", import.meta.url), "utf8"), /\.wait-ring:not\(\.is-round\)::after \{[^}]*animation: shape-wait/);
+  assert.match(readFileSync(new URL("../src/design/visual-sets/pebble.css", import.meta.url), "utf8"), /\.wait-ring:not\(\.is-round\)::after \{[^}]*animation: shape-wait/);
 });
 
 test("the springs of Pebble are those of the module for springs", async () => {
-  const { springEasing } = await import("../src/motion.js");
-  const pebble = readFileSync(new URL("../src/visual-sets/pebble.css", import.meta.url), "utf8");
+  const { springEasing } = await import("../src/ui/motion.js");
+  const pebble = readFileSync(new URL("../src/design/visual-sets/pebble.css", import.meta.url), "utf8");
   for (const [name, stiffness, dampingFraction] of [["press", 800, 0.6], ["spring", 380, 0.8], ["apple", 200, 0.8]]) {
     const made = springEasing({ response: (2 * Math.PI) / Math.sqrt(stiffness), dampingFraction });
     const own = pebble.match(new RegExp(`--ease-${name}: linear\\(([^)]+)\\)`))[1].split(", ").map(Number);
@@ -36,20 +36,19 @@ test("the springs of Pebble are those of the module for springs", async () => {
 });
 
 test("behind every sign of Pebble is the same circle, and nothing in the switcher grows over its ends", async () => {
-  const { PEBBLE_ICONS } = await import("../src/icon-sets/pebble.js");
+  const { PEBBLE_ICONS } = await import("../src/design/icon-sets/pebble.js");
   for (const [name, art] of Object.entries(PEBBLE_ICONS.apps)) assert.match(art(), /^<circle cx="12" cy="12" r="10\.9"/, name);
   assert.equal(PEBBLE_ICONS.tile.round, "50%");
-  const { appIconArtwork } = await import("../src/icons.js");
+  const { appIconArtwork } = await import("../src/design/icons.js");
   assert.match(appIconArtwork("mail", "window", PEBBLE_ICONS), /app-glyph-mail is-whole"/, "it fills the tile");
   assert.doesNotMatch(appIconArtwork("blokk", "window", PEBBLE_ICONS), /is-whole/, "those of others lie on it");
-  const pebble = readFileSync(new URL("../src/visual-sets/pebble.css", import.meta.url), "utf8");
-  const arrows = [...pebble.matchAll(/\.shelf-ws-arrow\.shelf-ws-arrow \{([^}]+)\}/g)].map(([, body]) => body);
-  assert.equal(arrows.length, 2);
-  for (const body of arrows) assert.match(body, /transform: none !important;[^}]*width: 28px;\s*height: 28px;/);
+  const pebble = readFileSync(new URL("../src/design/visual-sets/pebble.css", import.meta.url), "utf8");
+  assert.match(pebble, /--switcher-arrow-height: 28px;/);
+  assert.match(pebble, /--switcher-arrow-grow: 1;/);
 });
 
 test("the icons of Pebble are cut off by their round window, and every folder of the home has a hue", async () => {
-  const { PEBBLE_ICONS } = await import("../src/icon-sets/pebble.js");
+  const { PEBBLE_ICONS } = await import("../src/design/icon-sets/pebble.js");
   const grounds = Object.entries(PEBBLE_ICONS.apps).map(([name, art]) => {
     const drawn = art("one");
     assert.match(drawn, /<clipPath id="one-window"><circle[^>]*r="10\.9"[^>]*\/><\/clipPath><g clip-path="url\(#one-window\)">/, name);
@@ -64,8 +63,8 @@ test("the icons of Pebble are cut off by their round window, and every folder of
 });
 
 test("the status bar of Pebble is clear, and black with white ink over a maximized window", async () => {
-  const { useVisualSet, hasBlackBar } = await import("../src/visual-sets.js");
-  const css = readFileSync(new URL("../src/visual-sets/pebble.css", import.meta.url), "utf8");
+  const { useVisualSet, hasBlackBar } = await import("../src/design/visual-sets.js");
+  const css = readFileSync(new URL("../src/design/visual-sets/pebble.css", import.meta.url), "utf8");
   assert.match(css, /"pebble"\] \.statusbar \{\s*background: transparent !important;/);
   assert.match(css, /"pebble"\]\.has-maximized \.statusbar\.statusbar \{\s*background: #000000 !important;/);
   assert.doesNotMatch(css, /:not\(\[data-theme="light"\], \[data-theme="system-dark"\]\) \.statusbar /, "the tones on it go by the ink");
@@ -73,7 +72,7 @@ test("the status bar of Pebble is clear, and black with white ink over a maximiz
   assert.equal(hasBlackBar(), true);
   useVisualSet("aurora");
   assert.equal(hasBlackBar(), false);
-  assert.match(readFileSync(new URL("../src/backdrop-ink.js", import.meta.url), "utf8"), /over && merged\(\)/);
+  assert.match(readFileSync(new URL("../src/wallpaper/backdrop-ink.js", import.meta.url), "utf8"), /over && merged\(\)/);
   const bars = [...css.matchAll(/\.window(?:\.is-focused)?:not\([^)]*\) \.titlebar \{\s*background: ([^;]+);/g)].map(([, tone]) => tone.replace(" !important", ""));
   assert.equal(new Set(bars).size, 4, "in use or not, by day and at night");
   // The tone goes on over the frame of the window, so that no strip of the page is left around it.
@@ -82,7 +81,7 @@ test("the status bar of Pebble is clear, and black with white ink over a maximiz
 });
 
 test("what says which app of Pebble it is stands out from its ground", async () => {
-  const { PEBBLE_ICONS } = await import("../src/icon-sets/pebble.js");
+  const { PEBBLE_ICONS } = await import("../src/design/icon-sets/pebble.js");
   const light = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)).reduce((sum, part, index) => sum + part * [0.2126, 0.7152, 0.0722][index], 0);
   const contrast = (one, other) => { const [a, b] = [light(one), light(other)].sort((x, y) => y - x); return (a + 0.05) / (b + 0.05); };
   // The part, and what it lies on
@@ -90,7 +89,7 @@ test("what says which app of Pebble it is stands out from its ground", async () 
     files: [["#564100", "#ffc72e"], ["#fff7ea", "#9a5a00"]], browser: [["#cbe6ff", "#0a4370"], ["#1c7fdf", "#cbe6ff"], ["#e54527", "#cbe6ff"]], code: [["#dfe0ff", "#2b3290"], ["#f5836a", "#2b3290"]],
     notes: [["#fff7ea", "#de6a00"], ["#6b3400", "#fff7ea"], ["#4d2500", "#de6a00"]], music: [["#4a0a2a", "#e83a7c"], ["#ffc72e", "#4a0a2a"], ["#fff7ea", "#e83a7c"]], terminal: [["#4f3f1f", "#e6d6b8"], ["#c43416", "#e6d6b8"]],
     messages: [["#c9f0b8", "#2f9440"], ["#0a3008", "#2f9440"]], mail: [["#fff7ea", "#e54527"], ["#7c2513", "#fff7ea"]], calendar: [["#fff7ea", "#0a9176"], ["#0a9176", "#fff7ea"], ["#e54527", "#fff7ea"]],
-    photos: [["#e54527", "#f3daff"], ["#a95fdc", "#f3daff"], ["#58207c", "#f3daff"]], settings: [["#dfe0ff", "#6d70f2"], ["#171c5e", "#6d70f2"]], help: [["#fff7ea", "#1c7fdf"]], timer: [["#e54527", "#ffdad2"]],
+    photos: [["#e54527", "#f3daff"], ["#a95fdc", "#f3daff"], ["#58207c", "#f3daff"]], settings: [["#dfe0ff", "#6d70f2"], ["#171c5e", "#6d70f2"]], help: [["#fff7ea", "#1c7fdf"]], clock: [["#e54527", "#ffdad2"]],
     gallery: [["#f5836a", "#58207c"], ["#5aa9ec", "#58207c"], ["#ffc72e", "#58207c"], ["#6cbb58", "#58207c"]], monitor: [["#3fb797", "#004d3d"], ["#ffc72e", "#004d3d"]],
   };
   for (const [name, pairs] of Object.entries(parts)) {
@@ -103,7 +102,7 @@ test("what says which app of Pebble it is stands out from its ground", async () 
 });
 
 test("all apps can be shown in one hue, where the set has that", async () => {
-  const { ICON_SETS, appIconArtwork, hasOneHue, useIconSet, useOneHue } = await import("../src/icons.js");
+  const { ICON_SETS, appIconArtwork, hasOneHue, useIconSet, useOneHue } = await import("../src/design/icons.js");
   const { APPS } = await import("../src/data.js");
   const pebble = ICON_SETS.find(({ id }) => id === "pebble");
   assert.deepEqual(ICON_SETS.filter(hasOneHue).map(({ id }) => id), ["pebble"]);
@@ -126,7 +125,7 @@ test("all apps can be shown in one hue, where the set has that", async () => {
 });
 
 test("a window of Pebble has its shadow itself, as it cuts off what its parts cast", () => {
-  const css = readFileSync(new URL("../src/visual-sets/pebble.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/design/visual-sets/pebble.css", import.meta.url), "utf8");
   const shadows = [...css.matchAll(/\.window(\.is-focused)?:not\(\.is-maximized\):not\([^{]*\) \{\s*box-shadow: ([^;]+) !important;/g)];
   assert.equal(shadows.length, 4, "at rest and in use, by day and at night");
   assert.equal(new Set(shadows.map(([, , shadow]) => shadow)).size, 4);

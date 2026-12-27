@@ -2,14 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-import { keyToHz } from "../src/audio.js";
-import { INSTRUMENTS, KITS, madeKey, makeSound } from "../src/instruments.js";
-import { clockOf, compose, inScale, keyOf, readLine } from "../src/compose.js";
+import { keyToHz } from "../src/sound/synthesis.js";
+import { INSTRUMENTS, KITS, madeKey, makeSound } from "../src/sound/instruments.js";
+import { clockOf, compose, inScale, keyOf, readLine } from "../src/music/compose.js";
 import ja from "../src/locales/ja.js";
-import { OST } from "../src/ost.js";
-import { recordingsOf } from "../src/cast-sound.js";
-import { loadRecordings } from "../src/recordings.js";
-import { SOUND_SETS, SYSTEM_SOUNDS, soundKit } from "../src/sounds.js";
+import { OST } from "../src/music/ost.js";
+import { recordingsOf } from "../src/sound/cast-sound.js";
+import { loadRecordings } from "../src/sound/recordings.js";
+import { SOUND_SETS, SYSTEM_SOUNDS, soundKit } from "../src/sound/sounds.js";
 
 const partsOf = ({ part }) => {
   const parts = [];

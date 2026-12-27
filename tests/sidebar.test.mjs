@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { FILES, FILE_TAGS, FILE_VIEWS, MAILBOXES, NOTES } from "../src/data.js";
-import { driveItems, folderAt } from "../src/folders.js";
-import { ICONS } from "../src/icons.js";
+import { driveItems, folderAt } from "../src/apps/folders.js";
+import { ICONS } from "../src/design/icons.js";
 import ja from "../src/locales/ja.js";
 
 test("every sidebar entry has contents and an own id", () => {

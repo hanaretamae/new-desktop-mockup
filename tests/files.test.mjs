@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { FILES } from "../src/data.js";
-import { FILE_PICTURES } from "../src/file-art.js";
-import { appForFile, linesOf, withOpened } from "../src/file-apps.js";
-import { FILE_CODE, FILE_TEXTS, filePreviewMarkup, previewPlace, stepFile } from "../src/file-preview.js";
+import { FILE_PICTURES } from "../src/apps/file-art.js";
+import { appForFile, linesOf, withOpened } from "../src/apps/file-apps.js";
+import { FILE_CODE, FILE_TEXTS, filePreviewMarkup, previewPlace, stepFile } from "../src/apps/file-preview.js";
 import ja from "../src/locales/ja.js";
 
 test("every file has something to preview", () => {
@@ -44,11 +44,11 @@ test("the small preview opens beside the pointer and stays in the window", () =>
 
 test("files are opened by the app for their kind", () => {
   const app = (name, facts = {}) => appForFile({ name, path: `~/${name}`, ...facts });
-  for (const [name, id] of [["brief.md", "notes"], ["list.txt", "notes"], ["layout.tsx", "code"], ["tilt.js", "code"], ["package.json", "code"], ["sketch.webp", "photos"], ["IMG_2041.JPG", "photos"], ["run.mp4", "photos"], ["index.html", "browser"], ["notes.pdf", "browser"], ["playlist.m3u8", "music"]]) assert.equal(app(name), id, name);
+  for (const [name, id] of [["brief.md", "notes"], ["list.txt", "notes"], ["layout.tsx", "code"], ["tilt.js", "code"], ["package.json", "code"], ["sketch.webp", "photos"], ["IMG_2041.JPG", "photos"], ["run.mp4", "player"], ["fonts.zip", "archiver"], ["backup.tar.zst", "archiver"], ["index.html", "browser"], ["notes.pdf", "browser"], ["playlist.m3u8", "music"]]) assert.equal(app(name), id, name);
   assert.equal(app("config.kdl", { text: "a" }), "code", "a text of no known type");
   assert.equal(app(".profile", { text: "a" }), "code");
   assert.deepEqual([app("Documents", { count: 2 }), app("a.desktop", { app: "mail" }), app("01.flac", { track: 0 })], ["files", "mail", "music"]);
-  for (const name of ["cat", "blokk.tar.zst", "Inter.ttf"]) assert.equal(app(name), null, name);
+  for (const name of ["cat", "hostname", "Inter.ttf"]) assert.equal(app(name), null, name);
 });
 
 test("an opened file shows its text, and is opened once", () => {

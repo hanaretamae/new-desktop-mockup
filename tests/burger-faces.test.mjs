@@ -1,9 +1,9 @@
 // The faces in Sloppy Burger: what everyone feels when, and that every mood has a look
 import assert from "node:assert/strict";
 import test from "node:test";
-import { frameOf } from "../src/burger-art.js";
-import { CHARACTERS, FACES, blinks, burgerMood, createFeelings, faceFor, feel, foeMood, gaze, isMoved, nameOf, pullOf } from "../src/burger-faces.js";
-import { BURGERS, FOES, SLING, createGame, launch, stepGame } from "../src/burger.js";
+import { frameOf } from "../src/burger/burger-art.js";
+import { CHARACTERS, FACES, blinks, burgerMood, createFeelings, faceFor, feel, foeMood, gaze, isMoved, nameOf, pullOf } from "../src/burger/burger-faces.js";
+import { BURGERS, FOES, SLING, createGame, launch, stepGame } from "../src/burger/burger.js";
 
 const start = (level = 0) => {
   const game = createGame(level);

@@ -2,22 +2,22 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { allStyles } from "./stylesheet.mjs";
 import { readFileSync } from "node:fs";
-import { OS_LINES } from "../src/session.js";
+import { OS_LINES } from "../src/session/session.js";
 
-import { auroraScene, hangSheet, renderPearl, renderSculpture, rgb, sculptureMesh } from "../src/prism-wallpaper.js";
-import { parseColor, pickWallpaperAccent, relativeLuminance } from "../src/color.js";
+import { auroraScene, hangSheet, renderPearl, renderSculpture, rgb, sculptureMesh } from "../src/wallpaper/prism-wallpaper.js";
+import { parseColor, pickWallpaperAccent, relativeLuminance } from "../src/design/color.js";
 import { WALLPAPERS } from "../src/data.js";
-import { auroraColors } from "../src/aurora.js";
-import { SYSTEM_LIGHT } from "../src/brand.js";
-import { MEADOW_LAYERS, meadowScene } from "../src/meadow-wallpaper.js";
-import { STAMP_FRAGMENT, STAMP_TURNS, stampScene, stampTurn } from "../src/stamp-wallpaper.js";
-import { washLight } from "../src/wash-light.js";
-import { washOx } from "../src/wash-wallpaper.js";
-import { HORN_LAYERS, PRESSED, hornScene } from "../src/horn-wallpaper.js";
-import { WALLPAPER_COLORS, groupPalettes, pictureSize } from "../src/wallpaper.js";
+import { auroraColors } from "../src/wallpaper/aurora.js";
+import { SYSTEM_LIGHT } from "../src/design/brand.js";
+import { MEADOW_LAYERS, meadowScene } from "../src/wallpaper/meadow-wallpaper.js";
+import { STAMP_FRAGMENT, STAMP_TURNS, stampScene, stampTurn } from "../src/wallpaper/stamp-wallpaper.js";
+import { washLight } from "../src/wallpaper/wash-light.js";
+import { washOx } from "../src/wallpaper/wash-wallpaper.js";
+import { HORN_LAYERS, PRESSED, hornScene } from "../src/wallpaper/horn-wallpaper.js";
+import { WALLPAPER_COLORS, groupPalettes, pictureSize } from "../src/wallpaper/wallpaper.js";
 
 const css = allStyles();
-const worker = readFileSync(new URL("../src/wallpaper-worker.js", import.meta.url), "utf8");
+const worker = readFileSync(new URL("../src/wallpaper/wallpaper-worker.js", import.meta.url), "utf8");
 const palettes = css.slice(css.indexOf("Aurora wallpaper (prism-wallpaper.js)"));
 const paletteOf = (selector) => {
   const block = palettes.match(new RegExp(`${selector} \\{([^}]+)\\}`))[1];
@@ -191,8 +191,8 @@ test("the Meadow wallpaper is the same meadow every time, whole and in layers", 
 });
 
 test("the Stage and Pebbles wallpapers are the same every time, whole and in layers", async () => {
-  const { STAGE_LAYERS, stageScene } = await import("../src/stage-wallpaper.js");
-  const { PEBBLE_FRAGMENT, PEBBLE_LAYERS, pebbleScene } = await import("../src/pebble-wallpaper.js");
+  const { STAGE_LAYERS, stageScene } = await import("../src/wallpaper/stage-wallpaper.js");
+  const { PEBBLE_FRAGMENT, PEBBLE_LAYERS, pebbleScene } = await import("../src/wallpaper/pebble-wallpaper.js");
   for (const [id, scene, layers] of [["stage", stageScene, STAGE_LAYERS], ["pebbles", pebbleScene, PEBBLE_LAYERS]]) {
     for (const tone of ["light", "dark"]) for (const only of ["", ...layers]) {
       const svg = scene(tone, only);
@@ -222,7 +222,7 @@ test("a window on its way out of a shelf does not hide that shelf", () => {
 });
 
 test("the Wash wallpaper is soft blue light with a trace of the warm colours of the logo", async () => {
-  const { DRAWN_MOTIONS } = await import("../src/drawn-wallpaper.js");
+  const { DRAWN_MOTIONS } = await import("../src/wallpaper/drawn-wallpaper.js");
   const [width, height] = [320, 200];
   for (const tone of ["light", "dark"]) {
     const whole = washLight(tone, width, height);
@@ -257,7 +257,7 @@ test("the Wash wallpaper is soft blue light with a trace of the warm colours of 
 });
 
 test("the Stamps are one colour in few tones and whole dots, for any size of screen, and are pushed in by steps", async () => {
-  const { DRAWN_MOTIONS } = await import("../src/drawn-wallpaper.js");
+  const { DRAWN_MOTIONS } = await import("../src/wallpaper/drawn-wallpaper.js");
   for (const tone of ["light", "dark"]) {
     const scene = stampScene(tone, "", { width: 1441, height: 901 });
     assert.equal(scene, stampScene(tone, "", { width: 1441, height: 901 }));
@@ -279,7 +279,7 @@ test("a design without animations lets the wallpaper move once that is asked for
 });
 
 test("the clock on a solid bar can be read whatever the wallpaper is like", () => {
-  const css = ["aquarelle", "bevel"].map((id) => readFileSync(new URL(`../src/visual-sets/${id}.css`, import.meta.url), "utf8")).join("");
+  const css = ["aquarelle", "bevel"].map((id) => readFileSync(new URL(`../src/design/visual-sets/${id}.css`, import.meta.url), "utf8")).join("");
   for (const id of ["aquarelle", "bevel"]) {
     assert.match(css, new RegExp(`data-visual-set="${id}"\\] \\.statusbar :is\\(\\.dynamic-island, \\.island-clock-button\\) \\{\\s*--ink: inherit;`), "in the ink of the bar");
     assert.match(css, new RegExp(`data-visual-set="${id}"\\] \\.statusbar \\.island-clock-button\\.island-clock-button \\{[^}]*background: color-mix[^}]*color: var\\(--ink\\)`), "in a field of its own");

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { SPRINGS, heldPlace, itemKey, placeIn, springStep, stretched } from "../src/glide.js";
+import { SPRINGS, heldPlace, itemKey, placeIn, springStep, stretched } from "../src/ui/glide.js";
 
 test("an item keeps its key when it is drawn again", () => {
   assert.equal(itemKey({ dataset: { language: "ja" } }, 1), itemKey({ dataset: { language: "ja" } }, 4));

@@ -2,13 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { allStyles } from "./stylesheet.mjs";
 
-import { avatarUrl } from "../src/avatars.js";
+import { avatarUrl } from "../src/session/avatars.js";
 import { readFileSync } from "node:fs";
 
 import { APPS, FAVORITE_APPS } from "../src/data.js";
-import { MAKER_NAME, SHORTHORN_HEAD, SHORTHORN_TEXT, makerMark, makerWord, shorthornMark } from "../src/brand.js";
-import { hornScene } from "../src/horn-wallpaper.js";
-import { ICONS, MELTS, SEATS, appIconArtwork, svgIcon } from "../src/icons.js";
+import { MAKER_NAME, SHORTHORN_HEAD, SHORTHORN_TEXT, makerMark, makerWord, shorthornMark } from "../src/design/brand.js";
+import { hornScene } from "../src/wallpaper/horn-wallpaper.js";
+import { ICONS, MELTS, SEATS, appIconArtwork, svgIcon } from "../src/design/icons.js";
 
 // The leading melt of the first-party icons (docs/design/aurora/ICONS.md), and the
 // brand colour of the flat third-party ones, which stay as they are.
@@ -24,7 +24,11 @@ const LEADING = {
   photos: "honey",
   settings: "slate",
   help: "fern",
-  timer: "ember",
+  clock: "ember",
+  player: "iris",
+  archiver: "honey",
+  calculator: "slate",
+  sysinfo: "aurora",
   winver: "tide",
   gallery: "berry",
   monitor: "fern",
@@ -191,8 +195,8 @@ test("the maker's name has letters of its own, in one ink unless in colour", () 
 });
 
 test("files and folders are cast like the app icons, with one glass piece each", async () => {
-  const { FILE_ART, TAB_END, fileArtwork } = await import("../src/icons.js");
-  const { FILE_ART_NAMES } = await import("../src/gallery.js");
+  const { FILE_ART, TAB_END, fileArtwork } = await import("../src/design/icons.js");
+  const { FILE_ART_NAMES } = await import("../src/apps/gallery.js");
   assert.deepEqual(Object.keys(FILE_ART_NAMES), Object.keys(FILE_ART), "all are in the gallery");
   for (const name of Object.keys(FILE_ART)) {
     const markup = fileArtwork(name);
@@ -231,7 +235,7 @@ test("files and folders are cast like the app icons, with one glass piece each",
 });
 
 test("every Icon Set has a picture of each user", async () => {
-  const { ICON_SETS } = await import("../src/icons.js");
+  const { ICON_SETS } = await import("../src/design/icons.js");
   const pictures = ICON_SETS.flatMap((set) => ["sora", "nagi", "guest"].map((id) => decodeURIComponent(avatarUrl(id, set))));
   assert.equal(new Set(pictures).size, ICON_SETS.length * 3);
   for (const picture of pictures) {
@@ -241,16 +245,16 @@ test("every Icon Set has a picture of each user", async () => {
 });
 
 test("things in Bevel stand on the floor: only their shadow has a tone that depends on the theme", async () => {
-  const { appIconArtwork, fileArtwork, ICON_SETS } = await import("../src/icons.js");
+  const { appIconArtwork, fileArtwork, ICON_SETS } = await import("../src/design/icons.js");
   const bevel = ICON_SETS.find(({ id }) => id === "bevel");
   const markup = [...Object.keys(bevel.apps).map((id) => appIconArtwork(id, "window", bevel)), ...Object.keys(bevel.files).map((name) => fileArtwork(name, undefined, bevel))];
   for (const one of markup) assert.equal(one.match(/class="dot-shade"/g)?.length, 1);
   const { readFileSync } = await import("node:fs");
-  assert.match(readFileSync(new URL("../src/visual-sets/bevel.css", import.meta.url), "utf8"), /\.dot-shade \{\s*fill:/);
+  assert.match(readFileSync(new URL("../src/design/visual-sets/bevel.css", import.meta.url), "utf8"), /\.dot-shade \{\s*fill:/);
 });
 
 test("each picture of Enamel names its own paints once and uses only those", async () => {
-  const { ENAMEL_ICONS } = await import("../src/icon-sets/enamel.js");
+  const { ENAMEL_ICONS } = await import("../src/design/icon-sets/enamel.js");
   for (const kind of ["apps", "files", "users"]) for (const [name, draw] of Object.entries(ENAMEL_ICONS[kind])) {
     const art = draw("one");
     const names = [...art.matchAll(/ id="([^"]+)"/g)].map(([, id]) => id);
@@ -262,19 +266,19 @@ test("each picture of Enamel names its own paints once and uses only those", asy
 });
 
 test("folders of the home differ in colour in Enamel, and glass has an aurora in it", async () => {
-  const { ENAMEL_ICONS } = await import("../src/icon-sets/enamel.js");
+  const { ENAMEL_ICONS } = await import("../src/design/icon-sets/enamel.js");
   const homes = Object.keys(ENAMEL_ICONS.files).filter((name) => name.endsWith("Folder") && name !== "emptyFolder");
   // The first paint is that of the shadow, the second that of the back cover.
   const covers = homes.map((name) => ENAMEL_ICONS.files[name]("one").match(/<linearGradient id="one-1"[^>]*>(.*?)<\/linearGradient>/)[1]);
   assert.ok(homes.length >= 9);
   assert.equal(new Set(covers).size, homes.length);
-  const { LIGHTS } = await import("../src/icon-sets/enamel.js");
+  const { LIGHTS } = await import("../src/design/icon-sets/enamel.js");
   const lit = Object.entries(ENAMEL_ICONS.apps).filter(([, draw]) => Object.values(LIGHTS).some(([light]) => draw("one").includes(`stop-color="${light}"`) && light !== "#ffffff")).map(([name]) => name);
   assert.deepEqual(Object.keys(ENAMEL_ICONS.apps).filter((name) => !lit.includes(name)), ["winver"], "all but the logo");
 });
 
 test("the places in the sidebar of Files are in colour where the Icon Set draws them, else symbols", async () => {
-  const { ICON_SETS, placeIcon, svgIcon } = await import("../src/icons.js");
+  const { ICON_SETS, placeIcon, svgIcon } = await import("../src/design/icons.js");
   const { FILE_VIEWS } = await import("../src/data.js");
   const [first, enamel] = ["aurora", "enamel"].map((name) => ICON_SETS.find(({ id }) => id === name));
   for (const { id, icon } of FILE_VIEWS) {
@@ -285,10 +289,10 @@ test("the places in the sidebar of Files are in colour where the Icon Set draws 
 });
 
 test("Bevel, Enamel and Aquarelle have small pictures in colour for all that stands on the status bar, the other sets their symbols", async () => {
-  const { barIcon, ICON_SETS, svgIcon } = await import("../src/icons.js");
+  const { barIcon, ICON_SETS, svgIcon } = await import("../src/design/icons.js");
   const { PERMISSIONS_ITEMS } = await import("../src/data.js");
   const [first, bevel] = ["aurora", "bevel"].map((name) => ICON_SETS.find(({ id }) => id === name));
-  for (const name of ["columns", "wifi", "volume", "volumeX", "battery", "moon", "sunset", "theme", "globe", "slidersVertical", "desktop", ...PERMISSIONS_ITEMS.map(({ icon }) => icon)]) {
+  for (const name of ["columns", "wifi", "volume", "volumeX", "battery", "moon", "sunset", "theme", "globe", "stack", "slidersVertical", "desktop", ...PERMISSIONS_ITEMS.map(({ icon }) => icon)]) {
     const art = barIcon(name, bevel);
     assert.match(art, /bar-sign.*currentColor/, name);
     for (const id of ["enamel", "aquarelle"]) {

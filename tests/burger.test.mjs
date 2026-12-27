@@ -1,15 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { HOME, SMALLEST, lookAt, moveCamera, throughCamera } from "../src/burger-camera.js";
-import { bossHealth, BURGERS, EPISODES, episodesOf, nextEpisode, FAR, FOES, GRACE, LEVELS, knownBurgers, nextLevel, placeOf, readBest, storedBest, SLING, clampPull, createGame, keepBest, launch, WORLD, starsFor, stepGame, useAbility, waitingBurgers, FINALE_AT, starAt } from "../src/burger.js";
-import { CROWD, CROWD_SECONDS } from "../src/burger-crowd.js";
-import { FESTIVAL_BARS, LAI, LAOS_EFFECTS, LAOS_SONGS, OPENING_BARS } from "../src/burger-laos-sound.js";
-import { MOVE_NAMES, drawMoves, runMoves, startMove } from "../src/burger-moves.js";
-import { NEST } from "../src/burger-nest.js";
-import { logoLayers, logoMove } from "../src/burger-logo.js";
-import { burgerSign } from "../src/burger-signs.js";
-import { EFFECTS, RAG, TUNES, levelTune, menuTune, barLength } from "../src/burger-sound.js";
+import { HOME, SMALLEST, lookAt, moveCamera, throughCamera } from "../src/burger/burger-camera.js";
+import { bossHealth, BURGERS, EPISODES, episodesOf, nextEpisode, FAR, FOES, GRACE, LEVELS, knownBurgers, nextLevel, placeOf, readBest, storedBest, SLING, clampPull, createGame, keepBest, launch, WORLD, starsFor, stepGame, useAbility, waitingBurgers, FINALE_AT, starAt } from "../src/burger/burger.js";
+import { CROWD, CROWD_SECONDS } from "../src/burger/burger-crowd.js";
+import { FESTIVAL_BARS, LAI, LAOS_EFFECTS, LAOS_SONGS, OPENING_BARS } from "../src/burger/burger-laos-sound.js";
+import { MOVE_NAMES, drawMoves, runMoves, startMove } from "../src/burger/burger-moves.js";
+import { NEST } from "../src/burger/burger-nest.js";
+import { logoLayers, logoMove } from "../src/burger/burger-logo.js";
+import { burgerSign } from "../src/burger/burger-signs.js";
+import { EFFECTS, RAG, TUNES, levelTune, menuTune, barLength } from "../src/burger/burger-sound.js";
 
 const levelAt = (name) => LEVELS.findIndex((level) => level.name === name);
 
@@ -147,7 +147,7 @@ test("a clear of the Nest forgives a click as early or late as its tenths of a s
 
 test("the measuring fork holds the band at half degrees", async () => {
   globalThis.HTMLElement ??= class {};
-  const { measuredPull, shotPull } = await import("../src/burger-view.js");
+  const { measuredPull, shotPull } = await import("../src/burger/burger-view.js");
   for (const degrees of [-9, 0, 40.5, 63]) {
     const { dx, dy } = shotPull(degrees);
     const held = measuredPull({ dx: dx + 0.2, dy: dy + 0.2 });
@@ -156,7 +156,7 @@ test("the measuring fork holds the band at half degrees", async () => {
 });
 
 test("the fish burger and the khao niao are met from the second episode on, though both are on the title", async () => {
-  const { titleFigureAt, titleFigure } = await import("../src/burger-art.js");
+  const { titleFigureAt, titleFigure } = await import("../src/burger/burger-art.js");
   for (const [game, name] of [["sloppy", "fish"], ["laos", "niao"]]) {
     const [first, second] = episodesOf(game);
     const crew = (wanted) => LEVELS.filter(({ episode, from }) => episode === wanted || from === wanted).flatMap(({ burgers }) => burgers);
@@ -167,7 +167,7 @@ test("the fish burger and the khao niao are met from the second episode on, thou
 });
 
 test("on the title the bubble of the fish burger lifts a foe and drops it again", async () => {
-  const { BUBBLE_SECONDS, liftedWhere, riceTime } = await import("../src/burger-art.js");
+  const { BUBBLE_SECONDS, liftedWhere, riceTime } = await import("../src/burger/burger-art.js");
   const ground = liftedWhere(0).y;
   assert.equal(liftedWhere(-1).y, ground);
   assert.ok(liftedWhere(BUBBLE_SECONDS).y < ground - 100);
@@ -657,7 +657,7 @@ test("a foe is only gone once the leaf has closed around it and is tied", () => 
 });
 
 test("on the title the sticky rice draws in who stands near, and lets go of them again", async () => {
-  const { RICE_SECONDS, caughtOnTitle, clung, hangs, riceTime, titleFigure } = await import("../src/burger-art.js");
+  const { RICE_SECONDS, caughtOnTitle, clung, hangs, riceTime, titleFigure } = await import("../src/burger/burger-art.js");
   const caught = caughtOnTitle("laos");
   assert.ok(caught.length >= 2 && caught.every(({ x, go }) => Math.sign(go) === Math.sign(titleFigure("niao").x - x)));
   assert.deepEqual(caughtOnTitle("sloppy"), []);
@@ -762,7 +762,7 @@ test("the title of the Laos game is a festival: faster than the rag, with people
 });
 
 test("the third word of the logo is drawn, letter by letter, and can be there several times", async () => {
-  const { LAOS_SASH, laosLetter } = await import("../src/burger-laos-word.js");
+  const { LAOS_SASH, laosLetter } = await import("../src/burger/burger-laos-word.js");
   const letters = [..."Laos"].map(laosLetter);
   assert.equal(new Set(letters).size, 4);
   for (const picture of [...letters, LAOS_SASH]) {

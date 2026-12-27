@@ -25,6 +25,7 @@ const FORMER = { appearance: "appearance-v1", layout: "layout-v1", customization
 // Each setting: the program, its node, and where it is in the settings.
 const SETTINGS = [
   ["aurora", "input/focus-follows-pointer", "layout/focusFollowsPointer"],
+  ["aurora", "cursor/set", "appearance/cursorSet"],
   ["aurora", "cursor/look", "appearance/pointer/look"],
   ["aurora", "cursor/size", "appearance/pointer/size"],
   ["aurora", "cursor/grow-when-shaken", "appearance/pointer/shake"],

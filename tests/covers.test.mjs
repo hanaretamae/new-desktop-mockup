@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { SHORTHORN_HEAD, glassMark } from "../src/brand.js";
-import { coverUrl } from "../src/covers.js";
-import { PLAYLISTS, TRACKS, stepTrack } from "../src/tracks.js";
+import { SHORTHORN_HEAD, glassMark } from "../src/design/brand.js";
+import { coverUrl } from "../src/music/covers.js";
+import { PLAYLISTS, TRACKS, stepTrack } from "../src/music/tracks.js";
 
 test("every track has a cover that fits into a style attribute", () => {
   const covers = new Set(TRACKS.map((track) => coverUrl(track.cover)));

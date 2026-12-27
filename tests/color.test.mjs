@@ -10,7 +10,7 @@ import {
   pickWallpaperAccent,
   relativeLuminance,
   rgbToHsl,
-} from "../src/color.js";
+} from "../src/design/color.js";
 
 test("parses hex and rgb colours", () => {
   assert.deepEqual(parseColor("#1f7ae0"), { r: 31, g: 122, b: 224, a: 1 });

@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { amountAt, isFrozen, isMoving, motionOn, movingWallpapers } from "../src/wallpaper-motion.js";
+import { amountAt, isFrozen, isMoving, motionOn, movingWallpapers } from "../src/wallpaper/wallpaper-motion.js";
 import { WALLPAPERS } from "../src/data.js";
-import { wallpaperPlace } from "../src/session.js";
+import { wallpaperPlace } from "../src/session/session.js";
 
 test("the wallpaper moves behind sign-in and lock screen, and is still on the desktop", () => {
   assert.deepEqual(["login", "welcome", "lock", "desktop", "off", "boot"].map((stage) => isMoving(stage)), [true, true, true, false, false, false]);
@@ -37,7 +37,7 @@ test("behind sign-in and lock screen only a wallpaper that has a movement and ca
   assert.equal(motionOn("lock", "bloom", { onScreen: false }), 0, "each screen can be asked to rest");
   assert.equal(motionOn("desktop", "bloom", { onDesktop: true, onScreen: false }), 1, "which leaves the desktop alone");
   assert.equal(motionOn("desktop", "bloom", { onDesktop: true }), 1);
-  const source = readFileSync(new URL("../src/wallpaper-motion.js", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../src/wallpaper/wallpaper-motion.js", import.meta.url), "utf8");
   assert.match(source, /if \(id !== moved\) \{\s*moved = id;\s*amount = 0;/, "the desktop does not take over the movement of another wallpaper");
 });
 
@@ -52,7 +52,7 @@ test("each stage shows the wallpaper of its place, the ways out that of where th
 });
 
 test("the wallpaper goes on moving in the overview, in step with its copies there", () => {
-  const source = readFileSync(new URL("../src/wallpaper-motion.js", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../src/wallpaper/wallpaper-motion.js", import.meta.url), "utf8");
   const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
   assert.doesNotMatch(source + main, /\bheld: \(\)|\bheld\(\)/, "nothing stops its time");
   assert.match(source, /followCover\(drawn && !done\);\s*leadCopies\(\);/, "drawn in the same frame");

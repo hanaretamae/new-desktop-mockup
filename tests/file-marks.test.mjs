@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { FILES, FILE_TAGS, FILE_VIEWS } from "../src/data.js";
-import { TAG_COLORS, addFavorite, addTag, favoriteViews, fileMarksDefaults, isFavorite, missingPlaces, removeFavorite, removeTag, restoreFileMarks, taggedFiles, tagsOf, toggleTag } from "../src/file-marks.js";
+import { TAG_COLORS, addFavorite, addTag, favoriteViews, fileMarksDefaults, isFavorite, missingPlaces, removeFavorite, removeTag, restoreFileMarks, taggedFiles, tagsOf, toggleTag } from "../src/apps/file-marks.js";
 
 const ids = (list) => list.map(({ id }) => id);
 const start = fileMarksDefaults();
@@ -60,8 +60,8 @@ test("what was stored is checked before it is used", () => {
 
 test("the sidebar of Files has favorites, the system and two clouds, and no buttons beside its headings", async () => {
   const { readFileSync } = await import("node:fs");
-  const { CLOUDS } = await import("../src/file-tree.js");
-  const { cloudOf, driveItems, folderAt } = await import("../src/folders.js");
+  const { CLOUDS } = await import("../src/apps/file-tree.js");
+  const { cloudOf, driveItems, folderAt } = await import("../src/apps/folders.js");
   assert.deepEqual([...new Set(FILE_VIEWS.map(({ group }) => group))], ["Favorites", "System", "Cloud storage"]);
   assert.deepEqual(FILE_VIEWS.filter(({ group }) => group === "Cloud storage").map(({ path }) => path), CLOUDS.map(({ path }) => path));
   for (const { path, name, used, size } of CLOUDS) {

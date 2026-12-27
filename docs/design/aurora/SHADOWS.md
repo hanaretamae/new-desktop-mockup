@@ -1,6 +1,6 @@
 # Five Heights: the design language of the shadows
 
-This document is the source of truth for the shadows of the system. The values are `SHADOWS` in `src/scale.js` and the custom properties `--cast-*` in `src/visual-sets/aurora.css`; the Design Gallery shows them under Colors and surfaces. Apps of other makers (BLOKK, Relay, Tally), Sloppy Burger and the small drawings of windows have their own.
+This document is the source of truth for the shadows of the system. The values are `SHADOWS` in `src/design/scale.js` and the custom properties `--cast-*` in `src/design/visual-sets/aurora.css`; the Design Gallery shows them under Colors and surfaces. Apps of other makers (BLOKK, Relay, Tally), Sloppy Burger and the small drawings of windows have their own.
 
 ## Idea
 
@@ -25,7 +25,7 @@ The desktop is a stack of glass sheets under one light. **A shadow says how high
 
 1. What a thing is decides on its height. If a shadow seems too weak or too strong, the thing is at the wrong height, or all five are to be changed.
 2. There is nothing in between.
-3. Under the pointer a thing rises by one height; pressed, it goes down by one.
+3. Under the pointer a thing rises by one height; held down, it sinks into its ground (`--press-shadow`: shade inside its upper edge, no shadow below). This is the only use of an inner shadow.
 
 ## 3. One thing, one shadow
 

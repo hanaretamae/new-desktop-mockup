@@ -1,6 +1,6 @@
 # Enamel: the start and the end
 
-The Boot Set of the design Enamel (`src/boot-sets/enamel.js`, form "run" in `src/paper-screens.js`).
+The Boot Set of the design Enamel (`src/session/boot-sets/enamel.js`, form "run" in `src/session/paper-screens.js`).
 
 1. **Black,** as long as nothing is painted yet.
 2. **The logo of glass, and below it the name** in white, thin and large, with a small line above it.

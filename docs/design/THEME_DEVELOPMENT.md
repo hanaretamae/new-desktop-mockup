@@ -22,7 +22,7 @@ What went wrong, or nearly did, while the designs here were made, and how to avo
 ## The stylesheet
 
 12. **Values before rules.** Many rules mean that a value is missing in `SET_PARTS`. A set must not invent custom properties of its own, as no other set would have them.
-13. **A set comes before the styles of the system.** A rule therefore needs `!important` and enough weight. Repeat `#app` for the weight, and keep the form `#app[data-visual-set="<id>"]`, as `src/own-theme.js` makes the rules for apps with their own design from it.
+13. **A set comes before the styles of the system.** A rule therefore needs `!important` and enough weight. Repeat `#app` for the weight, and keep the form `#app[data-visual-set="<id>"]`, as `src/design/own-theme.js` makes the rules for apps with their own design from it.
 14. **A rule for everything hits everything.** A reset such as `border-radius: 0` also hits rings, pictures, badges and the apps of other makers. Leave those out in the selector and look at them afterwards.
 15. **Pseudo-elements do not work inside `:is()` and `:where()`.** The whole rule is dropped without a word.
 16. **The set may be mixed with others.** A Boot Set stands beside the icons of another design. A waiting sign that belongs to a Boot Set must not be redrawn by the Visual Set, which is what `is-round` is for, and keyframes that several sets use belong into `src/styles.css`.

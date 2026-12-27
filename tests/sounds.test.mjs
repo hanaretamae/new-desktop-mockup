@@ -2,14 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 
-import { VOICES, keyToHz } from "../src/audio.js";
-import { EFFECTS, RAG, TUNES, barLength, barScore, barsOf } from "../src/burger-sound.js";
-import { INSTRUMENTS } from "../src/instruments.js";
-import { bloom, makeSystemSound, recordingsOf } from "../src/cast-sound.js";
-import { PLAYERS, loadRecordings, nearestNote, playRecording } from "../src/recordings.js";
-import { BEAT, SOUND_KINDS, SYSTEM_SOUNDS, soundForStage } from "../src/sounds.js";
-import { STAGES } from "../src/session.js";
-import { filter } from "../src/synthesis.js";
+import { VOICES } from "../src/sound/audio.js";
+import { keyToHz } from "../src/sound/synthesis.js";
+import { EFFECTS, RAG, TUNES, barLength, barScore, barsOf } from "../src/burger/burger-sound.js";
+import { INSTRUMENTS } from "../src/sound/instruments.js";
+import { bloom, makeSystemSound, recordingsOf } from "../src/sound/cast-sound.js";
+import { PLAYERS, loadRecordings, nearestNote, playRecording } from "../src/sound/recordings.js";
+import { BEAT, SOUND_KINDS, SYSTEM_SOUNDS, soundForStage } from "../src/sound/sounds.js";
+import { STAGES } from "../src/session/session.js";
+import { filter } from "../src/sound/synthesis.js";
 
 function checkScore(name, score) {
   assert.ok(score.length, name);
@@ -263,8 +264,8 @@ test("the title has a tune of its own, not the rag of the game", () => {
 });
 
 test("sounds are sets of their own, and what one lacks comes from the first", async () => {
-  const { SOUND_SETS, soundIn, soundKit, soundSet } = await import("../src/sounds.js");
-  const { recordingsOf } = await import("../src/cast-sound.js");
+  const { SOUND_SETS, soundIn, soundKit, soundSet } = await import("../src/sound/sounds.js");
+  const { recordingsOf } = await import("../src/sound/cast-sound.js");
   const [first] = SOUND_SETS;
   assert.equal(soundSet("nothing like it"), first.id);
   assert.equal(soundKit(first.id), "system");
@@ -283,7 +284,7 @@ test("sounds are sets of their own, and what one lacks comes from the first", as
 });
 
 test("each sound of the system can be switched off by itself", async () => {
-  const { SOUND_USES, normalizeHeardSounds } = await import("../src/sounds.js");
+  const { SOUND_USES, normalizeHeardSounds } = await import("../src/sound/sounds.js");
   const { default: ja } = await import("../src/locales/ja.js");
   assert.deepEqual(Object.keys(SOUND_USES).sort(), Object.keys(SYSTEM_SOUNDS).sort(), "the list has all of them");
   for (const [name, use] of Object.entries(SOUND_USES)) assert.ok(ja[use] && ja[SYSTEM_SOUNDS[name].label], name);
@@ -296,7 +297,7 @@ test("each sound of the system can be switched off by itself", async () => {
 });
 
 test("every sound has its place in the settings, and notifications sound like what they bring", async () => {
-  const { SOUND_GROUPS, SOUND_USES, soundForNotice } = await import("../src/sounds.js");
+  const { SOUND_GROUPS, SOUND_USES, soundForNotice } = await import("../src/sound/sounds.js");
   const { default: ja } = await import("../src/locales/ja.js");
   assert.deepEqual(Object.keys(SOUND_USES).sort(), Object.keys(SYSTEM_SOUNDS).sort());
   for (const text of [...Object.keys(SOUND_GROUPS), ...Object.values(SOUND_USES), ...Object.values(SYSTEM_SOUNDS).map(({ label }) => label)]) assert.ok(ja[text], text);
@@ -345,7 +346,7 @@ test("each brief sound has a gesture of its own, which can be measured", () => {
 });
 
 test("the starts and ends of the designs with beds change their chord, are whole and end softly", async () => {
-  const { SOUND_SETS, soundIn, soundKit } = await import("../src/sounds.js");
+  const { SOUND_SETS, soundIn, soundKit } = await import("../src/sound/sounds.js");
   for (const id of ["pebble", "enamel", "aquarelle", "bevel"]) {
     const kit = soundKit(id);
     await loadRecordings(["startup", "shutdown"].flatMap((name) => recordingsOf(name, kit)), readNote);
@@ -367,7 +368,7 @@ test("the starts and ends of the designs with beds change their chord, are whole
 });
 
 test("the sounds of Enamel and Pebble are complete, short and on their beat", async () => {
-  const { SOUND_SETS } = await import("../src/sounds.js");
+  const { SOUND_SETS } = await import("../src/sound/sounds.js");
   for (const id of ["enamel", "pebble"]) {
     const { sounds, kinds } = SOUND_SETS.find((set) => set.id === id);
     assert.deepEqual(Object.keys(sounds).sort(), Object.keys(SYSTEM_SOUNDS).sort(), id);
@@ -385,7 +386,7 @@ test("the sounds of Enamel and Pebble are complete, short and on their beat", as
 });
 
 test("the start and the end of Bevel share a theme: a call that sinks back, and then goes up", async () => {
-  const { soundIn } = await import("../src/sounds.js");
+  const { soundIn } = await import("../src/sound/sounds.js");
   const sung = (name, who) => soundIn("system-bevel", name).strokes.filter(([, , , { player }]) => player === who).map(([, key]) => key);
   const [A, D, E, Fs] = [57, 62, 64, 66];
   assert.deepEqual(sung("startup", "bottle").slice(0, 3), [A, E, D].map((key) => key + 12), "the pipe calls and nobody answers");
@@ -401,8 +402,8 @@ test("the start and the end of Bevel share a theme: a call that sinks back, and 
 });
 
 test("the sounds of Bevel are one gesture each: complete, even, without clicks", async () => {
-  const { SOUND_SETS, soundIn } = await import("../src/sounds.js");
-  const { isFound } = await import("../src/found-sounds.js");
+  const { SOUND_SETS, soundIn } = await import("../src/sound/sounds.js");
+  const { isFound } = await import("../src/sound/found-sounds.js");
   const { sounds, kinds } = SOUND_SETS.find(({ id }) => id === "bevel");
   assert.deepEqual(Object.keys(sounds).sort(), Object.keys(SYSTEM_SOUNDS).sort());
   for (const [name, { kind, strokes, length }] of Object.entries(sounds)) {
@@ -424,7 +425,7 @@ test("the sounds of Bevel are one gesture each: complete, even, without clicks",
 });
 
 test("found things sound found: loudest at the blow, not alike in both ears, and never twice the same", async () => {
-  const { found, isFound, windDown } = await import("../src/found-sounds.js");
+  const { found, isFound, windDown } = await import("../src/sound/found-sounds.js");
   const rate = 22050;
   const power = (data, from, to) => data.slice(from * rate, to * rate).reduce((sum, value) => sum + value * value, 0);
   assert.ok(!["grand", "fm", "glass"].some(isFound), "the names of the recordings stay theirs");
@@ -448,11 +449,11 @@ test("a sound that is tried out is heard however long it takes, but only the las
   const { readFileSync } = await import("node:fs");
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   assert.match(read("../src/main.js"), /soundSample\.split\(":"\);\s*playSound\(name, set, \{ waits: true \}\);/);
-  assert.match(read("../src/audio.js"), /waits \? mine === turn : performance\.now\(\) - asked < LATE_MS/);
+  assert.match(read("../src/sound/audio.js"), /waits \? mine === turn : performance\.now\(\) - asked < LATE_MS/);
 });
 
 test("the sounds of Enamel share a theme, and each large one has something warm and something clear", async () => {
-  const { SOUND_SETS, soundIn } = await import("../src/sounds.js");
+  const { SOUND_SETS, soundIn } = await import("../src/sound/sounds.js");
   const { sounds } = SOUND_SETS.find(({ id }) => id === "enamel");
   // What the piano plays as the highest tone or the lead, one after the other
   const lead = (name) => sounds[name].strokes.filter(([, , , { player }]) => !player).map(([, key]) => key);

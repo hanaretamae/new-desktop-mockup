@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { allStyles, systemStyles } from "./stylesheet.mjs";
-import { APP_ICON_SIZES, CORNERS, DISTANCES, ICON_SIZES, OWN_SIZES, OWN_TIMES, SHADOWS, SHADOW_INKS, TEXT_SIZES, TIMES, nearest } from "../src/scale.js";
+import { APP_ICON_SIZES, CORNERS, DISTANCES, ICON_SIZES, OWN_SIZES, OWN_TIMES, SHADOWS, SHADOW_INKS, TEXT_SIZES, TIMES, nearest } from "../src/design/scale.js";
 
 const css = allStyles();
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { addDays, addMonths, dayKey, monthDays } from "../src/calendar.js";
+import { addDays, addMonths, dayKey, monthDays } from "../src/apps/calendar.js";
 
 test("a month is always six weeks from Sunday", () => {
   const days = monthDays(2026, 11).map(dayKey);

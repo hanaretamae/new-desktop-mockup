@@ -10,7 +10,7 @@ import {
   overviewPitch,
   overviewTransform,
   screenCornerAt,
-} from "../src/overview.js";
+} from "../src/desktop/overview.js";
 
 const view = { width: 1600, height: 900, index: 1, count: 3 };
 

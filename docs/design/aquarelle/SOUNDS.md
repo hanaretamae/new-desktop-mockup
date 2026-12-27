@@ -1,6 +1,6 @@
 # Aquarelle: the sounds
 
-The Sound Set of the design Aquarelle. The scores are in `src/sound-sets/aquarelle.js`; `src/cast-sound.js` plays them.
+The Sound Set of the design Aquarelle. The scores are in `src/sound/sound-sets/aquarelle.js`; `src/sound/cast-sound.js` plays them.
 
 ## Idea
 

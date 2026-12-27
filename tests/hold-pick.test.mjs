@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { MENU_BUTTONS, PICK_GROUPS, beside, edgeSpeed, nearest } from "../src/hold-pick.js";
+import { LONG_MS, MENU_BUTTONS, PICK_GROUPS, beside, edgeSpeed, nearest, pickedOption } from "../src/ui/hold-pick.js";
 
 const row = [0, 50, 100].map((left) => ({ left, top: 0, right: left + 40, bottom: 20 }));
 
@@ -27,7 +27,7 @@ test("nothing is picked along the way where a click opens something", () => {
 });
 
 test("the buttons that open a menu when held are still there", () => {
-  const source = ["main", "gallery", "components"].map((name) => readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8")).join("");
+  const source = ["main", "apps/gallery", "ui/components"].map((name) => readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8")).join("");
   for (const name of MENU_BUTTONS.match(/[a-z]+(?:-[a-z]+)+/g)) assert.ok(source.includes(name), name);
 });
 
@@ -47,4 +47,12 @@ test("a list scrolls at its ends, faster the closer the pointer is", () => {
   assert.equal(edgeSpeed(500, 0, 400), edgeSpeed(400, 0, 400), "beyond it no faster than at it");
   assert.equal(edgeSpeed(5, 0, 400), -edgeSpeed(395, 0, 400), "back at the top");
   assert.equal(edgeSpeed(30, 0, 60), 0, "a short list has a calm middle");
+});
+
+test("an option that is only held for long is not chosen", () => {
+  assert.equal(pickedOption({ start: 2, left: false, at: 2, time: LONG_MS }), -1);
+  assert.equal(pickedOption({ start: 2, left: false, at: 2, time: LONG_MS - 1 }), 2, "a slow click is a click");
+  assert.equal(pickedOption({ start: 2, left: true, at: 4, time: 3000 }), 4, "dragged to another one");
+  assert.equal(pickedOption({ start: 2, left: true, at: 2, time: 3000 }), 2, "and back again");
+  assert.equal(pickedOption({ start: 2, left: true, at: -1, time: 3000 }), -1, "let go elsewhere");
 });

@@ -1,6 +1,6 @@
 # Enamel: the sounds
 
-The Sound Set of the design Enamel. The scores are in `src/sound-sets/enamel.js`; `src/cast-sound.js` plays them.
+The Sound Set of the design Enamel. The scores are in `src/sound/sound-sets/enamel.js`; `src/sound/cast-sound.js` plays them.
 
 ## Idea
 
@@ -21,4 +21,4 @@ No recording of these systems was used or measured, and no tune of theirs is rep
 
 ## Voices
 
-In `THINGS` (`src/cast-sound.js`): `harp`, a finger on a long string; `crystal`, thin glass with a soft beginning; `air`, a drawn string whose overtones come late. The piano is the recorded one (`grand`), with a little of the recorded glass behind it.
+In `THINGS` (`src/sound/cast-sound.js`): `harp`, a finger on a long string; `crystal`, thin glass with a soft beginning; `air`, a drawn string whose overtones come late. The piano is the recorded one (`grand`), with a little of the recorded glass behind it.

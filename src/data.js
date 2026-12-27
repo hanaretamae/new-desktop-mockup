@@ -115,13 +115,51 @@ export const APPS = {
     supportsMenu: false,
     widget: false,
   },
-  timer: {
-    id: "timer",
-    name: "Timer",
-    glyph: "timer",
+  // World clock, alarms, stopwatch and timer (clock.js)
+  clock: {
+    id: "clock",
+    name: "Clock",
+    glyph: "clock",
     color: "#ee5a2a",
     supportsMenu: false,
     widget: true,
+  },
+  // Films and music from the disk (player.js)
+  player: {
+    id: "player",
+    name: "Matinee",
+    kind: "Media Player",
+    glyph: "play",
+    color: "#8148e0",
+    supportsMenu: false,
+    widget: false,
+  },
+  // Takes out what is packed (archives.js).
+  archiver: {
+    id: "archiver",
+    name: "Bale",
+    kind: "Archive Extractor",
+    glyph: "archive",
+    color: "#f0a01c",
+    supportsMenu: false,
+    widget: false,
+  },
+  calculator: {
+    id: "calculator",
+    name: "Calculator",
+    glyph: "calculator",
+    color: "#69799a",
+    supportsMenu: false,
+    widget: false,
+  },
+  // What the computer is made of and what runs on it (sysinfo.js)
+  sysinfo: {
+    id: "sysinfo",
+    name: "System Information",
+    glyph: "info",
+    color: "#0a78a8",
+    supportsMenu: false,
+    widget: false,
   },
   // A third-party app with its own toolkit: it draws its header, window
   // buttons and controls in a look of its own and ignores the theme, the
@@ -262,9 +300,12 @@ export const RELAY_CHANNELS = [
 
 // Events of the Calendar app, by day; the clock popup shows them too.
 export const CALENDAR_EVENTS = {
-  "2026-12-21": { title: "Shelf review", tone: "warm" },
-  "2026-12-23": { title: "Focus block", tone: "cool" },
-  "2026-12-26": { title: "Mockup handoff", tone: "green" },
+  "2026-12-21": { title: "Shelf review", tone: "warm", time: "10:00", until: "11:00", place: "Studio North" },
+  "2026-12-23": { title: "Focus block", tone: "cool", time: "09:00", until: "12:00", place: "At the desk" },
+  "2026-12-26": { title: "Mockup handoff", tone: "green", time: "15:00", until: "15:30", place: "The small room" },
+  "2026-12-28": { title: "Lunch with Mina", tone: "warm", time: "13:00", until: "14:00", place: "The table by the window" },
+  "2026-12-30": { title: "Year in pictures", tone: "cool", time: "16:00", until: "17:30", place: "At the desk" },
+  "2027-01-05": { title: "First sketches", tone: "green", time: "10:00", until: "12:00", place: "Studio North" },
 };
 
 export const BLOKK_TASKS = [
@@ -450,10 +491,10 @@ export const MAILBOXES = [
     label: "Inbox",
     icon: "mail",
     messages: [
-      { name: "Ada Lovelace", subject: "Shelf glass study", preview: "The refraction looks right when the window is focused…", time: "09:32", color: "#ffd166" },
-      { name: "Studio North", subject: "Moodboard review", preview: "Can we try the warm paper cards on the shelf?", time: "Yesterday", color: "#8fb8ff" },
-      { name: "Jon Bell", subject: "Launcher notes", preview: "The dock should rise out of the pill on hover.", time: "Dec 19", color: "#ff9270" },
-      { name: "Pulse", subject: "Weekly mix", preview: "Your ambient focus queue is ready.", time: "Dec 18", color: "#6ee7b7" },
+      { name: "Ada Lovelace", subject: "Shelf glass study", preview: "The refraction looks right when the window is focused…", time: "09:32", color: "#ffd166", body: ["The refraction looks right when the window is focused. Once it loses the focus, it should calm down sooner than it does now.", "I put two versions side by side. In the second the edge bends the picture only half as much, and I like it better.", "Could you try it on the shelf as well?"] },
+      { name: "Studio North", subject: "Moodboard review", preview: "Can we try the warm paper cards on the shelf?", time: "Yesterday", color: "#8fb8ff", body: ["Can we try the warm paper cards on the shelf?", "The clear ones are beautiful, but next to photos they are hard to tell apart. Paper would give the eyes a rest.", "We are free on Tuesday after three, if you want to look at it together."] },
+      { name: "Jon Bell", subject: "Launcher notes", preview: "The dock should rise out of the pill on hover.", time: "Dec 19", color: "#ff9270", body: ["The dock should rise out of the pill on hover.", "It must feel like one thing that grows, not like two that change places. No bounce at the end."] },
+      { name: "Pulse", subject: "Weekly mix", preview: "Your ambient focus queue is ready.", time: "Dec 18", color: "#6ee7b7", body: ["Your ambient focus queue is ready.", "This week it begins with Tidal Drift, as you had that on longest."] },
     ],
   },
   {
@@ -688,15 +729,55 @@ export const WINDOWS_DEFS = {
     width: 860,
     height: 600,
   },
-  "win-timer": {
-    id: "win-timer",
-    appId: "timer",
-    title: "Timer",
-    content: "timer",
-    x: 500,
-    y: 180,
-    width: 460,
-    height: 360,
+  "win-clock": {
+    id: "win-clock",
+    appId: "clock",
+    title: "Clock — Timer",
+    content: "clock",
+    x: 440,
+    y: 130,
+    width: 720,
+    height: 560,
+  },
+  "win-player": {
+    id: "win-player",
+    appId: "player",
+    title: "Matinee",
+    content: "player",
+    x: 300,
+    y: 100,
+    width: 900,
+    height: 580,
+  },
+  "win-archiver": {
+    id: "win-archiver",
+    appId: "archiver",
+    title: "Bale",
+    content: "archiver",
+    x: 340,
+    y: 110,
+    width: 820,
+    height: 580,
+  },
+  "win-calculator": {
+    id: "win-calculator",
+    appId: "calculator",
+    title: "Calculator",
+    content: "calculator",
+    x: 560,
+    y: 130,
+    width: 340,
+    height: 520,
+  },
+  "win-sysinfo": {
+    id: "win-sysinfo",
+    appId: "sysinfo",
+    title: "System Information",
+    content: "sysinfo",
+    x: 340,
+    y: 100,
+    width: 800,
+    height: 600,
   },
   "win-ws6-files": {
     id: "win-ws6-files",
@@ -1151,7 +1232,7 @@ export const INITIAL_GROUPS = [
     id: "grp-6",
     workspaceId: "ws-2",
     side: "right",
-    items: [{ type: "window", id: "win-timer" }],
+    items: [{ type: "window", id: "win-clock" }],
   },
   {
     id: "grp-11",
@@ -1377,7 +1458,11 @@ export const APP_ABOUT = {
   photos: "Look at pictures.",
   settings: "Look, sound and behaviour of the system.",
   help: "Explains the features and the keyboard shortcuts.",
-  timer: "Counts down and tells you when time is up.",
+  clock: "The time in other places, alarms, a stopwatch and a timer.",
+  player: "Plays films and music from the disk.",
+  archiver: "Shows what is in an archive and takes it out.",
+  calculator: "Works out what you type, and keeps a list of it.",
+  sysinfo: "Tells what this computer is made of and what runs on it.",
   blokk: "Tasks as loud, heavy blocks.",
   relay: "Chat with a team in channels.",
   tally: "Keeps track of what you spend.",
@@ -1393,7 +1478,7 @@ export const APP_ABOUT = {
 export const APP_RELEASES = {
   files: ["6.0", 2003], browser: ["6.0", 2003], code: ["2.4", 2004], notes: ["3.1", 2003], music: ["11.0", 2003],
   terminal: ["5.2", 2003], mail: ["6.0", 2003], messages: ["1.0", 2026], calendar: ["6.0", 2003], photos: ["2.0", 2004], settings: ["6.0", 2003],
-  help: ["6.0", 2003], timer: ["1.3", 2024], winver: ["6.0", 2003], gallery: ["1.2", 2026], monitor: ["1.0", 2026],
+  help: ["6.0", 2003], clock: ["2.0", 2024], player: ["1.0", 2026], archiver: ["1.0", 2026], calculator: ["1.0", 2026], sysinfo: ["1.0", 2026], winver: ["6.0", 2003], gallery: ["1.2", 2026], monitor: ["1.0", 2026],
   blokk: ["4.0", 2021, "Studio BLOKK"], relay: ["8.12", 2016, "Relay Works"], tally: ["1.9", 2019, "Tally & Daughters"], burger: ["1.5", 2024, "Sloppy Games"], "burger-laos": ["1.0", 2026, "Sloppy Games"],
 };
 export const SYSTEM_MAKER = "Michealsoft";
@@ -1404,6 +1489,6 @@ export const APP_LINKS = [["site", "Website"], ["notes", "Release notes"], ["lic
 // What apps may use, and which ones do
 export const PERMISSIONS_ITEMS = [
   { icon: "clipboard", title: "Clipboard history", description: "Mocked on the shelves and clipboard view.", apps: ["notes", "code", "mail"] },
-  { icon: "folder", title: "Files and folders", description: "Demo file entries only; no filesystem access.", apps: ["files", "photos", "code", "terminal"] },
-  { icon: "bell", title: "Notifications", description: "Simulated ambient notifications.", apps: ["mail", "messages", "calendar", "browser", "relay"] },
+  { icon: "folder", title: "Files and folders", description: "Demo file entries only; no filesystem access.", apps: ["files", "photos", "code", "terminal", "player", "archiver"] },
+  { icon: "bell", title: "Notifications", description: "Simulated ambient notifications.", apps: ["mail", "messages", "calendar", "browser", "relay", "clock"] },
 ];

@@ -57,6 +57,7 @@ test("with one shelf all groups are on it, and return afterwards", () => {
   const minimized = minimizeWindow(left, "win-notes", { side: "right" });
   assert.ok(Object.values(minimized.groups).every((group) => group.side === "left"), "also what comes later");
   assert.deepEqual(sides(setShelves(left, "both")), sides(first));
+  for (const last of ["both", "none"]) assert.deepEqual(sides(setShelves(setShelves(left, "right"), last)), sides(first), `by way of the other side, ${last}`);
   assert.deepEqual(["left", "right"].map((side) => hasShelf(setShelves(first, "none"), side)), [false, false]);
   assert.deepEqual(["left", "right"].map((side) => hasShelf(first, side)), [true, true]);
 });

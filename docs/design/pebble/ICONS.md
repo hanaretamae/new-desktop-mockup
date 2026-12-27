@@ -1,6 +1,6 @@
 # Pebble: the icons
 
-The Icon Set of the design Pebble. The pictures are in `src/icon-sets/pebble.js`, how icons are put to use is in `src/icons.js`.
+The Icon Set of the design Pebble. The pictures are in `src/design/icon-sets/pebble.js`, how icons are put to use is in `src/design/icons.js`.
 
 ## Idea
 
@@ -22,7 +22,3 @@ A round window for every app. What lies behind it is larger than the window: big
 ## In one hue
 
 Settings › Appearance can show all apps in one colour, as themed icons do (`ONE_HUE`, `oneHue` of the set). Each has one plain sign in one tone on a ground of another, both of the accent colour: pale with a deep sign, or deep with a pale one on dark tiles. Here nothing runs over the edge, parts are told apart by gaps in the colour of the ground, and the brands are drawn in the lines of their symbols. Files and folders keep their colours, as those tell them apart.
-
-## Pointers
-
-A pebble with a point: no tail, every corner round and no fingers told apart (`POINTERS`). Changing a size shows two small triangles without a shaft, writing one round bar. Black is the look of its own, and a large one has no gloss.

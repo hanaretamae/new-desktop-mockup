@@ -9,7 +9,7 @@ import {
   STATE_VERSION,
   WINDOWS_DEFS,
 } from "./data.js";
-import { categoryName } from "./app-categories.js";
+import { categoryName } from "./apps/app-categories.js";
 import { t } from "./i18n.js";
 
 const SIDES = ["left", "right"];
@@ -43,10 +43,10 @@ export const APP_MENU_MODES = ["lim", "dropdown", "statusbar", "disabled"];
 // How LIM and status-bar menus appear: always next to the title, or in its
 // place while the pointer is over the title bar / status bar.
 export const APP_MENU_REVEALS = ["always", "hover"];
-export const CUSTOMIZABLE_CONTROLS = ["tiling", "wifi", "focus", "nightShift", "volume", "battery", "theme", "language"];
+export const CUSTOMIZABLE_CONTROLS = ["tiling", "wifi", "focus", "nightShift", "volume", "battery", "theme", "language", "shelves"];
 export const DEFAULT_CUSTOMIZATION = {
   tray: ["tiling", "wifi", "volume", "battery"],
-  center: ["wifi", "focus", "nightShift", "battery", "theme", "language"],
+  center: ["wifi", "focus", "nightShift", "battery", "theme", "language", "shelves"],
   // Favorite apps shown in the dock, in order. An empty list hides the dock.
   dock: [...FAVORITE_APPS],
 };
@@ -103,7 +103,7 @@ export function placeStatusPart(layout, part, zone, index = Infinity) {
 
 function normalizeDock(value) {
   if (!Array.isArray(value)) return [...DEFAULT_CUSTOMIZATION.dock];
-  return [...new Set(value.filter((id) => typeof id === "string" && APPS[id]))];
+  return [...new Set(value.map((id) => (id === "timer" ? "clock" : id)).filter((id) => typeof id === "string" && APPS[id]))];
 }
 
 function normalizeCustomizationScope(value, fallback) {
@@ -242,6 +242,17 @@ export function createInitialState() {
     nextTileOrder: 3,
     nextWindowNumber: 1,
   };
+}
+
+// For a user who has not done anything yet: the same workspaces with nothing on them or
+// on their shelves. Every app has one window that was never opened.
+export function createEmptyState() {
+  const first = createInitialState();
+  const seen = new Set();
+  const windows = Object.fromEntries(Object.entries(first.windows)
+    .filter(([, { appId }]) => !seen.has(appId) && seen.add(appId))
+    .map(([id, win]) => [id, { ...win, workspaceId: null, tileOrder: 0 }]));
+  return { ...first, windows, groups: {}, clipboards: {}, selectedGroupId: null };
 }
 
 function itemOf(state, item) {
@@ -476,7 +487,7 @@ function gatherShelves(state) {
     const side = only || group.home || group.side;
     if (!only) delete group.home;
     if (side === group.side) continue;
-    if (only) group.home = group.side;
+    if (only) group.home ??= group.side; // also from one side straight to the other
     group.side = side;
     group.order += 1000;
     moved.add(group.workspaceId);
@@ -915,15 +926,25 @@ export function openNewWindow(state, appId, own = {}) {
   return cleanupState(next);
 }
 
+// What goes when a window is closed: with the last window of an app, one on a shelf included,
+// also its details.
+export function closesWith(state, windowId) {
+  const win = state.windows[windowId];
+  if (!win) return [];
+  const others = Object.values(state.windows).filter((other) => other.id !== windowId && other.appId === win.appId && other.workspaceId);
+  const goes = !isAbout(win) && others.every(isAbout);
+  return [windowId, ...(goes ? others.map(({ id }) => id) : [])];
+}
+
 export function closeWindow(state, windowId) {
   if (!state.windows[windowId]) return state;
   const next = cloneState(state);
-  const win = next.windows[windowId];
-  win.open = false;
-  win.workspaceId = null;
-  detachItem(next, { type: "window", id: windowId });
-  if (next.maximizedWindowId === windowId) next.maximizedWindowId = null;
-  if (next.focusedWindowId === windowId) next.focusedWindowId = null;
+  for (const id of closesWith(state, windowId)) {
+    Object.assign(next.windows[id], { open: false, workspaceId: null });
+    detachItem(next, { type: "window", id });
+    if (next.maximizedWindowId === id) next.maximizedWindowId = null;
+    if (next.focusedWindowId === id) next.focusedWindowId = null;
+  }
   return cleanupState(next);
 }
 
@@ -1943,11 +1964,12 @@ export function serializeState(state) {
   return JSON.stringify(state);
 }
 
-export function deserializeState(raw) {
-  if (typeof raw !== "string" || !raw.trim()) return createInitialState();
+// `begin` makes the state for when nothing usable was stored.
+export function deserializeState(raw, begin = createInitialState) {
+  if (typeof raw !== "string" || !raw.trim()) return begin();
   try {
     const parsed = JSON.parse(raw);
-    if (!isValidState(parsed)) return createInitialState();
+    if (!isValidState(parsed)) return begin();
     if (!APP_MENU_MODES.includes(parsed.appMenuMode)) {
       parsed.appMenuMode = "dropdown";
     }
@@ -1966,6 +1988,8 @@ export function deserializeState(raw) {
     for (const win of Object.values(parsed.windows)) {
       // The app that sent notifications has become a page of the gallery.
       if (win.appId === "notifier") Object.assign(win, { appId: "gallery", title: APPS.gallery.name, ...(win.content === "notifier" && { content: "gallery" }) });
+      // The timer has become a page of the clock.
+      if (win.appId === "timer") Object.assign(win, { appId: "clock", title: `${APPS.clock.name} — Timer`, ...(win.content === "timer" && { content: "clock" }) });
       if (typeof win.pinned !== "boolean") win.pinned = false;
       if (!WINDOW_LAYERS.includes(win.layer)) delete win.layer;
       // Windows in front floated for a while.
@@ -1982,7 +2006,7 @@ export function deserializeState(raw) {
     }
     return parsed;
   } catch {
-    return createInitialState();
+    return begin();
   }
 }
 

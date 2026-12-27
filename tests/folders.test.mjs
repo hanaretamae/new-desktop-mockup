@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { CLIPBOARD_DEFS, FILES } from "../src/data.js";
-import { artInside, extensionOf, fileIcon, thumbnailOf } from "../src/file-art.js";
-import { driveItems, driveOf, freeSpace, fileArtName, filePath, homeFolderOf, filesAt, folderAt, isFolder, joinPath, pathIcon, pathsIcon } from "../src/folders.js";
-import { ICONS } from "../src/icons.js";
+import { artInside, extensionOf, fileIcon, thumbnailOf } from "../src/apps/file-art.js";
+import { TRASH, canPrint, driveItems, driveOf, freeSpace, fileArtName, filePath, homeFolderOf, filesAt, folderAt, homePath, isFolder, isTrash, joinPath, pagesIn, pathIcon, pathsIcon, setTrashEmptied } from "../src/apps/folders.js";
+import { ICONS } from "../src/design/icons.js";
 import ja from "../src/locales/ja.js";
 import { addDroppedEntries, createInitialState } from "../src/state.js";
 
@@ -83,7 +83,7 @@ test("a path from the Files app says so on the shelf", () => {
 });
 
 test("every folder at home that is not hidden has a picture of its own", async () => {
-  const { FILE_ART, fileArtwork } = await import("../src/icons.js");
+  const { FILE_ART, fileArtwork } = await import("../src/design/icons.js");
   const names = filesAt("~").filter(({ count }) => count !== undefined).map(fileArtName);
   assert.equal(new Set(names).size, names.length);
   for (const name of names) assert.ok(/^[a-z]+Folder$/.test(name) && name !== "emptyFolder" && FILE_ART[name], name);
@@ -132,7 +132,7 @@ test("a file shows its thumbnail, or else its extension", () => {
 test("the drives are folders that say how full they are", async () => {
   const drives = driveItems();
   assert.deepEqual(drives.map(({ path }) => path), ["/", "/boot", "/media/HIRUNDO"]);
-  const devices = Object.keys((await import("../src/file-tree.js")).ROOT.dev);
+  const devices = Object.keys((await import("../src/apps/file-tree.js")).ROOT.dev);
   for (const { name, path, count, drive } of drives) {
     assert.ok(count > 0 && folderAt(path), name);
     assert.ok(drive.used > 0 && freeSpace(drive) > 0, name);
@@ -149,4 +149,28 @@ test("the bar over a folder of the home knows which one it lies in", async () =>
   const homes = folderAt("~").filter((item) => /Folder$/.test(fileArtName({ ...item, count: item.count ?? 1, path: `~/${item.name}` })) && homeFolderOf(`~/${item.name}`)).map(({ name }) => name.toLowerCase());
   assert.ok(homes.length >= 8);
   for (const home of homes) assert.ok(css.includes(`.files-main[data-home="${home}"] {`), home);
+});
+
+test("the trash can be emptied, wherever one looks at it, and comes back with a reset", () => {
+  const before = folderAt(TRASH);
+  assert.ok(before.length > 1);
+  setTrashEmptied(true);
+  assert.deepEqual(folderAt(TRASH), []);
+  assert.deepEqual(folderAt("~/.local/share/Trash/info"), [], "what is known about the files goes too");
+  assert.deepEqual(folderAt(joinPath(homePath(), ".local/share/Trash/files")), []);
+  assert.ok(folderAt("~/Documents").length);
+  setTrashEmptied(false);
+  assert.deepEqual(folderAt(TRASH), before);
+  assert.ok(isTrash(TRASH) && isTrash(`${TRASH}/`) && !isTrash("~/.local/share/Trash") && !isTrash(null));
+});
+
+test("what is written and pictures can be printed, and it is known on how many pages", () => {
+  const file = (name) => FILES.find((one) => one.name === name);
+  assert.ok(canPrint(file("brief.md")) && canPrint(file("layout.tsx")) && canPrint(file("sketch.webp")));
+  assert.ok(!canPrint(file("Desktop study")) && !canPrint({ icon: "music" }) && !canPrint({ icon: "code", kind: "Device" }) && !canPrint({ icon: "note", app: "mail" }));
+  assert.equal(pagesIn(file("sketch.webp")), 1);
+  assert.equal(pagesIn(file("layout.tsx")), 6);
+  assert.equal(pagesIn({ icon: "note", text: "a\n".repeat(49) }), 2);
+  assert.equal(pagesIn({ icon: "note", text: "" }), 1);
+  assert.equal(pagesIn({ icon: "note", meta: "0 B" }), 1);
 });

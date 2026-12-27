@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { installScrollbars, knobPlace, scrollBy } from "../src/scrollbar.js";
+import { installScrollbars, knobPlace, scrollBy } from "../src/ui/scrollbar.js";
 
 test("the knob shows how much is seen and where", () => {
   assert.deepEqual(knobPlace(1000, 500, 0, 400), { length: 200, start: 0 });

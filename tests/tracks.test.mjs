@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { STORIES, isNewTo, storyLength } from "../src/burger-scenes.js";
-import { MELT_SECONDS, drip, stillTime } from "../src/burger-story.js";
+import { STORIES, isNewTo, storyLength } from "../src/burger/burger-scenes.js";
+import { MELT_SECONDS, drip, stillTime } from "../src/burger/burger-story.js";
 import ja from "../src/locales/ja.js";
-import { PLAYLISTS, TRACKS, stepTrack } from "../src/tracks.js";
-import { isCalm, reach } from "../src/transitions.js";
+import { PLAYLISTS, TRACKS, stepTrack } from "../src/music/tracks.js";
+import { isCalm, reach } from "../src/design/transitions.js";
 
 test("playlists keep to themselves, and only the default one is silent", () => {
   TRACKS.forEach((track, index) => {
@@ -22,7 +22,7 @@ test("playlists keep to themselves, and only the default one is silent", () => {
 });
 
 test("the playlists stand in order: the first one, the sounds of each Sound Set, the soundtracks", async () => {
-  const { SOUND_SETS } = await import("../src/sounds.js");
+  const { SOUND_SETS } = await import("../src/sound/sounds.js");
   const groups = PLAYLISTS.map(({ group }) => group);
   assert.deepEqual(groups, ["Playlists", ...SOUND_SETS.map(() => "System sounds"), ...Array(6).fill("Soundtracks")]);
   assert.equal(PLAYLISTS.at(-1).name, "Sloppy Burger Laos OST", "those of the games after the albums");
@@ -37,8 +37,8 @@ test("another place in a track is there at once", async () => {
 });
 
 test("every Sound Set has a playlist of its own, played with its own sounds", async () => {
-  const { SOUND_SETS, SYSTEM_SOUNDS, soundKit } = await import("../src/sounds.js");
-  const { INSTRUMENTS } = await import("../src/instruments.js");
+  const { SOUND_SETS, SYSTEM_SOUNDS, soundKit } = await import("../src/sound/sounds.js");
+  const { INSTRUMENTS } = await import("../src/sound/instruments.js");
   const lists = PLAYLISTS.filter(({ name }) => name.startsWith("Shorthorn System Sounds"));
   assert.equal(lists.length, SOUND_SETS.length);
   SOUND_SETS.forEach(({ id }, index) => {
@@ -51,7 +51,7 @@ test("every Sound Set has a playlist of its own, played with its own sounds", as
 });
 
 test("the scenes of the movies follow each other, and each has a still", async () => {
-  const { STORY_SCORES } = await import("../src/burger-sound.js");
+  const { STORY_SCORES } = await import("../src/burger/burger-sound.js");
   assert.equal(STORY_SCORES.length, STORIES.length);
   STORIES.forEach((scenes, story) => {
     if (!scenes) return;
@@ -65,20 +65,20 @@ test("the scenes of the movies follow each other, and each has a still", async (
 });
 
 test("every episode but the secret one has a movie, seen once before the levels and again from there", async () => {
-  const { EPISODES } = await import("../src/burger.js");
+  const { EPISODES } = await import("../src/burger/burger.js");
   assert.deepEqual(EPISODES.map((_, episode) => Boolean(STORIES[episode])), [true, true, false, true, true, false, true, true]);
   const { readFileSync } = await import("node:fs");
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-  assert.match(read("../src/burger-view.js"), /STORIES\[episode\] && !progress\.seen\.includes\(episode\) \? "story" : "levels"/);
-  assert.equal(read("../src/burger-hud.js").split('data-burger-screen="story"').length, 2, "only among the levels");
+  assert.match(read("../src/burger/burger-view.js"), /STORIES\[episode\] && !progress\.seen\.includes\(episode\) \? "story" : "levels"/);
+  assert.equal(read("../src/burger/burger-hud.js").split('data-burger-screen="story"').length, 2, "only among the levels");
   assert.ok(ja["Watch the movie"]);
   // All of them can be watched in Animees, one or all in a row, whether the levels are played or not.
-  assert.match(read("../src/burger-view.js"), /moviesOf = \(game\) => episodesOf\(game\)\.filter\(\(episode\) => STORIES\[episode\]\)/);
-  assert.match(read("../src/burger-hud.js"), /data-burger-screen="animees"/);
+  assert.match(read("../src/burger/burger-view.js"), /moviesOf = \(game\) => episodesOf\(game\)\.filter\(\(episode\) => STORIES\[episode\]\)/);
+  assert.match(read("../src/burger/burger-hud.js"), /data-burger-screen="animees"/);
 });
 
 test("somebody new to a game begins with the movie and the first level", async () => {
-  const { readBest, LEVELS } = await import("../src/burger.js");
+  const { readBest, LEVELS } = await import("../src/burger/burger.js");
   const none = readBest(null);
   assert.deepEqual([isNewTo("sloppy", [], none), isNewTo("laos", [], none), isNewTo("laos", [0, 1], none)], [true, true, true]);
   assert.deepEqual([isNewTo("sloppy", [0], none), isNewTo("laos", [3], none)], [false, false]);

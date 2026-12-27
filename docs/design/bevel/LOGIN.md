@@ -1,6 +1,6 @@
 # Bevel: the login manager
 
-The Login Set of the design Bevel (`src/login-sets/bevel.js`, form "plates" in `src/paper-screens.js`).
+The Login Set of the design Bevel (`src/session/login-sets/bevel.js`, form "plates" in `src/session/paper-screens.js`).
 
 1. **A ground of its own,** not the wallpaper: a chequer of two dull blue-greens with the head of the logo stamped into it, again and again.
 2. **One large grey plate in the middle.** At its top the name is engraved. Below are the logo and a greeting in a face with serifs.

@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { GLASS_COVER, SMALL_BLOCK, pictureCard } from "../src/picture-card.js";
-import { blockRise, slabExit, slabFlight, slabLean, slabReturn, slabTurn, slabTurns } from "../src/slab.js";
+import { GLASS_COVER, SMALL_BLOCK, pictureCard } from "../src/ui/picture-card.js";
+import { blockRise, slabExit, slabFlight, slabLean, slabReturn, slabTurn, slabTurns } from "../src/ui/slab.js";
 
 const numbers = ({ transform }) => transform.match(/-?[\d.]+(?=px|\)|deg)/g).map(Number);
 
@@ -60,21 +60,21 @@ test("back on the shelf the card lands softly, after one turn", () => {
 });
 
 test("a set can make the cards plain thumbnails", () => {
-  const card = readFileSync(new URL("../src/picture-card.js", import.meta.url), "utf8");
+  const card = readFileSync(new URL("../src/ui/picture-card.js", import.meta.url), "utf8");
   assert.ok(card.includes('getPropertyValue("--card-moves").trim() === "0"'));
   assert.equal(card.match(/\blies\((this|slab)\)/g).length, 3, "it neither leans nor turns round nor is dragged");
-  assert.ok(readFileSync(new URL("../src/light.js", import.meta.url), "utf8").includes(".picture-card.is-still, "));
+  assert.ok(readFileSync(new URL("../src/ui/light.js", import.meta.url), "utf8").includes(".picture-card.is-still, "));
 });
 
 test("covers and people are the same card", () => {
   const card = pictureCard("url('a')", { className: "is-cover", swaying: true });
   assert.match(card, /^<picture-card class="picture-card is-cover"[^>]* swaying [^>]*>.*--picture:url\('a'\).*slab-back.*slab-face/);
   assert.doesNotMatch(pictureCard("url('a')"), /swaying/);
-  for (const name of ["main", "session-view", "gallery"]) assert.match(readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"), /pictureCard\(/, name);
+  for (const name of ["main", "session/session-view", "apps/gallery"]) assert.match(readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"), /pictureCard\(/, name);
 });
 
 test("covers in a list of Enamel show the whole picture in a plate of glass", () => {
-  const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/design/visual-sets/enamel.css", import.meta.url), "utf8");
   const part = (end) => css.split(`\n#app[data-visual-set="enamel"] .music-card ${end} {`).slice(1).map((rest) => rest.slice(0, rest.indexOf("}"))).join("");
   assert.match(part("> i::after"), /inset: 7%;[^]*background: var\(--cover\) center \/ cover;/);
   assert.doesNotMatch(part("> i::after"), /clip-path/, "its sides stay straight");
@@ -90,10 +90,10 @@ test("the block of glass on the ledge starts on the small picture, turns round o
   assert.deepEqual([angles[0], angles.at(-1)], [0, 360]);
   assert.ok(angles.every((angle, index) => !index || angle >= angles[index - 1]), "always the same way round");
   assert.deepEqual([shine[0].offset, shine.at(-1).offset, shine.at(-1).filter], [0, 1, "brightness(1)"]);
-  const card = readFileSync(new URL("../src/picture-card.js", import.meta.url), "utf8");
+  const card = readFileSync(new URL("../src/ui/picture-card.js", import.meta.url), "utf8");
   assert.match(card, /"--card-block"\)\.trim\(\) === "1"/, "the set decides, for covers as for people");
   assert.match(GLASS_COVER, /glass-cover/);
-  for (const [name, glass] of [["main", /\$\{.*GLASS_COVER/], ["session-view", /\$\{.*SMALL_BLOCK/]]) assert.match(readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"), glass, "small pictures have the same glass");
+  for (const [name, glass] of [["main", /\$\{.*GLASS_COVER/], ["session/session-view", /\$\{.*SMALL_BLOCK/]]) assert.match(readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"), glass, "small pictures have the same glass");
   assert.equal(SMALL_BLOCK.match(/glass-layer/g).length, 12);
   assert.doesNotMatch(pictureCard("url('a')"), /glass-layer|glass-cover/, "elsewhere a card is thin");
 });

@@ -16,61 +16,65 @@ import {
   WALLPAPERS,
   FILES,
   FILE_VIEWS,
-  MAILBOXES,
   NOTES,
   TALLY_CATEGORIES,
   TALLY_ENTRIES,
 } from "./data.js";
-import { appsByCategory, appsByName, categoryName } from "./app-categories.js";
-import { playPiece, playSystemSound as playSound, prepareSystemSounds, setAudioVolume, stageSoundRests, useSoundSet } from "./audio.js";
-import { levelTune, menuTune, titleTune, playBurgerSound, prepareBurgerSounds, setBurgerTune } from "./burger-sound.js";
-import { SOUND_GROUPS, SOUND_USES, SYSTEM_SOUNDS, normalizeHeardSounds, soundForNotice, soundForStage, soundIn, soundKit, soundSet } from "./sounds.js";
-import { PLAYLISTS, TRACKS, stepTrack } from "./tracks.js";
-import { changeBehindCurtain, changeWithWave } from "./transitions.js";
-import { EPISODES as BURGER_EPISODES, LEVELS as BURGER_LEVELS } from "./burger.js";
-import { burgerHudMarkup, countUp } from "./burger-hud.js";
-import { burgerSession, forgetBurgerBest, installBurger, measureBurgers, keepBurgerSessions, playBurger, pokeBurgerLogo, showBurgerEpisode, showBurgerMovie, showBurgerNest, showBurgerScreen, startBurgerDemo, startBurgerLevel } from "./burger-view.js";
-import { SYSTEM_LIGHT, glassMark, osName, shapeMark, shorthornMark } from "./brand.js";
-import { installAurora } from "./aurora.js";
-import { firmwareDefaults, loadFirmware, saveFirmware } from "./firmware.js";
-import { groundMoves, hidesWallpaper, SCREEN_AREAS, screenSet, useScreenSet } from "./screen-sets.js";
-import { SET_KINDS, THEME_SETS, themeSetOf } from "./theme-sets.js";
-import { iconSetChoice, installSetPreviews, screenSetChoice, soundSetChoice, themeSetChoice, themeSetMenu, visualSetChoice } from "./set-previews.js";
-import { installLongNames } from "./long-names.js";
-import { GLASS_COVER, installPictureCards, pictureCard } from "./picture-card.js";
-import { coverUrl } from "./covers.js";
-import { appIcon, backButton, bannerCountdown, bannerOptions, barClock, choice, closeButton, colorField, controlTile, ICON_TILES, iconTileChoice, infoCard, keyCaps, levelSlider, lightAndDark, menuHead, menuItem, menuItems, menuSeparator, pageHead, pictureChoice, optionList, popupCard, popupRow, popupTitle, pushButton, seekBar, segment, selectButton, settingRow, sidebarButton, sidebarRow, slider, stepButton, switchButton, textField, toolButton, trayItem } from "./components.js";
-import { CODE_FILES, highlightCode } from "./code-files.js";
-import { appForFile, linesOf, withOpened } from "./file-apps.js";
-import { TAG_COLORS, TAG_LENGTH, addFavorite, addTag, favoriteViews, fileMarksDefaults, isFavorite, missingPlaces, removeFavorite, removeTag, restoreFileMarks, tagNamed, taggedFiles, tagsOf, toggleTag } from "./file-marks.js";
-import { cleanPath, driveItems, cloudOf, driveOf, filePath, filesAt, folderAt, freeSpace, fullPath, hasLocalName, homeFolderOf, isFolder, isFolderItem, isPath, joinPath, pathsIcon, pathIcon, setHomeUser } from "./folders.js";
-import { fileAt, complete, runCommand } from "./shell.js";
-import { GALLERY_OPTIONS, GALLERY_SECTIONS, galleryDefaults, galleryMarkup, galleryMenuItems, galleryZoomMarkup, nextGalleryIcon, noticePlaceholder, notifierDefaults, seekTime } from "./gallery.js";
-import { driveSpace, driveUsage, filePreviewMarkup, noteMarkup, previewPlace, stepFile } from "./file-preview.js";
-import { installGlide } from "./glide.js";
-import { installScrollbars } from "./scrollbar.js";
-import { installSelects, syncSelect } from "./select.js";
+import { appsByCategory, appsByName, categoryName } from "./apps/app-categories.js";
+import { playPiece, playSystemSound as playSound, prepareSystemSounds, setAudioVolume, stageSoundRests, useSoundSet } from "./sound/audio.js";
+import { levelTune, menuTune, titleTune, playBurgerSound, prepareBurgerSounds, setBurgerTune } from "./burger/burger-sound.js";
+import { SOUND_GROUPS, SOUND_SETS, SOUND_USES, SYSTEM_SOUNDS, normalizeHeardSounds, soundForNotice, soundForStage, soundIn, soundKit, soundSet } from "./sound/sounds.js";
+import { PLAYLISTS, TRACKS, stepTrack } from "./music/tracks.js";
+import { changeBehindCurtain, changeWithWave } from "./design/transitions.js";
+import { EPISODES as BURGER_EPISODES, LEVELS as BURGER_LEVELS } from "./burger/burger.js";
+import { burgerHudMarkup, countUp } from "./burger/burger-hud.js";
+import { burgerSession, forgetBurgerBest, installBurger, measureBurgers, keepBurgerSessions, playBurger, pokeBurgerLogo, showBurgerEpisode, showBurgerMovie, showBurgerNest, showBurgerScreen, startBurgerDemo, startBurgerLevel } from "./burger/burger-view.js";
+import { SYSTEM_LIGHT, glassMark, osName, shapeMark, shorthornMark } from "./design/brand.js";
+import { installAurora } from "./wallpaper/aurora.js";
+import { firmwareDefaults, loadFirmware, saveFirmware } from "./session/firmware.js";
+import { groundMoves, hidesWallpaper, SCREEN_AREAS, screenSet, useScreenSet } from "./session/screen-sets.js";
+import { SET_KINDS, THEME_SETS, barSideOf, themeSetOf } from "./design/theme-sets.js";
+import { cursorSet, useCursorSet } from "./design/cursor-sets.js";
+import { cursorSetChoice, iconSetChoice, installSetPreviews, screenGroundChoice, screenSetChoice, soundSetChoice, themeSetChoice, themeSetMenu, visualSetChoice } from "./design/set-previews.js";
+import { installLongNames } from "./ui/long-names.js";
+import { GLASS_COVER, installPictureCards, pictureCard } from "./ui/picture-card.js";
+import { coverUrl } from "./music/covers.js";
+import { stillCopy } from "./ui/still-copy.js";
+import { appIcon, backButton, bannerCountdown, bannerOptions, barClock, breadcrumbs, choice, closeButton, colorField, controlTile, ICON_TILES, iconTileChoice, infoCard, keyCaps, levelSlider, lightAndDark, menuHead, menuItem, menuItems, menuSeparator, pageHead, pageTabs, pictureChoice, optionList, popupCard, popupRow, popupTitle, pushButton, seekBar, segment, selectButton, settingRow, sidebarButton, sidebarRow, slider, stepButton, switchButton, tabList, textField, toolButton, trayItem, menuBar, windowButton, windowTitleButton, workspaceSlot } from "./ui/components.js";
+import { CODE_FILES, highlightCode } from "./apps/code-files.js";
+import { appForFile, linesOf, withOpened } from "./apps/file-apps.js";
+import { TAG_COLORS, TAG_LENGTH, addFavorite, addTag, favoriteViews, fileMarksDefaults, isFavorite, missingPlaces, removeFavorite, removeTag, restoreFileMarks, tagNamed, taggedFiles, tagsOf, toggleTag } from "./apps/file-marks.js";
+import { cleanPath, driveItems, cloudOf, driveOf, filePath, filesAt, folderAt, freeSpace, fullPath, hasLocalName, homeFolderOf, isFolder, isFolderItem, isPath, joinPath, pathsIcon, pathIcon, setHomeUser, TRASH, canPrint, isTrash, pagesIn, setTrashEmptied } from "./apps/folders.js";
+import { fileAt, complete, runCommand } from "./apps/shell.js";
+import { GALLERY_OPTIONS, GALLERY_SECTIONS, galleryDefaults, galleryMarkup, galleryMenuItems, galleryZoomMarkup, nextGalleryIcon, noticePlaceholder, notifierDefaults, seekTime, runLoading, showLoading, FAILS_AT } from "./apps/gallery.js";
+import { driveSpace, driveUsage, filePreviewMarkup, noteMarkup, previewPlace, stepFile } from "./apps/file-preview.js";
+import { installGlide } from "./ui/glide.js";
+import { installScrollbars } from "./ui/scrollbar.js";
+import { installSelects, syncSelect } from "./ui/select.js";
+import { installParts } from "./ui/part-moves.js";
+import { chooseFile, confirmFirst, printPages, shareThing } from "./ui/dialogs.js";
+import { emptyState } from "./ui/form-parts.js";
 import { COMPONENTS, EXPORT_NAME, appSettings, configText, configTexts, defaultSettings, exportedKdl, loadDefaults, loadSettings, saveSettings } from "./config.js";
-import { THREADS, addMessage, clockTime, messageRows, messagesMarkup, nextAnswer, readThread, threadOf, unreadMark } from "./messages.js";
-import { noticeList, noticeMore, noticeOlder, noticeTools, noticeWords } from "./notice-view.js";
-import { installTooltips } from "./tooltip.js";
-import { fileIcon } from "./file-art.js";
-import { installDrawnPictures } from "./drawn-wallpaper.js";
-import { MONITOR_SECTIONS, addSample, latest, loadText, monitorMarkup, plotMarkup, plotTable, sampleOf } from "./monitor.js";
-import { filterSidebar, grouped, markFound, sidebar } from "./sidebar-search.js";
-import { POINTER_LOOKS, POINTER_SIZES, defaultPointer, installPointer, normalizePointer, pointerMarkup } from "./pointer.js";
-import { installHoldPick } from "./hold-pick.js";
-import { FRAMES_TAKE, echoChoice, flyBar, jumpFrames } from "./window-frames.js";
-import { installSwipe } from "./swipe.js";
-import { BANNER_PLACES, CODE_MS, RANDOM_SENDER, addNotice, answerNotice, bannerGrowth, bannerPlace, bannerStay, currentNotices, dismissNotices, groupKey, groupNotices, initialNotices, normalizeNoticeGroups, noticeAge, noticesToSend, pastNotices, removeNotice, restoreNotices, sampleCode, surplusBanners } from "./notices.js";
-import { OS_BUILD, OS_NAME, wallpaperPlace } from "./session.js";
-import { avatarMarkup, currentUser, installSession, isBeforeSignIn, isDesktopShown, isLocked, isSafeStart, redrawPowerScreen, sessionAction, runningFor, setLockRevealed } from "./session-view.js";
-import { barIcon, appIconArtwork, hasOneHue, iconSet, placeIcon, svgIcon, tileValues, useIconSet, useOneHue } from "./icons.js";
-import { curve, forgetPace, pace } from "./pace.js";
-import { installWallpaperPicture } from "./wallpaper.js";
-import { installBackdropInk } from "./backdrop-ink.js";
-import { installWallpaperMotion } from "./wallpaper-motion.js";
-import { createMotion, placeBetween, WINDOW_SPRING, ghostOrientation } from "./motion.js";
+import { THREADS, addMessage, clockTime, messageRows, messagesMarkup, nextAnswer, personMark, readThread, threadOf, unreadMark } from "./apps/messages.js";
+import { noticeList, noticeMore, noticeOlder, noticeTools, noticeWords } from "./desktop/notice-view.js";
+import { installTooltips } from "./ui/tooltip.js";
+import { fileIcon } from "./apps/file-art.js";
+import { installDrawnPictures } from "./wallpaper/drawn-wallpaper.js";
+import { MONITOR_SECTIONS, addSample, latest, loadText, monitorMarkup, plotMarkup, plotTable, sampleOf } from "./apps/monitor.js";
+import { filterSidebar, grouped, markFound, sidebar } from "./ui/sidebar-search.js";
+import { POINTER_LOOKS, POINTER_SIZES, defaultPointer, installPointer, normalizePointer, pointerMarkup } from "./ui/pointer.js";
+import { installHoldPick } from "./ui/hold-pick.js";
+import { FRAMES_TAKE, echoChoice, flyBar, jumpFrames } from "./desktop/window-frames.js";
+import { installSwipe } from "./ui/swipe.js";
+import { BANNER_PLACES, CODE_MS, RANDOM_SENDER, addNotice, answerNotice, bannerGrowth, bannerPlace, bannerStay, currentNotices, dismissNotices, groupKey, groupNotices, initialNotices, normalizeNoticeGroups, noticeAge, noticesToSend, pastNotices, removeNotice, restoreNotices, sampleCode, surplusBanners } from "./desktop/notices.js";
+import { OS_BUILD, OS_NAME, USERS, userById, wallpaperPlace } from "./session/session.js";
+import { avatarMarkup, currentUser, installSession, isBeforeSignIn, isDesktopShown, isLocked, isSafeStart, redrawPowerScreen, sessionAction, runningFor, setLockRevealed } from "./session/session-view.js";
+import { ICON_SETS, barIcon, appIconArtwork, hasOneHue, iconSet, placeIcon, svgIcon, tileValues, useIconSet, useOneHue } from "./design/icons.js";
+import { curve, forgetPace, pace } from "./ui/pace.js";
+import { installWallpaperPicture } from "./wallpaper/wallpaper.js";
+import { installBackdropInk } from "./wallpaper/backdrop-ink.js";
+import { installWallpaperMotion } from "./wallpaper/wallpaper-motion.js";
+import { createMotion, placeBetween, WINDOW_SPRING, ghostOrientation } from "./ui/motion.js";
 import {
   OVERVIEW_ZOOM,
   insertHintRect,
@@ -78,17 +82,17 @@ import {
   overviewPitch,
   overviewTransform,
   screenCornerAt,
-} from "./overview.js";
-import { buttonBoard, installButtonBoard, placeButtons } from "./button-board.js";
-import { BORDER_STYLES, BORDERS, BORDER_WIDTH, borderSize, borderWidth, BUTTON_LAYOUTS, buttonGroups, defaultFrame, frameProperties, frameSettingWorks, normalizeFrame, popupLeft, TITLE_PLACES, titleAt, TITLEBAR_SIZE, isBordered } from "./window-frame.js";
-import { BAR_SIZES, barProperties, defaultBars, normalizeBars, SHELF_CHOICES } from "./bars.js";
-import { createSceneryFilm, installScenery, windowMaterial, WINDOW_MATERIALS } from "./scenery.js";
-import { installOwnTheme } from "./own-theme.js";
-import { loadVisualSet, hasBlackBar, hasClearBars, hasCountdown, runsDown, hasBorders, designBorder, hasCenteredTitle, hasDesktopButton, hasShelfGround, setAddress, hasFrames, hasPixelText, logoManner, setHas, setMoves, visualSet, VISUAL_SETS, useVisualSet, waitsWith } from "./visual-sets.js";
-import { pixelText } from "./pixel-font.js";
-import { classicMark, washMark } from "./classic-logo.js";
-import { installSwitcher } from "./switcher.js";
-import { ACCENT_PRESETS, accentForTheme, normalizeAccent, pickWallpaperAccent } from "./color.js";
+} from "./desktop/overview.js";
+import { buttonBoard, installButtonBoard, placeButtons } from "./desktop/button-board.js";
+import { BORDER_STYLES, BORDERS, BORDER_WIDTH, borderSize, borderWidth, BUTTON_LAYOUTS, buttonGroups, defaultFrame, frameProperties, frameSettingWorks, normalizeFrame, popupLeft, TITLE_PLACES, titleAt, titleBalance, TITLEBAR_SIZE, isBordered } from "./desktop/window-frame.js";
+import { BAR_SIZES, barProperties, defaultBars, normalizeBars, SHELF_CHOICES } from "./desktop/bars.js";
+import { createSceneryFilm, installScenery, windowMaterial, WINDOW_MATERIALS } from "./wallpaper/scenery.js";
+import { installOwnTheme } from "./design/own-theme.js";
+import { loadVisualSet, hasBlackBar, hasClearBars, hasCountdown, runsDown, hasBorders, designBorder, hasCenteredTitle, hasDesktopButton, hasShelfGround, setAddress, hasFrames, hasPixelText, logoManner, setHas, setMoves, visualSet, VISUAL_SETS, useVisualSet, waitsWith } from "./design/visual-sets.js";
+import { pixelText } from "./design/pixel-font.js";
+import { classicMark, washMark } from "./design/classic-logo.js";
+import { installSwitcher } from "./desktop/switcher.js";
+import { ACCENT_PRESETS, accentForTheme, normalizeAccent, pickWallpaperAccent } from "./design/color.js";
 import {
   SUPPORTED_LANGUAGES,
   getLanguage,
@@ -96,11 +100,24 @@ import {
   t,
   translateDom,
 } from "./i18n.js";
-import { hornfetchMarkup } from "./hornfetch.js";
-import { addDays, addMonths, dayKey, monthDays } from "./calendar.js";
-import { dotFilters, installDotText } from "./dot-text.js";
-import { installPointerLight } from "./light.js";
-import { installPress } from "./press.js";
+import { hornfetchMarkup } from "./apps/hornfetch.js";
+import { addDays, addMonths, dayKey, monthDays } from "./apps/calendar.js";
+import { dotFilters, installDotText } from "./design/dot-text.js";
+import { installPointerLight } from "./ui/light.js";
+import { installPress } from "./ui/press.js";
+import { HELP_ART, HELP_TOPICS, helpText, niriShortcutGroups } from "./apps/help.js";
+import { collectDroppedEntries, externalDragTypes } from "./desktop/dropped-entries.js";
+import { TILE_EDGE_PADDING, TILE_MIN_HEIGHT, TILE_MIN_WIDTH, TILE_STACK_MIN_HEIGHT, TILING_WIDTH_PRESETS, buildTiledLayout, computeColumnVerticals, computeColumnWidths, tileMaxBottom, tileMaxWidth, tilingPresetWidth } from "./desktop/tiling.js";
+import { clamp } from "./numbers.js";
+import { escapeText as escapeHtml } from "./ui/text.js";
+import { createArchiver, isArchive } from "./apps/archives.js";
+import { createCalculator } from "./apps/calculator.js";
+import { createClock, endsText, timeLeft, timerShare } from "./apps/clock.js";
+import { createMail } from "./apps/mail.js";
+import { createPhotos } from "./apps/photos.js";
+import { createPlayer } from "./apps/player.js";
+import { createSysinfo } from "./apps/sysinfo.js";
+import { calendarMarkup } from "./apps/calendar-page.js";
 import * as State from "./state.js";
 
 function appName(appId) {
@@ -123,17 +140,14 @@ const SHOWN_IN = {
   browser: (win) => browserActivePage(win.id).title,
   code: (win) => openCodeFile(win).name,
   notes: (win) => sidebarEntry(win, notesOf(win)).title,
-  photos: (win) => ui.photo.get(win.id)?.name,
   music: (win) => (ui.player.playing ? TRACKS[ui.player.index].title : sidebarEntry(win, MUSIC_LISTS).label),
   terminal: (win) => consoleOf(win.id).path,
-  mail: (win) => sidebarEntry(win, MAILBOXES).label,
   messages: (win) => sidebarEntry(win, ui.messages).name,
   calendar: () => { const { year, month } = ui.calendarMonth || todayDay(); return `${MONTHS[month]}${year === todayDay().year ? "" : ` ${year}`}`; },
   settings: (win) => sidebarEntry(win, SETTINGS_SECTIONS).label,
   help: (win) => sidebarEntry(win, HELP_TOPICS).title,
   gallery: (win) => sidebarEntry(win, GALLERY_SECTIONS).label,
   monitor: (win) => sidebarEntry(win, MONITOR_SECTIONS).label,
-  timer: () => (ui.timer.running ? `${ui.timer.seconds}s` : ""),
   relay: () => `#${ui.relay.channels.find(({ id }) => id === ui.relay.channelId).name}`,
   tally: () => TALLY_CATEGORIES.find(({ id }) => id === ui.tally.category)?.label ?? "December",
 };
@@ -145,7 +159,7 @@ function syncTitles() {
   let changed = false;
   for (const [id, element] of windowEls) {
     const win = state.windows[id];
-    const shows = win && SHOWN_IN[win.content];
+    const shows = win && (SHOWN_IN[win.content] ?? ownApps[win.content]?.shown);
     if (!shows) continue;
     const app = APPS[win.appId].name;
     const what = shows(win);
@@ -190,15 +204,6 @@ function clipText(clip) {
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
 function clipboardIcon({ kind, title }) {
   if (isPath(kind)) return pathIcon(title, kind);
   return (
@@ -216,6 +221,7 @@ function clipboardIcon({ kind, title }) {
 const DISPLAY_STORAGE_KEY = "new-desktop-mockup/display-v1";
 const NOTICES_STORAGE_KEY = "new-desktop-mockup/notices-v1";
 const FILE_MARKS_STORAGE_KEY = "new-desktop-mockup/files-v1";
+const TRASH_STORAGE_KEY = "new-desktop-mockup/trash-v1";
 // light: everything light · dark: everything dark ·
 // system-dark: system UI (shelves, menus, launcher, dock, overlays) dark while
 // application windows stay light. Until one is chosen the browser's is used.
@@ -254,6 +260,9 @@ function loadAppearance(stored) {
   ui.visualSet = visualSet(stored?.visualSet);
   ui.iconSet = iconSet(stored?.iconSet);
   useIconSet(ui.iconSet);
+  // Before there were Cursor Sets the cursors came with the icons, so settings from then keep theirs.
+  ui.cursorSet = cursorSet(stored?.cursorSet ?? ui.iconSet);
+  useCursorSet(ui.cursorSet);
   ui.soundSet = soundSet(stored?.soundSet);
   useSoundSet(ui.soundSet);
   for (const area of SCREEN_AREAS) {
@@ -267,7 +276,7 @@ function loadAppearance(stored) {
 function persistSettings() {
   saveSettings(window.localStorage, {
     language: getLanguage(),
-    appearance: { theme: ui.theme, accent: ui.accent, wallpaper: ui.wallpaper, screenWallpapers: ui.screenWallpapers, wallpaperMoves: ui.wallpaperMoves, screenMoves: ui.screenMoves, display: ui.display, iconTile: ui.iconTile, iconOneHue: ui.iconOneHue, bitmapText: ui.bitmapText, visualSet: ui.visualSet, iconSet: ui.iconSet, soundSet: ui.soundSet, bootSet: ui.bootSet, loginSet: ui.loginSet, lockSet: ui.lockSet, windowMaterial: ui.windowMaterial, pointer: ui.pointer },
+    appearance: { theme: ui.theme, accent: ui.accent, wallpaper: ui.wallpaper, screenWallpapers: ui.screenWallpapers, wallpaperMoves: ui.wallpaperMoves, screenMoves: ui.screenMoves, display: ui.display, iconTile: ui.iconTile, iconOneHue: ui.iconOneHue, bitmapText: ui.bitmapText, visualSet: ui.visualSet, iconSet: ui.iconSet, cursorSet: ui.cursorSet, soundSet: ui.soundSet, bootSet: ui.bootSet, loginSet: ui.loginSet, lockSet: ui.lockSet, windowMaterial: ui.windowMaterial, pointer: ui.pointer },
     layout: { launcherCategories: ui.launcherCategories, filesHidden: ui.filesHidden, tilingGap: ui.tilingGap, frame: ui.frame, bars: ui.bars, browserTabs: ui.browserTabs, focusFollowsPointer: ui.focusFollowsPointer, overviewBackdrop: ui.overviewBackdrop, bannerPlace: ui.bannerPlace, noticeGroups: ui.noticeGroups, shelfTilt: ui.shelfTilt, shelfGround: ui.shelfGround, filesView: ui.filesView, filePane: ui.filePane, appNameDisplay: ui.appNameDisplay, desktopButton: ui.desktopButton, systemSounds: ui.systemSounds, heardSounds: ui.heardSounds, gameSound: ui.gameSound, gameAngle: ui.gameAngle },
     customization: { ...ui.customization, known: State.CUSTOMIZABLE_CONTROLS },
     desktop: { appMenuMode: state.appMenuMode, shelves: state.shelves || "both" },
@@ -571,23 +580,37 @@ function setPointer(change) {
   for (const toggle of document.querySelectorAll("[data-pointer-shake]")) markActive(toggle, ui.pointer.shake);
 }
 
+// The shapes of the pointer (cursor-sets.js). The looks to choose from are drawn with them.
+function setCursorSet(value) {
+  ui.cursorSet = cursorSet(value);
+  if (ui.gallery.cursorSet === ui.cursorSet) ui.gallery.cursorSet = null;
+  useCursorSet(ui.cursorSet);
+  // High contrast and the pointer of the browser are chosen for the eyes, so they stay.
+  setPointer(["black", "white"].includes(ui.pointer.look) ? { look: "auto" } : {});
+  for (const button of document.querySelectorAll(`[data-cursor-set-choice]${NOT_IN_GALLERY}`)) markActive(button, button.dataset.cursorSetChoice === ui.cursorSet);
+  for (const button of document.querySelectorAll("[data-pointer-look]")) button.querySelector(".picture").innerHTML = pointerLookPicture(button.dataset.pointerLook);
+  if (!ui.designChanging) redrawGallery();
+}
+
 // The look of the system as a whole (visual-sets.js)
 const ownStyles = { system: null, set: null }; // what own-theme.js made of the stylesheets
 const setsInUse = () => Object.fromEntries(SET_KINDS.map((kind) => [kind, ui[`${kind}Set`]]));
 
-// The gallery can have a Visual Set and an Icon Set of its own; null follows the system.
-const gallerySets = () => ({ visual: ui.gallery.visualSet ?? ui.visualSet, icon: ui.gallery.iconSet ?? ui.iconSet });
+// The gallery can have a Visual Set, an Icon Set and a Cursor Set of its own; null follows the system.
+const gallerySets = () => ({ visual: ui.gallery.visualSet ?? ui.visualSet, icon: ui.gallery.iconSet ?? ui.iconSet, cursor: ui.gallery.cursorSet ?? ui.cursorSet });
 
 // What `draw` asks about the sets is answered with those of the gallery.
 function withGallerySets(draw) {
-  const { visual, icon } = gallerySets();
+  const { visual, icon, cursor } = gallerySets();
   useVisualSet(visual);
   useIconSet(icon);
+  useCursorSet(cursor);
   try {
     return draw();
   } finally {
     useVisualSet(ui.visualSet);
     useIconSet(ui.iconSet);
+    useCursorSet(ui.cursorSet);
   }
 }
 
@@ -614,12 +637,13 @@ function loadOwnSet(id) {
   return ownSets.get(id);
 }
 
-// `kind` is "theme", "visual" or "icon". A set the system has anyway is followed from then on.
+// `kind` is "theme", "visual", "icon" or "cursor". A set the system has anyway is followed from then on.
 async function chooseGallerySet(kind, id) {
   const chosen = kind === "theme" ? THEME_SETS.find((set) => set.id === id).sets : { ...gallerySets(), [kind]: id };
   if (chosen.visual !== ui.visualSet && !(await loadOwnSet(chosen.visual))) return;
   ui.gallery.visualSet = chosen.visual === ui.visualSet ? null : chosen.visual;
   ui.gallery.iconSet = chosen.icon === ui.iconSet ? null : chosen.icon;
+  ui.gallery.cursorSet = chosen.cursor === ui.cursorSet ? null : chosen.cursor;
   redrawGallery();
 }
 
@@ -647,8 +671,7 @@ async function setThemeSet(value) {
   for (const area of SCREEN_AREAS) setScreenSet(area, sets[area]);
   setSoundSet(sets.sound);
   const icons = takeIconSet(sets.icon);
-  // The pointer of the design comes with it. High contrast and the one of the browser are chosen for the eyes, so they stay.
-  if (["black", "white"].includes(ui.pointer.look)) setPointer({ look: "auto" });
+  setCursorSet(sets.cursor);
   ui.wallpaper = wallpaper;
   showWallpaperChoice();
   applyTheme();
@@ -674,6 +697,7 @@ async function setVisualSet(value, icons = false) {
   ui.visualSet = visualSet(value);
   if (ui.gallery.visualSet === ui.visualSet) ui.gallery.visualSet = null;
   els.app.dataset.visualSet = ui.visualSet;
+  els.app.dataset.barSide = barSideOf(ui.visualSet);
   const changed = useVisualSet(ui.visualSet);
   setFrame({}); // what is left to the design
   applyDisplayOptions();
@@ -714,7 +738,6 @@ function takeIconSet(value) {
 function redrawIcons() {
   showTiles();
   hydrateStaticIcons();
-  drawPointer?.(ui.pointer);
   applyLanguage(getLanguage());
 }
 
@@ -723,7 +746,7 @@ function setScreenSet(area, value) {
   ui[`${area}Set`] = screenSet(area, value);
   useScreenSet(area, ui[`${area}Set`]);
   for (const button of document.querySelectorAll(`[data-${area}-set-choice]`)) markActive(button, button.dataset[`${area}SetChoice`] === ui[`${area}Set`]);
-  showWallpaperNote();
+  showScreenWallpapers();
   showScreenMoves();
 }
 
@@ -791,7 +814,7 @@ function showWallpaperChoice() {
 function showScreenMoves() {
   for (const row of document.querySelectorAll(".window .setting-row.is-screen-wallpaper")) {
     if (row.nextElementSibling?.matches(".is-screen-moves")) row.nextElementSibling.remove();
-    row.insertAdjacentHTML("afterend", screenMovesRow(row.querySelector("[data-wallpaper-place]").dataset.wallpaperPlace));
+    row.insertAdjacentHTML("afterend", screenMovesRow(row.matches(".is-for-lock") ? "lock" : "login"));
   }
 }
 
@@ -815,9 +838,9 @@ const wallpaperCanMove = () => Boolean(WALLPAPERS.find(({ id }) => id === ui.wal
 
 // The pages of some sets for signing in and locking cover the wallpaper.
 const wallpaperNote = (place) => t(hidesWallpaper(place) ? "The set chosen for this screen has a ground of its own. The wallpaper shows with a set that leaves it free, as Aurora does." : place === "desktop" ? "The vivid ones and the test chart show how glass and text hold up on a loud background." : "What lies behind this screen. It can be the wallpaper of the desktop or one of its own.");
-function showWallpaperNote() {
-  for (const row of document.querySelectorAll(".setting-row.is-screen-wallpaper")) {
-    row.querySelector(":scope > span:first-child > small").textContent = wallpaperNote(row.querySelector("[data-wallpaper-place]").dataset.wallpaperPlace);
+function showScreenWallpapers() {
+  for (const place of ["login", "lock"]) {
+    for (const row of document.querySelectorAll(`.setting-row.is-for-${place}`)) row.outerHTML = screenWallpaperRow(place);
   }
 }
 
@@ -842,9 +865,9 @@ function wallpaperColors(id = ui.wallpaper) {
   return ["bloom-body", "bloom-bright", "bloom-ice", "wp-sky-1"].map((name) => style.getPropertyValue(`--${name}`).trim());
 }
 
-// The Theme Sets as pictures, each in the accent colour that comes with its wallpaper
+// The accent colour that comes with a wallpaper, for the pictures of the sets (set-previews.js)
 const accentOfWallpaper = (wallpaper, tone) => accentForTheme(pickWallpaperAccent(wallpaperColors(wallpaper)) || ACCENT_PRESETS[0].color, tone);
-const themeSetPictures = () => themeSetChoice(themeSetOf(setsInUse()), accentOfWallpaper);
+const themeSetPictures = () => themeSetChoice(themeSetOf(setsInUse()));
 
 // The accent the user chose (wallpaper-derived, a template or a custom
 // colour), adapted to the current theme and set as --accent on #app.
@@ -934,6 +957,7 @@ document.addEventListener("input", (event) => {
 });
 
 document.addEventListener("change", (event) => {
+  if (handleOwnInput(event)) return;
   if (event.target.closest?.("[data-accent-custom]")) setAccentFromUser("custom", event.target.value);
 });
 
@@ -1010,17 +1034,48 @@ function loadLayoutPreferences(parsed) {
   ui.bars = normalizeBars(parsed?.bars);
 }
 
+let stateUser = USERS[0].id; // whose `state` it is
+// Each user has windows, workspaces and shelves of their own; the settings are shared.
+// Those of the first one are stored under the keys as they are.
+const ownKey = (key, userId = stateUser) => (userId === USERS[0].id ? key : `${key}/${userId}`);
+const firstState = () => (userById(stateUser).empty ? State.createEmptyState() : State.createInitialState());
+
 function loadState() {
   try {
-    return State.deserializeState(window.localStorage.getItem(STORAGE_KEY));
+    return State.deserializeState(window.localStorage.getItem(ownKey(STORAGE_KEY)), firstState);
   } catch {
-    return State.createInitialState();
+    return firstState();
   }
+}
+
+// Puts what belongs to this user in place of what was there. `fresh`: signs in after a start.
+function useStateOf(userId, { fresh = false, drawn = true } = {}) {
+  if (userId === stateUser) return;
+  persistState();
+  persistDisplayGeometry();
+  stateUser = userId;
+  const { appMenuMode, appMenuReveal, shelves } = state;
+  state = State.setShelves({ ...loadState(), appMenuMode, appMenuReveal }, shelves);
+  if (fresh) state = State.setActiveWorkspace(state, state.workspaces[0].id);
+  // What is kept by window: the ids are the same for every user.
+  keepBurgerSessions(() => null);
+  consoles.clear();
+  for (const id of ["sidebar", "fileSelection", "fileFolder", "filePreview", "codeTab", "openFiles", "browser", "windowLayouts", "windowDisplaySizes", "windowDisplayPositions"]) ui[id].clear();
+  for (const element of windowEls.values()) element.remove();
+  windowEls.clear();
+  ui.selection.clear();
+  ui.minimizing.clear();
+  Object.assign(ui, { clipboardFocusId: null, shelfClipboard: null, shelfKnownKeys: null, shelfSuppressEnter: true, tilingKey: "", mediaSession: !userById(userId).empty });
+  ui.shelfWorkspace = { left: state.activeWorkspaceId, right: state.activeWorkspaceId };
+  ui.shelfScrollWorkspaces = { ...ui.shelfWorkspace };
+  loadDisplayGeometry();
+  persistState();
+  if (drawn) render();
 }
 
 function loadDisplayGeometry() {
   try {
-    const raw = window.localStorage.getItem(DISPLAY_STORAGE_KEY);
+    const raw = window.localStorage.getItem(ownKey(DISPLAY_STORAGE_KEY));
     if (!raw) return;
     const parsed = JSON.parse(raw);
     for (const [id, size] of Object.entries(parsed?.sizes || {})) {
@@ -1041,7 +1096,7 @@ function loadDisplayGeometry() {
 function persistDisplayGeometry() {
   try {
     window.localStorage.setItem(
-      DISPLAY_STORAGE_KEY,
+      ownKey(DISPLAY_STORAGE_KEY),
       JSON.stringify({
         sizes: Object.fromEntries(ui.windowDisplaySizes),
         positions: Object.fromEntries(ui.windowDisplayPositions),
@@ -1060,11 +1115,13 @@ function formatPlayerTime(seconds) {
 }
 
 let state = loadState();
+loadTrash();
+
 const ui = {
   theme: "light",
   accent: normalizeAccent(null),
   player: { index: 0, position: 102, playing: true, heard: [0] }, // `heard`: the tracks played last
-  timer: { running: false, seconds: 12 },
+  timer: { running: false, seconds: 0, length: 0 }, // that of the clock, see `ownApps`
   launcherOpen: false,
   launcherQuery: "",
   launcherActiveIndex: 0,
@@ -1076,6 +1133,7 @@ const ui = {
   sidebar: new Map(),
   // Month shown by the Calendar app; null is the current one.
   calendarMonth: null,
+  agendaDay: null, // the day chosen in it, as a key; null is today
   relay: { channelId: RELAY_CHANNELS[0].id, channels: RELAY_CHANNELS },
   // Entries of the third-party ledger Tally and the category it shows.
   tally: { category: null, entries: TALLY_ENTRIES },
@@ -1130,6 +1188,7 @@ const ui = {
   bars: defaultBars(),
   visualSet: "aurora",
   iconSet: "aurora",
+  cursorSet: "aurora",
   soundSet: "aurora",
   bootSet: "aurora",
   loginSet: "aurora",
@@ -1157,7 +1216,6 @@ const ui = {
   // Files that were opened from the Files app, by window: in tabs of the code editor, in
   // the list of the notes, and the picture that Photos shows
   openFiles: new Map(),
-  photo: new Map(),
   // Files shows the selected file beside the list as well.
   filePane: false,
   // Behind the workspaces in the overview: "blur" (wallpaper) or "plain".
@@ -1285,7 +1343,7 @@ function cacheElements() {
 function persistState() {
   persistSettings(); // two of them are part of the state
   try {
-    window.localStorage.setItem(STORAGE_KEY, State.serializeState(state));
+    window.localStorage.setItem(ownKey(STORAGE_KEY), State.serializeState(state));
   } catch {
     // Storage can be unavailable in restricted browser profiles.
   }
@@ -1512,6 +1570,43 @@ function renderStatusBar() {
   renderFocusedApp();
   updateIslandVisibility();
   updateClock();
+  showBarSamples();
+}
+
+// The status bar as it is at the moment, for the Design Gallery: with the clock alone, or with music and a timer
+// beside it. What has icons is drawn again, as the gallery may show another Icon Set.
+function barSample(playing) {
+  const { theme } = ui.gallery;
+  const dark = theme === "auto" ? ui.theme === "dark" : theme === "dark";
+  const ink = dark || (hasBlackBar() && els.app.classList.contains("has-maximized")) ? "light" : "dark";
+  return stillCopy(els.statusbar, (copy) => {
+    const part = (selector) => copy.querySelector(selector);
+    // It lies on the wallpaper of the page and not on that of the desktop.
+    for (const place of copy.querySelectorAll("[data-ink]")) place.dataset.ink = ink;
+    for (const slot of copy.querySelectorAll("[data-icon]")) slot.innerHTML = barIcon(slot.dataset.icon);
+    part("#focused-app").innerHTML = focusedAppMarkup();
+    part("#task-tray").innerHTML = ui.customization.tray.map(trayButtonMarkup).join("");
+    part("#task-tray").classList.remove("is-editing");
+    part("#status-permissions").innerHTML = permissionListMarkup(false);
+    part("#status-center").classList.toggle("has-dynamic", playing);
+    for (const [id, side] of [["media", "left"], ["timer", "right"]]) {
+      const pill = part(`#island-${id}-pill`);
+      pill.classList.remove("is-leaving", "is-paused");
+      pill.classList.toggle("is-hidden", !playing);
+      pill.hidden = !playing;
+      pill.firstElementChild.hidden = !playing;
+      pill.dataset.islandSide = side;
+    }
+    if (!mediaSessionActive()) part("#island-media").style.backgroundImage = `url("${coverUrl("Tidal Drift")}")`;
+  }).outerHTML;
+}
+
+function showBarSamples() {
+  const places = document.querySelectorAll("[data-bar-sample]");
+  if (!places.length) return;
+  withGallerySets(() => {
+    for (const place of places) place.innerHTML = barSample(place.dataset.barSample === "playing");
+  });
 }
 
 const SYSTEM_CONTROLS = {
@@ -1622,6 +1717,17 @@ function languageSwitcherMarkup() {
   return segment({ label: t("Language"), options });
 }
 
+const SHELVES_NOTE = "With one side, all of it moves to that shelf, and back with both. While hidden, the pointer at the edge of the screen shows them.";
+
+// Which shelves show, from Settings or the Control Center
+function chooseShelves(shelves) {
+  if (shelves === (state.shelves || "both")) return;
+  ui.shelfClipboard = null;
+  commit(State.setShelves(state, shelves), { flip: ["left", "right"].filter((side) => shelves === "both" || shelves === side) });
+  for (const button of document.querySelectorAll("[data-shelves-choice]")) markActive(button, button.dataset.shelvesChoice === shelves);
+  renderChoiceAgain("data-shelves-pick", shelves);
+}
+
 // Controls that go on to their next value with each click.
 const CYCLE_CONTROLS = {
   theme: { label: "Theme", icon: "theme", value: () => themeLabel(ui.theme), next: (anchor) => setThemeFromUser(following(THEME_MODES, ui.theme), anchor), pick: "data-theme-choice", choices: () => THEME_MODES.map((mode) => [mode, themeLabel(mode), mode === ui.theme]) },
@@ -1632,6 +1738,15 @@ const CYCLE_CONTROLS = {
     next: () => chooseLanguage(following(SUPPORTED_LANGUAGES.map(({ code }) => code), getLanguage())),
     pick: "data-language-choice",
     choices: () => SUPPORTED_LANGUAGES.map(({ code, label }) => [code, label, code === getLanguage()]),
+  },
+  shelves: {
+    label: "Shelves",
+    icon: "stack",
+    value: () => t(SHELF_CHOICES.find(([id]) => id === (state.shelves || "both"))[1]),
+    next: () => chooseShelves(following(SHELF_CHOICES.map(([id]) => id), state.shelves || "both")),
+    pick: "data-shelves-pick",
+    choices: () => SHELF_CHOICES.map(([id, label]) => [id, t(label), id === (state.shelves || "both")]),
+    hint: SHELVES_NOTE,
   },
 };
 
@@ -1652,15 +1767,21 @@ function levelIcon(kind) {
   return ui.control.volume <= 0 ? "volumeX" : "volume";
 }
 
-// Saves the settings as a real file, by a download of the browser.
-function exportSettings(id) {
-  const all = id === "all";
+// Saves a text as a real file, by a download of the browser.
+function saveFile(name, text, type) {
   const link = document.createElement("a");
-  link.download = all ? EXPORT_NAME : `${id}.kdl`;
-  link.href = URL.createObjectURL(new Blob([all ? exportedKdl(configTexts()) : configText(id)], { type: "application/vnd.kdl" }));
+  link.download = name;
+  link.href = URL.createObjectURL(new Blob([text], { type }));
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  showToast(t("Exported {name}", { name: link.download }));
+}
+
+// Saves the settings as such a file.
+function exportSettings(id) {
+  const all = id === "all";
+  const name = all ? EXPORT_NAME : `${id}.kdl`;
+  saveFile(name, all ? exportedKdl(configTexts()) : configText(id), "application/vnd.kdl");
+  showToast(t("Exported {name}", { name }));
   playSystemSound("done");
 }
 
@@ -1904,20 +2025,6 @@ function startControlDrag(event) {
   });
 }
 
-// Column width presets offered by the tiling tray control (niri-style
-// proportions of the work area).
-const TILING_WIDTH_PRESETS = [
-  { value: 1 / 3, label: "⅓" },
-  { value: 1 / 2, label: "½" },
-  { value: 2 / 3, label: "⅔" },
-  { value: 1, label: "Full" },
-];
-
-function tilingPresetWidth(proportion, layout) {
-  const gap = layout.gap;
-  return Math.max(TILE_MIN_WIDTH, proportion * (layout.bounds.width + gap) - gap);
-}
-
 // The tiling adjustments act on the whole layout of the active workspace,
 // never on a single window.
 function activeTiledLayout() {
@@ -2024,8 +2131,8 @@ function renderControlDetailPopover(controlId) {
   return popupCard({ icon: meta.icon, on, title: t(meta.label), note: meta.status(on), control: switchButton({ label: t(meta.label), on, attrs: { "data-detail-toggle": controlId } }), hint: t(meta.note) });
 }
 
-function renderChoiceDetail({ label, icon, value, choices, pick }) {
-  return popupCard({ icon, title: t(label), note: value(), body: optionList({ label: t(label), options: choices().map(([id, text, active]) => ({ text, active, attrs: { [pick]: id } })) }) });
+function renderChoiceDetail({ label, icon, value, choices, pick, hint }) {
+  return popupCard({ icon, title: t(label), note: value(), body: optionList({ label: t(label), options: choices().map(([id, text, active]) => ({ text, active, attrs: { [pick]: id } })) }), ...(hint && { hint: t(hint) }) });
 }
 
 // A detail opened in the Control Center lies in its place and leads back.
@@ -2181,11 +2288,16 @@ function updateIslandVisibility() {
 
 function updateTimerUI() {
   const running = ui.timer.running;
-  const seconds = Math.max(0, ui.timer.seconds);
+  const left = timeLeft(ui.timer.seconds);
   document.querySelectorAll("[data-timer-display]").forEach((element) => {
-    element.textContent = `${seconds}s`;
+    element.textContent = left;
   });
-  const timerProgress = (Math.min(100, Math.max(0, (seconds / 12) * 100)) * 3.6).toFixed(1);
+  document.querySelectorAll("[data-timer-ring]").forEach((ring) => {
+    ring.classList.toggle("is-running", running);
+    ring.style.setProperty("--left", timerShare(ui.timer).toFixed(4));
+    ring.querySelector("[data-timer-ends]").textContent = endsText(ui.timer);
+  });
+  const timerProgress = (timerShare(ui.timer) * 360).toFixed(1);
   document.querySelectorAll(".widget-timer").forEach((element) => {
     element.classList.toggle("is-running", running);
     const ring = element.querySelector(".widget-timer-ring");
@@ -2193,7 +2305,7 @@ function updateTimerUI() {
     const stateLabel = element.querySelector("[data-timer-state-label]");
     if (stateLabel) stateLabel.textContent = running ? t("Running") : t("Stopped");
   });
-  if (els.islandTimer) els.islandTimer.textContent = `${seconds}s`;
+  if (els.islandTimer) els.islandTimer.textContent = left;
   document.querySelectorAll("[data-timer-action]").forEach((element) => {
     element.setAttribute("aria-label", running ? t("Stop timer") : t("Start timer"));
     const icon = element.querySelector("[data-timer-toggle-icon]");
@@ -2202,33 +2314,6 @@ function updateTimerUI() {
     if (label) label.textContent = running ? t("Stop") : t("Start");
     element.classList.toggle("is-running", running);
   });
-}
-
-function toggleTimer() {
-  if (ui.timer.running) {
-    ui.timer.running = false;
-  } else {
-    if (ui.timer.seconds <= 0) ui.timer.seconds = 12;
-    ui.timer.running = true;
-  }
-  syncSystemUI();
-}
-
-function tickTimer() {
-  if (!ui.timer.running) return;
-  ui.timer.seconds = Math.max(0, ui.timer.seconds - 1);
-  if (ui.timer.seconds <= 0) {
-    ui.timer.running = false;
-    playSystemSound("timer");
-    syncSystemUI();
-    return;
-  }
-  updateTimerUI();
-  askForTitles();
-  if (ui.popover?.kind === "island") {
-    const display = els.popover.querySelector("[data-timer-display]");
-    if (display) display.textContent = `${ui.timer.seconds}s`;
-  }
 }
 
 function syncSystemUI() {
@@ -2267,13 +2352,13 @@ function minimizeWindowAnimated(windowId, options = {}) {
   const placement = group?.placed ? null : minimizePlacement(windowId);
   const wanted = placement?.side || group?.side || "right";
   const side = State.hasShelf(state, wanted) || state.shelves === "none" ? wanted : state.shelves;
-  // With no shelf to go to it goes to the launcher.
+  // Shelves that are put away are behind the edge of the screen.
   const hidden = state.shelves === "none";
-  const shelfRect = (hidden ? els.launcherPill : document.querySelector(`.shelf-${side}`))?.getBoundingClientRect();
-  const targetX = shelfRect ? shelfRect.left + shelfRect.width / 2 : side === "left" ? 80 : window.innerWidth - 80;
+  const shelfRect = document.querySelector(`.shelf-${side}`)?.getBoundingClientRect();
+  const targetX = hidden ? (side === "left" ? 0 : window.innerWidth) : shelfRect ? shelfRect.left + shelfRect.width / 2 : side === "left" ? 80 : window.innerWidth - 80;
   const placedElement = group ? document.querySelector(`.shelf-group[data-group-id="${group.id}"]`) : null;
   const followingGroup = () => shelfVisibleGroups(state.activeWorkspaceId, side).find((other) => other.order > group.order)?.id;
-  const targetY = hidden ? shelfRect.top : placedElement
+  const targetY = hidden ? window.innerHeight / 2 : placedElement
     ? placedElement.getBoundingClientRect().top + shelfGroupMetrics(placedElement).anchor
     : shelfLandingY(side, placement ? placement.before : group && followingGroup());
   const dx = targetX - (rect.left + rect.width / 2);
@@ -2310,15 +2395,21 @@ function closeWindowAnimated(windowId) {
   }
   if (ui.minimizing.has(windowId)) return;
   closePopover();
-  ui.minimizing.add(windowId);
-  element.classList.add("is-closing");
-  element.style.pointerEvents = "none";
-  element.style.transformOrigin = "center center";
-  void element.offsetWidth;
-  element.style.transform = "var(--leave-window)";
-  element.style.opacity = "0";
+  // The details of the app go with its last window.
+  const going = State.closesWith(state, windowId);
+  for (const id of going) {
+    ui.minimizing.add(id);
+    const leaving = windowEls.get(id);
+    if (!leaving) continue;
+    leaving.classList.add("is-closing");
+    leaving.style.pointerEvents = "none";
+    leaving.style.transformOrigin = "center center";
+    void leaving.offsetWidth;
+    leaving.style.transform = "var(--leave-window)";
+    leaving.style.opacity = "0";
+  }
   window.setTimeout(() => {
-    ui.minimizing.delete(windowId);
+    for (const id of going) ui.minimizing.delete(id);
     if (!state.windows[windowId]?.open) return;
     commit(State.closeWindow(state, windowId));
   }, pace("short"));
@@ -2380,9 +2471,13 @@ function renderWorkspaceStrip() {
           const active = workspace.id === state.activeWorkspaceId;
           const fadeLeft = !active && index === visibleStart && visibleStart > 0;
           const fadeRight = !active && index === visibleEnd && visibleEnd < total - 1;
-          return `<button class="workspace-slot ${active ? "is-active" : ""} ${workspace.dynamic ? "is-dynamic" : ""}${fadeLeft ? " is-edge-faded-left" : ""}${fadeRight ? " is-edge-faded-right" : ""}" type="button" data-workspace-id="${workspace.id}" aria-label="${escapeHtml(workspaceName(workspace.name))}" title="${escapeHtml(workspaceName(workspace.name))}" aria-pressed="${active}">
-            <span>${index + 1}</span>${workspace.dynamic ? '<i class="dynamic-dot" aria-hidden="true"></i>' : ""}
-          </button>`;
+          return workspaceSlot({
+            number: index + 1,
+            active,
+            dynamic: workspace.dynamic,
+            className: [fadeLeft && "is-edge-faded-left", fadeRight && "is-edge-faded-right"].filter(Boolean).join(" "),
+            attrs: { "data-workspace-id": workspace.id, "aria-label": workspaceName(workspace.name), title: workspaceName(workspace.name), "aria-pressed": String(active) },
+          });
         })
         .join("")}
     </div>`;
@@ -2448,13 +2543,15 @@ function totalWorkspacesForEdge() {
   return state.workspaces.length;
 }
 
-function renderFocusedApp() {
+function focusedOnBar() {
   const focused = State.getFocusedWindow(state);
-  if (state.showDesktop) {
-    els.focusedApp.innerHTML = focusedAppLabel(`<span class="focused-app-icon desktop-icon">${svgIcon("desktop")}</span>`, t("Show Desktop"));
-    return;
-  }
-  if (focused && focused.open && focused.workspaceId === state.activeWorkspaceId) {
+  return !state.showDesktop && focused?.open && focused.workspaceId === state.activeWorkspaceId ? focused : null;
+}
+
+function focusedAppMarkup() {
+  const focused = focusedOnBar();
+  if (state.showDesktop) return focusedAppLabel(`<span class="focused-app-icon desktop-icon">${svgIcon("desktop")}</span>`, t("Show Desktop"));
+  if (focused) {
     const app = chromeOf(focused);
     const maximized = state.maximizedWindowId === focused.id;
     const title = windowTitle(focused.title);
@@ -2463,10 +2560,10 @@ function renderFocusedApp() {
     const showsMenus = state.appMenuMode === "statusbar" || (maximized && state.appMenuMode === "lim");
     const controls = maximized && buttonGroups(buttonLayout(app)).flat().length
       ? `<div class="window-controls statusbar-window-controls">
-          ${buttonGroups(buttonLayout(app)).flat().map((name) => `<button class="win-control win-${name}" type="button" data-status-win-action="${name}" aria-label="${escapeHtml(t(name === "maximize" ? "Restore window" : BUTTON_NAMES[name]))}">${svgIcon({ close: "x", minimize: "minus", maximize: "restore" }[name])}</button>`).join("")}
+          ${buttonGroups(buttonLayout(app)).flat().map((name) => windowButton({ name, label: t(name === "maximize" ? "Restore window" : BUTTON_NAMES[name]), content: name === "maximize" ? svgIcon("restore") : undefined, attrs: { "data-status-win-action": name } })).join("")}
         </div>`
       : "";
-    els.focusedApp.innerHTML = `
+    return `
         ${(maximized || !ui.frame.titlebar) && !app?.csd && windowEls.get(focused.id)?.querySelector(".window-body > .content > aside") ? sidebarToggle(windowEls.get(focused.id).classList.contains("is-sidebar-open")) : ""}
         ${controls}
         <button class="focused-app-button" type="button" data-status-app-menu="${focused.id}" title="${escapeHtml(title)}" aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(focused.appId) }))}">
@@ -2478,10 +2575,15 @@ function renderFocusedApp() {
               .map((label) => `<button class="lim-menu-button" type="button" role="menuitem" data-status-app-menu="${focused.id}" data-lim-label="${escapeHtml(label)}">${escapeHtml(t(label))}</button>`)
               .join("")}</div>`
           : ""}`;
-    watchDrawer(windowEls.get(focused.id));
-    return;
   }
-  els.focusedApp.innerHTML = focusedAppLabel(`<span class="focused-app-icon desktop-icon">${svgIcon("grid")}</span>`, t("Desktop"));
+  return focusedAppLabel(`<span class="focused-app-icon desktop-icon">${svgIcon("grid")}</span>`, t("Desktop"));
+}
+
+function renderFocusedApp() {
+  els.focusedApp.innerHTML = focusedAppMarkup();
+  const focused = focusedOnBar();
+  if (focused) watchDrawer(windowEls.get(focused.id));
+  showBarSamples();
 }
 
 // Without a title bar the button for the sidebar is in the status bar, as long as the window
@@ -3138,16 +3240,15 @@ function renderWidgetBody(win) {
       <div class="widget-photo-grid"><i style="--p1:#ff8a6b;--p2:#ff4d8d"></i><i style="--p1:#5eead4;--p2:#3b82f6"></i><i style="--p1:#fde68a;--p2:#fb7185"></i></div>
     </div>`;
   }
-  if (win.content === "timer") {
-    const progress = Math.min(100, Math.max(0, (ui.timer.seconds / 12) * 100));
+  if (win.content === "clock") {
     return `<div class="widget widget-timer ${ui.timer.running ? "is-running" : ""}">
       <span class="widget-kicker">${escapeHtml(t("TIMER"))}</span>
       <div class="widget-timer-row">
-        <div class="widget-timer-ring" style="--timer-progress:${(progress * 3.6).toFixed(1)}deg" aria-hidden="true">
+        <div class="widget-timer-ring" style="--timer-progress:${(timerShare(ui.timer) * 360).toFixed(1)}deg" aria-hidden="true">
           <span class="widget-timer-ring-inner">${svgIcon("timer")}</span>
         </div>
         <div class="widget-timer-info">
-          <strong data-timer-display>${ui.timer.seconds}s</strong>
+          <strong data-timer-display>${timeLeft(ui.timer.seconds)}</strong>
           <small data-timer-state-label>${escapeHtml(ui.timer.running ? t("Running") : t("Stopped"))}</small>
         </div>
         <button class="widget-timer-toggle ${ui.timer.running ? "is-running" : ""}" type="button" data-timer-action="toggle" aria-label="${escapeHtml(ui.timer.running ? t("Stop timer") : t("Start timer"))}">
@@ -3385,24 +3486,16 @@ function updateShelfFade(scroll) {
   scroll.classList.toggle("has-bottom-fade", max > 4 && scroll.scrollTop < max - 4);
 }
 
-const TILE_EDGE_PADDING = 4;
 const TILE_LAUNCHER_CLEARANCE = 6;
 const PILL_GRIP_HALF_HEIGHT = 3;
 // The grip sits this far below the centre of the pill hit area (CSS
 // --pill-grip-drop), closer to the screen edge.
 const PILL_GRIP_DROP = 8;
-const TILE_MIN_WIDTH = 220;
-const TILE_MIN_HEIGHT = 180;
-const TILE_STACK_MIN_HEIGHT = 120;
 const TILE_STACK_ZONE_INSET = 0.22;
 // The shelves sit that far in from the screen edges; keep in step with
 // --shelf-edge-inset.
 const SHELF_EDGE_INSET = 16;
 const SHELF_KEEP_OUT = 6;
-
-function clamp(value, minimum, maximum) {
-  return Math.max(minimum, Math.min(maximum, value));
-}
 
 // What a shelf takes from the windows; a hidden one only leaves an edge.
 function shelfOccupiedExtent(side) {
@@ -3443,129 +3536,6 @@ function tiledWorkBounds() {
 function tiledGapValue() {
   const gap = Number(ui.tilingGap);
   return Number.isFinite(gap) ? clamp(gap, 0, 32) : 8;
-}
-
-function tileMaxBottom() {
-  return (window.innerHeight || 900) - TILE_EDGE_PADDING;
-}
-
-function tileMaxWidth() {
-  return Math.max(TILE_MIN_WIDTH, (window.innerWidth || 1440) - TILE_EDGE_PADDING * 2);
-}
-
-function autoColumnWidth(count, bounds, gap) {
-  return count <= 1 ? bounds.width : Math.max(TILE_MIN_WIDTH, (bounds.width - gap) / 2);
-}
-
-function columnWidthOverride(column) {
-  return column.windows
-    .map((win) => Number(win?.tileWidth))
-    .find((width) => Number.isFinite(width) && width > 0);
-}
-
-function computeColumnWidths(columns, bounds, gap) {
-  const autoWidth = autoColumnWidth(columns.length, bounds, gap);
-  return columns.map((column) => {
-    const override = columnWidthOverride(column);
-    if (override) return clamp(override, TILE_MIN_WIDTH, tileMaxWidth());
-    return Math.min(bounds.width, autoWidth);
-  });
-}
-
-// Vertical placement inside one column. A lone window keeps its own top/height
-// overrides (and may grow down over the launcher pill); stacked windows split
-// the column height, honouring each window's preferred height except the last,
-// which takes the remainder. Entries may be windows or `null` placeholders.
-function computeColumnVerticals(entries, bounds, gap) {
-  const maxBottom = Math.max(bounds.bottom, tileMaxBottom());
-  if (entries.length === 1) {
-    const win = entries[0] || {};
-    const rawTop = Number(win.tileTop);
-    const top = clamp(
-      Number.isFinite(rawTop) && rawTop > 0 ? rawTop : bounds.top,
-      bounds.top,
-      Math.max(bounds.top, maxBottom - TILE_MIN_HEIGHT),
-    );
-    const rawHeight = Number(win.tileHeight);
-    const height = clamp(
-      // One that no longer fits, as the screen was larger, ends above the launcher pill again.
-      Number.isFinite(rawHeight) && rawHeight > 0 && rawHeight <= maxBottom - top ? rawHeight : bounds.bottom - top,
-      TILE_MIN_HEIGHT,
-      Math.max(TILE_MIN_HEIGHT, maxBottom - top),
-    );
-    return [{ top, height }];
-  }
-  const count = entries.length;
-  const available = bounds.height - gap * (count - 1);
-  const minimum = Math.min(TILE_STACK_MIN_HEIGHT, available / count);
-  const result = [];
-  let y = bounds.top;
-  let remaining = available;
-  entries.forEach((entry, index) => {
-    const after = count - index - 1;
-    let height;
-    if (after === 0) {
-      height = remaining;
-    } else {
-      const preferred = Number(entry?.tileHeight);
-      height = clamp(
-        Number.isFinite(preferred) && preferred > 0 ? preferred : available / count,
-        minimum,
-        remaining - after * minimum,
-      );
-    }
-    result.push({ top: y, height });
-    y += height + gap;
-    remaining -= height;
-  });
-  return result;
-}
-
-function buildTiledLayout(columns, widths, bounds, gap, verticals = null) {
-  const positions = new Map();
-  const columnRects = [];
-  const tiled = [];
-  let cursor = 0;
-  columns.forEach((column, columnIndex) => {
-    const width = widths[columnIndex];
-    const columnVerticals =
-      verticals?.[columnIndex] || computeColumnVerticals(column.windows, bounds, gap);
-    columnRects.push({ id: column.id, x: cursor, width, center: cursor + width / 2 });
-    column.windows.forEach((win, rowIndex) => {
-      tiled.push(win);
-      const vertical = columnVerticals[rowIndex];
-      positions.set(win.id, {
-        x: cursor,
-        y: vertical.top,
-        width,
-        height: vertical.height,
-        center: cursor + width / 2,
-        columnIndex,
-        rowIndex,
-      });
-    });
-    cursor += width + gap;
-  });
-  const stripWidth = cursor - (columns.length ? gap : 0);
-  const fits = stripWidth <= bounds.width + 0.5;
-  const centerScroll = bounds.left + (bounds.width - stripWidth) / 2;
-  const rawMinScroll = fits ? centerScroll : bounds.right - stripWidth;
-  const rawMaxScroll = fits ? centerScroll : bounds.left;
-  return {
-    tiled,
-    columns,
-    columnRects,
-    positions,
-    widths,
-    tileW: widths[0] || 0,
-    tileH: bounds.height,
-    gap,
-    bounds,
-    stripWidth,
-    fits,
-    minScroll: Math.min(rawMinScroll, rawMaxScroll),
-    maxScroll: Math.max(rawMinScroll, rawMaxScroll),
-  };
 }
 
 // Show Desktop only fades the windows out, so the layout ignores it: they
@@ -3700,7 +3670,7 @@ function tellGlass(element, x, y) {
   glass?.style.setProperty("--at-y", `${y}px`);
 }
 
-// Window geometry is animated by the spring engine (src/motion.js) rather
+// Window geometry is animated by the spring engine (src/ui/motion.js) rather
 // than CSS transitions, so interrupted moves keep their velocity.
 const windowMotion = createMotion({
   spring: WINDOW_SPRING,
@@ -4007,7 +3977,7 @@ function updateShelfOcclusion() {
     const shelf = document.querySelector(`.shelf-${side}`);
     if (!shelf) continue;
     const shelfRect = shelfLayoutRect(shelf);
-    let obscured = false;
+    let obscured = state.shelves === "none"; // put away, the edge of the screen shows it
     for (const win of visibleWindows) {
       if (win.id === draggingId) continue;
       const rects = [];
@@ -4062,7 +4032,8 @@ function scheduleLauncherEdgeHide() {
 }
 
 // The screen edge reveals a shelf while a maximized window hides both, or
-// (not maximized) while a window overlaps and hides that side's shelf.
+// (not maximized) while a window overlaps and hides that side's shelf, or
+// while the shelves are put away.
 function shelfPeekAvailable(side) {
   if (els.app.classList.contains("has-maximized")) return true;
   return Boolean(document.querySelector(`.shelf-${side}.is-obscured`));
@@ -4146,6 +4117,29 @@ function handleSidebarEscape(event) {
   setSidebarOpen(element, false);
 }
 
+// In a narrow window the title gives way to the buttons only as far as it has to: an empty part as wide as what the one side
+// has more than the other balances the bar, and is the first to shrink (`.title-balance` in styles.css).
+const titleBars = new ResizeObserver((entries) => {
+  for (const bar of new Set(entries.map(({ target }) => target.closest(".titlebar")))) if (bar) balanceTitle(bar);
+});
+
+function keepTitleCentered(bar) {
+  for (const part of [bar, ...bar.querySelectorAll(":scope > :is(.window-controls, .sidebar-toggle)")]) titleBars.observe(part);
+}
+
+function balanceTitle(bar) {
+  const spacer = bar.querySelector(":scope > .title-balance");
+  if (!spacer) return;
+  const style = getComputedStyle(bar);
+  const gap = parseFloat(style.columnGap) || 0;
+  const parts = [...bar.querySelectorAll(":scope > :is(.window-controls, .sidebar-toggle)")].filter((part) => part.offsetWidth);
+  const lead = Math.max(parseFloat(style.paddingLeft), ...parts.filter((part) => part.dataset.end !== "right").map((part) => part.offsetLeft + part.offsetWidth + gap));
+  const trail = Math.max(parseFloat(style.paddingRight), ...parts.filter((part) => part.dataset.end === "right").map((part) => bar.clientWidth - part.offsetLeft + gap));
+  const room = titleBalance(lead, trail, gap);
+  spacer.style.setProperty("--room", `${Math.abs(room)}px`);
+  spacer.classList.toggle("is-after", room > 0);
+}
+
 function createWindowElement(win) {
   const app = chromeOf(win);
   const limLabels = app?.supportsMenu && app?.lim?.length ? app.lim : ["Window"];
@@ -4153,6 +4147,9 @@ function createWindowElement(win) {
   element.className = "window";
   element.dataset.windowId = win.id;
   element.dataset.appId = win.appId;
+  // Apps by others have a look of their own, which the design leaves alone; some of them draw their own frame as well.
+  element.classList.toggle("has-own-look", Boolean(APPS[win.appId]?.thirdParty));
+  element.classList.toggle("is-branded", Boolean(APPS[win.appId]?.thirdParty && APPS[win.appId]?.csd));
   element.setAttribute("role", "dialog");
   element.setAttribute("aria-label", windowTitle(win.title));
   element.dataset.renderedLanguage = getLanguage();
@@ -4170,16 +4167,10 @@ function createWindowElement(win) {
     </div>
     <header class="titlebar" data-window-drag="${win.id}">
       <div class="window-controls" data-end="left">
-        <button class="win-control win-close" type="button" data-win-action="close" aria-label="${escapeHtml(t("Close window"))}">${svgIcon("x")}</button>
-        <button class="win-control win-minimize" type="button" data-win-action="minimize" aria-label="${escapeHtml(t("Minimize window"))}">${svgIcon("minus")}</button>
-        <button class="win-control win-maximize" type="button" data-win-action="maximize" aria-label="${escapeHtml(t("Maximize window"))}">${svgIcon("maximize")}</button>
+        ${["close", "minimize", "maximize"].map((name) => windowButton({ name, label: t(BUTTON_NAMES[name]), attrs: { "data-win-action": name } })).join("")}
       </div>
       ${app?.csd ? "" : sidebarToggle()}
-      ${app?.csd ? `<div class="csd-header">${renderCsdHeader(win)}</div>` : `<button class="window-app-button" type="button" data-app-menu="${win.id}" aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(win.appId) }))}">
-        ${appIcon(win.appId)}
-        <span class="window-title">${escapeHtml(windowTitle(win.title))}</span>
-        <span class="window-menu-arrow">${svgIcon("chevronDown")}</span>
-      </button>
+      ${app?.csd ? `<div class="csd-header">${renderCsdHeader(win)}</div>` : `<span class="title-balance" aria-hidden="true"></span>${appMenuButton(win, windowTitle(win.title))}
       <div class="window-lim-menus" role="menubar" aria-label="${escapeHtml(t("Local integrated menu"))}">
         ${limLabels
           .map(
@@ -4193,18 +4184,14 @@ function createWindowElement(win) {
     </header>
     ${
       app?.supportsMenu && app?.lim?.length
-        ? `<div class="window-menubar" role="menubar" aria-label="${escapeHtml(t("Menu bar"))}">${app.lim
-            .map(
-              (label) =>
-                `<button class="window-menubar-button" type="button" role="menuitem" data-app-menu="${win.id}" data-menubar="true" data-lim-label="${escapeHtml(label)}">${escapeHtml(t(label))}</button>`,
-            )
-            .join("")}</div>`
+        ? menuBar({ label: t("Menu bar"), items: app.lim.map((label) => ({ label: t(label), attrs: { "data-app-menu": win.id, "data-menubar": "true", "data-lim-label": label } })) })
         : ""
     }
     <div class="window-body">${renderWindowContent(win)}</div>`;
   if (app?.supportsMenu && app?.lim?.length) element.classList.add("has-menubar");
   if (app?.csd) element.classList.add("is-csd");
   placeButtons(element.querySelector(":scope > .titlebar"), buttonLayout(app));
+  if (!app?.csd) keepTitleCentered(element.querySelector(":scope > .titlebar"));
   return element;
 }
 
@@ -4389,13 +4376,10 @@ function renderWindowContent(win) {
     notes: renderNotesContent,
     music: renderMusicContent,
     terminal: renderTerminalContent,
-    mail: renderMailContent,
     messages: renderMessagesContent,
     calendar: renderCalendarContent,
-    photos: renderPhotosContent,
     settings: renderSettingsContent,
     help: renderHelpContent,
-    timer: renderTimerContent,
     blokk: renderBlokkContent,
     relay: renderRelayContent,
     tally: renderTallyContent,
@@ -4405,6 +4389,7 @@ function renderWindowContent(win) {
     about: renderAboutContent,
     monitor: renderMonitorContent,
   };
+  if (ownApps[win.content]) return ownApps[win.content].render(win);
   return (renderers[win.content] || renderNotesContent)(win);
 }
 
@@ -4484,6 +4469,7 @@ function selectSidebarEntry(windowId, entryId) {
 // The page of a sidebar entry, for the search above it. The pages
 // are drawn once for each search.
 let sidebarPages = new Map();
+let peeking = false; // while such a page is drawn
 
 function sidebarPage(win, entryId) {
   const key = `${win.id}/${entryId}`;
@@ -4492,7 +4478,9 @@ function sidebarPage(win, entryId) {
     ui.sidebar.set(win.id, entryId);
     ui.fileFolder.delete(win.id);
     const template = document.createElement("template");
+    peeking = true; // nothing may start or stop because of it
     template.innerHTML = renderWindowContent(win);
+    peeking = false;
     if (entry === undefined) ui.sidebar.delete(win.id);
     else ui.sidebar.set(win.id, entry);
     if (folder !== undefined) ui.fileFolder.set(win.id, folder);
@@ -4590,9 +4578,10 @@ function filesSidebarMenu(windowId, id) {
     : view?.group === "Favorites" ? { label: t("Remove from Favorites"), icon: "minus", action: () => setFileMarks(removeFavorite(ui.fileMarks, id)) }
       : view?.path ? favoriteItem(view.path) : null;
   const missing = missingPlaces(ui.fileMarks).map(({ id: place, label, icon }) => ({ label: t("Add “{name}”", { name: t(label) }), icon, action: () => setFileMarks(addFavorite(ui.fileMarks, place)) }));
-  return [...(own ? [own, null] : []), ...(missing.length ? [...missing, null] : []), { label: t("New tag…"), icon: "plus", action: () => startTag(windowId) }];
+  return [...(isTrash(view?.path) ? emptyTrashItem(windowId) : []), ...(own ? [own, null] : []), ...(missing.length ? [...missing, null] : []), { label: t("New tag…"), icon: "plus", action: () => startTag(windowId) }];
 }
 
+const emptyTrashItem = (windowId) => (thrownAway().length ? [{ label: t("Empty the trash…"), icon: "trash", danger: true, action: () => emptyTrash(windowId) }, null] : []);
 const favoriteItem = (path, there = isFavorite(ui.fileMarks, path)) => ({ label: t(there ? "Remove from Favorites" : "Add to Favorites"), icon: there ? "minus" : "plus", action: () => setFileMarks((there ? removeFavorite : addFavorite)(ui.fileMarks, path)) });
 
 // ---------- A new tag: its name and one of the colours, below the others ----------
@@ -4687,7 +4676,7 @@ function openFile(windowId, file, point) {
 // Opens a file that is no folder in the app for it (file-apps.js); false if there is none.
 function openInApp(file) {
   const appId = appForFile(file);
-  if (!appId) return false;
+  if (!appId || (appId === "archiver" && !isArchive(cleanPath(file.path)))) return false;
   if (file.app) startApp(file.app);
   else if (file.sound) playSound(file.sound);
   else if (appId === "browser") openBrowserPage(`file:${file.path}`);
@@ -4718,7 +4707,9 @@ const OPENERS = {
     keepOpened(id, file);
     ui.sidebar.set(id, file.path);
   }),
-  photos: (file) => showInApp("photos", (id) => ui.photo.set(id, file)),
+  photos: (file) => openOwnApp("photos", (win) => ownApps.photos.open(win, file)),
+  player: (file) => openOwnApp("player", (win) => ownApps.player.open(win, file)),
+  archiver: (file) => openOwnApp("archiver", (win) => ownApps.archiver.open(win, file)),
   // A track begins; a playlist is shown and begins with its first.
   music: (file) => {
     const list = file.track === undefined ? PLAYLISTS.findIndex(({ name }) => name === file.path.split("/").at(-2)) : TRACKS[file.track].playlist;
@@ -4736,12 +4727,79 @@ function setFilesHidden(on) {
   setFilesView(ui.filesView);
 }
 
+// ---------- The trash ----------
+const thrownAway = () => filesAt(TRASH, { hidden: true });
+
+function loadTrash() {
+  try {
+    setTrashEmptied(window.localStorage.getItem(TRASH_STORAGE_KEY) === "empty");
+  } catch {
+    // It then has in it what the system came with.
+  }
+}
+
+function keepTrash(emptied) {
+  setTrashEmptied(emptied);
+  try {
+    if (emptied) window.localStorage.setItem(TRASH_STORAGE_KEY, "empty");
+    else window.localStorage.removeItem(TRASH_STORAGE_KEY);
+  } catch {
+    // It then lasts as long as this page.
+  }
+}
+
+async function emptyTrash(windowId) {
+  const count = thrownAway().length;
+  if (!count) return;
+  const sure = await confirmFirst(windowEls.get(windowId), { icon: "trash", tone: "danger", title: t("Empty the trash?"), text: count === 1 ? t("1 item is deleted for good. This cannot be undone.") : t("{count} items are deleted for good. This cannot be undone.", { count }), action: t("Empty it") });
+  if (!sure) return;
+  keepTrash(true);
+  for (const id of windowEls.keys()) {
+    if (state.windows[id]?.content !== "files" || !isTrash(filesFolder(state.windows[id]))) continue;
+    ui.fileSelection.delete(id);
+    ui.filePreview.delete(id);
+  }
+  redrawFiles();
+  windowEls.get(windowId)?.querySelector(".files-sidebar .is-active")?.focus({ preventScroll: true });
+  playSystemSound("trash");
+  showToast(t("The trash was emptied"));
+}
+
+// ---------- Sharing and printing a file ----------
+async function shareFile(windowId, file) {
+  const label = fileLabel(file);
+  const chosen = await shareThing(windowEls.get(windowId), { name: label, note: [t(file.kind), fileSize(file)].filter(Boolean).join(" · "), icon: fileIcon(file), people: peopleToShareWith(), ways: ["link"], rights: false });
+  if (!chosen) return;
+  if (chosen.kind === "person") {
+    sendMessage(chosen.id, label);
+    showToast(t("Sent “{name}” to {person}", { name: label, person: chosen.name }));
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(`file://${encodeURI(fullPath(file.path))}`);
+    showToast(t("Link copied"));
+  } catch {
+    showToast(t("The link could not be copied"));
+  }
+}
+
+async function printFile(windowId, file) {
+  const label = fileLabel(file);
+  const printed = await printPages(windowEls.get(windowId), { name: label, pages: pagesIn(file) });
+  if (!printed) return;
+  showToast(printed.printer === "pdf" ? t("Saved “{name}” as a PDF (mock)", { name: label }) : t("“{name}” goes to {printer}: {sheets} (mock)", { name: label, printer: printed.name, sheets: sheetsText(printed) }));
+}
+
 function buildFilesContextMenu(windowId, name) {
   const file = name && windowFile(windowId, name);
   const folder = file ? isFolderItem(file) && file.path : filesFolder(state.windows[windowId]);
   const tags = file && !file.drive ? tagsOf(ui.fileMarks, file.path).map(({ id }) => id) : [];
+  const inTrash = isTrash(filesFolder(state.windows[windowId]));
+  const give = file && !file.drive && !inTrash ? [{ label: t("Share…"), action: () => shareFile(windowId, file) }, ...(canPrint(file) ? [{ label: t("Print…"), action: () => printFile(windowId, file) }] : []), null] : [];
   return [
-    ...(file ? [{ label: t("Open it"), icon: "open", action: () => openFile(windowId, file) }, { label: t("Preview"), icon: "eye", action: () => showFilePreview(windowId, true) }, { label: t("Copy path"), icon: "copy", action: () => navigator.clipboard?.writeText(fullPath(file.path)).catch(() => {}) }, null] : []),
+    ...(file ? [{ label: t("Open it"), icon: "open", action: () => openFile(windowId, file) }, { label: t("Preview"), icon: "eye", action: () => showFilePreview(windowId, true) }, ...(isArchive(cleanPath(file.path)) ? [{ label: t("Extract here"), icon: "archive", action: () => openOwnApp("archiver", (win) => { ownApps.archiver.open(win, { path: cleanPath(file.path) }); ownApps.archiver.extract(win); }) }] : []), { label: t("Copy path"), icon: "copy", action: () => navigator.clipboard?.writeText(fullPath(file.path)).catch(() => {}) }, null] : []),
+    ...give,
+    ...(inTrash && !file ? emptyTrashItem(windowId) : []),
     ...(folder ? [favoriteItem(folder), null] : []),
     ...(file && !file.drive ? [...ui.fileMarks.tags.map((tag) => ({ label: t("Tag “{name}”", { name: entryLabel(tag) }), checked: tags.includes(tag.id), action: () => setFileMarks(toggleTag(ui.fileMarks, file.path, tag.id)) })), { label: t("New tag…"), action: () => startTag(windowId, file.path) }, null] : []),
     { label: t(ui.filesHidden ? "Hide hidden files" : "Show hidden files"), icon: "file", action: () => setFilesHidden(!ui.filesHidden) },
@@ -4914,8 +4972,7 @@ function filesTrail(win, entry, folder) {
 }
 
 function trailMarkup(steps) {
-  return `<nav class="toolbar-title files-trail" aria-label="${escapeHtml(t("Folder"))}">${steps.map(({ label, path }, index) =>
-    index === steps.length - 1 ? `<strong aria-current="location"><middle-name>${escapeHtml(label)}</middle-name></strong>` : `<button type="button" data-files-folder="${escapeHtml(path)}" title="${escapeHtml(label)}"><middle-name>${escapeHtml(label)}</middle-name></button>${svgIcon("chevronRight")}`).join("")}</nav>`;
+  return breadcrumbs({ label: t("Folder"), className: "toolbar-title files-trail", steps: steps.map(({ label, path }) => ({ label, attrs: { "data-files-folder": path } })) });
 }
 
 function renderFilesContent(win) {
@@ -4940,12 +4997,13 @@ function renderFilesContent(win) {
     <div class="files-main"${home ? ` data-home="${home}"` : ""}>
       <div class="content-toolbar">
         ${opened ? `${backButton({ label: t("Back"), shape: "", attrs: { "data-files-back": true } })}${filesTrail(win, entry, opened)}` : `<span class="toolbar-title">${escapeHtml(entryLabel(entry))}</span>`}
+        ${isTrash(folder) && files.length ? pushButton({ label: t("Empty it"), attrs: { "data-empty-trash": true, title: t("Empty the trash…") } }) : ""}
         ${segment({ label: t("View"), className: "files-view", options: [["icons", "grid", "Icons"], ["list", "list", "List"]].map(([view, icon, label]) => ({ text: t(label), icon, active: ui.filesView === view, attrs: { "data-files-view": view } })) })}
         ${toolButton({ icon: "eye", label: t("Preview"), hint: " (Space)", attrs: { "data-file-preview": "open", disabled: !chosen } })}
         ${toolButton({ icon: "paneRight", label: t("Preview pane"), active: ui.filePane, attrs: { "data-file-pane": true } })}
       </div>
       ${ui.filesView === "list" ? `<div class="file-columns" aria-hidden="true"><span>${escapeHtml(t("Name"))}</span><span>${escapeHtml(t(drives ? "Free" : "Modified"))}</span><span>${escapeHtml(t("Size"))}</span><span>${escapeHtml(t("Kind"))}</span></div>` : ""}
-      <div class="files-${ui.filesView} ${drives ? "is-drives" : ""}">${files.map((file) => fileItem(file, ui.fileSelection.get(win.id) === fileKey(file))).join("")}</div>
+      <div class="files-${ui.filesView} ${drives ? "is-drives" : ""}">${files.length || !isTrash(folder) ? files.map((file) => fileItem(file, ui.fileSelection.get(win.id) === fileKey(file))).join("") : emptyState({ icon: "trash", title: t("The trash is empty"), text: t("There is nothing in it that could be deleted.") })}</div>
       <div class="content-status">${escapeHtml(status.filter(Boolean).join(" · "))}</div>
       ${chosen && ui.filePreview.has(win.id) ? filePreviewCard(chosen, files, ui.filePreview.get(win.id)) : ""}
     </div>
@@ -4980,18 +5038,21 @@ function browserButton(action, icon, label, attrs = {}) {
 
 function renderBrowserTabs(win) {
   const session = browserSession(win.id);
-  const tabs = session.tabs
-    .map((tab) => {
+  return tabList({
+    label: t("Tabs"),
+    beside: tabsBeside(),
+    tabs: session.tabs.map((tab) => {
       const page = browserPage(tab.page);
       const title = t(page.title);
-      const active = tab.id === session.activeId;
-      return `<div class="browser-tab ${active ? "is-active" : ""}">
-        <button class="browser-tab-main" type="button" role="tab" aria-selected="${active}" data-browser-action="select" data-browser-tab="${tab.id}" title="${escapeHtml(title)}"><i style="--tab-color:${page.color}"></i><span>${escapeHtml(title)}</span></button>
-        ${closeButton({ label: t("Close tab {name}", { name: title }), shape: "small", className: "browser-tab-close", attrs: { "data-browser-action": "close", "data-browser-tab": tab.id } })}
-      </div>`;
-    })
-    .join("");
-  return `<div class="browser-tabs" role="tablist" aria-label="${escapeHtml(t("Tabs"))}" aria-orientation="${tabsBeside() ? "vertical" : "horizontal"}">${tabs}</div>`;
+      return {
+        title,
+        color: page.color,
+        active: tab.id === session.activeId,
+        attrs: { "data-browser-action": "select", "data-browser-tab": tab.id },
+        close: { label: t("Close tab {name}", { name: title }), attrs: { "data-browser-action": "close", "data-browser-tab": tab.id } },
+      };
+    }),
+  });
 }
 
 function renderBrowserBar(win) {
@@ -5006,6 +5067,9 @@ function renderBrowserTools(win) {
     ${browserButton("layout", tabsBeside() ? "tabsSide" : "tabsTop", t("Where the tabs are"), { "aria-haspopup": "menu" })}
   </span>`;
 }
+
+// The picture of the app, with the title of the window where that is shown: opens the menu of the app
+const appMenuButton = (win, title) => windowTitleButton({ picture: appIcon(win.appId), title, attrs: { "data-app-menu": win.id, "aria-label": t("Application menu for {name}", { name: appName(win.appId) }) } });
 
 // The browser's own window header (client-side decorations), beside the
 // window controls: the tabs, or with tabs on the left the address bar.
@@ -5142,6 +5206,136 @@ function runningApps() {
   }).filter(({ open, stored }) => open || stored);
 }
 
+// ---------- Apps that keep themselves ----------
+// The clock, the player and others remember what they show in modules of their own (src/apps). Each has
+// `render` (the markup of a window), `shown` (what the title says it shows), `act` for a press on what has
+// `data-own`, `input` for fields with `data-own-input`, `key` for the keys while its window is in use, and
+// `reset`. This is what they get to work with.
+const appRoot = ({ id }) => windowEls.get(id)?.querySelector(".window-body > .content") ?? null;
+const desk = {
+  root: appRoot,
+  windows: (content) => [...windowEls.keys()].map((id) => state.windows[id]).filter((win) => win?.content === content && appRoot(win)).map((win) => [win, appRoot(win)]),
+  entry: (win, entries) => sidebarEntry(win, entries),
+  peeks: () => peeking,
+  chosen: (win) => ui.sidebar.has(win.id),
+  choose: (win, entryId) => selectSidebarEntry(win.id, entryId),
+  redraw: redrawApp,
+  read(name) {
+    try {
+      return JSON.parse(window.localStorage.getItem(`${OWN_APPS_KEY}/${name}`));
+    } catch {
+      return null;
+    }
+  },
+  write(name, value) {
+    try {
+      if (value === null) window.localStorage.removeItem(`${OWN_APPS_KEY}/${name}`);
+      else window.localStorage.setItem(`${OWN_APPS_KEY}/${name}`, JSON.stringify(value));
+    } catch {
+      // It then lasts as long as this page.
+    }
+  },
+  // The clock rings, also while nothing else may be heard.
+  ring(notice) {
+    notify({ ...notice, appId: "clock" });
+    if (ui.control.focus) playSystemSound("timer");
+  },
+  sound: (name) => playSystemSound(name),
+  piece: (part, how) => playPiece(part, how),
+  quietMusic() {
+    if (!ui.player.playing) return;
+    ui.player.playing = false;
+    syncPlayerSound();
+    syncSystemUI();
+  },
+  toast: (text) => showToast(text),
+  asked: () => askForTitles(),
+  timerChanged: () => syncSystemUI(),
+  timerTicked() {
+    updateTimerUI();
+    askForTitles();
+  },
+  filesChanged: () => redrawFiles(),
+  showFolder(path, name) {
+    startApp("files");
+    openFileFolder(state.focusedWindowId, path);
+    if (name) selectFile(state.focusedWindowId, name);
+  },
+  async copy(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(t("Copied"));
+    } catch {
+      showToast(t("It could not be copied"));
+    }
+  },
+  save(name, text) {
+    saveFile(name, text, "text/plain");
+    showToast(t("Saved {name}", { name }));
+  },
+  machine() {
+    const named = (sets, id) => sets.find((set) => set.id === id)?.label ?? id;
+    return {
+      up: runningFor(), memory: sampleOf(runningApps(), monitor.tick, 0).memory,
+      width: window.innerWidth, height: window.innerHeight, ratio: window.devicePixelRatio || 1, depth: window.screen.colorDepth,
+      wide: window.matchMedia("(color-gamut: p3)").matches, hdr: window.matchMedia("(dynamic-range: high)").matches, touch: navigator.maxTouchPoints > 0,
+      theme: { light: "Light", dark: "Dark", "system-dark": "System dark" }[ui.theme], design: named(VISUAL_SETS, ui.visualSet), icons: named(ICON_SETS, ui.iconSet), sounds: named(SOUND_SETS, ui.soundSet),
+      language: { ja: "日本語" }[getLanguage()] ?? "English", network: ui.control.wifi ? "Wi-Fi" : "–",
+    };
+  },
+};
+const OWN_APPS_KEY = "new-desktop-mockup/app";
+const ownApps = {
+  clock: createClock(desk), player: createPlayer(desk), archiver: createArchiver(desk), calculator: createCalculator(desk),
+  sysinfo: createSysinfo(desk), mail: createMail(desk), photos: createPhotos(desk),
+};
+ui.timer = ownApps.clock.timer;
+
+// Draws a window of such an app again. What was scrolled stays there, and what had the focus gets it back.
+function redrawApp(win) {
+  const content = appRoot(win);
+  if (!content) return;
+  const template = document.createElement("template");
+  template.innerHTML = renderWindowContent(win);
+  const fresh = template.content.firstElementChild;
+  const places = [...content.querySelectorAll("*")].filter((part) => part.scrollTop || part.scrollLeft).map(({ classList, scrollTop, scrollLeft }) => [`.${CSS.escape(classList[0] ?? "")}`, scrollTop, scrollLeft]);
+  const held = content.contains(document.activeElement) ? [...document.activeElement.attributes].filter(({ name }) => name.startsWith("data-")).map(({ name, value }) => `[${name}="${CSS.escape(value)}"]`).join("") : "";
+  // While something is searched for, the list at the side stays as it is.
+  const aside = content.querySelector(":scope > aside [data-sidebar-search]")?.value && content.firstElementChild;
+  content.className = fresh.className;
+  content.replaceChildren(...(aside ? [aside, ...[...fresh.children].slice(1)] : fresh.children));
+  for (const [selector, top, left] of places) content.querySelector(selector)?.scrollTo({ top, left, behavior: "instant" });
+  if (held) content.querySelector(held)?.focus({ preventScroll: true });
+}
+
+// The window of such an app, in front, and then `show` with it
+function openOwnApp(appId, show) {
+  commit(State.launchApp(state, appId));
+  const win = state.windows[state.focusedWindowId];
+  if (win?.appId === appId) show(win);
+}
+
+function handleOwnInput(event) {
+  const field = event.target.closest?.(".window [data-own-input]");
+  if (!field) return false;
+  const win = state.windows[field.closest(".window").dataset.windowId];
+  if (field.type === "range") showSeekLevel(field);
+  ownApps[win.content]?.input?.(field.dataset.ownInput, field.value, win, appRoot(win), event.type === "change", field);
+  return true;
+}
+
+// The keys go to the window in use, unless something lies over it or a field is written in.
+function handleOwnKey(event) {
+  if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || ui.launcherOpen || ui.popover || ui.contextMenu || ui.workspaceOverviewOpen || !isDesktopShown()) return false;
+  if (event.target.closest?.("input:not([type=range], [type=checkbox]), textarea, select, [contenteditable], [role=menu], [role=dialog]")) return false;
+  const win = state.windows[state.focusedWindowId];
+  const root = win?.open && appRoot(win);
+  if (!root || !ownApps[win.content]?.key?.(event, win, root)) return false;
+  event.preventDefault();
+  askForTitles();
+  return true;
+}
+
 function renderMonitorContent(win) {
   const apps = runningApps();
   return monitorMarkup(sidebarEntry(win, MONITOR_SECTIONS), {
@@ -5235,10 +5429,47 @@ function renderWinverContent() {
 // Notification test: sends banners and alerts through notify().
 
 const renderGalleryContent = (win) => withGallerySets(() => {
-  const { visual, icon } = gallerySets();
-  const theme = THEME_SETS.find(({ sets }) => sets.visual === visual && sets.icon === icon)?.id ?? null;
-  return galleryMarkup(sidebarEntry(win, GALLERY_SECTIONS), { ...ui.gallery, iconTile: ui.iconTile, sets: { ...setsInUse(), visual, icon, theme }, look: galleryLook(), notifier: ui.notifier });
+  const { visual, icon, cursor } = gallerySets();
+  const theme = THEME_SETS.find(({ sets }) => sets.visual === visual && sets.icon === icon && sets.cursor === cursor)?.id ?? null;
+  return galleryMarkup(sidebarEntry(win, GALLERY_SECTIONS), { ...ui.gallery, iconTile: ui.iconTile, sets: { ...setsInUse(), visual, icon, cursor, theme }, look: galleryLook(), notifier: ui.notifier, barSample });
 });
+
+// The download among the samples that failed: tried again, it connects, comes as far as before and fails again.
+function tryLoading(place) {
+  showLoading(place, null);
+  let value = 28;
+  const go = () => {
+    if (!place.isConnected) return;
+    if (value >= FAILS_AT) {
+      showLoading(place);
+      if (document.activeElement === document.body) place.querySelector("button").focus({ preventScroll: true });
+      return;
+    }
+    showLoading(place, value);
+    value += 6;
+    window.setTimeout(go, 260);
+  };
+  window.setTimeout(go, 2600);
+}
+
+const peopleToShareWith = () => THREADS.map((thread) => ({ id: thread.id, name: thread.name, picture: personMark(thread) }));
+const sheetsText = (printed) => printed && t("{count} sheets", { count: printed.sheets });
+
+// The dialogs among the samples open over the gallery and say what was answered. Nothing else comes of it.
+async function tryDialog(name, button) {
+  const over = button.closest(".window");
+  const files = { places: FILE_VIEWS.filter(({ path, group }) => path && group !== "System").map(({ label, icon, path }) => ({ label: t(label), icon, path })), list: (folder) => filesAt(folder) ?? [], icon: fileIcon };
+  const answer = await {
+    confirm: () => confirmFirst(over, { icon: "trash", tone: "danger", title: t("Delete “{name}”?", { name: "sketch.webp" }), text: t("This cannot be undone."), action: t("Delete") }),
+    unsaved: () => confirmFirst(over, { icon: "note", title: t("Save the changes?"), text: t("Otherwise what you wrote since the last time is lost."), action: t("Save"), other: t("Do not save") }),
+    open: () => chooseFile(over, { ...files, folder: "~/Pictures" }),
+    save: () => chooseFile(over, { ...files, folder: "~/Documents", save: true, name: t("Untitled") + ".md" }),
+    share: async () => (await shareThing(over, { name: "sketch.webp", note: "1280 × 800", icon: fileIcon({ name: "sketch.webp", kind: "Image", icon: "image" }), people: peopleToShareWith() }))?.name,
+    print: async () => sheetsText(await printPages(over, { name: "brief.md", pages: 4 })),
+  }[name]();
+  const said = button.closest(".gallery-part")?.querySelector("[data-gallery-answer]");
+  if (said) said.textContent = answer ? t("Answer: {answer}", { answer }) : t("Cancelled");
+}
 
 // The samples work: every open gallery shows the same state.
 function setGalleryValue(name, value) {
@@ -5266,7 +5497,10 @@ function setGalleryValue(name, value) {
     const output = range.closest("label")?.querySelector("output");
     if (output) output.textContent = `${value}${output.textContent.replace(/[\d.]+/, "")}`;
   }
-  if (name === "theme" || name === "display") paintGalleryLook();
+  if (name === "theme" || name === "display") {
+    paintGalleryLook();
+    showBarSamples();
+  }
   if (name === "unfocused") {
     for (const element of document.querySelectorAll('.window[data-window-id][data-app-id="gallery"]')) showFocus(element, state.windows[element.dataset.windowId]);
   }
@@ -5457,7 +5691,7 @@ function updateBlokk(tasks) {
 
 function renderBrowserHeader(win) {
   // The app icon opens the application menu, as in every title bar.
-  const appButton = `<button class="window-app-button" type="button" data-app-menu="${win.id}" aria-label="${escapeHtml(t("Application menu for {name}", { name: appName(win.appId) }))}">${appIcon(win.appId)}<span class="window-menu-arrow">${svgIcon("chevronDown")}</span></button>`;
+  const appButton = appMenuButton(win);
   return tabsBeside()
     ? `${ui.browserTabs === "side" ? sidebarToggle() : ""}${appButton}${renderBrowserBar(win)}${renderBrowserTools(win)}`
     : `${appButton}${renderBrowserTabs(win)}${browserButton("new", "plus", t("New Tab"))}<span class="csd-drag-space"></span>${renderBrowserTools(win)}`;
@@ -5564,7 +5798,7 @@ function renderCodeContent(win) {
   const open = openCodeFile(win);
   const lines = open.code.split("\n");
   return `<div class="content content-code">
-    <div class="code-tabs" role="tablist">${codeFiles(win).map(({ name, key }) => `<button class="code-tab ${key === open.key ? "is-active" : ""}" type="button" role="tab" aria-selected="${key === open.key}" data-code-tab="${escapeHtml(key)}">${escapeHtml(name)}</button>`).join("")}</div>
+    ${pageTabs({ label: t("Tabs"), tabs: codeFiles(win).map(({ name, key }) => ({ title: name, active: key === open.key, attrs: { "data-code-tab": key } })) })}
     <div class="code-editor">
       <div class="code-gutter">${lines.map((_, index) => `<span>${index + 1}</span>`).join("")}</div>
       <pre class="code-lines">${lines.map((line) => `<span>${highlightCode(line)}</span>`).join("")}</pre>
@@ -5742,56 +5976,14 @@ function renderTerminalContent(win) {
   </div>`;
 }
 
-function renderTimerContent() {
-  return `<div class="content content-timer">
-    <div class="timer-app">
-      <span class="eyebrow">${escapeHtml(t("Timer"))}</span>
-      <div class="timer-display" data-timer-display>${ui.timer.seconds}s</div>
-      <div class="timer-actions">
-        ${pushButton({ label: ui.timer.running ? t("Stop") : t("Start"), icon: ui.timer.running ? "pause" : "play", tone: "main", large: true, attrs: { "data-timer-action": "toggle", "aria-label": ui.timer.running ? t("Stop timer") : t("Start timer") }, iconAttrs: { "data-timer-toggle-icon": true }, labelAttrs: { "data-timer-toggle-label": true } })}
-      </div>
-    </div>
-  </div>`;
-}
-
-function renderMailContent(win) {
-  const mailbox = sidebarEntry(win, MAILBOXES);
-  return `<div class="content content-mail">
-    ${sidebar({ label: t("Mailboxes"), className: "mail-sidebar", groups: [["", MAILBOXES.map(({ id, label, icon, messages }) => sidebarButton("sidebar-row", id, id === mailbox.id, `${svgIcon(icon)}<span>${escapeHtml(t(label))}</span>${id === "inbox" ? `<b>${messages.length}</b>` : ""}`))]] })}
-    <div class="mail-list">
-      <div class="mail-list-head"><strong>${escapeHtml(t(mailbox.label))}</strong><span>${escapeHtml(t("{count} messages", { count: mailbox.messages.length }))}</span></div>
-      <div class="app-sheet">${mailbox.messages
-        .map(
-          ({ name, subject, preview, time, color }, index) => `<div class="mail-row ${index === 0 ? "is-active" : ""}">
-            <span class="mail-avatar" style="--avatar:${color}"></span>
-            <span class="mail-text"><strong>${escapeHtml(t(name))} · ${escapeHtml(t(subject))}</strong><span>${escapeHtml(t(preview))}</span></span>
-            <time>${escapeHtml(t(time))}</time>
-          </div>`,
-        )
-        .join("")}</div>
-    </div>
-  </div>`;
-}
-
 function renderCalendarContent() {
-  const locale = getLanguage() === "ja" ? "ja-JP" : "en-US";
-  const days = getLanguage() === "ja"
-    ? ["月", "火", "水", "木", "金", "土", "日"]
-    : ["M", "T", "W", "T", "F", "S", "S"];
-  const today = todayDay();
-  const { year, month } = ui.calendarMonth || today;
-  const first = new Date(year, month, 1);
-  const cells = monthDays(year, month, 1).map((day) => {
-    const key = dayKey(day);
-    const event = CALENDAR_EVENTS[key];
-    const isToday = key === dayKey(today);
-    return `<span class="cal-cell ${isToday ? "is-today" : ""} ${day.month === month ? "" : "is-muted"}" ${isToday ? 'aria-current="date"' : ""}><b>${day.day}</b>${event ? `<span class="cal-event ${event.tone}">${escapeHtml(t(event.title))}</span>` : ""}</span>`;
-  });
-  return `<div class="content content-calendar">
-    <div class="calendar-head"><div><span class="eyebrow">${escapeHtml(getLanguage() === "ja" ? `${year}年` : String(year))}</span><h2 aria-live="polite">${escapeHtml(first.toLocaleDateString(locale, { month: "long" }))}</h2></div><div class="calendar-nav">${pushButton({ label: t("Today"), small: true, attrs: { "data-calendar-app": "today" } })}${stepButton({ step: -1, label: t("Previous month"), attrs: { "data-calendar-app": -1 } })}${stepButton({ step: 1, label: t("Next month"), attrs: { "data-calendar-app": 1 } })}</div></div>
-    <div class="calendar-weekdays">${days.map((day) => `<span>${day}</span>`).join("")}</div>
-    <div class="calendar-grid app-sheet">${cells.join("")}</div>
-  </div>`;
+  return calendarMarkup({ today: todayDay(), month: ui.calendarMonth, day: ui.agendaDay, events: CALENDAR_EVENTS });
+}
+
+// The day whose plans stand beside the month
+function showAgendaDay(key) {
+  ui.agendaDay = key;
+  for (const [win] of desk.windows("calendar")) redrawApp(win);
 }
 
 // All Calendar windows show the same month.
@@ -5811,112 +6003,6 @@ function showCalendarMonth(month) {
     }
   }
   renderShelves();
-}
-
-function renderPhotosContent(win) {
-  const file = ui.photo.get(win?.id);
-  if (file) {
-    return `<div class="content content-photos is-single">
-      <div class="photos-head"><div><span class="eyebrow is-path">${escapeHtml(file.path.slice(0, file.path.lastIndexOf("/")) || "/")}</span><h2>${escapeHtml(file.name)}</h2></div>${pushButton({ label: t("All pictures"), attrs: { "data-photos-all": "" } })}</div>
-      <div class="photo-stage">${filePreviewMarkup(file)}</div>
-    </div>`;
-  }
-  return `<div class="content content-photos">
-    <div class="photos-head"><div><span class="eyebrow">${escapeHtml(t("Moodboard"))}</span><h2>${escapeHtml(t("Glass & gradient"))}</h2></div><span class="photos-count">${escapeHtml(t("12 frames"))}</span></div>
-    <div class="photo-grid">
-      <i style="--p1:#ff8a6b;--p2:#ff4d8d"></i>
-      <i style="--p1:#5eead4;--p2:#3b82f6"></i>
-      <i style="--p1:#fde68a;--p2:#fb7185"></i>
-      <i style="--p1:#818cf8;--p2:#38bdf8"></i>
-      <i style="--p1:#f0abfc;--p2:#7c3aed"></i>
-      <i style="--p1:#86efac;--p2:#0d9488"></i>
-      <i style="--p1:#fdba74;--p2:#c2410c"></i>
-      <i style="--p1:#93c5fd;--p2:#1d4ed8"></i>
-    </div>
-  </div>`;
-}
-
-const HELP_TOPICS = [
-  {
-    id: "basics",
-    icon: "desktop",
-    title: "Getting started",
-    lead: "Open apps, find anything and make the desktop your own.",
-    items: [
-      ["search", "Launcher", "Click the pill at the bottom of the screen or press Mod+Space. Its apps stand under their categories, each with what it is for. Type to search apps, windows, clipboards and workspaces; use ↑/↓ to move the selection and Enter to open. Opening an app always starts a new window."],
-      ["list", "Lists", "In the launcher, the Window, Clipboard, Workspace and Group lists can be searched. View the Window and Clipboard lists all together, per workspace or per group."],
-      ["dock", "Dock", "Hover the pill to show the dock with your favorite apps. Right-click an app in the dock, in the launcher or a window to add it to or remove it from the dock; with no favorites the dock stays hidden."],
-      ["menubar", "Status bar", "Workspaces are on the left, the clock and Dynamic Island in the center, and the task tray and Control Center on the right; Settings › Status bar moves them. Press the current workspace for the overview, or the app name for its menu."],
-      ["sliders", "Customize", "Choose Customize in the Control Center, then drag controls to the status bar or the Control Center, rearrange them, or drag them out to remove them. Status bar icons can also be dragged at any time with Mod held."],
-      ["theme", "Themes", "Choose Light, Dark or System dark in the Control Center or in Settings › Appearance."],
-      ["image", "Wallpaper", "Settings › Appearance offers the standard wallpaper and three loud ones for checking how glass and text look on them."],
-      ["sparkle", "Display options", "Settings › Display can switch off transparency, effects and animations, each on its own."],
-      ["globe", "Language", "Switch between English and Japanese in the Control Center or Settings."],
-      ["brush", "Accent color", "Settings › Appearance takes the accent color from the wallpaper, or lets you pick a template or any color."],
-    ],
-  },
-  {
-    id: "windows",
-    icon: "window",
-    title: "Windows and tiling",
-    lead: "Windows place themselves side by side. You only decide what stands where.",
-    items: [
-      ["columns", "Tiled columns", "Windows line up in a horizontal strip of columns. Scroll over the desktop or a title bar to move along the strip."],
-      ["pointer", "Focus follows the pointer", "Moving the pointer over a window focuses it; no click is needed. Turn this off in Settings › Windows to focus by clicking."],
-      ["stack", "Move and stack", "Drag a title bar between columns to move a window, or onto the middle of a column to stack it there. With Alt or Super held, a window can be dragged anywhere."],
-      ["brush", "Title bar and border", "Settings › Windows hides or resizes title bars and borders, and colors the borders of the focused window and the others."],
-      ["resize", "Resize", "Drag any border. Columns can grow up to the full screen width, and a lone window can extend over the launcher pill."],
-      ["maximize", "Maximize", "The window merges with the status bar. Its window controls appear when the pointer is over the app icon in the status bar."],
-      ["pip", "Picture in picture", "Pin a window as PiP from its app menu to float it above the strip."],
-      ["menu", "App menus", "Choose in Settings › Menus where app menus appear: a dropdown, the title bar, or the status bar, shown always or on hover. With the menu off, apps show a menu bar under the title bar."],
-      ["slidersVertical", "Tiling adjustments", "The Tiling button in the task tray sets the width of all columns and the window gap, resets all sizes, and switches the workspace to a stacking layout where windows overlap and move freely."],
-    ],
-  },
-  {
-    id: "shelves",
-    icon: "clipboard",
-    title: "Shelves and clipboards",
-    lead: "What you put aside stays in sight on the left and right.",
-    items: [
-      ["archive", "Shelves", "Minimized windows and clipboards rest on the left and right shelves in tilted groups. Hover a group to bring it forward; hover a thumbnail to face it."],
-      ["stack", "Groups", "Drag cards between groups or shelves. Long-press a group to select all of its thumbnails, then drag them to move the whole group."],
-      ["desktop", "Shelf workspaces", "Hover near a shelf to switch which workspace it shows."],
-      ["clipboard", "Clipboard lists", "Click a clipboard card to list its group's clipboards. Drag an entry out, or rest it on the back arrow to return to the groups and drop it into another group."],
-      ["eye", "Hidden shelves", "When a window covers a shelf, the shelf hides; move the pointer to the screen edge to reveal it."],
-    ],
-  },
-  {
-    id: "workspaces",
-    icon: "spaces",
-    title: "Workspaces",
-    lead: "A room for each kind of work, stacked one above the other.",
-    items: [
-      ["desktop", "Switching", "Click a workspace number in the status bar or press Mod+1–9. The number of the workspace you are in opens the overview."],
-      ["spaces", "Overview", "Press Mod+Tab, or drag a window or card to the top of the screen, to zoom out to all workspaces. Click a window to go to it, or drag it to another place, workspace or the gap between two. Move or drag to any screen corner to go back."],
-      ["plus", "Dynamic workspaces", "Drop something on a new workspace to create one; empty ones clean themselves up."],
-    ],
-  },
-  {
-    id: "keys",
-    icon: "list",
-    title: "Keyboard shortcuts",
-    lead: "Everything within reach without leaving the keys.",
-  },
-];
-
-// Small drawings of the desktop for the help topics.
-const HELP_ART = {
-  basics: `<rect class="art-glass" x="62" y="26" width="116" height="60" rx="9"/><rect class="art-line" x="76" y="38" width="66" height="7" rx="3.5"/><g class="art-soft"><rect x="76" y="54" width="18" height="18" rx="5"/><rect x="100" y="54" width="18" height="18" rx="5"/><rect x="124" y="54" width="18" height="18" rx="5"/><rect x="148" y="54" width="18" height="18" rx="5"/></g><rect class="art-accent" x="96" y="106" width="48" height="6" rx="3"/>`,
-  windows: `<rect class="art-glass" x="16" y="28" width="62" height="78" rx="8"/><rect class="art-main" x="86" y="28" width="76" height="78" rx="8"/><rect class="art-glass" x="170" y="28" width="54" height="36" rx="8"/><rect class="art-glass" x="170" y="70" width="54" height="36" rx="8"/><g class="art-soft"><circle cx="96" cy="38" r="2.5"/><circle cx="104" cy="38" r="2.5"/><circle cx="112" cy="38" r="2.5"/></g>`,
-  shelves: `<path class="art-glass" d="M14 30l34 7v26l-34 7z"/><path class="art-main" d="M14 78l34-7v26l-34 7z"/><rect class="art-glass" x="70" y="26" width="100" height="84" rx="8"/><path class="art-glass" d="M226 30l-34 7v26l34 7z"/><path class="art-glass" d="M226 78l-34-7v26l34 7z"/>`,
-  workspaces: `<rect class="art-glass" x="72" y="6" width="96" height="34" rx="6"/><rect class="art-main" x="60" y="46" width="120" height="42" rx="7"/><rect class="art-glass" x="72" y="94" width="96" height="34" rx="6"/><g class="art-soft"><rect x="68" y="54" width="32" height="26" rx="4"/><rect x="104" y="54" width="42" height="26" rx="4"/><rect x="150" y="54" width="22" height="26" rx="4"/></g>`,
-  keys: `<rect class="art-main" x="36" y="42" width="66" height="46" rx="9"/><rect class="art-glass" x="112" y="42" width="42" height="46" rx="9"/><rect class="art-glass" x="164" y="42" width="42" height="46" rx="9"/><path class="art-stroke" d="M140 65h-14m6-6-6 6 6 6M178 65h14m-6-6 6 6-6 6"/><text x="69" y="70" text-anchor="middle">Mod</text>`,
-};
-
-// Key names within a help text become key caps.
-function helpText(text) {
-  return escapeHtml(text).replace(/Mod(?:\+(?:Space|Tab|Ctrl|Shift|\d(?:[–-]\d)?|\?|[A-Z\[\],=−]))*|↑\/↓|←\/→|\bEnter\b/g, (keys) =>
-    keys.split("+").map((key) => `<kbd>${key}</kbd>`).join(""));
 }
 
 function renderHelpContent(win) {
@@ -5966,11 +6052,11 @@ const SETTINGS_SECTIONS = [
   { id: "screens", group: "Screen and pointer", label: "Start and sign-in", icon: "lock", title: "Screens outside the desktop", sheets: () => [["Start and end", `
     ${settingRow({ title: t("Boot Set"), note: t("The look of the start, of shutting down and of restarting."), className: "setting-row-wide", control: screenSetChoice("boot", ui.bootSet) })}`],
     ["Sign-in screen", `
-    ${settingRow({ title: t("Login Set"), note: t("The look of the login manager: signing in and logging out."), className: "setting-row-wide", control: screenSetChoice("login", ui.loginSet, wallpaperOf("login")) })}
+    ${settingRow({ title: t("Login Set"), note: t("The look of the login manager: signing in and logging out."), className: "setting-row-wide", control: screenSetChoice("login", ui.loginSet) })}
     ${screenWallpaperRow("login")}
     ${screenMovesRow("login")}`],
     ["Lock screen", `
-    ${settingRow({ title: t("Lock Set"), note: t("The look of the lock screen, which belongs to the shell."), className: "setting-row-wide", control: screenSetChoice("lock", ui.lockSet, wallpaperOf("lock")) })}
+    ${settingRow({ title: t("Lock Set"), note: t("The look of the lock screen, which belongs to the shell."), className: "setting-row-wide", control: screenSetChoice("lock", ui.lockSet) })}
     ${screenWallpaperRow("lock")}
     ${screenMovesRow("lock")}`],
     ["Computer", settingRow({ title: t("Setup of the firmware (UEFI)"), note: t("The logo at power-on, its color and whether it stays during the start are set there. F2 opens it as well, while the logo is shown."), control: pushButton({ label: t("Restart to setup"), icon: "restart", attrs: { "data-session-action": "restartToSetup" } }) })]] },
@@ -5982,6 +6068,7 @@ const SETTINGS_SECTIONS = [
     ${displayOptionRow("effects", "Effects", "The light under the pointer, refraction at the rim of the glass, and glows.")}
     ${displayOptionRow("animations", "Animations", "Movement when things open, close and change place.")}`]] },
   { id: "pointer", group: "Screen and pointer", label: "Pointer", icon: "pointer", title: "Look and size", sheets: () => [[null, `
+    ${settingRow({ title: t("Cursor Set"), note: t("The shapes of the pointer. It can be chosen apart from the Icon Set; over a picture the pointer takes its shape on."), className: "setting-row-wide", control: cursorSetChoice(ui.cursorSet) })}
     ${settingRow({ title: t("Look"), note: t("High contrast is yellow with a black and a white edge and shows on any background."), className: "setting-row-wide", control: pointerLookMarkup() })}
     ${choiceRow({ title: t("Size"), attribute: "data-pointer-size", chosen: ui.pointer.size, options: POINTER_SIZES.map(([id, label]) => [id, t(label)]) })}
     ${settingRow({ title: t("Grow when shaken"), note: t("Move the mouse quickly to and fro to find the pointer."), control: switchButton({ label: t("Grow when shaken"), on: ui.pointer.shake, attrs: { "data-pointer-shake": true } }) })}`]] },
@@ -6005,7 +6092,7 @@ const SETTINGS_SECTIONS = [
     })).join("")}`, "Customize in the Control Center also lets you drag them into any order."],
   ] },
   { id: "desktop", group: "Windows and bars", label: "Desktop", icon: "desktop", title: "Shelves, dock and overview", sheets: () => [[null, `
-    ${choiceRow({ title: t("Shelves"), note: t("With one side, everything is on that shelf. While hidden, reach windows with Alt+Tab, Alt+Q or Ctrl+`."), attribute: "data-shelves-choice", chosen: state.shelves || "both", options: SHELF_CHOICES.map(([id, label]) => [id, t(label)]) })}
+    ${choiceRow({ title: t("Shelves"), note: t(SHELVES_NOTE), attribute: "data-shelves-choice", chosen: state.shelves || "both", options: SHELF_CHOICES.map(([id, label]) => [id, t(label)]) })}
     ${barRow("shelf", "Shelf width", "The thumbnails grow with it.")}
     ${choiceRow({ title: t("Shelf background"), note: t("Something behind the thumbnails that reaches to the edge of the screen. Automatic leaves it to the Visual Set."), attribute: "data-shelf-ground", chosen: ui.shelfGround, options: SHELF_GROUNDS.map(([id, label]) => [id, t(label)]) })}
     ${barRow("dock", "Dock height", "The icons grow with it.")}
@@ -6033,9 +6120,9 @@ const SETTINGS_SECTIONS = [
 ];
 
 // The arrow and the hand on a light and a dark ground
+const pointerLookPicture = (look) => `<i class="pointer-sample">${look === "system" ? svgIcon("globe").repeat(2) : pointerMarkup("default", look, 38) + pointerMarkup("pointer", look, 38)}</i>`;
 function pointerLookMarkup() {
-  const picture = (look) => `<i class="pointer-sample">${look === "system" ? svgIcon("globe").repeat(2) : pointerMarkup("default", look, 38) + pointerMarkup("pointer", look, 38)}</i>`;
-  return pictureChoice({ label: t("Look"), options: POINTER_LOOKS.map(([id, label]) => ({ text: t(label), picture: picture(id), active: id === ui.pointer.look, attrs: { "data-pointer-look": id } })) });
+  return pictureChoice({ label: t("Look"), options: POINTER_LOOKS.map(([id, label]) => ({ text: t(label), picture: pointerLookPicture(id), active: id === ui.pointer.look, attrs: { "data-pointer-look": id } })) });
 }
 
 // The wallpapers as they are, laid out for the whole screen and made small
@@ -6050,7 +6137,8 @@ function wallpaperChoiceMarkup(place) {
   ] });
 }
 
-const screenWallpaperRow = (place) => settingRow({ title: t("Wallpaper"), note: wallpaperNote(place), className: "setting-row-wide is-screen-wallpaper", control: wallpaperChoiceMarkup(place) });
+// With a set that has a ground of its own the row shows that, as no wallpaper would be seen.
+const screenWallpaperRow = (place) => settingRow({ title: t("Wallpaper"), note: wallpaperNote(place), className: `setting-row-wide is-screen-wallpaper is-for-${place}`, control: hidesWallpaper(place) ? screenGroundChoice(place, ui[`${place}Set`]) : wallpaperChoiceMarkup(place) });
 
 const bannerPlacesMarkup = () => `<span class="banner-places" role="group" aria-label="${escapeHtml(t("Position on the screen"))}">${BANNER_PLACES.map((place) => `<button type="button" data-banner-place-choice="${place}" aria-pressed="${ui.bannerPlace === place}" aria-label="${escapeHtml(t(BANNER_PLACE_LABELS[place]))}" title="${escapeHtml(t(BANNER_PLACE_LABELS[place]))}"></button>`).join("")}</span>`;
 
@@ -7240,59 +7328,6 @@ function rememberOverviewDrop(id, element) {
   if (element) overview.dropRect = { id, rect: element.getBoundingClientRect() };
 }
 
-function niriShortcutGroups() {
-  return [
-    {
-      title: t("Workspaces"),
-      items: [
-        { keys: ["Mod", "1–9"], label: t("Focus workspace 1–9") },
-        { keys: ["Mod", "PgUp / PgDn"], label: t("Focus workspace up / down") },
-        { keys: ["Mod", "Ctrl", "1–9"], label: t("Move window to workspace 1–9") },
-        { keys: ["Mod", "Ctrl", "PgUp / PgDn"], label: t("Move window to previous / next workspace") },
-        { keys: ["Mod", "Tab"], label: t("Toggle workspace overview") },
-        { keys: ["Mod", "Space"], label: t("Toggle launcher") },
-      ],
-    },
-    {
-      title: t("Window focus"),
-      items: [
-        { keys: ["Alt", "Tab"], label: t("Switch windows of the workspace") },
-        { keys: ["Alt", "Q"], label: t("The same, where the system keeps Alt+Tab") },
-        { keys: ["Ctrl", "`"], label: t("The same, where the browser hides Alt") },
-        { keys: ["Mod", "← / →"], label: t("Focus column left / right") },
-        { keys: ["Mod", "Home / End"], label: t("Focus first / last column") },
-        { keys: ["Mod", "↑ / ↓"], label: t("Focus window up / down in column") },
-        { keys: ["Mod", "Shift", "G"], label: t("Switch between floating and tiled focus") },
-      ],
-    },
-    {
-      title: t("Window actions"),
-      items: [
-        { keys: ["Mod", "Ctrl", "← / →"], label: t("Move column left / right") },
-        { keys: ["Mod", "Ctrl", "Home / End"], label: t("Move column to first / last") },
-        { keys: ["Mod", "Ctrl", "↑ / ↓"], label: t("Move window up / down in column") },
-        { keys: ["Mod", "[ / ]"], label: t("Consume or expel window left / right") },
-        { keys: ["Mod", ","], label: t("Consume window into column") },
-        { keys: ["Mod", "P"], label: t("Expel window from column") },
-        { keys: ["Mod", "F"], label: t("Maximize / restore window") },
-        { keys: ["Mod", "Shift", "F"], label: t("Fullscreen window") },
-        { keys: ["Mod", "G"], label: t("Toggle floating (PiP)") },
-        { keys: ["Mod", "C"], label: t("Close window") },
-      ],
-    },
-    {
-      title: t("Window size"),
-      items: [
-        { keys: ["Mod", "− / ="], label: t("Decrease / increase column width") },
-        { keys: ["Mod", "D"], label: t("Cycle column width preset") },
-        { keys: ["Mod", "Shift", "− / ="], label: t("Decrease / increase floating window height") },
-        { keys: ["Mod", "J"], label: t("Center focused column") },
-        { keys: ["Mod", "Shift", "/"], label: t("Show keyboard shortcuts") },
-      ],
-    },
-  ];
-}
-
 function renderShortcutOverlay() {
   if (!els.shortcutOverlay) return;
   if (!ui.shortcutOverlayOpen) {
@@ -7575,10 +7610,9 @@ function showShelfWorkspaceSwitch(shelf, x, y) {
 
 // Which permissions are in use now: a pill with just their icons, to the right
 // of the task tray. On a press it grows into a popup, like the Dynamic Island, with the apps that use them.
-function permissionListMarkup() {
+function permissionListMarkup(open = ui.permissionsOpen) {
   const used = State.permissionsInUse(state, PERMISSIONS_ITEMS);
   if (!used.length) return "";
-  const open = ui.permissionsOpen;
   const title = escapeHtml(t("Permissions in use"));
   const icons = used.map(({ icon, title: name }) => `<i title="${escapeHtml(t(name))}">${barIcon(icon)}</i>`).join("");
   const appIcons = (apps) => apps.map((appId) => `<i title="${escapeHtml(appName(appId))}">${appIcon(appId)}</i>`).join("");
@@ -7853,6 +7887,7 @@ function openNotice({ appId, target }) {
   if (APPS[appId]) {
     commit(State.launchApp(state, appId));
     if (appId === "messages" && target?.thread) openThread(target.thread);
+    if (appId === "clock" && target?.clock) desk.choose(state.windows[state.focusedWindowId], target.clock);
   }
   else if (state.workspaces.some(({ id }) => id === target?.workspace)) switchWorkspace(target.workspace);
   else if (Object.hasOwn(LAUNCHER_PANEL_TEXT, target?.panel ?? "")) {
@@ -8219,6 +8254,8 @@ function handleSessionStage(stage, previous, returning) {
     renderWatermark();
   }
   if (currentUser()) setHomeUser(currentUser().id);
+  // While someone is chosen on the sign-in screen, all is still as the last one left it.
+  if (["welcome", "desktop", "lock"].includes(stage)) useStateOf(currentUser().id, { fresh: previous !== null && !returning, drawn: previous !== null });
   if (isBeforeSignIn()) goToFirstWorkspace(previous !== null);
   const place = wallpaperPlace(stage, ui.wallpaperPlace);
   const showPlace = () => {
@@ -8308,6 +8345,7 @@ let playerSound = null;
 
 // Stopping is heard at once; only a piece that has come to its end rings out.
 function syncPlayerSound(again = false, ended = false) {
+  if (ui.player.playing) ownApps.player.quiet(); // one of them is enough
   const { part, amount, made } = TRACKS[ui.player.index];
   const heard = Boolean(part) && ui.player.playing && mediaSessionActive();
   const before = playerSound;
@@ -8532,8 +8570,8 @@ function renderIslandDetailsContent() {
         </div>` : ""}
         ${ui.timer.running ? `<div class="island-timer-panel is-running">
           <button class="island-timer-link" type="button" data-popover-action="open-timer" aria-label="${escapeHtml(t("Open Timer app"))}">
-            <span class="island-timer-icon">${appIcon("timer", "island-timer-app-icon")}</span>
-            <span class="island-timer-info"><small>${escapeHtml(t("TIMER"))}</small><strong data-timer-display>${ui.timer.seconds}s</strong></span>
+            <span class="island-timer-icon">${appIcon("clock", "island-timer-app-icon")}</span>
+            <span class="island-timer-info"><small>${escapeHtml(t("TIMER"))}</small><strong data-timer-display>${timeLeft(ui.timer.seconds)}</strong></span>
           </button>
           ${pushButton({ label: t("Stop"), icon: "pause", small: true, attrs: { "data-timer-action": "toggle" }, iconAttrs: { "data-timer-toggle-icon": true }, labelAttrs: { "data-timer-toggle-label": true } })}
         </div>` : ""}
@@ -8767,7 +8805,7 @@ function markBarButtons() {
 
 // The word in a title bar whose menu is open looks like a button that is held down.
 function markMenuButton(button) {
-  els.windowLayer.querySelectorAll(".is-menu-open").forEach((open) => open.classList.remove("is-menu-open"));
+  for (const part of [els.windowLayer, els.statusbar]) part.querySelectorAll(".is-menu-open").forEach((open) => open.classList.remove("is-menu-open"));
   button?.classList.add("is-menu-open");
 }
 
@@ -9353,7 +9391,6 @@ function resetMockup() {
   applyDisplayOptions(null);
   setShelfTilt(DEFAULT_SHELF_TILT);
   setBars(defaultBars());
-  ui.timer = { running: false, seconds: 12 };
   ui.control.brightness = 100;
   ui.control.nightShift = false;
   ui.control.focus = false;
@@ -9364,6 +9401,7 @@ function resetMockup() {
   ui.sidebar.clear();
   applyBrightness();
   ui.mediaSession = true;
+  ui.agendaDay = null;
   showCalendarMonth(null);
   updateBlokk(BLOKK_TASKS);
   ui.replies.clear();
@@ -9373,13 +9411,14 @@ function resetMockup() {
   ui.fileSelection.clear();
   ui.fileFolder.clear();
   ui.newTag = null;
+  keepTrash(false);
   setFileMarks(fileMarksDefaults());
   ui.filesHidden = false;
   ui.launcherCategories = true;
   consoles.clear();
   ui.codeTab.clear();
   ui.openFiles.clear();
-  ui.photo.clear();
+  for (const app of Object.values(ownApps)) app.reset();
   ui.filePane = false;
   setFilesView("icons");
   keepBurgerSessions(() => false);
@@ -9420,12 +9459,13 @@ function resetMockup() {
   applyDisplayOptions();
   applyTheme();
   try {
-    window.localStorage.removeItem(DISPLAY_STORAGE_KEY);
+    // Those of the other users too
+    for (const { id } of USERS) for (const key of [DISPLAY_STORAGE_KEY, STORAGE_KEY]) window.localStorage.removeItem(ownKey(key, id));
   } catch {
     // Best-effort cleanup.
   }
   closePopover();
-  state = State.resetState();
+  state = firstState();
   takeSettings(first); // two of them are part of the state
   persistState();
   // takeSettings has put the Icon Set to use without drawing anything.
@@ -9766,13 +9806,6 @@ function handleContextMenu(event) {
   }
 }
 
-function externalDragTypes(event) {
-  const transfer = event.dataTransfer;
-  if (!transfer) return false;
-  const types = Array.from(transfer.types || []);
-  return types.includes("Files") || types.includes("text/uri-list");
-}
-
 function clearExternalDropVisuals() {
   ui.externalDragDepth = 0;
   ui.externalDropTarget = null;
@@ -9840,85 +9873,6 @@ function handleExternalDragLeave(event) {
   if (ui.drag) return;
   if (event.relatedTarget && els.desktop.contains(event.relatedTarget)) return;
   if (event.relatedTarget === null) clearExternalDropVisuals();
-}
-
-function collectDroppedEntries(transfer) {
-  const entries = [];
-  const seen = new Set();
-  const add = (name, path, kind) => {
-    const cleanName = String(name || path || "").trim();
-    const cleanPath = String(path || cleanName).trim();
-    if (!cleanName) return;
-    const key = `${kind}:${cleanName}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    entries.push({ name: cleanName, path: cleanPath, kind });
-  };
-
-  try {
-    const uriList = transfer.getData("text/uri-list");
-    for (const line of uriList.split(/\r?\n/)) {
-      const uri = line.trim();
-      if (!uri || uri.startsWith("#")) continue;
-      try {
-        const url = new URL(uri);
-        if (url.protocol === "file:") {
-          const path = decodeURIComponent(url.pathname);
-          const name = decodeURIComponent(path.replace(/\/+$/g, "").split("/").pop() || path);
-          add(name, path, path.endsWith("/") ? "directory" : "file");
-        } else if (url.protocol === "http:" || url.protocol === "https:") {
-          add(`${url.hostname}${url.pathname}`, uri, "link");
-        }
-      } catch {
-        if (uri.startsWith("/") || uri.startsWith("~/")) {
-          const name = uri.replace(/\/+$/g, "").split("/").pop() || uri;
-          add(name, uri, uri.endsWith("/") ? "directory" : "file");
-        }
-      }
-    }
-  } catch {
-    // Some browsers restrict getData outside drop handling.
-  }
-
-  const items = transfer.items ? Array.from(transfer.items) : [];
-  for (const item of items) {
-    if (item.kind !== "file") continue;
-    try {
-      const entry = typeof item.webkitGetAsEntry === "function" ? item.webkitGetAsEntry() : null;
-      if (entry) {
-        const path = entry.fullPath && entry.fullPath !== `/${entry.name}` ? entry.fullPath : entry.name;
-        add(entry.name, path, entry.isDirectory ? "directory" : "file");
-        continue;
-      }
-    } catch {
-      // Fall back to the File metadata below.
-    }
-    const file = typeof item.getAsFile === "function" ? item.getAsFile() : null;
-    if (file) add(file.name, file.name, "file");
-  }
-
-  const files = transfer.files ? Array.from(transfer.files) : [];
-  for (const file of files) {
-    add(file.name, file.name, "file");
-  }
-
-  if (entries.length === 0) {
-    try {
-      const text = transfer.getData("text/plain");
-      for (const line of text.split(/\r?\n/)) {
-        const path = line.trim();
-        if (!path) continue;
-        if (path.startsWith("/") || path.startsWith("~/") || path.includes("\\")) {
-          const name = path.replace(/[\\/]+$/g, "").split(/[\\/]/).pop() || path;
-          add(name, path, /[\\/]$/.test(path) ? "directory" : "file");
-        }
-      }
-    } catch {
-      // Ignore unavailable plain-text payloads.
-    }
-  }
-
-  return entries;
 }
 
 function handleExternalDrop(event) {
@@ -11431,6 +11385,11 @@ function handlePopoverAction(event) {
     setThemeFromUser(theme.dataset.themeChoice, theme);
     return;
   }
+  const shelves = event.target.closest("[data-shelves-pick]");
+  if (shelves) {
+    chooseShelves(shelves.dataset.shelvesPick);
+    return;
+  }
   const language = event.target.closest("[data-language-choice]");
   if (language) {
     chooseLanguage(language.dataset.languageChoice);
@@ -11545,7 +11504,7 @@ function handlePopoverAction(event) {
     commit(State.launchApp(state, "settings"));
   } else if (action === "open-timer") {
     closePopover();
-    commit(State.launchApp(state, "timer"));
+    openOwnApp("clock", (win) => desk.choose(win, "timer"));
   }
 }
 
@@ -12363,7 +12322,6 @@ function bindEvents() {
     moves: () => !prefersReducedMotion(),
   });
   installAurora({ reduced: prefersReducedMotion });
-  installSetPreviews();
   installPictureCards(els.app, { reduced: prefersReducedMotion });
   installLongNames(els.windowLayer, { reduced: prefersReducedMotion });
   scrollbars = installScrollbars(els.app, { isAway: (area) => {
@@ -12371,6 +12329,7 @@ function bindEvents() {
     return isDrawer(aside) && !aside.closest(".window").classList.contains("is-sidebar-open");
   } });
   installSelects(els.windowLayer, { reduced: prefersReducedMotion });
+  installParts(els.windowLayer);
   els.banners.addEventListener("click", handleBannerClick);
   for (const place of [els.banners, els.popover]) {
     place.addEventListener("submit", handleNoticeReply);
@@ -12460,6 +12419,10 @@ function bindEvents() {
       selectFile(event.target.closest(".window").dataset.windowId, event.target.closest("[data-file]")?.dataset.file);
       return;
     }
+    if (event.target.closest("[data-empty-trash]")) {
+      emptyTrash(event.target.closest(".window").dataset.windowId);
+      return;
+    }
     if (event.target.closest("[data-file-pane]")) {
       const { windowId } = event.target.closest(".window").dataset;
       setFilePane(!ui.filePane);
@@ -12517,6 +12480,36 @@ function bindEvents() {
       renderContextMenu();
       return;
     }
+    const loadAgain = event.target.closest("[data-load-again]");
+    if (loadAgain) {
+      tryLoading(loadAgain.closest("[data-gallery-load]"));
+      return;
+    }
+    const dialogSample = event.target.closest("[data-gallery-dialog]");
+    if (dialogSample) {
+      tryDialog(dialogSample.dataset.galleryDialog, dialogSample);
+      return;
+    }
+    // The tabs among the samples can be used, but nothing is behind them.
+    const sampleTab = event.target.closest("[data-gallery-tab]");
+    if (sampleTab) {
+      const tabs = [...sampleTab.closest('[role="tablist"]').querySelectorAll('[role="tab"]')];
+      const item = (tab) => tab.closest(".browser-tab") || tab;
+      if (sampleTab.dataset.galleryTab === "close") {
+        const closed = item(sampleTab);
+        const at = tabs.findIndex((tab) => item(tab) === closed);
+        if (tabs.length > 1) {
+          closed.remove();
+          if (closed.classList.contains("is-active")) (tabs[at + 1] || tabs[at - 1]).click();
+        }
+        return;
+      }
+      for (const tab of tabs) {
+        item(tab).classList.toggle("is-active", tab === sampleTab);
+        tab.setAttribute("aria-selected", String(tab === sampleTab));
+      }
+      return;
+    }
     // The sidebars among the samples can be used, but lead nowhere.
     const sampleRow = event.target.closest(".gallery-sidebar .sidebar-row");
     if (sampleRow) {
@@ -12546,12 +12539,15 @@ function bindEvents() {
       owner.querySelector(`[data-tally-category="${id}"]`)?.focus({ preventScroll: true });
       return;
     }
-    const allPhotos = event.target.closest("[data-photos-all]");
-    if (allPhotos) {
-      const { windowId } = allPhotos.closest(".window").dataset;
-      ui.photo.delete(windowId);
-      windowEls.get(windowId).querySelector(".window-body").innerHTML = renderWindowContent(state.windows[windowId]);
-      renderFocusedApp();
+    const own = event.target.closest("[data-own]");
+    if (own) {
+      const win = state.windows[own.closest(".window").dataset.windowId];
+      ownApps[win.content]?.act(own.dataset.own, own.dataset.value, win, appRoot(win), own);
+      return;
+    }
+    const agendaDay = event.target.closest("[data-agenda-day]");
+    if (agendaDay) {
+      showAgendaDay(agendaDay.dataset.agendaDay);
       return;
     }
     const codeTab = event.target.closest("[data-code-tab]");
@@ -12722,11 +12718,11 @@ function bindEvents() {
       persistSettings();
       return;
     }
-    const look = event.target.closest("[data-theme-set-choice], [data-visual-set-choice], [data-icon-set-choice], [data-sound-set-choice], [data-boot-set-choice], [data-login-set-choice], [data-lock-set-choice]");
+    const look = event.target.closest("[data-theme-set-choice], [data-visual-set-choice], [data-icon-set-choice], [data-cursor-set-choice], [data-sound-set-choice], [data-boot-set-choice], [data-login-set-choice], [data-lock-set-choice]");
     if (look) {
-      const { themeSetChoice: whole, visualSetChoice: visual, iconSetChoice: icon } = look.dataset;
-      if (look.closest('[data-app-id="gallery"]') && (whole || visual || icon)) {
-        chooseGallerySet(whole ? "theme" : visual ? "visual" : "icon", whole || visual || icon);
+      const { themeSetChoice: whole, visualSetChoice: visual, iconSetChoice: icon, cursorSetChoice: cursor } = look.dataset;
+      if (look.closest('[data-app-id="gallery"]') && (whole || visual || icon || cursor)) {
+        chooseGallerySet(whole ? "theme" : visual ? "visual" : icon ? "icon" : "cursor", whole || visual || icon || cursor);
         return;
       }
       if (look.dataset.themeSetChoice) {
@@ -12740,6 +12736,7 @@ function bindEvents() {
       if (look.dataset.bootSetChoice) setScreenSet("boot", look.dataset.bootSetChoice);
       else if (look.dataset.loginSetChoice) setScreenSet("login", look.dataset.loginSetChoice);
       else if (look.dataset.lockSetChoice) setScreenSet("lock", look.dataset.lockSetChoice);
+      else if (cursor) setCursorSet(cursor);
       else {
         setSoundSet(look.dataset.soundSetChoice);
         playSystemSound("notify");
@@ -12756,9 +12753,7 @@ function bindEvents() {
     }
     const shelves = event.target.closest("[data-shelves-choice]");
     if (shelves) {
-      for (const button of document.querySelectorAll("[data-shelves-choice]")) markActive(button, button.dataset.shelvesChoice === shelves.dataset.shelvesChoice);
-      ui.shelfClipboard = null;
-      commit(State.setShelves(state, shelves.dataset.shelvesChoice));
+      chooseShelves(shelves.dataset.shelvesChoice);
       return;
     }
     const placeButton = event.target.closest("[data-banner-place-choice]");
@@ -12881,6 +12876,7 @@ function bindEvents() {
     }
     const calendarStep = event.target.closest("[data-calendar-app]")?.dataset.calendarApp;
     if (calendarStep) {
+      if (calendarStep === "today") ui.agendaDay = null;
       showCalendarMonth(calendarStep === "today" ? null : addMonths({ ...(ui.calendarMonth || todayDay()), day: 1 }, Number(calendarStep)));
       windowElement.querySelector(`[data-calendar-app="${calendarStep}"]`)?.focus({ preventScroll: true });
       return;
@@ -13260,7 +13256,7 @@ function bindEvents() {
     if (timerControl) {
       event.preventDefault();
       event.stopPropagation();
-      toggleTimer();
+      ownApps.clock.toggleTimer();
       return;
     }
     const terminalArea = event.target.closest?.(".window .content-terminal");
@@ -13287,6 +13283,7 @@ function bindEvents() {
       searchSidebar(event.target);
       return;
     }
+    if (handleOwnInput(event)) return;
     const tiltRange = event.target.closest?.("[data-shelf-tilt]");
     if (tiltRange) {
       setShelfTilt(tiltRange.value);
@@ -13377,6 +13374,7 @@ function bindEvents() {
 
   window.addEventListener("keydown", (event) => {
     if (windowSwitcher.handleKey(event)) return;
+    if (handleOwnKey(event)) return;
     if (event.key === "Escape") {
       if (ui.shortcutOverlayOpen) {
         closeShortcutOverlay();
@@ -13529,12 +13527,14 @@ function init() {
   });
   if (ui.systemSounds) prepareSystemSounds(Object.keys(SYSTEM_SOUNDS));
   document.fonts?.load('1em "Instrument Serif"'); // the name in Bevel, also when it is chosen later
+  // Before the first screen, which has pictures of the Theme Sets in its menu
+  installSetPreviews({ accentOf: accentOfWallpaper });
   installSession({ root: els.app, layer: els.session, keep: ".banners, .toast", reduced: prefersReducedMotion, groundMoves: (area) => screenMoves(area) && !wallpaperRests(), soundRests: stageSoundRests, soundLasts, onStage: handleSessionStage, onRefuse: () => playSystemSound("error"),
     choices: () => [
       { id: "reset", icon: "reset", label: escapeHtml(t("Reset mockup")) },
       ...["language", "theme"].map((id) => ({ id, icon: CYCLE_CONTROLS[id].icon, label: escapeHtml(t(CYCLE_CONTROLS[id].label)), value: escapeHtml(CYCLE_CONTROLS[id].value()) })),
     ],
-    designs: () => themeSetMenu(themeSetOf(setsInUse()), accentOfWallpaper, t("Custom")),
+    designs: () => themeSetMenu(themeSetOf(setsInUse()), t("Custom")),
     selectKey: installSelects(els.session, { reduced: prefersReducedMotion }),
     chooseDesign: async (id) => {
       if (id === themeSetOf(setsInUse())) return;
@@ -13559,8 +13559,9 @@ function init() {
   render();
   window.setInterval(updateClock, 1000);
   window.setInterval(tickPlayer, 1000);
-  window.setInterval(tickTimer, 1000);
+  window.setInterval(() => ownApps.clock.tick(), 1000);
   window.setInterval(tickMonitor, 1000);
+  window.setInterval(() => els.app.querySelectorAll("[data-gallery-running]").forEach(runLoading), 1000);
   els.app.addEventListener("pointermove", followPlot);
 }
 

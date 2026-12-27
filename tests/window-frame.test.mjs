@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { allStyles } from "./stylesheet.mjs";
 
 import ja from "../src/locales/ja.js";
-import { BORDER_STYLES, BORDERS, borderSize, borderWidth, PLAIN_BORDER, BUTTON_LAYOUTS, buttonGroups, defaultFrame, dropButton, dropTitle, frameProperties, frameSettingWorks, isBordered, moveButton, normalizeFrame, popupLeft, layoutGroups, readLayout, removeButton, stepButton, stepTitle, TITLE_PLACES, titleAt } from "../src/window-frame.js";
+import { BORDER_STYLES, BORDERS, borderSize, borderWidth, PLAIN_BORDER, BUTTON_LAYOUTS, buttonGroups, defaultFrame, dropButton, dropTitle, frameProperties, frameSettingWorks, isBordered, moveButton, normalizeFrame, popupLeft, layoutGroups, readLayout, removeButton, stepButton, stepTitle, TITLE_PLACES, titleAt, titleBalance } from "../src/desktop/window-frame.js";
 
 test("stored frames are repaired", () => {
   assert.deepEqual(normalizeFrame(undefined), defaultFrame());
@@ -114,7 +114,7 @@ test("the title goes to the third of the bar it is held over, and by steps with 
 });
 
 test("the board shows the icon and the title, and names what is left out", async () => {
-  const { buttonBoard } = await import("../src/button-board.js");
+  const { buttonBoard } = await import("../src/desktop/button-board.js");
   const markup = buttonBoard({ layout: "close |", label: "a", title: "b", hint: "c", picture: "<i>picture</i>", at: "end", buttons: ["close", "minimize", "maximize"].map((name) => [name, `Name of ${name}`, "x"]) });
   assert.match(markup, /data-title-at="end"/);
   assert.match(markup, /data-board-title><i>picture<\/i><span class="window-title">b/);
@@ -122,7 +122,7 @@ test("the board shows the icon and the title, and names what is left out", async
 });
 
 test("no design moves the window buttons; an app with a header of its own names a whole layout", async () => {
-  const { VISUAL_SETS } = await import("../src/visual-sets.js");
+  const { VISUAL_SETS } = await import("../src/design/visual-sets.js");
   const { APPS } = await import("../src/data.js");
   for (const set of VISUAL_SETS) assert.equal(set.buttons, undefined, set.id);
   assert.deepEqual(buttonGroups(defaultFrame().buttons), [["close", "minimize", "maximize"], []]);
@@ -130,7 +130,7 @@ test("no design moves the window buttons; an app with a header of its own names 
 });
 
 test("the buttons of Aquarelle are evenly apart, on two blues", async () => {
-  const { VISUAL_SETS } = await import("../src/visual-sets.js");
+  const { VISUAL_SETS } = await import("../src/design/visual-sets.js");
   const { setStyles } = await import("./stylesheet.mjs");
   const set = VISUAL_SETS.find(({ id }) => id === "aquarelle");
   const css = setStyles(set);
@@ -142,20 +142,20 @@ test("the buttons of Aquarelle are evenly apart, on two blues", async () => {
 test("the squares in the bar of Aquarelle follow its height, also in the header of an app", async () => {
   const { readFileSync } = await import("node:fs");
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-  const squares = read("../src/visual-sets/aquarelle.css").match(/\.button-board\.titlebar::before \{[^}]*\}/)[0];
+  const squares = read("../src/design/visual-sets/aquarelle.css").match(/\.button-board\.titlebar::before \{[^}]*\}/)[0];
   assert.match(squares, /width: calc\(7 \* round\(down, \(var\(--bar-size\) - 4px\) \/ 4, 1px\)\);[\s\S]*aspect-ratio: 7 \/ 4;/, "four rows share the height");
   assert.match(squares, /right: var\(--wash-at\)/);
   const cells = [...squares.matchAll(/ ([\d.]+)% ([\d.]+)% \/ 11\.43% 20% no-repeat/g)].map(([, x, y]) => [Math.round(x / 16.129), y / 31.25]);
   assert.equal(cells.length, 15);
   assert.deepEqual([0, 1, 2, 3].map((row) => [0, 1, 2, 3, 4, 5, 6].map((column) => (cells.some(([x, y]) => x === column && y === row) ? "#" : ".")).join("")), ["#.#..#.", "#####.#", ".###.#.", "...#..#"], "an ox from the side, going to the left");
-  assert.match(read("../src/wash-wallpaper.js"), /"0\.0\.\.3\.", "00121\.3", "\.011\.2\.", "\.\.\.1\.\.3"/, "the same one is on the wallpaper");
+  assert.match(read("../src/wallpaper/wash-wallpaper.js"), /"0\.0\.\.3\.", "00121\.3", "\.011\.2\.", "\.\.\.1\.\.3"/, "the same one is on the wallpaper");
   assert.match(read("../src/styles.css"), /#app \.window\.is-csd \{\s*--bar-size: max\(44px, var\(--titlebar-size\)\);/);
-  assert.match(read("../src/visual-sets/bevel.css"), /--window-button-size: round\(calc\(var\(--bar-size\) \* 0\.74\), 2px\)/);
+  assert.match(read("../src/design/visual-sets/bevel.css"), /--window-button-size: round\(calc\(var\(--bar-size\) \* 0\.74\), 2px\)/);
 });
 
 test("in the header of an app the squares have a place of their own", async () => {
   const { readFileSync } = await import("node:fs");
-  const css = readFileSync(new URL("../src/visual-sets/aquarelle.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/design/visual-sets/aquarelle.css", import.meta.url), "utf8");
   assert.match(css, /\.window\.is-csd\.is-focused \.window-glass::before \{\s*display: none;/);
   assert.match(css, /\.csd-drag-space \{\s*position: relative;\s*flex: 1 0 calc\(7 \* round\(down, \(var\(--bar-size\) - 4px\) \/ 4, 1px\) \+ 2px \+ var\(--to-wash\)\);/, "as wide as the squares, which are as large as on any bar");
   assert.match(css, /@container window \(max-width: 410px\)/);
@@ -171,7 +171,7 @@ test("the tab in use stays in sight in a very narrow window", async () => {
 
 test("a long title ends before the squares", async () => {
   const { readFileSync } = await import("node:fs");
-  const css = readFileSync(new URL("../src/visual-sets/aquarelle.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/design/visual-sets/aquarelle.css", import.meta.url), "utf8");
   assert.match(css, /> \.window-app-button \{\s*margin-inline-end: calc\(var\(--wash-at\) \+ 7 \* round\(down, \(var\(--bar-size\) - 4px\) \/ 4, 1px\)/);
 });
 
@@ -183,7 +183,7 @@ test("each design has a width of its own for borders, which gives way to that of
   assert.equal(normalizeFrame({ borderWidth: 4 }).borderSize, "auto", "what everyone had before");
   assert.equal(normalizeFrame({ borderWidth: 7, borderSize: "auto" }).borderSize, 7, "what somebody had chosen before");
   assert.deepEqual([borderSize(6, 6), borderSize(3, 6)], ["auto", 3]);
-  const { VISUAL_SETS } = await import("../src/visual-sets.js");
+  const { VISUAL_SETS } = await import("../src/design/visual-sets.js");
   const widths = Object.fromEntries(VISUAL_SETS.map((set) => [set.id, set.borderWidth ?? PLAIN_BORDER]));
   assert.deepEqual(widths, { aurora: 4, pebble: 1, enamel: 5, aquarelle: 6, bevel: 6 });
 });
@@ -191,9 +191,15 @@ test("each design has a width of its own for borders, which gives way to that of
 test("the title bars have the heights of their designs, and nothing in them is higher", async () => {
   const { readFileSync } = await import("node:fs");
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-  const css = read("../src/styles.css");
-  for (const [id, height] of [["bevel", "- 10px"], ["aquarelle", "- 10px + var(--window-border)"], ["pebble", "+ 2px"]]) {
-    assert.ok(css.includes(`--bar-size: calc(var(--titlebar-size) ${height});`), id);
-    assert.match(read(`../src/visual-sets/${id}.css`), /> \.titlebar \{\s*(box-sizing: border-box;\s*)?flex-basis: (var|calc\(var)\(--bar-size\)/, id);
+  for (const [id, more, joins] of [["bevel", "-10px", 0], ["aquarelle", "-10px", 1], ["pebble", "2px", 0]]) {
+    assert.ok(read(`../src/design/visual-sets/${id}.css`).includes(`--titlebar-more: ${more};\n  --titlebar-joins: ${joins};`), id);
+    assert.match(read(`../src/design/visual-sets/${id}.css`), /> \.titlebar \{\s*(box-sizing: border-box;\s*)?flex-basis: (var|calc\(var)\(--bar-size\)/, id);
   }
+});
+
+test("a title is balanced by the room that one side of its bar has more than the other", () => {
+  assert.equal(titleBalance(110, 12, 8), 90, "buttons at the left: room after the title");
+  assert.equal(titleBalance(12, 110, 8), -90, "buttons at the right: room before it");
+  assert.equal(Math.abs(titleBalance(60, 60, 8)), 0);
+  assert.equal(Math.abs(titleBalance(60, 56, 8)), 0, "never less than nothing");
 });

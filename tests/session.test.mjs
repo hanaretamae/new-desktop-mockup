@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { beginsAnew, STAGES, USERS, acceptsPassword, act, advance, isMachine, restoreSession, shelfUsers, userById, isRenewal } from "../src/session.js";
-import { soundForStage } from "../src/sounds.js";
+import { beginsAnew, STAGES, USERS, acceptsPassword, act, advance, isMachine, restoreSession, shelfUsers, userById, isRenewal } from "../src/session/session.js";
+import { soundForStage } from "../src/sound/sounds.js";
 import { DEFAULT_STATUS_LAYOUT, STATUS_PARTS, joinStatusParts, normalizeCustomization, normalizeStatusLayout, placeStatusPart, restoreCustomization } from "../src/state.js";
 
 const at = (stage) => ({ stage, userId: "nagi" });
@@ -81,6 +81,10 @@ test("only signing in after logging out, and unlocking, sound like signing in", 
   assert.deepEqual(sounds(at("desktop"), ["logout", "restart", "signIn"]), ["signOut", "shutdown", "startup"]);
 });
 
+test("only the first user finds something on the workspaces and shelves", () => {
+  assert.deepEqual(USERS.filter(({ empty }) => empty).map(({ id }) => id), ["nagi", "guest"]);
+});
+
 test("everyone but the guest needs some password", () => {
   assert.equal(acceptsPassword(userById("sora"), ""), false);
   assert.equal(acceptsPassword(userById("sora"), "x"), true);
@@ -90,10 +94,10 @@ test("everyone but the guest needs some password", () => {
 
 test("controls that are new since a customization was stored join the Control Center", () => {
   const old = { tray: ["wifi"], center: ["focus"], dock: [] };
-  assert.deepEqual(restoreCustomization(old).center, ["focus", "theme", "language"]);
-  const known = ["tiling", "wifi", "focus", "nightShift", "volume", "battery", "theme", "language"];
+  assert.deepEqual(restoreCustomization(old).center, ["focus", "theme", "language", "shelves"]);
+  const known = ["tiling", "wifi", "focus", "nightShift", "volume", "battery", "theme", "language", "shelves"];
   assert.deepEqual(restoreCustomization({ ...old, known }).center, ["focus"], "removed ones stay away");
-  assert.deepEqual(restoreCustomization({ ...old, tray: ["theme"] }).center, ["focus", "language"]);
+  assert.deepEqual(restoreCustomization({ ...old, tray: ["theme"] }).center, ["focus", "language", "shelves"]);
 });
 
 test("every part of the status bar has exactly one place", () => {
@@ -143,7 +147,7 @@ test("the desktop begins from the start only when nobody is signed in", () => {
 });
 
 test("the console shows the log of a start and an end as time passes", async () => {
-  const { hasLog, logAt } = await import("../src/boot-log.js");
+  const { hasLog, logAt } = await import("../src/session/boot-log.js");
   assert.deepEqual(Object.keys(STAGES).filter(hasLog).sort(), ["boot", "restart", "shutdown"]);
   for (const stage of ["boot", "shutdown", "restart"]) {
     const counts = [0, 1000, 2500, 4000, STAGES[stage].after].map((passed) => logAt(stage, passed).length);
@@ -154,23 +158,23 @@ test("the console shows the log of a start and an end as time passes", async () 
   assert.match(logAt("restart", 1e9).at(-1)[1], /starting again/);
   const [lit, out] = [["boot", "lit"], ["shutdown", "out"]].map(([stage, mark]) => logAt(stage, 1e9).filter(([own]) => own === mark).map(([, text]) => text));
   assert.deepEqual(lit.filter((text) => !out.includes(text)), [], "what is lit is put out");
-  const { DRIVES, ROOT } = await import("../src/file-tree.js");
+  const { DRIVES, ROOT } = await import("../src/apps/file-tree.js");
   const names = JSON.stringify(DRIVES) + JSON.stringify(["boot", "shutdown", "restart"].flatMap((stage) => logAt(stage, 1e9))) + JSON.stringify(ROOT, (key, value) => (value && typeof value === "object" && !Array.isArray(value) ? Object.fromEntries(Object.entries(value)) : value));
   assert.doesNotMatch(names, /systemd|systemctl|pipewire|wayland|grub|linux|btrfs|ext4|vfat|exfat|ntfs|d-bus|networkmanager|bluetooth|plymouth/i, "no real software");
-  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  const view = readFileSync(new URL("../src/session/session-view.js", import.meta.url), "utf8");
   assert.doesNotMatch(view, /Esc(ape)?[^"\n]*<\/|<kbd>Esc/, "no word of it on the screen");
 });
 
 test("a click does not skip the start", async () => {
   const { readFile } = await import("node:fs/promises");
-  const view = await readFile(new URL("../src/session-view.js", import.meta.url), "utf8");
+  const view = await readFile(new URL("../src/session/session-view.js", import.meta.url), "utf8");
   const clicks = view.slice(view.indexOf('layer.addEventListener("click"'), view.indexOf('layer.addEventListener("pointermove"'));
   assert.ok(clicks.length > 100 && !clicks.includes("skip"));
 });
 
 test("Aquarelle starts and ends with four strokes, and asks on a page", async () => {
-  const { SCREEN_SETS, formOf } = await import("../src/screen-sets.js");
-  const { BOOT_FORMS: { bands: bandsMarkup }, pageMarkup } = await import("../src/paper-screens.js");
+  const { SCREEN_SETS, formOf } = await import("../src/session/screen-sets.js");
+  const { BOOT_FORMS: { bands: bandsMarkup }, pageMarkup } = await import("../src/session/paper-screens.js");
   assert.deepEqual(["boot", "login", "lock"].map((area) => SCREEN_SETS[area].map((set) => formOf(area, set))), [[null, "shapes", "run", "bands", null], [null, "shapes", "ledge", "page", "plates"], [null, "shapes", "ledge", "page", "plates"]]);
   const start = bandsMarkup({ label: "Starting", takes: 5400 });
   assert.equal(start.match(/--at:\d/g).length, 4);
@@ -180,8 +184,8 @@ test("Aquarelle starts and ends with four strokes, and asks on a page", async ()
 });
 
 test("each form of the start says what goes on, and in words only at the end", async () => {
-  const { BOOT_FORMS } = await import("../src/paper-screens.js");
-  const { SCREEN_SETS } = await import("../src/screen-sets.js");
+  const { BOOT_FORMS } = await import("../src/session/paper-screens.js");
+  const { SCREEN_SETS } = await import("../src/session/screen-sets.js");
   assert.deepEqual(Object.keys(BOOT_FORMS), SCREEN_SETS.boot.map(({ form }) => form).filter(Boolean));
   for (const [form, draw] of Object.entries(BOOT_FORMS)) {
     assert.match(draw({ label: "Starting", takes: 5400 }), /role="status" aria-label="Starting"/, form);
@@ -191,14 +195,14 @@ test("each form of the start says what goes on, and in words only at the end", a
 });
 
 test("a screen hides the wallpaper only with a ground of its own, whatever its form", async () => {
-  const { SCREEN_SETS, hidesWallpaper } = await import("../src/screen-sets.js");
+  const { SCREEN_SETS, hidesWallpaper } = await import("../src/session/screen-sets.js");
   for (const [area, own] of [["login", ["enamel", "aquarelle", "bevel"]], ["lock", ["enamel", "aquarelle", "bevel"]]]) assert.deepEqual(SCREEN_SETS[area].filter((set) => hidesWallpaper(area, set)).map(({ id }) => id), own, area);
   assert.equal(hidesWallpaper("desktop"), false);
 });
 
 test("the ledge of Enamel has people, power and time on it, before the same folds of light when signing in and when locked", async () => {
-  const { SCREEN_SETS, groundMoves, screenValues } = await import("../src/screen-sets.js");
-  const { screenSetChoice } = await import("../src/set-previews.js");
+  const { SCREEN_SETS, groundMoves, screenValues } = await import("../src/session/screen-sets.js");
+  const { screenSetChoice } = await import("../src/design/set-previews.js");
   for (const area of ["login", "lock"]) {
     const set = SCREEN_SETS[area].find(({ id }) => id === "enamel");
     const values = screenValues(area, set);
@@ -209,15 +213,16 @@ test("the ledge of Enamel has people, power and time on it, before the same fold
     assert.match(choice, /<i class="session-ledge">/, area);
     assert.ok(choice.includes("session-beams"), area);
   }
-  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  const view = readFileSync(new URL("../src/session/session-view.js", import.meta.url), "utf8");
   assert.match(view, /if \(onLedge\(\)\) return bringUp\(id\);/);
   assert.match(view, /if \(onLedge\(\)\) return letGo\(focus\);/);
   assert.match(view, /if \(ground\) lightSilk\(ground, /);
+  assert.match(readFileSync(new URL("../src/design/set-previews.js", import.meta.url), "utf8"), /querySelectorAll\("\.session-beams"\)\) sampleSilk\(/, "the picture in the settings has the same light");
   assert.match(view, /old\.classList\.toggle\("is-covered", covers\);/, "the wallpaper does not shine through between two screens");
   assert.match(view, /shiftTiles\(\(\) => tile\.classList\.add\("is-away"\)/, "whoever is chosen leaves the ledge");
   assert.match(view, /home\.classList\.remove\("is-away"\);\s*leaving\?\.classList\.add\("is-away"\);/, "and has the place back afterwards");
   assert.match(view, /class="session-ask"[^\n]*Enter your password to begin/, "asked for above the field");
-  const { beams } = await import("../src/paper-screens.js");
+  const { beams } = await import("../src/session/paper-screens.js");
   assert.doesNotMatch(beams, /NaN|undefined| id=/, "drawn twice on a page, so without names");
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
   assert.match(css, /\.is-ledge > \.session-ledge \{/);
@@ -232,33 +237,33 @@ test("the ledge of Enamel has people, power and time on it, before the same fold
 });
 
 test("people in Pebble have two outlines each, and no two the same", async () => {
-  const { faceShapes } = await import("../src/paper-screens.js");
+  const { faceShapes } = await import("../src/session/paper-screens.js");
   const faces = [0, 1, 2].map(faceShapes);
   assert.equal(new Set(faces).size, 3);
   for (const face of faces) assert.match(face, /^--face:polygon\([^"]+\);--face-lit:polygon\([^"]+\)$/);
 });
 
 test("in Pebble the clock lies on a shape, and all there is to do stands on one panel beside it", async () => {
-  const { CLOCK_SHAPE } = await import("../src/paper-screens.js");
+  const { CLOCK_SHAPE } = await import("../src/session/paper-screens.js");
   const { readFileSync } = await import("node:fs");
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
   assert.match(CLOCK_SHAPE, /^--clock-shape:polygon\([^"]+\)$/);
   assert.match(css, /\.is-shapes > \.session-clock::before \{[^}]*clip-path: var\(--clock-shape\);/);
   assert.match(css.split("\n.shape-panel {")[1].split("}")[0], /background: var\(--opaque-bg\);/);
-  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  const view = readFileSync(new URL("../src/session/session-view.js", import.meta.url), "utf8");
   assert.equal(view.match(/inPanel\(\) \? (?:`\$\{clockMarkup\(\)\}\$\{)?panelMarkup\(/g).length, 3, "signing in, the greeting and the lock screen");
   assert.match(view, /if \(inPanel\(\)\) return growRow\(id\);/, "nobody flies: a row grows where it is");
-  const { BOOT_FORMS } = await import("../src/paper-screens.js");
+  const { BOOT_FORMS } = await import("../src/session/paper-screens.js");
   assert.doesNotMatch(BOOT_FORMS.shapes({ label: "Starting", takes: 1 }), /shape-piece/, "nothing but the logo and the name");
-  const { SCREEN_SETS } = await import("../src/screen-sets.js");
+  const { SCREEN_SETS } = await import("../src/session/screen-sets.js");
   assert.equal(SCREEN_SETS.boot.find(({ id }) => id === "pebble").values["screen-boot-ground"], "#000000");
 });
 
 test("Bevel starts and ends with a box that shows every part of the system", async () => {
-  const { endMarkup, startMarkup, waitMarkup } = await import("../src/start-panel.js");
-  const { LAMPS } = await import("../src/boot-log.js");
-  const { ICONS } = await import("../src/icons.js");
-  const { SCREEN_SETS, hasPanel } = await import("../src/screen-sets.js");
+  const { endMarkup, startMarkup, waitMarkup } = await import("../src/session/start-panel.js");
+  const { LAMPS } = await import("../src/session/boot-log.js");
+  const { ICONS } = await import("../src/design/icons.js");
+  const { SCREEN_SETS, hasPanel } = await import("../src/session/screen-sets.js");
   const { ja } = await import("../src/locales/ja.js").then((module) => ({ ja: module.ja ?? module.default }));
   assert.deepEqual(["boot", "login", "lock"].map((area) => SCREEN_SETS[area].map((set) => hasPanel(area, set))), [[false, false, false, false, true], [false, false, false, false, true], [false, false, false, false, false]]);
   const start = startMarkup({ label: "Starting", takes: STAGES.boot.after });
@@ -273,14 +278,14 @@ test("Bevel starts and ends with a box that shows every part of the system", asy
 
 test("the sign-in screen says who is signed in: in a list at once, on the shelf once chosen", async () => {
   const { readFileSync } = await import("node:fs");
-  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  const view = readFileSync(new URL("../src/session/session-view.js", import.meta.url), "utf8");
   assert.match(view, /isIn && \(isPage\(\) \|\| inPanel\(\)\) \? `<small>\$\{t\("Signed in"\)\}/);
   assert.match(view, /const isInside = \(user\) => session\.stage === "login" && /, "not on the lock screen or in the greeting");
   assert.match(view, /<p>\$\{isInside\(user\) \? t\("Signed in"\) : ""\}<\/p>/);
 });
 
 test("the screen of the end stays for as long as its sound", async () => {
-  const { endTimes } = await import("../src/session.js");
+  const { endTimes } = await import("../src/session/session.js");
   assert.equal(endTimes("shutdown").after, STAGES.shutdown.after, "as before without a sound");
   assert.deepEqual(endTimes("restart", { sound: 10400 }), { shown: 10400, after: 11700 });
   const read = endTimes("shutdown", { sound: 10400, hasLast: true });
@@ -288,7 +293,7 @@ test("the screen of the end stays for as long as its sound", async () => {
 });
 
 test("the lock screen on plates says who is using the computer, in both languages", () => {
-  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  const view = readFileSync(new URL("../src/session/session-view.js", import.meta.url), "utf8");
   const ja = readFileSync(new URL("../src/locales/ja.js", import.meta.url), "utf8");
   assert.match(view, /lockNotice = \(\) => formOf\("lock"\) === "plates"/);
   assert.match(view, /Only \{name\} can unlock it\.", \{ name: t\(currentUser\(\)\.name\) \}/);
@@ -298,7 +303,7 @@ test("the lock screen on plates says who is using the computer, in both language
 
 test("from and to the screens of the computer the picture changes at once, and what an end shows goes at once", () => {
   assert.deepEqual(["off", "firmware", "setup", "menu", "boot", "login", "shutdown", "restart"].filter(isMachine), ["off", "firmware", "setup", "menu"]);
-  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  const view = readFileSync(new URL("../src/session/session-view.js", import.meta.url), "utf8");
   assert.match(view, /const cuts = isMachine\(stage\) \|\| isMachine\(before\);/);
   assert.match(view, /if \(cuts\) old\.remove\(\);/);
   assert.match(view, /const first = !before \|\| cuts;/, "and the new one does not fade in");
@@ -323,7 +328,7 @@ test("words below the password in Pebble may take two lines", () => {
 });
 
 test("the start of Enamel shows no words below the bar, the end says what it does", async () => {
-  const { BOOT_FORMS } = await import("../src/paper-screens.js");
+  const { BOOT_FORMS } = await import("../src/session/paper-screens.js");
   const [start, end] = [false, true].map((ending) => BOOT_FORMS.run({ label: "Starting", takes: 5400, ending }));
   assert.match(start, /<p><\/p>/);
   assert.match(start, /aria-label="Starting"/, "it is read out");
@@ -331,14 +336,14 @@ test("the start of Enamel shows no words below the bar, the end says what it doe
 });
 
 test("the name goes with the logo of glass at the start, when signing in and in the apps", async () => {
-  const { osName } = await import("../src/brand.js");
+  const { osName } = await import("../src/design/brand.js");
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
   assert.match(osName({ manner: "glass" }), /class="os-name is-glass"/);
   for (const place of ["\\.run-plate \\.shorthorn-word", "\\.session-brand \\.os-name\\.os-name \\.shorthorn-word", "\\.os-name\\.is-glass\\.is-glass\\.is-glass \\.shorthorn-word"]) assert.match(css, new RegExp(`${place}[^{]*\\{[^}]*font-weight: 300;`), place);
 });
 
 test("a Theme Set can be chosen before the computer is on", () => {
-  const view = readFileSync(new URL("../src/session-view.js", import.meta.url), "utf8");
+  const view = readFileSync(new URL("../src/session/session-view.js", import.meta.url), "utf8");
   const main = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
   assert.match(view, /off: \(\) =>[\s\S]*?class="session-options">[^\n]*class="session-design"[^\n]*options\.designs\(\)\}<\/span><\/div>/, "among the options at the bottom right");
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");

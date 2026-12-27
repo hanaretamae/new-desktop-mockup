@@ -1,14 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { logAt } from "../src/boot-log.js";
+import { logAt } from "../src/session/boot-log.js";
 import { COMPUTER, CORES, HOST, PROCESSOR } from "../src/computer.js";
-import { FIRMWARE_PAGES, SELF_TEST } from "../src/firmware.js";
-import { nodeAt } from "../src/folders.js";
-import { FETCH_GROUPS, fetched, hornfetchMarkup, uptime } from "../src/hornfetch.js";
-import { MEMORY } from "../src/monitor.js";
-import { runCommand } from "../src/shell.js";
-import { act, restoreSession, timed } from "../src/session.js";
+import { FIRMWARE_PAGES, SELF_TEST } from "../src/session/firmware.js";
+import { nodeAt } from "../src/apps/folders.js";
+import { FETCH_GROUPS, fetched, hornfetchMarkup, uptime } from "../src/apps/hornfetch.js";
+import { MEMORY } from "../src/apps/monitor.js";
+import { runCommand } from "../src/apps/shell.js";
+import { act, restoreSession, timed } from "../src/session/session.js";
 
 const now = { up: 95 * 60000, memory: 4096, width: 1920, height: 1200, theme: "Dark", locale: "ja_JP.UTF-8" };
 

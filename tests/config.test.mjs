@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 
 import { COMPONENTS, appSettings, configText, defaultSettings, defaultText, exportedKdl, loadDefaults, loadSettings, saveSettings, settingsFromKdl, settingsToKdl } from "../src/config.js";
 import { readKdl, writeKdl } from "../src/kdl.js";
-import { nodeAt } from "../src/folders.js";
+import { nodeAt } from "../src/apps/folders.js";
 
 const settings = {
   language: "ja",
@@ -121,9 +121,9 @@ test("each app has a file of its own; the one they shared is parted once", () =>
 });
 
 test("the files of the defaults agree with what the parts begin with", async () => {
-  const { defaultBars } = await import("../src/bars.js");
-  const { defaultFrame } = await import("../src/window-frame.js");
-  const { defaultPointer } = await import("../src/pointer.js");
+  const { defaultBars } = await import("../src/desktop/bars.js");
+  const { defaultFrame } = await import("../src/desktop/window-frame.js");
+  const { defaultPointer } = await import("../src/ui/pointer.js");
   await loadDefaults(async (id) => defaultFile(id));
   const { layout, appearance } = defaultSettings();
   assert.deepEqual(layout.bars, defaultBars());

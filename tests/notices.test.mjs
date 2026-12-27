@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { APPS } from "../src/data.js";
-import { THREADS, addMessage, messageRows, nextAnswer, readThread, threadOf } from "../src/messages.js";
-import { noticeMore, noticeTools, noticeWords, noticeList, noticeOlder } from "../src/notice-view.js";
-import { saysMore, splitHint, tooltipPlace } from "../src/tooltip.js";
-import { answerNotice, codeOf, groupNotices, normalizeNoticeGroups, sampleCode, BANNER_PLACES, INITIAL_NOTICES, MAX_HISTORY, MAX_NOTICES, NOTICE_SAMPLES, addNotice, dragMeans, bannerGrowth, bannerPlace, currentNotices, dismissNotices, initialNotices, noticeAge, pastNotices, removeNotice, restoreNotices, surplusBanners, swipeEnds, RANDOM_SENDER, noticesToSend } from "../src/notices.js";
+import { THREADS, addMessage, messageRows, nextAnswer, readThread, threadOf } from "../src/apps/messages.js";
+import { noticeMore, noticeTools, noticeWords, noticeList, noticeOlder } from "../src/desktop/notice-view.js";
+import { saysMore, splitHint, tooltipPlace } from "../src/ui/tooltip.js";
+import { answerNotice, codeOf, groupNotices, normalizeNoticeGroups, sampleCode, BANNER_PLACES, INITIAL_NOTICES, MAX_HISTORY, MAX_NOTICES, NOTICE_SAMPLES, addNotice, dragMeans, bannerGrowth, bannerPlace, currentNotices, dismissNotices, initialNotices, noticeAge, pastNotices, removeNotice, restoreNotices, surplusBanners, swipeEnds, RANDOM_SENDER, noticesToSend } from "../src/desktop/notices.js";
 import ja from "../src/locales/ja.js";
 
 test("new notifications come first and the list has an end", () => {
@@ -175,16 +175,16 @@ test("a notification that is swiped away is never carried to a shelf by mistake"
 });
 
 test("where its time runs down like sand, a short text goes sooner than a long one", async () => {
-  const { bannerStay } = await import("../src/notices.js");
+  const { bannerStay } = await import("../src/desktop/notices.js");
   assert.deepEqual([bannerStay(), bannerStay(false, 3)], [5200, 5200]);
   assert.deepEqual([1, 2, 3].map((lines) => bannerStay(true, lines)), [4000, 8000, 8000]);
-  const { VISUAL_SETS } = await import("../src/visual-sets.js");
+  const { VISUAL_SETS } = await import("../src/design/visual-sets.js");
   assert.deepEqual(VISUAL_SETS.filter(({ countdown }) => countdown === "sand").map(({ id }) => id), ["enamel"]);
 });
 
 test("the sets without movement say in figures how long a banner stays", async () => {
-  const { VISUAL_SETS } = await import("../src/visual-sets.js");
-  const { bannerCountdown } = await import("../src/components.js");
+  const { VISUAL_SETS } = await import("../src/design/visual-sets.js");
+  const { bannerCountdown } = await import("../src/ui/components.js");
   assert.deepEqual(VISUAL_SETS.filter(({ countdown }) => countdown).map(({ id }) => id), ["enamel", "aquarelle", "bevel"]);
   assert.match(bannerCountdown(), /class="banner-time"[^>]*><i><b><\/b><\/i><span><em><\/em> s left<\/span>/);
 });

@@ -1,6 +1,6 @@
 # Pebble: the login manager
 
-The Login Set of the design Pebble (`src/login-sets/pebble.js`, form "shapes" in `src/screen-sets.js`). It has a layout of its own, not that of Aurora. What it learnt is in [REFERENCES.md](../REFERENCES.md#flat-shapes-with-springs).
+The Login Set of the design Pebble (`src/session/login-sets/pebble.js`, form "shapes" in `src/session/screen-sets.js`). It has a layout of its own, not that of Aurora. What it learnt is in [REFERENCES.md](../REFERENCES.md#flat-shapes-with-springs).
 
 1. **Two large things side by side:** the time on a round shape, as on the [lock screen](LOCK.md), and a panel with all there is to do. The shape is for looking at, the panel for acting.
 2. **All words lie on a ground of the design,** none on the wallpaper, which stays in focus.

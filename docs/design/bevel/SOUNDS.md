@@ -1,6 +1,6 @@
 # Bevel: the sounds
 
-The Sound Set of the design Bevel. The scores are in `src/sound-sets/bevel.js`; `src/cast-sound.js` plays them.
+The Sound Set of the design Bevel. The scores are in `src/sound/sound-sets/bevel.js`; `src/sound/cast-sound.js` plays them.
 
 ## Idea
 
@@ -17,7 +17,7 @@ A computer of the nineties did not beep and did not play tunes: it had a sound c
    - No neat runs: wide steps, long tones, and each step has a reason in the story.
 5. **Bends say where something goes.** What is connected slides up into its tone, what is removed slides out of it; a battery that runs low sinks.
 6. **A hand across the strings** (`strum`) for signing in, and the other way for logging out.
-7. **Things that behave, not sums of clean tones** (`src/found-sounds.js`). Struck: `slab`, `bowl`, `bell`, `tin`, `gong`, `skin`, each a body that rings in partials that do not fit each other, hit by a short noise. Besides them `pluck` (a pair of strings), `bottle` (blown), `water` (a bubble), `tongue` (a jaw harp) and `honk` (a horn with a reed). All are computed. A blow is loudest at its first moment, differs in both ears, and the same score always gives the same sound.
+7. **Things that behave, not sums of clean tones** (`src/sound/found-sounds.js`). Struck: `slab`, `bowl`, `bell`, `tin`, `gong`, `skin`, each a body that rings in partials that do not fit each other, hit by a short noise. Besides them `pluck` (a pair of strings), `bottle` (blown), `water` (a bubble), `tongue` (a jaw harp) and `honk` (a horn with a reed). All are computed. A blow is loudest at its first moment, differs in both ears, and the same score always gives the same sound.
 8. **Not a sound chip.** No square waves and no quick broken chords: that is the decade before.
 9. **Recorded close by:** a room of 0.4 to 1.3 seconds and little above 7kHz (`bright`).
 10. **A tape that stops** (`winds`) for an empty battery. Not for the end: it is a farewell, not a failure.

@@ -1,6 +1,6 @@
 # Bevel: the icons
 
-The Icon Set of the design Bevel. The pictures are in `src/icon-sets/bevel.js`; how icons are put to use is in `src/icons.js`.
+The Icon Set of the design Bevel. The pictures are in `src/design/icon-sets/bevel.js`; how icons are put to use is in `src/design/icons.js`.
 
 ## Idea
 
@@ -18,8 +18,7 @@ Small models on a table, seen from above at an angle and set in dots on a grid o
 8. **Folders are of yellow card.** What is in one looks out as sheets in the colour of its kind. Those everybody has carry a sign on the front.
 9. **Symbols** are those of Aurora with square corners and ends, two dots wide, without smoothing.
 10. **Tiles** are plates, light or dark.
-11. **Pointers** have straight edges and no light on them, also when they are large.
-12. Brands stay as they are and come from Aurora.
-13. **Chosen, a picture gets darker** as a whole. It gets no glow and no box.
-14. **People have pictures in dots** (`users`), which fill their frame.
-15. **What stands on the status bar is a small thing in colour** (`signs`), 16 by 16 dots at one pixel each: a mast that sends, a loudspeaker, a battery, a mixing desk. The line around it is in the ink of the bar, black by day and white by night, and its fills are from the same eleven colours.
+11. Brands stay as they are and come from Aurora.
+12. **Chosen, a picture gets darker** as a whole. It gets no glow and no box.
+13. **People have pictures in dots** (`users`), which fill their frame.
+14. **What stands on the status bar is a small thing in colour** (`signs`), 16 by 16 dots at one pixel each: a mast that sends, a loudspeaker, a battery, a mixing desk. The line around it is in the ink of the bar, black by day and white by night, and its fills are from the same eleven colours.

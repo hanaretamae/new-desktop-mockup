@@ -1,6 +1,6 @@
 # Pebble: the sounds
 
-The Sound Set of the design Pebble. The scores are in `src/sound-sets/pebble.js`; `src/cast-sound.js` plays them.
+The Sound Set of the design Pebble. The scores are in `src/sound/sound-sets/pebble.js`; `src/sound/cast-sound.js` plays them.
 
 ## Idea
 

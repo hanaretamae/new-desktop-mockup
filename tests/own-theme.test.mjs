@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { allStyles } from "./stylesheet.mjs";
 
-import { ownRootSelectors, ownSetSelectors, ownThemeSelectors, splitSelectors } from "../src/own-theme.js";
+import { ownRootSelectors, ownSetSelectors, ownThemeSelectors, splitSelectors } from "../src/design/own-theme.js";
 
 const without = ":where(:not([data-own-theme], [data-own-theme] *))";
 const only = ":where([data-own-theme], [data-own-theme] *)";
@@ -74,7 +74,7 @@ test("a window can have another Visual Set than the desktop", () => {
 test("the sets chosen in the gallery never reach the system", async () => {
   const { readFile } = await import("node:fs/promises");
   const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
-  assert.match(main, /if \(look\.closest\('\[data-app-id="gallery"\]'\) && \(whole \|\| visual \|\| icon\)\) \{\s*chooseGallerySet\([^\n]+\);\s*return;/);
+  assert.match(main, /if \(look\.closest\('\[data-app-id="gallery"\]'\) && \(whole \|\| visual \|\| icon \|\| cursor\)\) \{\s*chooseGallerySet\([^\n]+\);\s*return;/);
   const choose = main.slice(main.indexOf("async function chooseGallerySet"), main.indexOf("function redrawGallery"));
   assert.doesNotMatch(choose, /setVisualSet|setIconSet|setSoundSet|setScreenSet|persistSettings/);
 });

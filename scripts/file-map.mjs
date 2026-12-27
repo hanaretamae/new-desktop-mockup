@@ -11,7 +11,8 @@ import { promisify } from "node:util";
 
 const ROOT = new URL("../", import.meta.url);
 const SPEC = new URL("docs/SPEC.md", ROOT);
-const FOLDERS = ["docs", "docs/design", "docs/design/aurora", "docs/design/pebble", "docs/design/enamel", "docs/design/aquarelle", "docs/design/bevel", "src", "src/boot-sets", "src/design-texts", "src/icon-sets", "src/locales", "src/lock-sets", "src/login-sets", "src/sound-sets", "src/visual-sets", "scripts", "tests"];
+// Folders that are listed with all that is in them
+const FOLDERS = ["docs", "src", "scripts", "tests"];
 const LISTED = /\.(m?js|css|html|md|nix|lock)$/;
 const MAP = /(## File Layout\n\n```text\n)([\s\S]*?)(```)/;
 
@@ -20,10 +21,16 @@ const read = (path) => readFileSync(new URL(path, ROOT), "utf8");
 // A file stands before those that are named after it: ost.js, ost-wonders.js.
 const stem = (name) => `${name.split(".")[0]} ${name}`;
 
-export function filesThere() {
-  const named = (folder) => readdirSync(new URL(folder || ".", ROOT), { withFileTypes: true }).filter((entry) => entry.isFile() && LISTED.test(entry.name)).map(({ name }) => name).sort((a, b) => (stem(a) < stem(b) ? -1 : 1)).map((name) => (folder ? `${folder}/${name}` : name));
-  return ["", ...FOLDERS].flatMap(named);
+// The files of a folder, then those of the folders in it
+function filesIn(folder, deep = true) {
+  const entries = readdirSync(new URL(folder || ".", ROOT), { withFileTypes: true });
+  const path = (name) => (folder ? `${folder}/${name}` : name);
+  const files = entries.filter((entry) => entry.isFile() && LISTED.test(entry.name)).map(({ name }) => name).sort((a, b) => (stem(a) < stem(b) ? -1 : 1)).map(path);
+  const folders = deep ? entries.filter((entry) => entry.isDirectory()).map(({ name }) => name).sort().map(path) : [];
+  return [...files, ...folders.flatMap((name) => filesIn(name))];
 }
+
+export const filesThere = () => [...filesIn("", false), ...FOLDERS.flatMap((folder) => filesIn(folder))];
 
 // The first sentence of the comment at the top
 export function firstSentence(source) {

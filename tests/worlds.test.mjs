@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { VOICES, keyToHz } from "../src/audio.js";
+import { VOICES } from "../src/sound/audio.js";
+import { keyToHz } from "../src/sound/synthesis.js";
 import ja from "../src/locales/ja.js";
-import { WORLDS_OST, WORLDS_PLAYLIST } from "../src/worlds.js";
+import { WORLDS_OST, WORLDS_PLAYLIST } from "../src/music/worlds.js";
 
 const partsOf = ({ part }) => {
   const parts = [];

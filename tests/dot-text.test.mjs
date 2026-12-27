@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { dotFilters, opacityOf, opacityStep } from "../src/dot-text.js";
+import { dotFilters, opacityOf, opacityStep } from "../src/design/dot-text.js";
 
 test("the opacity of a computed colour is read in every form", () => {
   const colors = { "rgb(1, 2, 3)": 1, "rgba(1, 2, 3, 0.4)": 0.4, "color(srgb 0.1 0.2 0.3 / 0.62)": 0.62, "color(srgb 0.1 0.2 0.3)": 1, "oklab(0.5 0.1 0.1 / 50%)": 0.5, transparent: 0, "rgba(0, 0, 0, 0)": 0 };
@@ -28,5 +28,5 @@ test("faint letters are drawn as fully as others, and as faint as they were", ()
 test("bitmap text is off by default and no change for the glide of the chips", () => {
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   assert.match(read("../assets/defaults/horness.kdl"), /bitmap-text #false/);
-  assert.match(read("../src/glide.js"), /const OWN = "[^"]*dot-text/);
+  assert.match(read("../src/ui/glide.js"), /const OWN = "[^"]*dot-text/);
 });

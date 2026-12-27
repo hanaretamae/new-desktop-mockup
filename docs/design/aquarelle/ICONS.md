@@ -1,6 +1,6 @@
 # Aquarelle: the icons
 
-The Icon Set of the design Aquarelle. The pictures are in `src/icon-sets/aquarelle.js`; how icons are put to use is in `src/icons.js`.
+The Icon Set of the design Aquarelle. The pictures are in `src/design/icon-sets/aquarelle.js`; how icons are put to use is in `src/design/icons.js`.
 
 ## Idea
 
@@ -19,8 +19,4 @@ Things painted with a wash and drawn over with a pen. They have the colours that
 9. The brands (Blokk, Relay, Tally, Sloppy Burger) keep their icons.
 10. **osver is the logo itself** ([LOOK.md](LOOK.md#logo)).
 11. **People have pictures in the same manner** (`users`), which fill their frame.
-12. **What stands on the status bar is a small thing in flat colours** (`signs`, `src/icon-sets/bar-signs.js`) on a grid of 16, with a thin line in the ink of the bar. The loudspeaker is yellow, as in build 2257.
-
-## Pointers
-
-A flat arrow with a tail, white in a line of the one blue (`POINTERS`), without light, facets or a shadow. White is the look of its own.
+12. **What stands on the status bar is a small thing in flat colours** (`signs`, `src/design/icon-sets/bar-signs.js`) on a grid of 16, with a thin line in the ink of the bar. The loudspeaker is yellow, as in build 2257.

@@ -1,6 +1,6 @@
 # Aurora: the login manager
 
-The Login Set of the design Aurora. It covers what Long Login shows: signing in, the welcome and logging out. The start and the end have a set of their own ([BOOT.md](BOOT.md)). The values are in `src/login-sets/aurora.js`, the rules for the desktop in [LOOK.md](LOOK.md), the lock screen in [LOCK.md](LOCK.md).
+The Login Set of the design Aurora. It covers what Long Login shows: signing in, the welcome and logging out. The start and the end have a set of their own ([BOOT.md](BOOT.md)). The values are in `src/session/login-sets/aurora.js`, the rules for the desktop in [LOOK.md](LOOK.md), the lock screen in [LOCK.md](LOCK.md).
 
 ## Idea
 

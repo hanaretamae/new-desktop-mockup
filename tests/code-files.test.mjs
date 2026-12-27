@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { CODE_FILES, highlightCode } from "../src/code-files.js";
+import { CODE_FILES, highlightCode } from "../src/apps/code-files.js";
 import { permissionsInUse } from "../src/state.js";
 
 test("every open file has code of its own, coloured without losing text", () => {

@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { FIRMWARE_ITEMS, FIRMWARE_PAGES, firmwareDefaults, firmwareSettings, isChanged, isUsable, keepsLogo, loadFirmware, normalizeFirmware, saidOf, saveFirmware, turned } from "../src/firmware.js";
-import { firmwareMarkup } from "../src/firmware-view.js";
-import { act, advance, restoreSession } from "../src/session.js";
+import { FIRMWARE_ITEMS, FIRMWARE_PAGES, firmwareDefaults, firmwareSettings, isChanged, isUsable, keepsLogo, loadFirmware, normalizeFirmware, saidOf, saveFirmware, turned } from "../src/session/firmware.js";
+import { firmwareMarkup } from "../src/session/firmware-view.js";
+import { act, advance, restoreSession } from "../src/session/session.js";
 import { allStyles } from "./stylesheet.mjs";
 
 const storage = (entries = {}) => {
@@ -76,8 +76,8 @@ test("at power-on there is the logo or the self-test, and the way to the setup",
 });
 
 test("F8 leads to the ways to start, and each of them does what it says", async () => {
-  const { START_OPTIONS, bootMenuMarkup } = await import("../src/boot-menu.js");
-  const { STAGES, isRenewal } = await import("../src/session.js");
+  const { START_OPTIONS, bootMenuMarkup } = await import("../src/session/boot-menu.js");
+  const { STAGES, isRenewal } = await import("../src/session/session.js");
   const menu = act({ stage: "firmware", userId: "sora" }, "bootMenu");
   assert.equal(menu.stage, "menu");
   assert.equal(advance(menu), menu, "it waits");
@@ -112,7 +112,7 @@ test("neither a set nor the theme reaches the screens of the computer", () => {
 });
 
 test("words can be read in all colours of the setup", async () => {
-  const { parseColor, relativeLuminance } = await import("../src/color.js");
+  const { parseColor, relativeLuminance } = await import("../src/design/color.js");
   const css = allStyles();
   const base = css.match(/\n\.firmware-setup \{([^}]*)\}/)[1];
   for (const [id] of FIRMWARE_ITEMS.find((item) => item.id === "colors").options) {

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { GALLERY_SECTIONS, galleryDefaults, galleryMarkup } from "../src/gallery.js";
-import { POINTER_KINDS } from "../src/pointer.js";
-import { grouped, hasWords, hitsMarkup, partName, sidebar, sidebarSearch, wordsOf } from "../src/sidebar-search.js";
+import { GALLERY_SECTIONS, galleryDefaults, galleryMarkup } from "../src/apps/gallery.js";
+import { POINTER_KINDS } from "../src/ui/pointer.js";
+import { grouped, hasWords, hitsMarkup, partName, sidebar, sidebarSearch, wordsOf } from "../src/ui/sidebar-search.js";
 
 test("all words have to be there, however they are written", () => {
   assert.deepEqual(wordsOf("  Window　GAP "), ["window", "gap"]);
@@ -18,9 +18,10 @@ test("every sidebar is made by one function, with the search on top", () => {
   const list = sidebar({ label: "L", className: "c", groups: [["One", ["<b>1</b>"]], ["Two", ["<b>2</b>"]]] });
   assert.match(list, /^<aside class="c" aria-label="L">\s*<label[^>]*sidebar-search|^<aside class="c" aria-label="L">\s*<\w+ class="search-field sidebar-search/);
   assert.ok(list.indexOf("data-sidebar-search") < list.indexOf("sidebar-label"));
-  const [main, monitor, gallery] = ["main", "monitor", "gallery"].map((name) => readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"));
-  for (const source of [main, monitor, gallery]) assert.doesNotMatch(source, /<aside class="[^"]*(sidebar|notes-list)/);
-  assert.equal(main.match(/\$\{sidebar\(\{/g).length, 7);
+  const [main, ...apps] = ["main", ...["archives", "clock", "gallery", "mail", "monitor", "photos", "player", "sysinfo"].map((name) => `apps/${name}`)].map((name) => readFileSync(new URL(`../src/${name}.js`, import.meta.url), "utf8"));
+  for (const source of [main, ...apps]) assert.doesNotMatch(source, /<aside class="[^"]*(sidebar|notes-list)/);
+  assert.equal(main.match(/\$\{sidebar\(\{/g).length, 6);
+  for (const source of apps) assert.match(source, /\bsidebar\(\{/);
   assert.equal(main.match(/search: false/g).length, 1, "only the tabs of the browser have none");
 });
 

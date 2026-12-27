@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { allStyles } from "./stylesheet.mjs";
 import test from "node:test";
-import { CURTAINS, GROUND, LIGHTEST, SMALL_CURTAINS, auroraColors, foldAt, lightAt, paintAurora, paintShafts, shaftAt } from "../src/aurora.js";
-import { parseColor, relativeLuminance, rgbToHsl } from "../src/color.js";
-import { GALLERY_SECTIONS, galleryDefaults, galleryMarkup } from "../src/gallery.js";
+import { CURTAINS, GROUND, LIGHTEST, SMALL_CURTAINS, auroraColors, foldAt, lightAt, paintAurora, paintShafts, shaftAt } from "../src/wallpaper/aurora.js";
+import { parseColor, relativeLuminance, rgbToHsl } from "../src/design/color.js";
+import { GALLERY_SECTIONS, galleryDefaults, galleryMarkup } from "../src/apps/gallery.js";
 
 const picture = (...parts) => parts.flatMap(([color, count]) => {
   const { r, g, b } = parseColor(color);
@@ -137,7 +137,7 @@ test("the aurora is a part of its own that the gallery shows", () => {
 });
 
 test("a set can do without the curtains and fill the part with one colour", async () => {
-  const { USUAL } = await import("../src/aurora.js");
+  const { USUAL } = await import("../src/wallpaper/aurora.js");
   const colors = { curtains: [[32, 138, 80], [42, 92, 192], [128, 64, 160]], ground: [29, 58, 110] };
   const draw = (look, seconds = 0) => {
     const pixels = new Uint8ClampedArray(24 * 12 * 4);
@@ -181,7 +181,7 @@ test("shafts stand upright from edge to edge, dark between them, and leave white
 });
 
 test("in Pebble it is a card in the colour of the picture, with round corners and room around it", () => {
-  const css = readFileSync(new URL("../src/visual-sets/pebble.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/design/visual-sets/pebble.css", import.meta.url), "utf8");
   const of = (selector) => css.split(`[data-visual-set="pebble"] ${selector} {`)[1].split("}")[0];
   assert.match(of(".window .on-aurora"), /border-radius: var\(--round-sheet\);\s*background: oklch\(from var\(--aurora-ground/);
   assert.match(of(".music-now.on-aurora"), /margin: 12px 16px;/);

@@ -1,6 +1,6 @@
 # The Way of the Light: the design language of the system sounds
 
-This document is the source of truth for the sounds of the system. Their scores are in `src/sound-sets/aurora.js`, the default Sound Set, `src/recordings.js` holds the recorded notes, and `src/cast-sound.js` makes the sounds from both. The music and effects of apps such as Sloppy Burger follow their own rules.
+This document is the source of truth for the sounds of the system. Their scores are in `src/sound/sound-sets/aurora.js`, the default Sound Set, `src/sound/recordings.js` holds the recorded notes, and `src/sound/cast-sound.js` makes the sounds from both. The music and effects of apps such as Sloppy Burger follow their own rules.
 
 ## Idea
 
@@ -146,7 +146,7 @@ Icons show a thing one knows, cast in glass. Sounds do the same: **a sound that 
 3. Choose its touch by who speaks (section 5).
 4. If it stands for an act, name the thing that does it (section 7) and follow its movement.
 5. Write one note for each place the beam touches, on the beat. If it is the opposite of another sound, turn that one round.
-6. Add the story as a comment in `src/sound-sets/aurora.js` and as a row above.
+6. Add the story as a comment in `src/sound/sound-sets/aurora.js` and as a row above.
 7. Run `tests/sounds.test.mjs`, which measures the made sound: beat, steps, separate strokes, range, loudness, how it spreads, its gesture, peaks and the scale.
 8. Listen to it in Settings › Sound, on small speakers too, and ten times in a row if it is brief.
 

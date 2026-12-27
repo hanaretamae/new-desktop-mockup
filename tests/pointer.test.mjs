@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { allStyles } from "./stylesheet.mjs";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import ja from "../src/locales/ja.js";
-import { ICON_SETS, useIconSet } from "../src/icons.js";
-import { POINTER_KINDS, POINTER_LOOKS, POINTER_PIXELS, POINTER_SIZES, SHAKE_MS, cursorKind, cursorValue, defaultPointer, isShake, normalizePointer, pointerMarkup, shakeForce, springStep, withSample } from "../src/pointer.js";
+import { CURSOR_SETS, cursorSet, useCursorSet } from "../src/design/cursor-sets.js";
+import { POINTER_KINDS, POINTER_LOOKS, POINTER_PIXELS, POINTER_SIZES, SHAKE_MS, cursorKind, cursorValue, defaultPointer, isShake, normalizePointer, pointerMarkup, shakeForce, springStep, withSample } from "../src/ui/pointer.js";
 
 const css = allStyles();
 const run = (places, step = 25) => places.map(([x, y], index) => ({ x, y, time: index * step }));
@@ -88,15 +89,31 @@ test("over a sample the pointer looks like it, and what it does not say stays as
 
 test("each design has a pointer of its own, in the look it asks for", () => {
   const arrows = new Set();
-  for (const { id, pointers } of ICON_SETS) {
-    useIconSet(id);
+  for (const { id, line, shapes } of CURSOR_SETS) {
+    useCursorSet(id);
     for (const kind of POINTER_KINDS) assert.doesNotMatch(pointerMarkup(kind, "auto", 32), /undefined|NaN/, `${id} ${kind}`);
-    assert.equal(pointerMarkup("default", "auto", 32), pointerMarkup("default", pointers.line?.own ?? "black", 32), id);
-    arrows.add(pointers.shapes.default.strokes[0][0]);
+    assert.equal(pointerMarkup("default", "auto", 32), pointerMarkup("default", line?.own ?? "black", 32), id);
+    arrows.add(shapes.default.strokes[0][0]);
   }
-  assert.equal(arrows.size, ICON_SETS.length);
-  useIconSet("enamel");
+  assert.equal(arrows.size, CURSOR_SETS.length);
+  useCursorSet("enamel");
   assert.match(pointerMarkup("default", "auto", 32), /drop-shadow[\s\S]*fill="#c4d9f6"/);
   assert.doesNotMatch(pointerMarkup("default", "contrast", 32), /#c4d9f6/, "high contrast has no shades");
-  useIconSet(ICON_SETS[0].id);
+  useCursorSet(CURSOR_SETS[0].id);
+});
+
+test("cursors are a set of their own, and what one lacks comes from the first", () => {
+  const [first] = CURSOR_SETS;
+  assert.equal(cursorSet("nothing like it"), first.id);
+  const usual = cursorValue("default", "black", 32);
+  const other = { id: "other", shapes: { default: { spot: [0, 0], strokes: [["M1 1h9", 2]] } } };
+  useCursorSet("other", [first, other]);
+  assert.ok(cursorValue("default", "black", 32).includes(encodeURIComponent("M1 1h9")) && cursorValue("text", "black", 32).includes("16 16, text"));
+  useCursorSet(first.id);
+  assert.equal(cursorValue("default", "black", 32), usual);
+  assert.match(pointerMarkup("default", "black", 32, "", other), /M1 1h9/, "for a picture, without being in use");
+  assert.doesNotMatch(readFileSync(new URL("../src/design/icons.js", import.meta.url), "utf8"), /pointer/i, "the icons know nothing of them");
+  const chosen = { look: "white", size: "large", shake: false };
+  assert.deepEqual(withSample(chosen, { cursorSetChoice: "bevel" }), { ...chosen, look: "auto", set: "bevel" }, "over its picture the pointer looks like it");
+  assert.equal(withSample({ ...chosen, look: "contrast" }, { cursorSetChoice: "bevel" }).look, "contrast");
 });

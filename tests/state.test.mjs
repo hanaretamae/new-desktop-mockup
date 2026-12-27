@@ -102,6 +102,19 @@ test("initial state has six fixed workspaces and deterministic focus", () => {
   assert.deepEqual(["win-browser", "win-notes"].map((id) => getItemGroup(state, { type: "window", id })?.id), ["grp-3", "grp-3"]);
 });
 
+test("a new user has the same workspaces with nothing on them, and can use every app", () => {
+  const state = State.createEmptyState();
+  assert.deepEqual(state.workspaces, createInitialState().workspaces);
+  assert.deepEqual([state.groups, state.clipboards, state.selectedGroupId], [{}, {}, null]);
+  for (const win of Object.values(state.windows)) assert.deepEqual([win.open, win.workspaceId], [false, null], win.id);
+  const apps = (from) => [...new Set(Object.values(from.windows).map(({ appId }) => appId))].sort();
+  assert.deepEqual(apps(state), apps(createInitialState()));
+  for (const appId of apps(state)) assert.equal(Object.values(State.launchApp(state, appId).windows).filter(({ open }) => open).length, 1, appId);
+  assert.equal(Object.keys(addClipboardToGroup(state, { title: "First" }).groups).length, 1);
+  assert.deepEqual(deserializeState(JSON.stringify(state)), state, "comes back from storage as it is");
+  for (const broken of [null, "{", "{}"]) assert.deepEqual(deserializeState(broken, State.createEmptyState).groups, {}, "never the things of another");
+});
+
 test("workspace 6 is a dense demo whose shelves need scrolling", () => {
   const state = twoWindows();
   const left = getShelfGroups(state, "ws-6", "left");
@@ -236,9 +249,9 @@ test("closing windows removes their empty group once no items remain", () => {
   state = closeWindow(state, "win-terminal");
   assert.equal(state.groups["grp-11"], undefined);
   assert.ok(state.groups["grp-6"]);
-  assert.deepEqual(state.groups["grp-6"].items, [{ type: "window", id: "win-timer" }]);
+  assert.deepEqual(state.groups["grp-6"].items, [{ type: "window", id: "win-clock" }]);
   assert.equal(state.focusedWindowId, null);
-  state = closeWindow(state, "win-timer");
+  state = closeWindow(state, "win-clock");
   assert.equal(state.groups["grp-6"], undefined);
 });
 
@@ -458,13 +471,22 @@ test("app menu mode can be switched between LIM, dropdown, and disabled", () => 
   assert.equal(setAppMenuMode(state, "dropdown"), state);
 });
 
+test("a stored timer becomes the page of the clock", () => {
+  const state = createInitialState();
+  const { "win-clock": clock, ...windows } = state.windows;
+  const old = { ...clock, id: "win-timer", appId: "timer", content: "timer", title: "Timer" };
+  const back = deserializeState(serializeState({ ...state, windows: { ...windows, "win-timer": old }}));
+  assert.deepEqual([back.windows["win-timer"].appId, back.windows["win-timer"].content, back.windows["win-timer"].title], ["clock", "clock", "Clock — Timer"]);
+  assert.deepEqual(normalizeCustomization({ dock: ["files", "timer"] }).dock, ["files", "clock"]);
+});
+
 test("single-window widget-capable groups render as widgets", () => {
   let state = twoWindows();
   assert.equal(getWidgetWindowId(state, state.groups["grp-5"]), "win-music");
   assert.equal(getWidgetWindowId(state, state.groups["grp-3"]), null);
   assert.equal(getWidgetWindowId(state, state.groups["grp-1"]), "win-files");
   assert.equal(getWidgetWindowId(state, state.groups["grp-2"]), null);
-  assert.equal(getWidgetWindowId(state, state.groups["grp-6"]), "win-timer");
+  assert.equal(getWidgetWindowId(state, state.groups["grp-6"]), "win-clock");
 
   state = moveItemToGroup(
     state,
@@ -676,9 +698,9 @@ test("copying a snippet saves a clipboard into the current group", () => {
 test("tray and Control Center customization defaults omit Focus from the tray", () => {
   const defaults = normalizeCustomization(null);
   assert.deepEqual(defaults.tray, ["tiling", "wifi", "volume", "battery"]);
-  assert.deepEqual(defaults.center, ["wifi", "focus", "nightShift", "battery", "theme", "language"]);
+  assert.deepEqual(defaults.center, ["wifi", "focus", "nightShift", "battery", "theme", "language", "shelves"]);
   assert.ok(!DEFAULT_CUSTOMIZATION.tray.includes("focus"));
-  assert.deepEqual(CUSTOMIZABLE_CONTROLS, ["tiling", "wifi", "focus", "nightShift", "volume", "battery", "theme", "language"]);
+  assert.deepEqual(CUSTOMIZABLE_CONTROLS, ["tiling", "wifi", "focus", "nightShift", "volume", "battery", "theme", "language", "shelves"]);
 });
 
 test("customization normalization filters unknown, duplicate, and malformed entries", () => {
@@ -701,7 +723,7 @@ test("controls are placed, moved and removed in one area without mutation", () =
 
   assert.deepEqual(placeCustomizationControl(withFocus, "tray", "focus", 4).tray, ["tiling", "wifi", "volume", "battery", "focus"]);
   assert.deepEqual(placeCustomizationControl(withFocus, "tray", "battery", -3).tray, ["battery", "tiling", "focus", "wifi", "volume"]);
-  assert.deepEqual(placeCustomizationControl(start, "center", "tiling").center, ["wifi", "focus", "nightShift", "battery", "theme", "language", "tiling"]);
+  assert.deepEqual(placeCustomizationControl(start, "center", "tiling").center, ["wifi", "focus", "nightShift", "battery", "theme", "language", "shelves", "tiling"]);
 
   assert.deepEqual(removeCustomizationControl(withFocus, "tray", "focus").tray, start.tray);
   assert.deepEqual(removeCustomizationControl(start, "center", "tiling"), start);
@@ -1230,4 +1252,20 @@ test("details of an app lie on its maximized window, which stays as it is", () =
   assert.equal(again.maximizedWindowId, id);
   assert.ok(State.getWindowZIndex(again, again.windows[details.id]) > 36);
   assert.equal(State.closeWindow(again, details.id).maximizedWindowId, id);
+});
+
+test("the details of an app close with its last window, not before", () => {
+  const opened = openNewWindow(openWindow(twoWindows(), "win-music"), "music");
+  const second = opened.focusedWindowId;
+  const shown = State.openAbout(opened, "music");
+  const details = Object.values(shown.windows).find(State.isAbout).id;
+  assert.ok(closeWindow(shown, details).windows["win-music"].open, "the app stays when only they are closed");
+  const one = closeWindow(shown, second);
+  assert.ok(one.windows[details].open, "another window is left");
+  const shelved = minimizeWindow(one, "win-music");
+  assert.ok(shelved.windows[details].open, "one on a shelf counts");
+  const none = closeWindow(shelved, "win-music");
+  assert.deepEqual([none.windows[details].open, none.windows[details].workspaceId], [false, null]);
+  assert.notEqual(none.focusedWindowId, details);
+  assert.ok(closeWindow(State.openAbout(one, "files"), "win-music").windows[details].open === false);
 });

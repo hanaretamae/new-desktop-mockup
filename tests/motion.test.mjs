@@ -11,7 +11,7 @@ import {
   ghostOrientation,
   springCoefficients,
   stepSpring,
-} from "../src/motion.js";
+} from "../src/ui/motion.js";
 
 test("a spring settles exactly on its target", () => {
   const coefficients = springCoefficients(DEFAULT_SPRING);
@@ -83,7 +83,7 @@ test("a carried thumbnail turns gradually to face the middle of the screen", () 
 
 test("CSS easing tokens are the generated spring curves", async () => {
   const { readFile } = await import("node:fs/promises");
-  const { CSS_SPRINGS, springEasing } = await import("../src/motion.js");
+  const { CSS_SPRINGS, springEasing } = await import("../src/ui/motion.js");
   const css = allStyles();
   for (const [name, spring] of Object.entries(CSS_SPRINGS)) {
     const easing = springEasing(spring);
@@ -96,9 +96,9 @@ test("CSS easing tokens are the generated spring curves", async () => {
 });
 
 test("scripts move at the pace of the styles", async () => {
-  const { curve, forgetPace, milliseconds, pace } = await import("../src/pace.js");
-  const { CSS_SPRINGS, springEasing } = await import("../src/motion.js");
-  const { TIMES } = await import("../src/scale.js");
+  const { curve, forgetPace, milliseconds, pace } = await import("../src/ui/pace.js");
+  const { CSS_SPRINGS, springEasing } = await import("../src/ui/motion.js");
+  const { TIMES } = await import("../src/design/scale.js");
   assert.deepEqual([milliseconds("0.34s"), milliseconds("120ms")], [340, 120]);
   // Without a page the values are those of the first set.
   assert.equal(pace("move"), TIMES.move);
@@ -130,7 +130,7 @@ test("without transparency neither the power menu nor a swiped notification is s
   const styles = await allStyles();
   assert.match(styles, /#app\.no-transparency \.popover-control \.power-menu \{\s*background: rgb\(var\(--menu-tint\)\);/);
   for (const [set, plate] of [["bevel", "rgb(var(--lg-tint))"], ["aquarelle", "var(--app-card-bg)"]]) {
-    const own = await readFile(new URL(`../src/visual-sets/${set}.css`, import.meta.url), "utf8");
+    const own = await readFile(new URL(`../src/design/visual-sets/${set}.css`, import.meta.url), "utf8");
     assert.ok(own.includes(`.popover-control .power-menu {\n  background: ${plate} !important;`), set);
   }
   // In every design what is swiped stays within the notification center.

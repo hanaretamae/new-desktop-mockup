@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { LIGHT_RADIUS, lightGeometry, lightGround, lightHost, lightTarget } from "../src/light.js";
+import { LIGHT_RADIUS, lightGeometry, lightGround, lightHost, lightTarget } from "../src/ui/light.js";
 
 const box = (width, height) => [{ left: 0, top: 0, width, height }, { width, height }];
 

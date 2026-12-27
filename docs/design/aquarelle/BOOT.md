@@ -1,6 +1,6 @@
 # Aquarelle: the start and the end
 
-The Boot Set of the design Aquarelle (`src/boot-sets/aquarelle.js`, form "bands" in `src/paper-screens.js`).
+The Boot Set of the design Aquarelle (`src/session/boot-sets/aquarelle.js`, form "bands" in `src/session/paper-screens.js`).
 
 1. **Black,** and the picture comes up slowly out of it.
 2. **The logo, and the name beside it** in white, both as in [LOOK.md](LOOK.md#logo).

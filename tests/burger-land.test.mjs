@@ -2,12 +2,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { FOES, LEVELS, placeOf, SLING, WORLD, createGame, launch, stepGame } from "../src/burger.js";
-import { SHAPES, footOf, landOf, shapeOf } from "../src/burger-land.js";
-import * as art from "../src/burger-art.js";
-import { inTurn } from "../src/audio.js";
-import { storyLength } from "../src/burger-scenes.js";
-import { STORY_SCORES, storyPart } from "../src/burger-sound.js";
+import { FOES, LEVELS, placeOf, SLING, WORLD, createGame, launch, stepGame } from "../src/burger/burger.js";
+import { SHAPES, footOf, landOf, shapeOf } from "../src/burger/burger-land.js";
+import * as art from "../src/burger/burger-art.js";
+import { inTurn } from "../src/sound/audio.js";
+import { storyLength } from "../src/burger/burger-scenes.js";
+import { STORY_SCORES, storyPart } from "../src/burger/burger-sound.js";
 
 // It is as high as a foe can be thrown, near enough for the fork.
 const high200 = (shape) => shape.some(([far, high]) => far <= 240 && high >= 155);

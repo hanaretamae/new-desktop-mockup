@@ -1,6 +1,6 @@
 # Aurora: the lock screen
 
-The Lock Set of the design Aurora. The lock screen belongs to Horness Shell, not to the login manager, so it has a set of its own. The values are in `src/lock-sets/aurora.js`.
+The Lock Set of the design Aurora. The lock screen belongs to Horness Shell, not to the login manager, so it has a set of its own. The values are in `src/session/lock-sets/aurora.js`.
 
 ## Idea
 

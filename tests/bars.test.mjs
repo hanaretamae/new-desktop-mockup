@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { allStyles } from "./stylesheet.mjs";
 import { readFileSync } from "node:fs";
 
-import { BAR_SIZES, barProperties, defaultBars, normalizeBars } from "../src/bars.js";
-import { FILM_STEP, nextPicture, shownPictures, SCENERY_STEPS, scenerySize, pictureAddress, windowMaterial } from "../src/scenery.js";
-import { heldSwitchKey, nextIndex } from "../src/switcher.js";
+import { BAR_SIZES, barProperties, defaultBars, normalizeBars } from "../src/desktop/bars.js";
+import { FILM_STEP, nextPicture, shownPictures, SCENERY_STEPS, scenerySize, pictureAddress, windowMaterial } from "../src/wallpaper/scenery.js";
+import { heldSwitchKey, nextIndex } from "../src/desktop/switcher.js";
 
 test("sizes of the bars are kept in their range", () => {
   assert.deepEqual(normalizeBars(undefined), defaultBars());

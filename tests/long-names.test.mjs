@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { fitted, runTime, withoutMiddle } from "../src/long-names.js";
+import { fitted, runTime, withoutMiddle } from "../src/ui/long-names.js";
 
 test("a long name loses its middle and keeps its beginning and its ending", () => {
   assert.equal(withoutMiddle("short.md", 20), "short.md");
