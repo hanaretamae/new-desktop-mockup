@@ -20957,6 +20957,27 @@ h2 + .sheet-heading {
   color: inherit;
 }
 
+/* An option with a picture (selectButton): a small one between the check and the words. Such a menu is
+   high and scrolls on a low screen, 8px from its edges (EDGE in select.js). */
+#app .select-menu[popover]:has(.picture) {
+  box-sizing: border-box;
+  max-height: calc(100vh - 16px);
+  overflow: hidden auto;
+}
+
+#app .select-menu .menu-item > .picture {
+  flex: none;
+  width: 88px;
+  margin: 3px 4px 3px 0;
+  border-radius: var(--round-chip);
+}
+
+#app#app .select-menu .menu-item:has(> .picture) {
+  display: flex;
+  align-items: center;
+  height: auto;
+}
+
 #app .select-menu .menu-item.is-active .menu-icon .icon {
   stroke-width: 3;
 }

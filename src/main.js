@@ -35,7 +35,7 @@ import { installAurora } from "./aurora.js";
 import { firmwareDefaults, loadFirmware, saveFirmware } from "./firmware.js";
 import { groundMoves, hidesWallpaper, SCREEN_AREAS, screenSet, useScreenSet } from "./screen-sets.js";
 import { SET_KINDS, THEME_SETS, themeSetOf } from "./theme-sets.js";
-import { iconSetChoice, installSetPreviews, screenSetChoice, soundSetChoice, themeSetChoice, visualSetChoice } from "./set-previews.js";
+import { iconSetChoice, installSetPreviews, screenSetChoice, soundSetChoice, themeSetChoice, themeSetMenu, visualSetChoice } from "./set-previews.js";
 import { installLongNames } from "./long-names.js";
 import { GLASS_COVER, installPictureCards, pictureCard } from "./picture-card.js";
 import { coverUrl } from "./covers.js";
@@ -843,7 +843,8 @@ function wallpaperColors(id = ui.wallpaper) {
 }
 
 // The Theme Sets as pictures, each in the accent colour that comes with its wallpaper
-const themeSetPictures = () => themeSetChoice(themeSetOf(setsInUse()), (wallpaper, tone) => accentForTheme(pickWallpaperAccent(wallpaperColors(wallpaper)) || ACCENT_PRESETS[0].color, tone));
+const accentOfWallpaper = (wallpaper, tone) => accentForTheme(pickWallpaperAccent(wallpaperColors(wallpaper)) || ACCENT_PRESETS[0].color, tone);
+const themeSetPictures = () => themeSetChoice(themeSetOf(setsInUse()), accentOfWallpaper);
 
 // The accent the user chose (wallpaper-derived, a template or a custom
 // colour), adapted to the current theme and set as --accent on #app.
@@ -13533,10 +13534,7 @@ function init() {
       { id: "reset", icon: "reset", label: escapeHtml(t("Reset mockup")) },
       ...["language", "theme"].map((id) => ({ id, icon: CYCLE_CONTROLS[id].icon, label: escapeHtml(t(CYCLE_CONTROLS[id].label)), value: escapeHtml(CYCLE_CONTROLS[id].value()) })),
     ],
-    designs: () => {
-      const used = themeSetOf(setsInUse());
-      return selectButton({ label: t("Theme Set"), otherwise: used ? undefined : t("Custom"), options: THEME_SETS.map(({ id, label }) => ({ text: label, active: id === used, attrs: { "data-theme-set-choice": id } })) });
-    },
+    designs: () => themeSetMenu(themeSetOf(setsInUse()), accentOfWallpaper, t("Custom")),
     selectKey: installSelects(els.session, { reduced: prefersReducedMotion }),
     chooseDesign: async (id) => {
       if (id === themeSetOf(setsInUse())) return;

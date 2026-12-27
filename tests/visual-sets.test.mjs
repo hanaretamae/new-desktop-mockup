@@ -157,7 +157,7 @@ test("a Theme Set names one set of each kind and a wallpaper", async () => {
   const { SOUND_SETS } = await import("../src/sounds.js");
   const { SCREEN_SETS } = await import("../src/screen-sets.js");
   const { WALLPAPERS } = await import("../src/data.js");
-  const { themeSetChoice } = await import("../src/set-previews.js");
+  const { themeSetChoice, themeSetMenu } = await import("../src/set-previews.js");
   const all = { visual: VISUAL_SETS, icon: ICON_SETS, sound: SOUND_SETS, ...SCREEN_SETS };
   assert.deepEqual([...SET_KINDS].sort(), Object.keys(all).sort());
   for (const { id, sets, wallpaper } of THEME_SETS) {
@@ -167,6 +167,10 @@ test("a Theme Set names one set of each kind and a wallpaper", async () => {
     assert.ok(themeSetChoice(id).includes(`data-theme-set-choice="${id}"`));
     assert.ok(themeSetChoice(id, (place, tone) => `${place}-${tone}`).includes(`--design-accent:${wallpaper}-dark"`), "in the accent colour of its wallpaper");
   }
+  const menu = themeSetMenu("pebble", undefined, "Custom");
+  assert.equal(menu.match(/class="menu-item[^>]*>.*?class="picture" aria-hidden="true">/g).length, THEME_SETS.length, "each has a picture in the pull-down menu, too");
+  assert.match(menu, /aria-label="Theme Set: Pebble"/);
+  assert.match(themeSetMenu(null, undefined, "Custom"), /aria-label="Theme Set: Custom"/);
   assert.equal(themeSetOf({ ...THEME_SETS[0].sets, icon: THEME_SETS[1].sets.icon }), null, "a mixture is none of them");
 });
 

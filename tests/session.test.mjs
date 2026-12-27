@@ -343,7 +343,7 @@ test("a Theme Set can be chosen before the computer is on", () => {
   assert.match(view, /off: \(\) =>[\s\S]*?class="session-options">[^\n]*class="session-design"[^\n]*options\.designs\(\)\}<\/span><\/div>/, "among the options at the bottom right");
   const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
   assert.doesNotMatch(css, /\.session-options button/, "the white words of the buttons are not for the menu");
-  assert.match(main, /designs: \(\) => \{[\s\S]{0,120}selectButton\(/, "as a pull-down menu");
+  assert.match(main, /designs: \(\) => themeSetMenu\(/, "as a pull-down menu");
   assert.match(view, /if \(stage === "off"\) options\.selectKey\(event\);/, "with the keys as well");
   assert.match(view, /if \(design\) options\.chooseDesign\(design\);/);
 });

@@ -88,8 +88,9 @@ function track({ label, value, min = 0, max, step = 1, attrs }) {
 // One of several options: the chosen one on a button, all of them in a menu
 // that opens over it. The menu is a popover inside the button's row, so a click
 // on an option arrives where one on a segment does. See select.js.
-const checkedOption = (role) => ({ text, active, attrs }) =>
-  `<button class="${classes("menu-item", active && "is-active")}" type="button" role="${role}"${attributes({ ...attrs, "aria-checked": String(Boolean(active)) })}><span class="menu-icon">${svgIcon("check")}</span><span class="menu-label">${escapeText(text)}</span></button>`;
+// `picture` is markup, as in pictureChoice, and stands before the words.
+const checkedOption = (role) => ({ text, picture, active, attrs }) =>
+  `<button class="${classes("menu-item", active && "is-active")}" type="button" role="${role}"${attributes({ ...attrs, "aria-checked": String(Boolean(active)) })}><span class="menu-icon">${svgIcon("check")}</span>${picture ? `<span class="picture" aria-hidden="true">${picture}</span>` : ""}<span class="menu-label">${escapeText(text)}</span></button>`;
 
 // `otherwise`: what it says when none of the options is the chosen one
 export function selectButton({ label, options, className, otherwise }) {

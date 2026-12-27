@@ -1,7 +1,7 @@
 // Pictures of the sets to choose from, side by side like the wallpapers: a Visual Set
 // as a small desktop, an Icon Set by some of its icons, a Sound Set by the notes of
 // its start, and the buttons to hear one without choosing it.
-import { lightAndDark, pictureChoice, pushButton, settingRow, waitRing } from "./components.js";
+import { lightAndDark, pictureChoice, pushButton, selectButton, settingRow, waitRing } from "./components.js";
 import { shorthornMark } from "./brand.js";
 import { t } from "./i18n.js";
 import { ICON_SETS, appIconArtwork, fileArtwork, svgIcon, tileValues } from "./icons.js";
@@ -14,21 +14,21 @@ import { WALLPAPERS } from "./data.js";
 import { VISUAL_SETS, setAddress } from "./visual-sets.js";
 
 // Where nothing is to be chosen, `chosen` is null: then they are only pictures.
-const choiceOf = (label, kind, sets, chosen = sets[0].id, picture) => pictureChoice({
-  label: t(label),
-  still: chosen === null,
-  options: sets.map((set) => ({ text: set.label, picture: picture(set), active: set.id === chosen, attrs: { [`data-${kind}-set-choice`]: set.id } })),
-});
+const optionsOf = (kind, sets, chosen, picture) => sets.map((set) => ({ text: set.label, picture: picture(set), active: set.id === chosen, attrs: { [`data-${kind}-set-choice`]: set.id } }));
+const choiceOf = (label, kind, sets, chosen = sets[0].id, picture) => pictureChoice({ label: t(label), still: chosen === null, options: optionsOf(kind, sets, chosen, picture) });
 
 export const visualSetChoice = (chosen) => choiceOf("Visual Set", "visual", VISUAL_SETS, chosen, ({ id }) =>
   lightAndDark((tone) => `<i class="wallpaper-scene" data-scene="bloom" data-tone="${tone}"></i><set-preview set="${id}" tone="${tone}"></set-preview>`));
 
 // All that belongs to a design at once: its bar and its window on its wallpaper, with some of its icons in it.
 // `accentOf(wallpaper, tone)` is the accent colour that comes with a wallpaper, for as long as it is taken from there.
-export const themeSetChoice = (chosen, accentOf) => choiceOf("Theme Set", "theme", THEME_SETS, chosen, ({ sets, wallpaper }) => {
+const themeSetPicture = (accentOf) => ({ sets, wallpaper }) => {
   const icons = ICON_SETS.find(({ id }) => id === sets.icon);
   return lightAndDark((tone) => `<i class="theme-picture"${accentOf ? ` style="--design-accent:${accentOf(wallpaper, tone)}"` : ""}><i class="wallpaper-scene" data-scene="${wallpaper}" data-tone="${tone}"></i><set-preview set="${sets.visual}" icons="${sets.icon}" tone="${tone}"><i class="theme-sample">${["folder", "image", "note"].map((name) => fileArtwork(name, undefined, icons)).join("")}</i></set-preview></i>`);
-});
+};
+export const themeSetChoice = (chosen, accentOf) => choiceOf("Theme Set", "theme", THEME_SETS, chosen, themeSetPicture(accentOf));
+// The same in a pull-down menu; `otherwise` is said when the parts belong to different designs
+export const themeSetMenu = (chosen, accentOf, otherwise) => selectButton({ label: t("Theme Set"), otherwise: chosen ? undefined : otherwise, options: optionsOf("theme", THEME_SETS, chosen, themeSetPicture(accentOf)) });
 // What a Theme Set chooses, in words
 export const themeSetParts = ({ sets, wallpaper }) => `${Object.entries(sets).map(([kind, id]) => `${kind}: ${id}`).join(", ")}, wallpaper: ${t(WALLPAPERS.find(({ id }) => id === wallpaper).label)}`;
 

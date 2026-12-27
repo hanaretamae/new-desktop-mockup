@@ -23,7 +23,7 @@ export function syncSelect(select) {
     const active = item.classList.contains("is-active");
     item.setAttribute("aria-checked", String(active));
     if (!active) continue;
-    show(item.textContent);
+    show(item.querySelector(".menu-label").textContent);
   }
 }
 
@@ -46,6 +46,7 @@ export function installSelects(root, { reduced = () => false } = {}) {
     const { left: x, top: y, width, height } = button.getBoundingClientRect();
     menu.style.transformOrigin = `${x + width / 2 - left}px ${y + height / 2 - top}px`;
     chosen.focus({ preventScroll: true });
+    chosen.scrollIntoView({ block: "nearest" });
     if (!reduced(menu)) menu.animate([{ opacity: 0, transform: "scale(0.96)" }, { opacity: 1, transform: "none" }], { duration: pace("short"), easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
   };
 
