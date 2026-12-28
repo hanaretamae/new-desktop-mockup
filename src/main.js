@@ -8181,6 +8181,19 @@ function closeAllBanners() {
   for (const { id } of ui.banners) closeBanner(id);
 }
 
+// The Notification Center has them all, with what was begun as an answer: those that are up fade away at once.
+function clearBannersForList() {
+  for (const { id, stop } of ui.banners) {
+    stop();
+    const element = bannerElement(id);
+    element.inert = true;
+    const gone = () => element.remove();
+    if (prefersReducedMotion()) gone();
+    else element.animate([{ opacity: 1 }, { opacity: 0 }], { duration: pace("short"), easing: curve("apple"), fill: "forwards" }).finished.then(gone, gone);
+  }
+  ui.banners = [];
+}
+
 function handleBannerClick(event) {
   if (handleNoticeTool(event)) return;
   const action = event.target.closest("[data-banner]")?.dataset.banner;
@@ -8707,6 +8720,7 @@ function renderPopover() {
   els.app.classList.toggle("is-island-open", expandedIsland);
 
   if (kind === "control") {
+    if (showsNotices()) clearBannersForList();
     const scope = controlScope();
     els.popover.classList.toggle("is-single", scope !== "all");
     const notices = () => `<section class="control-notifications">

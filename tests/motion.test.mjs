@@ -134,9 +134,20 @@ test("without transparency neither the power menu nor a swiped notification is s
     assert.ok(own.includes(`.popover-control .power-menu {\n  background: ${plate} !important;`), set);
   }
   // In every design what is swiped stays within the notification center.
-  assert.match(styles, /#app \.popover-control \.control-notifications \{\s*overflow: clip;\s*overflow-clip-margin: 10px;/);
+  assert.match(styles, /#app \.popover-control \.control-notifications \{\s*overflow: clip;\s*overflow-clip-margin: var\(--popup-gap\);\s*margin-bottom: -14px;\s*padding-bottom: 14px;/);
   const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
   assert.equal(main.match(/solid: \(\) => els\.app\.classList\.contains\("no-transparency"\)/g).length, 2);
+});
+
+test("the name of the app in its menu has no shadow, as the entries below it", async () => {
+  const [, head] = (await allStyles()).match(/\.popover-app-menu \.popover-menu-head \{([^}]*)\}/);
+  assert.doesNotMatch(head, /text-shadow/);
+});
+
+test("no pop-up of a notification is up while the Notification Center shows them", async () => {
+  const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
+  assert.match(main, /const seenInList = showsNotices\(\);\s*if \(!ui\.control\.focus && !seenInList && /, "a new one does not come up");
+  assert.match(main, /if \(kind === "control"\) \{\s*if \(showsNotices\(\)\) clearBannersForList\(\);/, "one that is up goes");
 });
 
 test("a window grows and shrinks without going past its place, and turns round without a jump", () => {

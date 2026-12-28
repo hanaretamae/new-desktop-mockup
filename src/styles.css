@@ -4962,7 +4962,6 @@ input:focus-visible {
 .popover-app-menu .popover-menu-head {
   padding: 7px 9px 8px;
   color: rgb(var(--ink-rgb) / 0.82);
-  text-shadow: var(--shadow-light-ink);
 }
 
 .popover-app-menu .menu-separator {
@@ -16634,10 +16633,13 @@ sloppy-burger.is-on-figure {
   cursor: inherit;
 }
 
-/* What is swiped aside in the notification center goes behind its edge; 10px are for what stands out of the rows. */
+/* What is swiped aside in the notification center goes behind its edge. That lies as far out as there is room before
+   the Control Center, and a little farther below, where the shadows fall: one that is cut off shows as a box. */
 #app .popover-control .control-notifications {
   overflow: clip;
-  overflow-clip-margin: 10px;
+  overflow-clip-margin: var(--popup-gap);
+  margin-bottom: -14px;
+  padding-bottom: 14px;
 }
 
 #app :is(.banner, .notification-row).is-swiping {
