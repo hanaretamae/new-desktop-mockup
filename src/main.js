@@ -28,7 +28,7 @@ import { PLAYLISTS, TRACKS, stepTrack } from "./music/tracks.js";
 import { changeBehindCurtain, changeWithWave } from "./design/transitions.js";
 import { EPISODES as BURGER_EPISODES, LEVELS as BURGER_LEVELS } from "./burger/burger.js";
 import { burgerHudMarkup, countUp } from "./burger/burger-hud.js";
-import { burgerSession, forgetBurgerBest, installBurger, measureBurgers, keepBurgerSessions, playBurger, pokeBurgerLogo, showBurgerEpisode, showBurgerMovie, showBurgerNest, showBurgerScreen, startBurgerDemo, startBurgerLevel } from "./burger/burger-view.js";
+import { burgerSession, forgetBurgerBest, installBurger, measureBurgers, keepBurgerSessions, playBurger, pokeBurgerLogo, showBurgerEpisode, showBurgerMovie, showBurgerKitchen, showBurgerScreen, startBurgerDemo, startBurgerLevel } from "./burger/burger-view.js";
 import { SYSTEM_LIGHT, glassMark, osName, shapeMark, shorthornMark } from "./design/brand.js";
 import { installAurora } from "./wallpaper/aurora.js";
 import { firmwareDefaults, loadFirmware, saveFirmware } from "./session/firmware.js";
@@ -8584,9 +8584,7 @@ function renderIslandDetailsContent() {
     <button class="island-back" type="button" data-popover-action="close" aria-label="${escapeHtml(t("Close"))}"></button>` : ""}
     ${dynamicRegion}
     ${scope === "island" ? "" : `<section class="island-clock-panel" aria-label="${escapeHtml(t("Calendar and clock"))}">
-      ${hasDynamic
-        ? `<button class="island-clock-now" type="button" data-popover-action="close" title="${escapeHtml(t("Close"))}">${clockMarkup}</button>`
-        : `<div class="island-clock-now">${clockMarkup}</div>`}
+      <div class="island-clock-now">${clockMarkup}</div>
       ${renderMiniCalendar()}
     </section>`}
   </div>`;
@@ -9621,6 +9619,7 @@ function buildShelfItemContextMenu(item, group, inList = false) {
       action: () => commit(State.moveItemToNewWorkspace(state, item)),
     },
   );
+  if (item.type === "window") items.push(null, { label: t("Close window"), icon: "x", leaves: true, action: () => closeWindowAnimated(item.id) });
   if (item.type === "clipboard") items.push(null, { label: t("Remove from shelf"), icon: "trash", danger: true, leaves: true, action: () => commit(State.removeClipboard(state, item.id)) });
   return items;
 }
@@ -12614,13 +12613,13 @@ function bindEvents() {
       owner.querySelector(".burger-card, .is-large, sloppy-burger")?.focus({ preventScroll: true });
       return;
     }
-    const burgerExtra = event.target.closest("[data-burger-nest], [data-burger-demo], [data-burger-movie]");
+    const burgerExtra = event.target.closest("[data-burger-kitchen], [data-burger-demo], [data-burger-movie]");
     if (burgerExtra) {
       const owner = burgerExtra.closest(".window");
       const { windowId } = owner.dataset;
-      const { burgerNest, burgerDemo, burgerMovie } = burgerExtra.dataset;
+      const { burgerKitchen, burgerDemo, burgerMovie } = burgerExtra.dataset;
       handleBurgerSound(windowId, "press");
-      if (burgerNest) showBurgerNest(windowId, Number(burgerNest));
+      if (burgerKitchen) showBurgerKitchen(windowId, Number(burgerKitchen));
       else if (burgerDemo) startBurgerDemo(windowId, Number(burgerDemo));
       else showBurgerMovie(windowId, Number(burgerMovie), "burgerAll" in burgerExtra.dataset);
       owner.querySelector(".burger-page, sloppy-burger")?.focus({ preventScroll: true });

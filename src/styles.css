@@ -10064,16 +10064,6 @@ body {
   -webkit-backdrop-filter: none !important;
 }
 
-#app .popover.is-expanded-island button.island-clock-now {
-  align-items: flex-start;
-  border: 0;
-  border-radius: var(--round-card);
-  background: transparent !important;
-  box-shadow: none !important;
-  font: inherit;
-  text-align: left;
-}
-
 #app .popover.is-expanded-island .island-dynamic-region :is(.island-now-playing, .island-timer-panel) {
   border: 0 !important;
   border-radius: var(--round-panel) !important;
@@ -14668,7 +14658,8 @@ glide-chip {
 /* An episode is a larger card with a picture of its place. */
 .burger-hud .burger-cards.is-episodes {
   bottom: 86px;
-  grid-template-columns: repeat(4, minmax(0, 250px));
+  grid-template-columns: repeat(5, minmax(0, 250px));
+  align-items: start;
   padding-bottom: 8px;
 }
 
@@ -14691,13 +14682,13 @@ glide-chip {
   gap: 12px;
 }
 
-#app .content-burger .burger-extras .burger-button.burger-button.burger-button:is(.is-nest, .is-animees) {
+#app .content-burger .burger-extras .burger-button.burger-button.burger-button:is(.is-kitchen, .is-animees) {
   height: 66px;
   padding: 0 14px;
   border-radius: 20px;
 }
 
-#app .content-burger .burger-extras .burger-button.burger-button.burger-button.is-nest {
+#app .content-burger .burger-extras .burger-button.burger-button.burger-button.is-kitchen {
   background: linear-gradient(#a6dc6a, #5fae3f) !important;
 }
 
@@ -14705,8 +14696,8 @@ glide-chip {
   background: linear-gradient(#8fdcf4, #4db4dc) !important;
 }
 
-#app .content-burger.is-laos .burger-extras .burger-button.burger-button.burger-button.is-nest,
-#app .content-burger .is-laos .burger-extras .burger-button.burger-button.burger-button.is-nest {
+#app .content-burger.is-laos .burger-extras .burger-button.burger-button.burger-button.is-kitchen,
+#app .content-burger .is-laos .burger-extras .burger-button.burger-button.burger-button.is-kitchen {
   background: linear-gradient(#3f9a86, #1f6a5c) !important;
 }
 
@@ -14731,7 +14722,7 @@ glide-chip {
   transition: transform 260ms ease;
 }
 
-.burger-button:hover .burger-sign.is-nest .burger-sign-moves {
+.burger-button:hover .burger-sign.is-kitchen .burger-sign-moves {
   transform: translateY(-4px);
 }
 
@@ -14764,7 +14755,7 @@ burger-poster {
   height: 100%;
 }
 
-/* SloppyBurgerNest: a page of paper that scrolls */
+/* SloppyBurgerKitchen: a page of paper that scrolls */
 .burger-page {
   position: absolute;
   inset: 72px 16px 16px;
@@ -15138,7 +15129,7 @@ burger-poster {
 }
 
 @container (max-width: 520px) {
-  #app .content-burger .burger-extras .burger-button.burger-button.burger-button:is(.is-nest, .is-animees) {
+  #app .content-burger .burger-extras .burger-button.burger-button.burger-button:is(.is-kitchen, .is-animees) {
     padding: 0 8px;
     height: 56px;
   }
@@ -15150,12 +15141,22 @@ burger-poster {
 
 @container (max-width: 940px) {
   .burger-hud .burger-cards.is-episodes {
-    grid-template-columns: repeat(2, minmax(0, 210px));
+    grid-template-columns: repeat(4, minmax(0, 95px));
+    grid-auto-rows: max-content;
     align-content: safe center;
     max-height: calc(100% - 146px);
     overflow-y: auto;
     pointer-events: auto;
     scrollbar-width: none;
+  }
+
+  .burger-hud .burger-cards.is-episodes > .burger-card {
+    grid-column: span 2;
+  }
+
+  /* The last one stands in the middle. */
+  .burger-hud .burger-cards.is-episodes > .burger-card:nth-child(5) {
+    grid-column: 2 / span 2;
   }
 }
 
@@ -15163,6 +15164,10 @@ burger-poster {
   .burger-hud .burger-cards.is-episodes {
     grid-template-columns: minmax(0, 300px);
     justify-content: center;
+  }
+
+  .burger-hud .burger-cards.is-episodes > .burger-card:nth-child(n) {
+    grid-column: auto;
   }
 
   .burger-hud .burger-cards:not(.is-episodes) {
@@ -19601,11 +19606,13 @@ scroll-bar.is-x:is(.is-over, .is-dragged) > i {
   padding-inline: 0;
 }
 
-.shelf-left .shelf-group::before {
+.shelf-left .shelf-group::before,
+.has-shelf-ground .shelf-left .shelf-group::after {
   left: calc(-4px - var(--shelf-edge-inset));
 }
 
-.shelf-right .shelf-group::before {
+.shelf-right .shelf-group::before,
+.has-shelf-ground .shelf-right .shelf-group::after {
   right: calc(-4px - var(--shelf-edge-inset));
 }
 
@@ -26754,6 +26761,90 @@ html.is-covered::after {
 @container window (max-width: 700px) {
   .player-volume {
     display: none;
+  }
+}
+
+/* Its home: what was played last, large, and below it all there is */
+.player-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: var(--app-card-radius);
+  background: var(--app-card-bg);
+  box-shadow: var(--app-card-shadow);
+}
+
+.player-lead.is-cover {
+  grid-template-columns: 150px minmax(0, 1fr);
+}
+
+.player-lead > i {
+  aspect-ratio: 1;
+  border-radius: var(--round-chip);
+  background: var(--cover) center / cover;
+}
+
+.player-lead > div {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.player-lead :is(h2, p) {
+  margin: 0;
+}
+
+.player-lead h2 {
+  font-size: var(--text-title);
+  color: rgb(var(--ink-strong-rgb));
+}
+
+.player-lead :is(small, p) {
+  font-size: var(--text-note);
+  color: var(--ink-muted);
+}
+
+.player-lead .push-button {
+  margin-top: 10px;
+}
+
+.player-shot {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--round-chip);
+  background: #000000;
+}
+
+.player-shot > svg {
+  display: block;
+  width: 100%;
+}
+
+.player-card > .player-shot {
+  margin-bottom: 6px;
+}
+
+/* How far it was played */
+.player-seen {
+  position: absolute;
+  inset: auto 8px 7px;
+  height: 4px;
+  border-radius: var(--round-full);
+  background: linear-gradient(90deg, var(--system-accent) calc(var(--seen) * 100%), rgb(255 255 255 / 0.55) 0);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+
+.music-cards.is-films {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+
+@container window (max-width: 620px) {
+  .player-lead:not(.is-cover) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { FILMS, chapterAt, wordsAt } from "../src/apps/films.js";
-import { MEDIA, createPlayer, mediaTime, playerMarkup } from "../src/apps/player.js";
+import { MEDIA, createPlayer, homeMarkup, mediaTime, playerMarkup } from "../src/apps/player.js";
 import { ALBUMS } from "../src/apps/pictures.js";
 import { createPhotos, photosMarkup, picturesIn } from "../src/apps/photos.js";
 import { filesAt } from "../src/apps/folders.js";
@@ -36,8 +36,22 @@ test("the player is drawn for every film and piece", () => {
 });
 
 test("what the player shows is what was chosen", () => {
-  const player = createPlayer({ entry: (win, entries) => entries[1], windows: () => [], redraw() {} });
+  const player = createPlayer({ entry: (win, entries) => entries[2], windows: () => [], redraw() {} });
   assert.equal(player.shown({ id: "w" }), MEDIA[1].title);
+});
+
+test("the player opens with a home that has everything and goes on where one left off", () => {
+  const film = MEDIA[1];
+  const fresh = homeMarkup();
+  assert.doesNotMatch(fresh, /undefined|NaN|player-seen/);
+  for (const { id } of MEDIA) assert.ok(fresh.includes(`data-own="show" data-value="${id}"`), id);
+  const later = homeMarkup({ places: { [film.id]: 12 }, last: film.id });
+  assert.doesNotMatch(later, /undefined|NaN/);
+  assert.match(later.slice(later.indexOf("player-lead")), new RegExp(`Where you left off</small><h2>${film.title}`));
+  assert.ok(later.includes(`${mediaTime(film.length - 12)} left`));
+  const player = createPlayer({ entry: (win, entries) => entries[0], peeks: () => false, windows: () => [], redraw() {}, read: () => ({ places: { gone: 4, [film.id]: 1e6 }, last: "gone" }) });
+  assert.equal(player.shown({ id: "w" }), "Home");
+  assert.doesNotMatch(player.render({ id: "w" }), /player-seen/, "what is stored but not there any more is left out");
 });
 
 test("every album has pictures, and each of them can be shown large", () => {

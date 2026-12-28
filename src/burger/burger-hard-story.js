@@ -8,7 +8,8 @@ const TURN = Math.PI * 2;
 const ICE = ["#3f7fa6", "#dff4fc"];
 const BAMBOO = ["#46561a", "#b4c558"];
 
-export function hardMovies({ FLOOR, clamp, ease, hop, burger, foe, puffs, drawBigFork, tear }) {
+// What the movies from the third episodes on share
+export function movieHelpers({ FLOOR, clamp, ease, drawBigFork }) {
   const thing = (ctx, kind, x, y, w, h, a = 0) => drawBody(ctx, { kind, x, y, hw: w / 2, hh: h / 2, a, health: 1, maxHealth: 1 });
   const rough = (ctx, kind, x, y, r, time, mood, turn = 0) => drawBody(ctx, { kind, x, y, r, a: turn, layers: 1, cloves: 1, boss: r > 40, health: 1, maxHealth: 1 }, { clock: time, face: faceFor(mood, kind) });
   const streaks = (ctx, time, color, pace = 1700) => {
@@ -36,6 +37,10 @@ export function hardMovies({ FLOOR, clamp, ease, hop, burger, foe, puffs, drawBi
     drawBurger(ctx, type, from + (seat.x - from) * jump + shake, FLOOR - 46 + (seat.y - FLOOR + 46) * jump - Math.sin(jump * Math.PI) * 130, 46, jump * -6.28, { clock: time, face: faceFor(pull > 0.5 ? "strain" : "ready", type) });
   }
 
+  return { thing, rough, streaks, sling };
+}
+
+export function hardMovies({ FLOOR, clamp, ease, hop, burger, puffs, tear, thing, rough, streaks, sling }) {
   // ---------- The deep freeze ----------
 
   // The door of the cold store in the kitchen. `open` from 0 to 1 shows the cold behind it.

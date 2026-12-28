@@ -71,6 +71,32 @@ export const SHAPES = {
     [[12, 90], [22, 160], [58, 176], [70, 228], [140, 258]], // the summit
     [[26, 20], [38, 74], [74, 92], [86, 148], [122, 166], [150, 206]], // grandmother's field
   ],
+  galley: [
+    [[8, 20], [16, 96], [48, 112], [56, 176], [130, 210]], // sacks against the side of the ship
+    [[6, 50], [44, 66], [50, 116], [88, 132], [94, 182], [150, 208]], // three chests
+    [[70, 40], [96, 92], [112, 156], [160, 188]], // the curve of the hull
+    [[4, 34], [20, 42], [24, 76], [40, 84], [44, 118], [60, 126], [64, 160], [120, 192]], // a ladder of steps
+    [[5, 124], [40, 140], [46, 206], [120, 238]], // the boiler
+    [[30, 18], [44, 58], [74, 71], [88, 122], [120, 137], [134, 184], [170, 203]], // coils of rope
+    [[4, 60], [18, 68], [22, 128], [36, 136], [40, 200], [110, 232]], // the foot of a mast
+    [[24, 30], [32, 100], [70, 118], [78, 170], [140, 200]], // crates with nets over them
+    [[80, 64], [90, 128], [130, 148], [140, 190], [180, 210]], // a gangway
+    [[10, 80], [26, 150], [60, 168], [72, 220], [140, 250]], // the bridge of the captain
+    [[36, 24], [48, 84], [84, 102], [92, 160], [150, 188]], // the cook's corner
+  ],
+  lagoon: [
+    [[12, 50], [28, 104], [56, 118], [74, 180], [140, 210]], // a rock at the water
+    [[50, 24], [70, 66], [106, 86], [122, 144], [160, 172]], // sand, then roots
+    [[4, 70], [22, 142], [46, 158], [58, 214], [130, 246]], // the foot of a tower
+    [[20, 28], [30, 78], [62, 94], [72, 146], [108, 164], [150, 202]], // steps in the stone
+    [[8, 110], [38, 126], [52, 192], [120, 224]], // the mouth of a cave
+    [[40, 44], [60, 98], [92, 114], [108, 166], [150, 188]], // boulders with moss
+    [[6, 30], [24, 40], [32, 92], [60, 106], [70, 162], [100, 176], [140, 214]], // a path for goats
+    [[66, 60], [84, 126], [120, 144], [136, 188], [170, 206]], // a long sandbank
+    [[10, 64], [20, 134], [54, 150], [62, 198], [130, 230]], // two pillars
+    [[16, 100], [30, 172], [64, 190], [78, 236], [140, 264]], // under the highest cliff
+    [[30, 34], [44, 88], [80, 106], [94, 158], [150, 186]], // where the pot stands
+  ],
   market: [
     [[5, 42], [40, 58], [45, 100], [80, 116], [85, 158], [120, 174], [125, 216]], // stairs
     [[4, 28], [44, 46], [48, 76], [88, 94], [92, 124], [132, 142], [136, 172], [176, 190]], // broad, low steps
@@ -98,8 +124,8 @@ const THICK = 120;
 const GAP = 154;
 const LEFT = -104;
 
-// Where the land begins at the right: behind what stands or lies there
-export const footOf = (bodies) => Math.min(1076, Math.max(1020, ...bodies.map(({ x, r = 0, w = 0, a = 0, move }) => x + (r || (w / 2) * Math.cos(a)) + (move?.dx ?? 0)).map((end) => end + GAP)));
+// Where the land begins at the right: behind what stands or lies there; `wide`: so much longer is the table
+export const footOf = (bodies, wide = 0) => Math.min(1076 + wide, Math.max(1020 + wide, ...bodies.map(({ x, r = 0, w = 0, a = 0, move }) => x + (r || (w / 2) * Math.cos(a)) + (move?.dx ?? 0)).map((end) => end + GAP)));
 
 // The shape at one end of a level, from its foot on; `index` counts the levels of the place
 export function shapeOf(place, index) {
@@ -110,8 +136,8 @@ export function shapeOf(place, index) {
 }
 
 // The outlines, from the foot outwards, as points of the world
-export function landOf(place, bodies, index = 0) {
-  const foot = footOf(bodies);
+export function landOf(place, bodies, index = 0, wide = 0) {
+  const foot = footOf(bodies, wide);
   const outline = (at, way, which) => shapeOf(place, which).map(([far, high]) => ({ x: at + far * way, y: WORLD.ground - high }));
   return [outline(foot, 1, index), outline(LEFT, -1, index + OTHER_END)];
 }

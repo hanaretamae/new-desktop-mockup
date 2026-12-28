@@ -1,7 +1,7 @@
 // Music and sounds of Sloppy Burger: a picnic rag for a cartoon band,
 // and noises that overdo everything. audio.js plays the scores.
 import { playPiece, playPrepared, playScore, prepareScores } from "../sound/audio.js";
-import { HILLS_SCORE, LAOS_EFFECTS, LAOS_LEVELS, LAOS_TUNES, MARKET_SCORE, RIVER_SCORE } from "./burger-laos-sound.js";
+import { HILLS_SCORE, LAGOON_SCORE, LAOS_EFFECTS, LAOS_LEVELS, LAOS_TUNES, MARKET_SCORE, RIVER_SCORE } from "./burger-laos-sound.js";
 import { EPISODES, FINALE_AT, starAt } from "./burger.js";
 import { STORIES, storyLength } from "./burger-scenes.js";
 import { note } from "../music/compose.js";
@@ -112,6 +112,38 @@ const FREEZER = [
   ["D7", [81, 0, 86, 84, 82, 81, 78, 0]],
   ["Gm", [79, 0, 0, 0, 79, 0, 0, 0]],
 ];
+// The stormy galley: a hornpipe in A minor, three to a beat, as the sea has it. Twelve to a bar, 0 is a rest.
+const GALLEY_CHORDS = { Am: [45, 52, [57, 60, 64]], G: [43, 50, [55, 59, 62]], F: [41, 48, [57, 60, 65]], E7: [40, 47, [56, 59, 62]], C: [48, 43, [55, 60, 64]], Dm: [50, 45, [57, 62, 65]] };
+const GALLEY = [
+  ["Am", [69, 0, 71, 72, 0, 69, 76, 0, 74, 72, 0, 69]],
+  ["G", [67, 0, 69, 71, 0, 67, 74, 0, 71, 67, 0, 0]],
+  ["Am", [69, 0, 71, 72, 0, 74, 76, 0, 77, 76, 0, 72]],
+  ["E7", [71, 0, 72, 71, 0, 68, 64, 0, 0, 0, 0, 0]],
+  ["F", [77, 0, 76, 77, 0, 72, 81, 0, 79, 77, 0, 72]],
+  ["C", [76, 0, 74, 76, 0, 72, 79, 0, 76, 72, 0, 67]],
+  ["Dm", [74, 0, 76, 77, 0, 74, 72, 0, 71, 69, 0, 71]],
+  ["E7", [68, 0, 69, 71, 0, 72, 74, 0, 71, 68, 0, 64]],
+  ["C", [79, 0, 0, 76, 0, 79, 84, 0, 0, 79, 0, 0]],
+  ["G", [83, 0, 81, 79, 0, 74, 79, 0, 0, 74, 0, 0]],
+  ["F", [81, 0, 79, 77, 0, 81, 84, 0, 83, 81, 0, 77]],
+  ["Am", [76, 0, 0, 72, 0, 76, 81, 0, 0, 76, 0, 0]],
+  ["Dm", [77, 0, 77, 74, 0, 77, 81, 0, 77, 74, 0, 69]],
+  ["Am", [76, 0, 76, 72, 0, 76, 79, 0, 76, 72, 0, 69]],
+  ["E7", [71, 72, 71, 68, 71, 74, 76, 74, 71, 68, 64, 68]],
+  ["Am", [69, 0, 0, 76, 0, 0, 69, 0, 0, 0, 0, 0]],
+];
+// Its master: the watch is called, pipes and drums, and the deck goes up and down
+const CAPTAIN_CHORDS = { Gm: [43, 50, [58, 62, 67]], Eb: [51, 46, [58, 63, 67]], F: [41, 48, [57, 60, 65]], D7: [38, 45, [57, 60, 66]] };
+const CAPTAIN = [
+  ["Gm", [79, 79, 79, 82, 0, 79, 74, 0, 74, 79, 0, 0]],
+  ["F", [77, 77, 77, 81, 0, 77, 72, 0, 72, 77, 0, 0]],
+  ["Eb", [79, 0, 77, 75, 0, 79, 82, 0, 81, 79, 0, 75]],
+  ["D7", [78, 0, 79, 81, 0, 78, 74, 74, 74, 74, 0, 0]],
+  ["Gm", [86, 0, 84, 82, 0, 79, 82, 0, 81, 79, 0, 74]],
+  ["Eb", [87, 0, 86, 82, 0, 79, 84, 0, 82, 79, 0, 75]],
+  ["D7", [81, 82, 81, 78, 81, 78, 74, 78, 74, 72, 74, 78]],
+  ["Gm", [79, 0, 0, 67, 67, 67, 79, 0, 0, 0, 69, 72]],
+];
 // The title: a mambo in D minor, hot from the kitchen. The brass calls in one
 // bar, pans and glasses answer in the next.
 const TITLE_CHORDS = { Dm: [38, 45, [62, 65, 69]], Gm: [43, 38, [62, 67, 70]], A7: [45, 40, [61, 64, 67]], E7: [40, 47, [62, 64, 68]] };
@@ -134,9 +166,9 @@ const TITLE = [
   ["A7", [0, 0, 73, 0, 73, 0, 0, 0]],
 ];
 // The list of levels has the rag easier and on mallets, the levels with the whole band.
-export const TUNES = { title: { beat: 0.31, arrange: titleBar }, menu: { beat: 0.52, band: false }, play: { beat: 0.4, band: true }, boss: { beat: 0.35, arrange: bossBar }, secret: { beat: 0.5, arrange: secretBar }, kitchen: { beat: 0.38, band: true, arrange: kitchenBar }, kitchenMenu: { beat: 0.5, band: false, arrange: kitchenBar }, chef: { beat: 0.46, arrange: chefBar }, freezer: { beat: 0.36, band: true, arrange: freezerBar }, freezerMenu: { beat: 0.48, band: false, arrange: freezerBar }, ...LAOS_TUNES };
+export const TUNES = { title: { beat: 0.31, arrange: titleBar }, menu: { beat: 0.52, band: false }, play: { beat: 0.4, band: true }, boss: { beat: 0.35, arrange: bossBar }, secret: { beat: 0.5, arrange: secretBar }, kitchen: { beat: 0.38, band: true, arrange: kitchenBar }, kitchenMenu: { beat: 0.5, band: false, arrange: kitchenBar }, chef: { beat: 0.46, arrange: chefBar }, freezer: { beat: 0.36, band: true, arrange: freezerBar }, freezerMenu: { beat: 0.48, band: false, arrange: freezerBar }, galley: { beat: 0.5, band: true, arrange: galleyBar }, galleyMenu: { beat: 0.62, band: false, arrange: galleyBar }, captain: { beat: 0.46, bars: CAPTAIN.length, arrange: captainBar }, ...LAOS_TUNES };
 // By the place of an episode: its levels, their list, its bosses
-const PLACE_TUNES = { picnic: ["play", "menu", "boss"], kitchen: ["kitchen", "kitchenMenu", "chef"], mekong: ["mekong", "mekongMenu", "laosBoss"], market: ["market", "marketMenu", "laosBoss"], freezer: ["freezer", "freezerMenu", "boss"], hills: ["hills", "hillsMenu", "laosBoss"] };
+const PLACE_TUNES = { picnic: ["play", "menu", "boss"], kitchen: ["kitchen", "kitchenMenu", "chef"], mekong: ["mekong", "mekongMenu", "laosBoss"], market: ["market", "marketMenu", "laosBoss"], freezer: ["freezer", "freezerMenu", "boss"], hills: ["hills", "hillsMenu", "laosBoss"], galley: ["galley", "galleyMenu", "captain"], lagoon: ["lagoon", "lagoonMenu", "laosBoss"] };
 const tunesOf = (episode) => PLACE_TUNES[EPISODES[episode].place];
 export const levelTune = ({ secret, boss, episode }) => (secret ? (EPISODES[episode].game === "laos" ? "laosSecret" : "secret") : tunesOf(episode)[boss ? 2 : 0]);
 // While the levels of an episode are listed
@@ -248,6 +280,62 @@ function freezerBar(beat, index, band) {
     if (!key) return;
     score.push(note("glass", at(step), key + 12, beat * 1.3, 0.1, { pan: 0.2 }), note("mallet", at(step), key, beat * 0.8, 0.1));
     if (band && bar >= 8) score.push(note("brass", at(step), key - 12, beat * 0.5, 0.11, { pan: -0.2 }));
+  });
+  return score;
+}
+
+// A squeeze box: two reeds on every key that are not quite in tune, and it breathes
+const reeds = (at, key, len, gain, pan = 0) => [note("khaen", at, key, len, gain, { pan }), note("khaen", at, key + 0.12, len, gain * 0.6, { pan: pan + 0.2 })];
+
+function galleyBar(beat, index, band) {
+  const bar = index % GALLEY.length;
+  const [chord, melody] = GALLEY[bar];
+  const [root, fifth, stab] = GALLEY_CHORDS[chord];
+  const at = (third) => (third * beat) / 3;
+  const score = [];
+  // Oom on the beat, pah on the last third: that is how a deck sways.
+  for (const [third, key] of [[0, root], [6, fifth]]) score.push(note("tuba", at(third), key, beat * 0.8, 0.24));
+  for (const third of band ? [2, 3, 5, 8, 9, 11] : [3, 9]) stab.forEach((key, voice) => score.push(note("banjo", at(third), key + 12, beat * 0.28, third % 3 ? 0.035 : 0.055, { pan: (voice - 1) * 0.5 })));
+  // Waves go by outside, one every two bars.
+  if (bar % 2 === 0) score.push(note("noise", 0, 420, beat * 4, 0.03, { to: 1300, q: 0.7, pan: -0.5 }));
+  if (band) {
+    // A heel on the planks, a bucket and spoons
+    for (const third of [0, 6]) score.push(note("drum", at(third), 40, 0.2, 0.3, { to: 27 }));
+    for (const third of [3, 9]) score.push(note("noise", at(third), 1700, 0.09, 0.14), note("drum", at(third), 55, 0.1, 0.14, { to: 48 }));
+    for (let third = 0; third < 12; third += 1) if (third % 3) score.push(note("noise", at(third), 6400, 0.03, third % 3 === 2 ? 0.06 : 0.03, { q: 3, pan: 0.4 }));
+    if (bar % 8 === 0) score.push(note("noise", 0, 7000, 1.3, 0.1, { pan: -0.3 }));
+    if (bar % 8 === 7) for (let hit = 0; hit < 6; hit += 1) score.push(note("drum", at(6 + hit), 50 - (hit % 3) * 4, 0.14, 0.14 + hit * 0.025, { to: 38 }));
+  }
+  melody.forEach((key, third) => {
+    if (!key) return;
+    let long = 1;
+    while (long < 5 && third + long < 12 && !melody[third + long]) long += 1;
+    const len = (long * beat) / 3;
+    if (!band) return score.push(note("mallet", at(third), key, beat * 0.7, 0.12, { pan: 0.2 }), ...reeds(at(third), key - 12, len * 0.92, 0.022, -0.2));
+    score.push(...reeds(at(third), key, len * 0.92, 0.055, -0.15), ...reeds(at(third), key - 12, len * 0.92, 0.026, 0.1));
+    // Fiddle strings double it, and up on deck somebody whistles along.
+    score.push(note("banjo", at(third), key, beat * 0.3, 0.09, { pan: 0.35 }));
+    if (bar >= 8 && bar < 12) score.push(note("whistle", at(third), key + 12, len * 0.85, 0.045, { pan: 0.3 }));
+  });
+  return score;
+}
+
+function captainBar(beat, index) {
+  const bar = index % CAPTAIN.length;
+  const [chord, melody] = CAPTAIN[bar];
+  const [root, fifth, stab] = CAPTAIN_CHORDS[chord];
+  const at = (third) => (third * beat) / 3;
+  const score = [];
+  for (const [third, key] of [[0, root], [2, root], [3, fifth], [6, root], [8, root], [9, fifth]]) score.push(note("tuba", at(third), key - 12, beat * 0.3, third % 3 ? 0.18 : 0.26));
+  for (const third of [0, 5, 6, 11]) score.push(note("drum", at(third), 38, 0.24, 0.34, { to: 25 }));
+  for (const third of [3, 9]) score.push(note("noise", at(third), 1900, 0.16, 0.2), note("noise", at(third), 5200, 0.09, 0.09));
+  // The drummer calls all hands.
+  for (let third = 0; third < 12; third += 1) score.push(note("noise", at(third), 2600, 0.035, third % 3 ? 0.05 : 0.09, { q: 1.4, pan: 0.35 }));
+  for (const third of [0, 6]) stab.forEach((key, voice) => score.push(note("brass", at(third), key, beat * 0.5, 0.06, { pan: (voice - 1) * 0.7 })));
+  if (bar % 4 === 0) score.push(note("glass", 0, 86, 1.4, 0.13), note("glass", at(1), 86, 1.2, 0.1), note("noise", 0, 6500, 1.6, 0.13, { pan: -0.3 }));
+  if (bar % 2) score.push(note("noise", at(6), 500, beat * 2, 0.07, { to: 2600, q: 0.8, pan: 0.5 }));
+  melody.forEach((key, third) => {
+    if (key) score.push(note("brass", at(third), key - 12, beat * 0.3, 0.14, { pan: -0.15 }), ...reeds(at(third), key, beat * 0.3, 0.04, 0.25));
   });
   return score;
 }
@@ -390,8 +478,9 @@ export const EFFECTS = {
   episode1: [...bell(0.98), oom(0, 36), ...pah(0.2, [64, 67, 72]), oom(0.4, 43), ...pah(0.6, [64, 67, 72]), ...[[0, 76], [0.2, 79], [0.32, 76], [0.52, 72], [0.72, 79], [0.8, 84]].flatMap(([at, key]) => [note("brass", at, key - 12, 0.16, 0.14), note("mallet", at, key, 0.3, 0.1)])],
   episode2: [...bell(0.95), ...[41, 45, 48, 50].map((key, step) => oom(step * 0.19, key - 12)), ...[0.12, 0.31, 0.5, 0.69].flatMap((at) => pah(at, [57, 60, 65], 0.08)), ...[[0, 72], [0.19, 69], [0.31, 72], [0.5, 74], [0.57, 72], [0.76, 77]].flatMap(([at, key]) => [note("brass", at, key - 12, 0.16, 0.14), note("mallet", at, key, 0.3, 0.1)])],
   episode3: [note("noise", 0, 900, 0.9, 0.12, { to: 4200, q: 2 }), oom(0.1, 31), oom(0.7, 38), ...[[0.1, 79], [0.28, 74], [0.46, 82], [0.55, 81], [0.7, 79], [0.95, 91]].flatMap(([at, key]) => [note("glass", at, key + 12, 0.7, 0.12), note("mallet", at, key, 0.3, 0.1)])],
+  episode4: [...bell(0), ...bell(0.16, 0.09), note("noise", 0, 500, 1.1, 0.12, { to: 2200, q: 0.8 }), oom(0.1, 33), oom(0.6, 40), ...[[0.1, 69], [0.27, 71], [0.35, 72], [0.52, 69], [0.6, 76], [0.77, 74], [0.85, 81]].flatMap(([at, key]) => [note("brass", at, key - 12, 0.15, 0.13), note("mallet", at, key, 0.3, 0.1)])],
   // The secret one comes last.
-  episode4: [...bell(1), oom(0, 33, 0.24, 0.16), oom(0.42, 40, 0.24, 0.16), ...[[0, 69], [0.25, 72], [0.5, 76], [0.66, 75], [0.75, 76]].flatMap(([at, key]) => [note("glass", at, key + 12, 0.6, 0.12), note("mallet", at, key, 0.3, 0.1)])],
+  episode5: [...bell(1), oom(0, 33, 0.24, 0.16), oom(0.42, 40, 0.24, 0.16), ...[[0, 69], [0.25, 72], [0.5, 76], [0.66, 75], [0.75, 76]].flatMap(([at, key]) => [note("glass", at, key + 12, 0.6, 0.12), note("mallet", at, key, 0.3, 0.1)])],
   // A string is wound up
   stretch: [note("banjo", 0, 48, 0.09, 0.22, { to: 50 })],
   // The band lets go: a twang, a run up the mallets and a whistle that flies along
@@ -414,6 +503,18 @@ export const EFFECTS = {
   flap: [...crunch(0, 0.09), note("banjo", 0, 67, 0.09, 0.2, { to: 72, pan: -0.4 }), note("banjo", 0.085, 72, 0.1, 0.2, { to: 79, pan: 0.4 }), note("mallet", 0.085, 84, 0.18, 0.1), tap(0, 55, 0.2, 0.08, 48), tap(0.085, 57, 0.2, 0.08, 50)],
   // Down the whistle, into the tuba
   flop: [...squelch(0.33, 0.4), swoop(0, 91, 55, 0.34, 0.16), ...run("banjo", [79, 76, 72, 69, 67, 64], 0.05, 0.09, 0.12), oom(0.33, 36, 0.3, 0.3)],
+  // The table goes over: a slide of the brass, plates that wander, and a sea behind them
+  tilt: [note("brass", 0, 48, 0.5, 0.18, { to: 60 }), swoop(0.02, 62, 81, 0.5, 0.08), note("noise", 0.1, 480, 1.1, 0.26, { to: 2400, q: 0.7 }), ...run("glass", [79, 81, 84, 81, 86, 84, 88], 0.09, 0.14, 0.08, 0.16), ...run("drum", [41, 43, 45, 47, 45, 43], 0.12, 0.16, 0.2, 0.2), note("tuba", 0.5, 43, 0.7, 0.24, { to: 36 })],
+  // Four bells: the watch, and what hangs comes down
+  bell: [...[0, 0.17].flatMap((at) => [note("glass", at, 86, 1.6, 0.2 - at * 0.3), note("glass", at, 93, 0.9, 0.08), note("mallet", at, 74, 0.2, 0.12)]), tap(0, 62, 0.2, 0.06, 56)],
+  // The captain is offended, all over the room
+  salvo: [...Array.from({ length: 13 }, (_, grain) => note("mallet", grain * 0.045 + (grain % 3) * 0.012, 72 + ((grain * 5) % 17), 0.06, 0.2 - grain * 0.007, { pan: grain % 2 ? 0.6 : -0.6 })), ...run("drum", [57, 60, 55, 62, 57, 60], 0.09, 0.06, 0.24), note("noise", 0, 2400, 0.12, 0.3, { to: 700 }), note("tuba", 0, 48, 0.3, 0.26, { to: 41 })],
+  popcorn: [note("mallet", 0, 84, 0.07, 0.2), note("mallet", 0.03, 79, 0.06, 0.12, { pan: 0.4 }), ...crunch(0, 0.07)],
+  crate: [...crunch(0, 0.2), tap(0, 50, 0.38, 0.14, 38), note("mallet", 0.01, 62, 0.1, 0.2), note("mallet", 0.06, 57, 0.12, 0.16, { pan: 0.4 }), note("banjo", 0.03, 55, 0.08, 0.12)],
+  // Staves fall apart, and the hoop rolls away.
+  barrel: [tap(0, 45, 0.44, 0.24, 33), ...run("mallet", [64, 60, 57, 55], 0.05, 0.12, 0.18), ...[0.16, 0.3, 0.41, 0.49, 0.55].map((at, turn) => note("glass", at, 79 + (turn % 2), 0.09, 0.09 - turn * 0.012, { pan: turn * 0.15 }))],
+  // The cob is bare: the last salvo, and down goes the flag
+  corn: [...Array.from({ length: 22 }, (_, grain) => note("mallet", grain * 0.04, 67 + ((grain * 7) % 24), 0.06, 0.17, { pan: grain % 2 ? 0.7 : -0.7 })), ...chord("brass", 0, [55, 58, 62, 67], 0.3, 0.16), note("toon", 0.2, 62, 1, 0.34, { to: 38 }), ...[0.9, 1.06].map((at) => note("glass", at, 86, 1.5, 0.16)), note("brass", 0.95, 55, 0.7, 0.2, { to: 43, wobble: [6, 70] }), ...boom(1.4, 0.8)],
   // The whole bottom of the band at once
   quake: [...sizzle(0.2, 0.8, 0.09), ...boom(0, 0.9), oom(0, 31, 0.36, 0.7), ...run("drum", [43, 41, 40, 38, 36, 36], 0.09, 0.2, 0.26, 0.12), ...chord("brass", 0, [43, 50, 55], 0.4, 0.12)],
   // A find: up the mallets into a chord of brass and bells
@@ -459,10 +560,10 @@ export const EFFECTS = {
 // Brings all of them to the front, with the music a step behind.
 const MUSIC_LEVEL = 0.6;
 const EFFECT_LEVEL = 2.4;
-export const LEVELS = { press: 2, stretch: 3, drop: 3, quake: 1.7, blast: 2, eggplant: 1, pumpkin: 1.1, boss: 1.1, episode1: 1.5, episode2: 1.5, episode3: 1.8, episode4: 2, firework: 1.5, won1: 0.75, won2: 0.75, won3: 0.75, lost: 1 };
-const GAPS = { ice: 45, gong: 90, kheua: 60, lime: 50, phet: 50, spicy: 80, bamboo: 45, basket: 45, lantern: 60, gone: 120, pop: 50, garlic: 50, snap: 40, toast: 120, bounce: 90, blast: 60, pickle: 60, splat: 70, wafer: 45, cheese: 45, stretch: 45 };
+export const LEVELS = { press: 2, stretch: 3, drop: 3, quake: 1.7, blast: 2, eggplant: 1, pumpkin: 1.1, boss: 1.1, episode1: 1.5, episode2: 1.5, episode3: 1.8, episode4: 1.7, episode5: 2, corn: 1.1, firework: 1.5, won1: 0.75, won2: 0.75, won3: 0.75, lost: 1 };
+const GAPS = { crate: 45, barrel: 60, popcorn: 90, balloon: 60, ride: 80, ice: 45, gong: 90, kheua: 60, lime: 50, phet: 50, spicy: 80, bamboo: 45, basket: 45, lantern: 60, gone: 120, pop: 50, garlic: 50, snap: 40, toast: 120, bounce: 90, blast: 60, pickle: 60, splat: 70, wafer: 45, cheese: 45, stretch: 45 };
 // How much the speed varies from one to the next, in sounds that repeat
-const SPREAD = { ice: 0.1, gong: 0.03, bamboo: 0.12, basket: 0.1, lantern: 0.08, kheua: 0.05, lime: 0.06, phet: 0.06, firework: 0.14, splat: 0.1, wafer: 0.12, cheese: 0.1, stretch: 0.06, pickle: 0.05, garlic: 0.06, pop: 0.08, flap: 0.05, bounce: 0.05 };
+const SPREAD = { crate: 0.1, barrel: 0.08, popcorn: 0.06, balloon: 0.07, ice: 0.1, gong: 0.03, bamboo: 0.12, basket: 0.1, lantern: 0.08, kheua: 0.05, lime: 0.06, phet: 0.06, firework: 0.14, splat: 0.1, wafer: 0.12, cheese: 0.1, stretch: 0.06, pickle: 0.05, garlic: 0.06, pop: 0.08, flap: 0.05, bounce: 0.05 };
 const played = {};
 
 // Renders the effects ahead, so that many at once cost nothing.
@@ -595,8 +696,48 @@ const FREEZER_SCORE = [
   ...run("glass", [103, 91, 100, 88, 98, 86, 95, 84, 91], 0.07, 0.4, 0.1, HAIL + 0.05),
   ...[[1.5, [55, 62, 67]], [1.8, [55, 62, 67]], [2.1, [57, 60, 66, 72]]].flatMap(([at, keys]) => [...chord("brass", HAIL + at, keys, at > 2 ? 0.95 : 0.2, 0.16), note("drum", HAIL + at, 38, 0.3, 0.4, { to: 26 })]),
 ];
+const [HOLD, TRACK, TRIDENT, STORM, HEEL] = STORIES[8];
+const galley = (bars, at) => Array.from({ length: bars }, (_, bar) => shift(barScore("galley", bar), at + bar * barLength("galley"))).flat();
+const GALLEY_SCORE = [
+  // The rag, and then a gun goes off. Popcorn patters down, a barrel rumbles away.
+  ...shift(barScore("menu", 0), 0.1, ({ at }) => at < 0.9),
+  ...boom(1.1, 0.5),
+  ...shift(EFFECTS.salvo, 1.1),
+  ...run("mallet", [84, 79, 88, 81, 86, 76, 91, 83, 79, 88, 74, 81], 0.12, 0.08, 0.1, 1.7),
+  ...run("drum", Array.from({ length: 14 }, (_, turn) => 40 + (turn % 2) * 3), 0.13, 0.14, 0.2, 2.95),
+  // Below deck: timber creaks, the hornpipe comes through the planks, a bell and laughter
+  note("noise", HOLD, 380, 2.4, 0.12, { to: 1200, q: 0.8 }),
+  note("banjo", HOLD + 0.3, 40, 0.9, 0.14, { to: 47, wobble: [19, 120] }),
+  ...run("drum", [38, 40, 38, 40, 38, 40, 38], 0.17, 0.14, 0.18, HOLD + 0.1),
+  ...run("glass", [84, 88, 91, 96], 0.07, 0.6, 0.12, HOLD + 1.85),
+  ...shift(EFFECTS.bell, HOLD + 2.6),
+  ...[0, 1, 2, 3, 4].map((laugh) => note("tuba", HOLD + 3 + laugh * 0.17, 50 - laugh * 2, 0.14, 0.3)),
+  // Tears, until the bucket rattles
+  ...[57, 56, 55].map((key, index) => note("brass", TRACK + 0.2 + index * 0.34, key, 0.32, 0.2, { to: key - 1, wobble: [6, 50] })),
+  ...run("drum", [55, 52, 55, 52, 55, 52], 0.09, 0.07, 0.18, TRACK + 1.1),
+  ...squelch(TRACK + 1.7, 0.3),
+  swoop(TRACK + 1.7, 67, 88, 0.4, 0.12),
+  ...run("mallet", [69, 71, 72, 76, 81], 0.09, 0.3, 0.14, TRACK + 2.2),
+  ...run("drum", [38, 38, 41, 38, 38, 41, 43, 45], 0.15, 0.18, 0.28, TRACK + 2.9),
+  // The trident, the band, the pull
+  note("drum", TRIDENT + 0.45, 38, 0.5, 0.5, { to: 22 }),
+  note("glass", TRIDENT + 0.45, 84, 1.1, 0.16),
+  ...squelch(TRIDENT + 0.5, 0.2),
+  spring(TRIDENT + 0.95, 45, 57, 0.4, 0.3),
+  note("whistle", TRIDENT + 1.3, 67, 0.8, 0.15, { to: 84 }),
+  ...run("banjo", [40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60], 0.18, 0.12, 0.2, TRIDENT + 2.4),
+  // Through the hold with all hands
+  spring(STORM, 40, 57, 0.6, 0.4),
+  note("noise", STORM, 400, 3.6, 0.22, { to: 5200 }),
+  ...galley(2, STORM + 0.05).filter(({ at }) => at < HEEL - 0.05),
+  // Over it goes: everything slides, comes to rest, and somebody asks for this dance
+  ...boom(HEEL, 1.1),
+  ...shift(EFFECTS.tilt, HEEL + 0.1),
+  ...run("glass", [96, 88, 91, 84, 86, 79], 0.07, 0.4, 0.1, HEEL + 0.2),
+  ...[[1.6, [57, 60, 64]], [1.9, [57, 60, 64]], [2.2, [56, 62, 64, 71]]].flatMap(([at, keys]) => [...chord("brass", HEEL + at, keys, at > 2 ? 0.95 : 0.2, 0.16), note("drum", HEEL + at, 38, 0.3, 0.4, { to: 26 })]),
+];
 // By episode
-export const STORY_SCORES = [FIRST_SCORE, SECOND_SCORE, null, RIVER_SCORE, MARKET_SCORE, null, FREEZER_SCORE, HILLS_SCORE];
+export const STORY_SCORES = [FIRST_SCORE, SECOND_SCORE, null, RIVER_SCORE, MARKET_SCORE, null, FREEZER_SCORE, HILLS_SCORE, GALLEY_SCORE, LAGOON_SCORE];
 
 // The music of a movie in pieces of a second, each with the notes that begin in it; null after the end
 export function storyPart(story, index) {

@@ -2,15 +2,15 @@
 // burger.js. The stage is a <sloppy-burger data-window="…"> element, which
 // paints itself wherever it is put, so thumbnails and copies show the game
 // as it stands.
-import { BUBBLE_SECONDS, liftedWhere, POKE_SECONDS, RICE_LIFT, RICE_SECONDS, drawBody, drawBottle, drawBurger, drawHold, drawLand, drawPot, PLACES, drawRice, drawSteam, drawString, drawTitle, drawWind, paintFor, riceTime, shape, titleFigure, titleFigureAt, titleWhere } from "./burger-art.js";
-import { HOME, VIEW, lookAt, moveCamera, throughCamera } from "./burger-camera.js";
+import { BUBBLE_SECONDS, liftedWhere, POKE_SECONDS, RICE_LIFT, RICE_SECONDS, drawBody, drawBottle, drawBurger, drawHold, drawLand, drawLines, drawNoodle, drawPot, PLACES, drawRice, drawSteam, drawString, drawTitle, drawWind, paintFor, riceTime, shape, SWING_SECONDS, titleFigure, titleFigureAt, titleTilt, titleWhere } from "./burger-art.js";
+import { VIEW, homeOf, lookAt, moveCamera, throughCamera } from "./burger-camera.js";
 import { isNewTo, STORIES, storyLength } from "./burger-scenes.js";
 import { MELT_SECONDS, drawMelt, drawStory, stillTime } from "./burger-story.js";
 import { blinks, burgerMood, createFeelings, faceFor, feel, foeMood, gaze, hasFace, isMoved, nameOf, pullOf, seedOf } from "./burger-faces.js";
 import { MOVE_NAMES, drawMoves, runMoves, startMove } from "./burger-moves.js";
-import { NEST } from "./burger-nest.js";
+import { WALKTHROUGH } from "./burger-kitchen.js";
 import { OPENED, PRESSED, STACK_MS, WRAP_MS, logoLayers, logoMove } from "./burger-logo.js";
-import { bossHealth, BURGERS, EPISODES, FINALE_AT, LEVELS, episodesOf, SLING, STICKY, WORLD, clampPull, createGame, flightPath, hasMovers, FOES, keepBest, landIndex, launch, nextLevel, placeOf, readBest, starsFor, stepGame, storedBest, useAbility, waitingBurgers } from "./burger.js";
+import { bossHealth, BURGERS, EPISODES, FINALE_AT, LEVELS, episodesOf, SLING, STICKY, WORLD, clampPull, createGame, flightPath, hasMovers, FOES, keepBest, landIndex, launch, nextLevel, placeOf, readBest, starsFor, stepGame, storedBest, tiltOf, useAbility, waitingBurgers } from "./burger.js";
 
 const REST = { dx: 0, dy: 0 };
 const AIM = { dx: -86, dy: 34 }; // where the keyboard starts to aim
@@ -76,7 +76,7 @@ function saveProgress(change) {
 export const isLevelOpen = (index) => !LEVELS[index].secret || progress.found.includes(LEVELS[index].from);
 export const isEpisodeOpen = (episode) => Boolean(EPISODES[episode]) && LEVELS.some((level, index) => level.episode === episode && isLevelOpen(index));
 // How a level is cleared with the fewest burgers: for each its angle and the frame in which it uses its ability (0: never)
-export const nestOf = (index) => NEST[LEVELS[index].name];
+export const shotsOf = (index) => WALKTHROUGH[LEVELS[index].name];
 // The one after a level, or null at the end of an episode and before a secret nobody has found
 export function nextOpenLevel(index) {
   const next = nextLevel(index);
@@ -105,10 +105,11 @@ export function playBurger(windowId) {
   burgerSession(windowId).begins = true;
 }
 
-// screen: "title", "story" (the movie of an episode), "episodes" and "levels" (choose one), "nest" (how each level is
+// screen: "title", "story" (the movie of an episode), "episodes" and "levels" (choose one), "kitchen" (how each level is
 // cleared), "animees" (all movies) or "play".
 function createSession(levelIndex, screen = "play", episode = LEVELS[levelIndex].episode) {
-  return { screen, episode, game: createGame(levelIndex), pull: { ...REST }, aiming: false, drops: [], stains: [], labels: [], blasts: [], sparks: [], moves: [], show: null, demo: null, cinema: null, jiggle: 0, shake: 0, twang: null, pokes: {}, logo: 0, found: -9, camera: HOME, stay: false, clock: 0, record: false, feelings: createFeelings(), beat: 0, shut: false, frame: 0, last: 0 };
+  const game = createGame(levelIndex);
+  return { screen, episode, game, pull: { ...REST }, aiming: false, drops: [], stains: [], labels: [], blasts: [], sparks: [], moves: [], show: null, demo: null, cinema: null, jiggle: 0, shake: 0, twang: null, pokes: {}, logo: 0, found: -9, camera: homeOf(game.wide), stay: false, clock: 0, record: false, feelings: createFeelings(), beat: 0, shut: false, frame: 0, last: 0 };
 }
 
 export function burgerSession(windowId) {
@@ -130,18 +131,18 @@ export function startBurgerLevel(windowId, levelIndex, melting = false) {
   options.onChange(windowId);
 }
 
-// A level plays itself, as its entry in the Nest says. Nothing of it counts.
+// A level plays itself, as its entry in the Kitchen says. Nothing of it counts.
 export function startBurgerDemo(windowId, levelIndex) {
   startBurgerLevel(windowId, levelIndex);
-  burgerSession(windowId).demo = { shots: nestOf(levelIndex), shot: 0, frame: 0, settled: 0, wait: LEVELS[levelIndex].boss && !options.reduced() ? 1.6 : 0.7, aim: 0, left: 0 };
+  burgerSession(windowId).demo = { shots: shotsOf(levelIndex), shot: 0, frame: 0, settled: 0, wait: LEVELS[levelIndex].boss && !options.reduced() ? 1.6 : 0.7, aim: 0, left: 0 };
   run(windowId);
   options.onChange(windowId);
 }
 
 // The walkthrough at the page of an episode
-export function showBurgerNest(windowId, episode) {
+export function showBurgerKitchen(windowId, episode) {
   burgerSession(windowId).episode = episode;
-  showBurgerScreen(windowId, "nest");
+  showBurgerScreen(windowId, "kitchen");
 }
 
 // Movies on demand: one, or with `all` that one and all that follow it
@@ -246,7 +247,7 @@ const HOLD_SECONDS = 0.35;
 export const shotPull = (degrees) => ({ dx: -Math.cos((degrees * Math.PI) / 180) * SLING.reach, dy: Math.sin((degrees * Math.PI) / 180) * SLING.reach });
 
 // With the measuring fork spatulas and wheels wait for the shot, and what still sways or rolls is held after as long
-// as in the Nest, so that the shot meets the same.
+// as in the Kitchen, so that the shot meets the same.
 const SETTLE_SECONDS = 5;
 function measuredStep(session, seconds) {
   const { game } = session;
@@ -322,6 +323,7 @@ function run(windowId) {
       if (["bounce", "toast"].includes(event.type)) session.jiggle = 0.6;
       if (event.type === "quake") session.shake = 0.4;
       if (event.type === "press" && !options.reduced()) session.shake = 0.22;
+      if (event.type === "salvo" && !options.reduced()) session.shake = 0.3;
       if (event.type === "prize") findSecret(windowId, session);
     }
     moveEffects(session, seconds);
@@ -373,25 +375,33 @@ function followFar(session, seconds) {
 
 // ---------- Fun on the title ----------
 
-const POKE_SOUNDS = { classic: "spill", cheese: "string", chicken: "flap", big: "flop", fish: "bubble", laap: "sneeze", saioua: "coil", mok: "wrap", jee: "wave", niao: "stick", phet: "spicy" };
-const POKE_DROPS = { classic: "spill", cheese: "string", chicken: "flap", fish: "bubble", laap: "sneeze", saioua: "coil", mok: "wrap", jee: "wave", phet: "spicy" };
+const POKE_SOUNDS = { classic: "spill", cheese: "string", chicken: "flap", big: "flop", fish: "bubble", laap: "sneeze", saioua: "coil", mok: "wrap", jee: "wave", niao: "stick", phet: "spicy", shrimp: "tilt", poon: "noodle", corn: "salvo", durian: "stink" };
+const POKE_DROPS = { classic: "spill", cheese: "string", chicken: "flap", fish: "bubble", laap: "sneeze", saioua: "coil", mok: "wrap", jee: "wave", phet: "spicy", shrimp: "tilt", poon: "noodle", corn: "salvo", durian: "stink" };
 // What some of them do comes to its end only after a while.
 const POKE_ENDS = {
   big: { after: POKE_SECONDS / 2, type: "quake", radius: 420 },
   niao: { after: RICE_SECONDS, type: "press", radius: 200, up: RICE_LIFT },
-  fish: { after: BUBBLE_SECONDS, type: "pop", at: () => liftedWhere(BUBBLE_SECONDS) },
+  fish: { after: BUBBLE_SECONDS, type: "pop", at: (clock, where) => liftedWhere(BUBBLE_SECONDS, clock, where) },
+  poon: { after: SWING_SECONDS, type: "letgo" },
 };
 
-function pokeFigure(windowId, name) {
+// The part of the title that a picture of this size shows, where the foes march
+function titlePart(width, height) {
+  const { scale, x } = stageView(width, height);
+  return { span: [-x / scale, (width - x) / scale], still: options.reduced() };
+}
+
+function pokeFigure(windowId, name, where) {
   const session = burgerSession(windowId);
-  if (session.clock - (session.pokes[name] ?? -9) < (["niao", "fish"].includes(name) ? riceTime(name) : 0.25)) return;
-  session.pokes[name] = session.clock;
+  if (session.clock - (session.pokes[name] ?? -9) < (["niao", "fish", "poon", "shrimp"].includes(name) ? riceTime(name) : 0.25)) return;
+  const poked = session.clock;
+  session.pokes[name] = poked;
   options.onSound(windowId, POKE_SOUNDS[name] || name);
-  const { x, y, r } = titleFigure(name);
+  const { x, y, r } = titleFigure(name, poked, where);
   // What it does goes along with it.
-  const since = () => session.clock - session.pokes[name];
-  const who = name === "fish" ? { get x() { return liftedWhere(since()).x; }, get y() { return liftedWhere(since()).y; } } : { springs: 1, get x() { return titleWhere(name, since()).x; }, get y() { return titleWhere(name, since()).y; } };
-  if (POKE_DROPS[name]) addEffects(session, { type: POKE_DROPS[name], x, y: y - r * 0.4, radius: 160 }, who);
+  const now = () => (name === "fish" ? liftedWhere(session.clock - poked, poked, where) : titleWhere(name, session.clock - poked, session.clock, where));
+  const who = { springs: 1, get x() { return now().x; }, get y() { return now().y; } };
+  if (POKE_DROPS[name]) addEffects(session, { type: POKE_DROPS[name], x, y: y - r * 0.4, radius: 160, side: 1 }, who);
   else if (name === "chili") addEffects(session, { type: "blast", x, y, radius: 110 });
   else if (!POKE_ENDS[name]) addEffects(session, { type: "break", kind: name, x, y });
   if (POKE_ENDS[name]) {
@@ -399,7 +409,7 @@ function pokeFigure(windowId, name) {
     window.setTimeout(() => {
       if (sessions.get(windowId) !== session) return;
       options.onSound(windowId, type);
-      addEffects(session, at ? { type, ...at() } : { type, x, y: type === "quake" ? WORLD.ground + 14 : y - up, radius });
+      addEffects(session, at ? { type, ...at(poked, where) } : { type, x, y: type === "quake" ? WORLD.ground + 14 : y - up, radius });
       run(windowId);
     }, after * 1000);
   }
@@ -453,15 +463,15 @@ export function pokeBurgerLogo(windowId, word) {
 // ---------- Sauce, crumbs and points ----------
 
 const SAUCE = ["#d8321f", "#f2b01e"];
-const CRUMBS = { kheua: "#dcebc0", lime: "#c9ec5a", phet: "#ff5a36", papaya: "#9fd05a", jackfruit: "#ffd84a", bamboo: "#b9c958", basket: "#e0bd76", lantern: "#ffd45e", garlic: "#f6eef2", pumpkin: "#ff9a2e", wafer: "#d9a155", cheese: "#ffc93c", pickle: "#7fb23a", onion: "#e7b4e0", chili: "#ff5a36", eggplant: "#7a45b5", soda: "#ffffff", ice: "#dff4fc" };
-const PUFFS = { sneeze: ["#f4e3b2", "#ffffff", "#c99a4e"], coil: ["#b0482a", "#7fcb45", "#ffd08a"], tied: ["#86cc58", "#f0d998"], press: ["#fffdf2", "#fff3cf"], wrap: ["#5fae3f", "#86cc58", "#e6cf8a"], wave: ["#8fe0e0", "#ffffff", "#3fb6b8"], stick: ["#ffffff", "#fff8e0"], spicy: ["#ff5a36", "#ffb52e"], string: ["#ffc928", "#fff0a0"], flap: ["#ffffff", "#f6bd5c"], flop: ["#ffffff"], quake: ["#fffaf2", "#e9b9b0", "#d9a155"], prize: ["#ffe066", "#ffffff", "#ffb300"], gone: ["#ffffff", "#f3e6cf"], bubble: ["#bfeaff", "#ffffff"], pop: ["#bfeaff", "#ffffff"], toast: ["#e8b76d", "#ffffff"], snap: ["#f3e2bd"] };
+const CRUMBS = { kheua: "#dcebc0", lime: "#c9ec5a", phet: "#ff5a36", papaya: "#9fd05a", jackfruit: "#ffd84a", bamboo: "#b9c958", basket: "#e0bd76", lantern: "#ffd45e", garlic: "#f6eef2", pumpkin: "#ff9a2e", wafer: "#d9a155", cheese: "#ffc93c", pickle: "#7fb23a", onion: "#e7b4e0", chili: "#ff5a36", eggplant: "#7a45b5", crate: "#eab878", barrel: "#c98444", corn: "#ffd23c", popcorn: "#fff3cf", balloon: "#d8324a", durian: "#cfd46a", soda: "#ffffff", ice: "#dff4fc" };
+const PUFFS = { sneeze: ["#f4e3b2", "#ffffff", "#c99a4e"], coil: ["#b0482a", "#7fcb45", "#ffd08a"], tied: ["#86cc58", "#f0d998"], press: ["#fffdf2", "#fff3cf"], wrap: ["#5fae3f", "#86cc58", "#e6cf8a"], wave: ["#8fe0e0", "#ffffff", "#3fb6b8"], stick: ["#ffffff", "#fff8e0"], spicy: ["#ff5a36", "#ffb52e"], string: ["#ffc928", "#fff0a0"], flap: ["#ffffff", "#f6bd5c"], flop: ["#ffffff"], quake: ["#fffaf2", "#e9b9b0", "#d9a155"], prize: ["#ffe066", "#ffffff", "#ffb300"], gone: ["#ffffff", "#f3e6cf"], bubble: ["#bfeaff", "#ffffff"], pop: ["#bfeaff", "#ffffff"], toast: ["#e8b76d", "#ffffff"], snap: ["#f3e2bd"], tilt: ["#ff8f6b", "#cdeff4", "#ffffff"], noodle: ["#fffaf0", "#f0762e", "#7fcb45"], letgo: ["#fffaf0", "#f6cd70"], salvo: ["#ffffff", "#ffe9b0", "#ffd23c"], stink: ["#cfd46a", "#e8ec9a"], ride: ["#f6cd70", "#e2bd74"] };
 const CONFETTI = ["#ff5a36", "#ffc928", "#7fcb45", "#fff3cf", "#e48bd3", "#58c3e6"];
 
 // Lettuce, sesame and the rest of the kitchen, from the sky
 function rainConfetti(session) {
   for (let index = 0; index < 110; index += 1) {
     session.drops.push({
-      x: VIEW.left + Math.random() * (VIEW.right - VIEW.left),
+      x: VIEW.left + Math.random() * (VIEW.right + session.game.wide - VIEW.left),
       y: -20 - Math.random() * 420,
       vx: (Math.random() - 0.5) * 60,
       vy: 120 + Math.random() * 110,
@@ -480,7 +490,7 @@ const RISE = 0.34; // as long as the whistle in its sound
 function skyTop(windowId) {
   const stage = [...stages].find((other) => other.dataset.window === windowId && other.clientWidth);
   if (!stage) return 0;
-  const { scale, y } = throughCamera(stageView(stage.clientWidth, stage.clientHeight), HOME);
+  const { scale, y } = throughCamera(stageView(stage.clientWidth, stage.clientHeight), homeOf(burgerSession(windowId).game.wide));
   return -y / scale;
 }
 
@@ -540,7 +550,7 @@ function drawSparks(ctx, sparks) {
 }
 
 // Whom a picture of an ability follows: the one it has caught, or else the burger
-const FOLLOWS = { flap: "burger", string: "burger", flop: "burger", coil: "burger", bubble: "bubble", wrap: "wrapped" };
+const FOLLOWS = { flap: "burger", string: "burger", flop: "burger", coil: "burger", letgo: "burger", bubble: "bubble", wrap: "wrapped" };
 function addMove(session, event, who) {
   const burger = session.game.bodies.find((body) => body.thrown);
   const caught = ["bubble", "wrap"].includes(event.type) && session.game.bodies.find((body) => Math.hypot(body.x - event.x, body.y - event.y) < 30 && (body.bubble > 0 || body.wrapped !== undefined));
@@ -581,7 +591,7 @@ function addEffects(session, event, who = null) {
       for (const drop of session.drops.slice(-90)) drop.grain = true;
     }
     if (event.type === "quake" && !calm) session.blasts.push({ ...event, age: 0, flat: true });
-  } else if (event.type === "gong") {
+  } else if (event.type === "gong" || event.type === "bell") {
     for (const radius of calm ? [] : [70, 120]) session.blasts.push({ ...event, radius, age: 0, ring: true, colors: ["#ffe28a", "#ffffff"] });
   } else if (event.type !== "bounce") {
     throwDrops(event.type === "spill" ? 46 : 9, SAUCE, event.type === "spill" ? 330 : 200);
@@ -790,6 +800,10 @@ function drawStage(canvas, session) {
   drawScene(canvas.getContext("2d"), session, viewOf(session, width, height), ratio, width, height);
 }
 
+// How far the picture turns when the table tips
+const HEEL = 0.075;
+const QUEUE_ROOM = 218;
+
 function drawScene(ctx, session, view, ratio, width, height) {
   ctx.setTransform(view.scale * ratio, 0, 0, view.scale * ratio, view.x * ratio, view.y * ratio);
   const area = [-view.x / view.scale, -view.y / view.scale, (width - view.x) / view.scale, (height - view.y) / view.scale];
@@ -800,12 +814,22 @@ function drawScene(ctx, session, view, ratio, width, height) {
     drawStory(ctx, session.episode, options.reduced() ? stillTime(session.episode, session.clock) : session.clock, ...area);
     return;
   }
-  const scene = ["title", "episodes", "nest", "animees"].includes(session.screen) ? episodesOf(which)[0] : session.episode;
+  const scene = ["title", "episodes", "kitchen", "animees"].includes(session.screen) ? episodesOf(which)[0] : session.episode;
   const setting = session.screen === "play" ? placeOf(LEVELS[game.levelIndex]) : EPISODES[scene].place;
+  // The ship heels over: all of it, with a margin around the picture.
+  const tipped = session.screen === "play" ? tiltOf(game) : session.screen === "title" ? titleTilt(session.clock - (session.pokes.shrimp ?? -9)) : 0;
+  const heel = options.reduced() ? 0 : tipped * HEEL;
+  if (heel) {
+    ctx.translate(WORLD.width / 2, WORLD.ground);
+    ctx.rotate(heel);
+    ctx.translate(-WORLD.width / 2, -WORLD.ground);
+    const margin = Math.max(area[2] - area[0], area[3] - area[1]) * Math.sin(HEEL);
+    for (const side of [0, 1, 2, 3]) area[side] += side < 2 ? -margin : margin;
+  }
   PLACES[setting](ctx, ...area, moodOf(session), session.screen === "play" ? landIndex(LEVELS[game.levelIndex]) : 0);
   if (session.screen === "play") drawLand(ctx, game.outlines, setting, moodOf(session));
   if (session.screen === "title") drawMoves(ctx, session.moves, "back");
-  if (session.screen === "title") drawTitle(ctx, session.clock, session.pokes, which);
+  if (session.screen === "title") drawTitle(ctx, session.clock, session.pokes, which, titlePart(width, height));
   if (session.screen !== "play") {
     drawEffects(ctx, session);
     if (session.melting) drawMelt(ctx, 1 + session.clock / MELT_SECONDS, area, MELT_OUT[which]);
@@ -824,21 +848,24 @@ function drawScene(ctx, session, view, ratio, width, height) {
   // All eyes are on the burger, and its own on the foes.
   const seat = flying || { x: SLING.x + pull.dx, y: SLING.y + pull.dy };
   const [foe] = game.bodies.filter(({ kind }) => FOES.includes(kind)).sort((one, other) => Math.hypot(one.x - seat.x, one.y - seat.y) - Math.hypot(other.x - seat.x, other.y - seat.y));
+  // Many of them close up, so that the last one does not stand in the slope behind.
+  const sizes = queue.map((type) => BURGERS[type].r * 0.76);
+  const step = Math.min(1, QUEUE_ROOM / sizes.reduce((sum, r) => sum + 2 * r + 4, 0));
   for (const type of queue) {
     const r = BURGERS[type].r * 0.76;
-    place -= r + 2;
+    place -= (r + 2) * step;
     const waiting = { type, x: place, y: WORLD.ground - r };
     drawBurger(ctx, type, place, WORLD.ground - r, r, 0, lookOf(session, waiting, burgerMood("queue", game, session.feelings, tension), seat));
-    place -= r + 2;
+    place -= (r + 2) * step;
   }
   if (game.prize) (which === "laos" ? drawPot : drawBottle)(ctx, game.prize.x, game.prize.y + Math.sin(session.clock * 1.7) * 5, game.prize.r, session.clock);
   const bend = forkBend(session);
-  // The Nest always shows the angle, in its pictures and while it plays; elsewhere it has to be switched on.
+  // The Kitchen always shows the angle, in its pictures and while it plays; elsewhere it has to be switched on.
   const gauge = session.still || Boolean(session.demo) || options.angle();
   if (gauge) drawGauge(ctx, game.phase === "aim" ? pull : REST, bend, GAUGES[which]);
   if (game.phase === "aim") {
     if (pull.dx || pull.dy) {
-      flightPath(pull).forEach((point, index) => shape(ctx, `rgb(255 255 255 / ${0.95 - index * 0.055})`, () => ctx.arc(point.x, point.y, 5 - index * 0.22, 0, 7), "rgb(58 29 18 / 0.35)", 1));
+      flightPath(pull, undefined, undefined, game.wide).forEach((point, index) => shape(ctx, `rgb(255 255 255 / ${0.95 - index * 0.055})`, () => ctx.arc(point.x, point.y, 5 - index * 0.22, 0, 7), "rgb(58 29 18 / 0.35)", 1));
     }
     drawBand(ctx, 1, pull, bend);
   }
@@ -853,6 +880,8 @@ function drawScene(ctx, session, view, ratio, width, height) {
   const caught = game.string && [game.string.from, game.string.to].map((id) => game.bodies.find((body) => body.id === id));
   if (game.rice) drawRice(ctx, game, STICKY.radius);
   if (caught?.every(Boolean)) drawString(ctx, ...caught, game.string.left);
+  drawLines(ctx, LEVELS[game.levelIndex].bodies);
+  if (game.noodle) drawNoodle(ctx, game, game.clock);
   for (const body of game.bodies) drawHold(ctx, body);
   // What stands behind first
   for (const body of [...game.bodies].sort((one, other) => Boolean(other.move) - Boolean(one.move))) {
@@ -940,13 +969,22 @@ class SloppyBurger extends HTMLElement {
     return { x: (event.clientX - box.left - view.x) / view.scale, y: (event.clientY - box.top - view.y) / view.scale };
   }
 
+  get part() {
+    const { width, height } = this.getBoundingClientRect();
+    return titlePart(width, height);
+  }
+
+  figureAt(x, y) {
+    return titleFigureAt(x, y, options.gameOf(this.dataset.window), this.session.clock, this.part);
+  }
+
   press(event) {
     const { session } = this;
     if (event.button !== 0) return;
     if (session.screen === "title") {
       const { x, y } = this.worldPoint(event);
-      const name = titleFigureAt(x, y, options.gameOf(this.dataset.window));
-      if (name) pokeFigure(this.dataset.window, name);
+      const name = this.figureAt(x, y);
+      if (name) pokeFigure(this.dataset.window, name, this.part);
       return;
     }
     if (session.screen !== "play" || session.demo) return;
@@ -966,7 +1004,7 @@ class SloppyBurger extends HTMLElement {
     const { session } = this;
     if (session.screen === "title") {
       const { x, y } = this.worldPoint(event);
-      this.classList.toggle("is-on-figure", Boolean(titleFigureAt(x, y, options.gameOf(this.dataset.window))));
+      this.classList.toggle("is-on-figure", Boolean(this.figureAt(x, y)));
       return;
     }
     this.classList.remove("is-on-figure");
@@ -1054,7 +1092,7 @@ class SloppyBurger extends HTMLElement {
   }
 }
 
-// ---------- Pictures of the Nest and of the cinema ----------
+// ---------- Pictures of the Kitchen and of the cinema ----------
 
 const PICTURE = { width: 640, height: 360 };
 const pictures = new Map();
@@ -1076,7 +1114,7 @@ const settle = (game) => {
 function drawShot(ctx, index, number) {
   const session = { ...createSession(index), still: true };
   const { game } = session;
-  const shots = nestOf(index);
+  const shots = shotsOf(index);
   const fly = ([degrees, abilityAt], seen = () => {}) => {
     const { dx, dy } = shotPull(degrees);
     launch(game, dx, dy);
@@ -1092,7 +1130,11 @@ function drawShot(ctx, index, number) {
   }
   game.events = [];
   session.pull = shotPull(shots[number][0]);
-  drawScene(ctx, session, stageView(PICTURE.width, PICTURE.height), 1, PICTURE.width, PICTURE.height);
+  // Of a longer table all is shown, and the marks on it stay as large as elsewhere.
+  const stage = stageView(PICTURE.width, PICTURE.height);
+  const camera = homeOf(game.wide);
+  const large = game.wide ? 1 / camera.zoom : 1;
+  drawScene(ctx, session, game.wide ? throughCamera(stage, camera) : stage, 1, PICTURE.width, PICTURE.height);
   const way = [];
   let click = null;
   let over = 0;
@@ -1103,19 +1145,19 @@ function drawShot(ctx, index, number) {
     if (frame % 4 === 0) way.push({ x: burger.x, y: burger.y });
   });
   ctx.lineCap = "round";
-  way.forEach(({ x, y }, index) => shape(ctx, index / way.length > 0.8 ? "#ffd34a" : "#ffffff", () => ctx.arc(x, y, 5, 0, 7), "#3a1d12", 1.8));
+  way.forEach(({ x, y }, index) => shape(ctx, index / way.length > 0.8 ? "#ffd34a" : "#ffffff", () => ctx.arc(x, y, 5 * large, 0, 7), "#3a1d12", 1.8 * large));
   if (!click) return;
   // A finger presses here.
   for (const [r, width, color] of [[24, 9, "#3a1d12"], [24, 5, "#ff5a36"]]) {
     ctx.beginPath();
-    ctx.arc(click.x, click.y, r, 0, 7);
+    ctx.arc(click.x, click.y, r * large, 0, 7);
     for (let ray = 0; ray < 8; ray += 1) {
       const turn = (ray / 8) * Math.PI * 2;
-      ctx.moveTo(click.x + Math.cos(turn) * 31, click.y + Math.sin(turn) * 31);
-      ctx.lineTo(click.x + Math.cos(turn) * 39, click.y + Math.sin(turn) * 39);
+      ctx.moveTo(click.x + Math.cos(turn) * 31 * large, click.y + Math.sin(turn) * 31 * large);
+      ctx.lineTo(click.x + Math.cos(turn) * 39 * large, click.y + Math.sin(turn) * 39 * large);
     }
     ctx.strokeStyle = color;
-    ctx.lineWidth = width;
+    ctx.lineWidth = width * large;
     ctx.stroke();
   }
 }

@@ -2,11 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { HOME, SMALLEST, lookAt, moveCamera, throughCamera } from "../src/burger/burger-camera.js";
-import { bossHealth, BURGERS, EPISODES, episodesOf, nextEpisode, FAR, FOES, GRACE, LEVELS, knownBurgers, nextLevel, placeOf, readBest, storedBest, SLING, clampPull, createGame, keepBest, launch, WORLD, starsFor, stepGame, useAbility, waitingBurgers, FINALE_AT, starAt } from "../src/burger/burger.js";
+import { bossHealth, BURGERS, EPISODES, episodesOf, nextEpisode, FAR, FOES, GRACE, LEVELS, knownBurgers, nextLevel, placeOf, readBest, storedBest, SLING, clampPull, createGame, keepBest, launch, WORLD, starsFor, stepGame, tiltOf, NOODLE, useAbility, waitingBurgers, FINALE_AT, starAt } from "../src/burger/burger.js";
 import { CROWD, CROWD_SECONDS } from "../src/burger/burger-crowd.js";
 import { FESTIVAL_BARS, LAI, LAOS_EFFECTS, LAOS_SONGS, OPENING_BARS } from "../src/burger/burger-laos-sound.js";
 import { MOVE_NAMES, drawMoves, runMoves, startMove } from "../src/burger/burger-moves.js";
-import { NEST } from "../src/burger/burger-nest.js";
+import { WALKTHROUGH } from "../src/burger/burger-kitchen.js";
 import { logoLayers, logoMove } from "../src/burger/burger-logo.js";
 import { burgerSign } from "../src/burger/burger-signs.js";
 import { EFFECTS, RAG, TUNES, levelTune, menuTune, barLength } from "../src/burger/burger-sound.js";
@@ -115,14 +115,14 @@ test("without burgers and with pickles left the level is lost", () => {
   assert.equal(launch(game, -80, 20), false);
 });
 
-test("the Nest shows how each level is won, with three stars, and every burger in it is needed", () => {
-  assert.deepEqual(Object.keys(NEST), LEVELS.map(({ name }) => name));
+test("the Kitchen shows how each level is won, with three stars, and every burger in it is needed", () => {
+  assert.deepEqual(Object.keys(WALKTHROUGH), LEVELS.map(({ name }) => name));
   LEVELS.forEach((level, index) => {
     const game = createGame(index);
-    assert.ok(NEST[level.name].length <= level.burgers.length, level.name);
-    // The third episodes are the hard ones: none of their levels falls to a single burger.
-    if (EPISODES[level.episode].hard) assert.ok(NEST[level.name].length > 1, level.name);
-    for (const [degrees, abilityAt] of NEST[level.name]) {
+    assert.ok(WALKTHROUGH[level.name].length <= level.burgers.length, level.name);
+    // From the third episodes on they are the hard ones: none of their levels falls to a single burger.
+    if (EPISODES[level.episode].hard) assert.ok(WALKTHROUGH[level.name].length > 1, level.name);
+    for (const [degrees, abilityAt] of WALKTHROUGH[level.name]) {
       assert.equal(game.phase, "aim", `${level.name}: not won before the last one`);
       shoot(game, degrees, SLING.reach, abilityAt);
       for (let frame = 0; frame < 300 && game.phase === "aim" && game.awake; frame += 1) stepGame(game, 1 / 60);
@@ -132,10 +132,10 @@ test("the Nest shows how each level is won, with three stars, and every burger i
   });
 });
 
-test("a clear of the Nest forgives a click as early or late as its tenths of a second leave open", () => {
+test("a clear of the Kitchen forgives a click as early or late as its tenths of a second leave open", () => {
   const tries = LEVELS.flatMap(({ name }, index) => [-3, 3].map((late) => {
     const game = createGame(index);
-    for (const [degrees, abilityAt] of NEST[name]) {
+    for (const [degrees, abilityAt] of WALKTHROUGH[name]) {
       if (game.phase !== "aim") break;
       shoot(game, degrees, SLING.reach, abilityAt && abilityAt + late);
       for (let frame = 0; frame < 300 && game.phase === "aim" && game.awake; frame += 1) stepGame(game, 1 / 60);
@@ -176,6 +176,83 @@ test("on the title the bubble of the fish burger lifts a foe and drops it again"
   for (let time = 0; time < riceTime("fish"); time += 1 / 60) assert.ok(Math.abs(liftedWhere(time + 1 / 60).y - liftedWhere(time).y) < 16);
 });
 
+test("on the title stand all burgers of a game, and all its foes march past", async () => {
+  const { marchers, titleFigure, titleFigureAt, titleTilt, titleWhere } = await import("../src/burger/burger-art.js");
+  for (const game of ["sloppy", "laos"]) {
+    const levels = LEVELS.filter(({ episode, from }) => EPISODES[episode ?? from].game === game);
+    for (const name of new Set(levels.flatMap(({ burgers }) => burgers))) {
+      const { x, y } = titleFigure(name);
+      assert.equal(titleFigureAt(x, y - 30, game, 0, { span: [5000, 5960] }), name);
+    }
+    const foes = new Set(levels.flatMap(({ bodies }) => bodies.map(({ kind }) => kind)).filter((kind) => FOES.includes(kind)));
+    const seen = (time, where) => marchers(game, time, where).filter(({ x }) => x > 0 && x < WORLD.width);
+    assert.deepEqual(new Set(marchers(game).map(({ kind }) => kind)), foes);
+    // At rest all can be seen at once, and nobody hides behind the button in the middle.
+    assert.equal(seen(0, { still: true }).length, foes.size);
+    assert.ok(marchers(game, 0, { still: true }).every(({ x }) => Math.abs(x - WORLD.width / 2) > 60));
+    assert.deepEqual(marchers(game, 9, { still: true }), marchers(game, 0, { still: true }));
+    // Everybody comes by, moves without a jump inside the picture, and can be clicked on the way.
+    const met = new Set();
+    for (let time = 0; time < 34; time += 0.25) for (const { kind, x, y } of seen(time)) {
+      met.add(kind);
+      const later = titleFigure(kind, time + 1 / 60).x;
+      assert.ok(Math.abs(later - x) < 2, kind);
+      assert.equal(titleFigureAt(x, y + 8, game, time), kind);
+    }
+    assert.deepEqual(met, foes);
+  }
+  assert.ok(titleTilt(0.7) > 0.5 && titleTilt(-1) === 0 && titleTilt(9) === 0, "the shrimp burger tips the table");
+  const home = titleFigure("poon");
+  const swing = Array.from({ length: 100 }, (_, frame) => titleWhere("poon", frame / 60));
+  assert.ok(Math.max(...swing.map(({ x }) => x)) > home.x + 80 && Math.min(...swing.map(({ x }) => x)) < home.x - 80, "the khao poon burger swings to both sides");
+});
+
+test("the stages of the fourth episodes are the widest and fullest, and built from things of the episodes before", () => {
+  const own = { galley: ["barrel", "crate", "bell", "hatch"], lagoon: ["balloon"] };
+  for (const [game, burger, extra] of [["sloppy", "shrimp", own.galley], ["laos", "poon", own.lagoon]]) {
+    const [first, second, third, fourth] = episodesOf(game);
+    const of = (episode) => LEVELS.filter((level) => level.episode === episode || level.from === episode);
+    const before = new Set([first, second, third].flatMap(of).flatMap(({ bodies }) => bodies.map(({ kind }) => kind)).filter((kind) => !FOES.includes(kind)));
+    const most = Math.max(...[first, second, third].flatMap(of).map(({ bodies }) => bodies.length));
+    assert.equal(of(fourth).length, 11);
+    for (const { name, wide, bodies, burgers } of of(fourth)) {
+      assert.ok(wide > 900 && bodies.length > most, name);
+      const old = new Set(bodies.map(({ kind }) => kind).filter((kind) => before.has(kind) && !extra.includes(kind)));
+      assert.ok(old.size >= 4, `${name}: ${[...old]}`);
+      assert.equal(burgers.filter((kind) => kind === burger).length, 3, name);
+      // Its ability wins the level.
+      assert.ok(WALKTHROUGH[name].some(([, abilityAt], turn) => abilityAt && burgers[turn] === burger), name);
+    }
+  }
+});
+
+test("the second half of each episode is full, on a table no longer than before, with the things of its episode only", () => {
+  // What is met from an episode on, by game
+  const firsts = {
+    sloppy: [[], ["pan", "toaster", "belt", "garlic", "pumpkin"], ["ice", "floe"], ["barrel", "crate", "bell", "hatch"]],
+    laos: [[], ["lantern", "parasol", "shuttle", "jackfruit"], ["gong"], ["balloon", "durian"]],
+  };
+  for (const game of ["sloppy", "laos"]) episodesOf(game).slice(0, 3).forEach((episode, at) => {
+    const later = new Set(firsts[game].slice(at + 1).flat());
+    for (const { name, number, bodies, wide } of LEVELS.filter((level) => level.episode === episode)) {
+      assert.ok(!wide && !bodies.some(({ kind }) => later.has(kind)), name);
+      if (number < 6) continue;
+      assert.ok(bodies.length >= [19, 24, 27][at], `${name}: ${bodies.length}`);
+      assert.ok(bodies.filter(({ kind }) => FOES.includes(kind)).length >= [8, 8, 10][at], name);
+      assert.ok(bodies.every(({ x, r, w }) => x + (r ?? w / 2) <= 980), name);
+    }
+  });
+});
+
+test("no thin wall stands in the way that nothing can break", () => {
+  for (const { name, bodies } of LEVELS) for (const { kind, w, h, y, move } of bodies) {
+    if (!["board", "teak", "stone"].includes(kind) || move) continue;
+    // The peg that holds a spoon down is part of it.
+    if (bodies.some((other) => other.kind === "spoon") && w === 14 && h === 44 && y === WORLD.ground - 22) continue;
+    assert.ok(w > 24, `${name}: ${kind} ${w} × ${h}`);
+  }
+});
+
 test("the best result of each level is kept", () => {
   const best = [{ stars: 0, score: 0 }, { stars: 2, score: 900 }];
   assert.deepEqual(keepBest(best, 1, { stars: 1, score: 1200 })[1], { stars: 2, score: 1200 });
@@ -190,30 +267,33 @@ function flying(type) {
   return { game, burger: game.bodies.at(-1) };
 }
 
-test("each game has three episodes of ten levels and a secret level for each of them, with every burger, foe and thing", () => {
-  assert.deepEqual(EPISODES.map((_, episode) => LEVELS.filter((level) => level.episode === episode).length), [10, 10, 3, 10, 10, 3, 10, 10]);
-  assert.deepEqual([episodesOf("sloppy"), episodesOf("laos")], [[0, 1, 6, 2], [3, 4, 7, 5]]);
-  assert.deepEqual(EPISODES.map(({ number }) => number), [1, 2, 4, 1, 2, 4, 3, 3]);
-  assert.deepEqual(EPISODES.flatMap(({ hard }, episode) => (hard ? [episode] : [])), [6, 7]);
-  assert.deepEqual([0, 1, 6, 2, 3, 4, 7, 5].map((episode) => nextEpisode(episode) ?? null), [1, 6, 2, null, 4, 7, 5, null]);
-  assert.deepEqual(EPISODES.map(({ secret }) => Boolean(secret)), [false, false, true, false, false, true, false, false]);
-  assert.deepEqual(LEVELS.flatMap((level, index) => (level.secret ? [index] : [])), [20, 21, 42, 43, 64, 65]);
-  assert.deepEqual(LEVELS.filter(({ secret }) => secret).map(({ from }) => from), [0, 1, 3, 4, 6, 7]);
-  assert.deepEqual([20, 21, 42, 43, 64, 65].map((index) => placeOf(LEVELS[index])), ["picnic", "kitchen", "mekong", "market", "freezer", "hills"]);
+test("each game has four episodes of ten levels and a secret level for each of them, with every burger, foe and thing", () => {
+  assert.deepEqual(EPISODES.map((_, episode) => LEVELS.filter((level) => level.episode === episode).length), [10, 10, 4, 10, 10, 4, 10, 10, 10, 10]);
+  assert.deepEqual([episodesOf("sloppy"), episodesOf("laos")], [[0, 1, 6, 8, 2], [3, 4, 7, 9, 5]]);
+  assert.deepEqual(EPISODES.map(({ number }) => number), [1, 2, 5, 1, 2, 5, 3, 3, 4, 4]);
+  assert.deepEqual(EPISODES.flatMap(({ hard }, episode) => (hard ? [episode] : [])), [6, 7, 8, 9]);
+  assert.deepEqual([0, 1, 6, 8, 2, 3, 4, 7, 9, 5].map((episode) => nextEpisode(episode) ?? null), [1, 6, 8, 2, null, 4, 7, 9, 5, null]);
+  assert.deepEqual(EPISODES.map(({ secret }) => Boolean(secret)), [false, false, true, false, false, true, false, false, false, false]);
+  assert.deepEqual(LEVELS.flatMap((level, index) => (level.secret ? [index] : [])), [20, 21, 42, 43, 64, 65, 86, 87]);
+  assert.deepEqual(LEVELS.filter(({ secret }) => secret).map(({ from }) => from), [0, 1, 3, 4, 6, 7, 8, 9]);
+  assert.deepEqual([20, 21, 42, 43, 64, 65, 86, 87].map((index) => placeOf(LEVELS[index])), ["picnic", "kitchen", "mekong", "market", "freezer", "hills", "galley", "lagoon"]);
   assert.equal(new Set(LEVELS.map(({ name }) => name)).size, LEVELS.length);
   assert.deepEqual(new Set(LEVELS.flatMap((level) => level.burgers)), new Set(Object.keys(BURGERS)));
   const kinds = new Set(LEVELS.flatMap((level) => level.bodies.map((body) => body.kind)));
-  for (const kind of [...FOES, "soda", "jelly", "board", "spatula", "pin", "pan", "spoon", "glass", "belt", "toaster", "bamboo", "basket", "lantern", "kataw", "boule", "raft", "pestle", "wheel", "river", "drum", "parasol", "ice", "floe", "gong"]) assert.ok(kinds.has(kind), kind);
+  for (const kind of [...FOES, "soda", "jelly", "board", "spatula", "pin", "pan", "spoon", "glass", "belt", "toaster", "bamboo", "basket", "lantern", "kataw", "boule", "raft", "pestle", "wheel", "river", "drum", "parasol", "ice", "floe", "gong", "crate", "barrel", "bell", "hatch", "balloon"]) assert.ok(kinds.has(kind), kind);
   assert.ok(LEVELS.some((level) => level.steam) && LEVELS.some((level) => level.wind));
   // On to the next one, but not over the end of an episode or into the secret
-  assert.deepEqual([0, 9, 10, 19, 20, 21, 31, 41, 43, 44, 53, 63, 64, 65].map(nextLevel), [1, null, 11, null, 21, 64, null, null, 65, 45, null, null, null, null]);
+  assert.deepEqual([0, 9, 10, 19, 20, 21, 31, 41, 43, 44, 53, 63, 64, 65, 66, 75, 85, 86, 87].map(nextLevel), [1, null, 11, null, 21, 64, null, null, 65, 45, null, null, 86, 87, 67, null, null, null, null]);
 });
 
 test("from episode to episode there are more blocks and gimmicks", () => {
   const plain = new Set([...FOES, "board", "teak", "stone"]);
   for (const game of ["sloppy", "laos"]) {
-    const things = episodesOf(game).slice(0, 3).map((episode) => LEVELS.filter((level) => level.episode === episode).reduce((sum, { bodies, wind = [], steam = [] }) => sum + bodies.filter(({ kind }) => !plain.has(kind)).length + wind.length + steam.length, 0));
-    assert.ok(things[1] > things[0] * 1.2 && things[2] > things[1], `${game}: ${things}`);
+    const things = episodesOf(game).slice(0, 4).map((episode) => LEVELS.filter((level) => level.episode === episode).reduce((sum, { bodies, wind = [], steam = [] }) => sum + bodies.filter(({ kind }) => !plain.has(kind)).length + wind.length + steam.length, 0));
+    assert.ok(things[1] > things[0] * 1.2 && things[2] > things[1] && things[3] > things[2] * 1.2, `${game}: ${things}`);
+    const bodies = episodesOf(game).slice(0, 4).map((episode) => LEVELS.filter((level) => level.episode === episode).reduce((sum, level) => sum + level.bodies.length, 0));
+    const foes = episodesOf(game).slice(0, 4).map((episode) => LEVELS.filter((level) => level.episode === episode).reduce((sum, level) => sum + level.bodies.filter(({ kind }) => FOES.includes(kind)).length, 0));
+    for (const counts of [bodies, foes]) assert.ok(counts[3] > Math.max(...counts.slice(0, 3)), `${game}: ${counts}`);
   }
 });
 
@@ -295,10 +375,10 @@ test("garlic falls apart into cloves", () => {
 
 test("burgers are shot in the order of the level", () => {
   const game = createGame(5);
-  assert.deepEqual(waitingBurgers(game), ["classic", "chicken", "cheese", "big"]);
+  assert.deepEqual(waitingBurgers(game), ["classic", "chicken", "cheese", "big", "cheese", "big"]);
   launch(game, -40, 0);
   assert.equal(game.bodies.at(-1).type, "classic");
-  assert.deepEqual(waitingBurgers(game), ["chicken", "cheese", "big"]);
+  assert.deepEqual(waitingBurgers(game), ["chicken", "cheese", "big", "cheese", "big"]);
 });
 
 test("each burger has an ability of its own", () => {
@@ -336,9 +416,109 @@ test("each burger has an ability of its own", () => {
   assert.ok(fish.game.events.some(({ type }) => type === "pop"));
 });
 
+test("the shrimp burger tips the table: what lies loose slides the way it flies, and comes to rest again", () => {
+  const { game, burger } = flying("shrimp");
+  const loose = game.bodies.filter((body) => body.invMass && !body.thrown);
+  const before = new Map(loose.map((body) => [body.id, body.x]));
+  assert.equal(tiltOf(game), 0);
+  assert.equal(useAbility(game), true);
+  assert.ok(game.events.some(({ type, side }) => type === "tilt" && side === 1));
+  Object.assign(burger, { x: 60, y: 40, vx: 0, vy: 0 });
+  let most = 0;
+  for (let frame = 0; frame < 60 * 3; frame += 1) {
+    stepGame(game, 1 / 60);
+    most = Math.max(most, tiltOf(game));
+  }
+  assert.ok(most > 0.95 && tiltOf(game) === 0 && !game.tilt);
+  const moved = loose.filter((body) => body.x > before.get(body.id) + 2).length;
+  assert.ok(moved > loose.length / 2, `${moved} of ${loose.length}`);
+  assert.equal(useAbility(game), false, "only once");
+});
+
+test("the khao poon burger swings on a noodle: down, up on the other side, and off", () => {
+  const { game, burger } = flying("poon");
+  Object.assign(burger, { x: 420, y: 200, vx: 300, vy: 100 });
+  for (const body of game.bodies) if (body !== burger) body.x += 2000;
+  assert.equal(useAbility(game), true);
+  const { x, y } = game.noodle;
+  assert.ok(x > burger.x && y < burger.y, "it holds ahead and above");
+  let lowest = 0;
+  let longest = 0;
+  for (let frame = 0; frame < 120 && game.noodle; frame += 1) {
+    stepGame(game, 1 / 60);
+    lowest = Math.max(lowest, burger.y);
+    if (game.noodle) longest = Math.max(longest, Math.hypot(burger.x - x, burger.y - y));
+  }
+  assert.equal(game.noodle, null);
+  assert.ok(game.events.some(({ type }) => type === "letgo"));
+  assert.ok(longest < NOODLE.length + 14, `the noodle does not stretch: ${longest}`);
+  assert.ok(burger.x > x && burger.y < lowest - 20 && burger.vy < 0 && burger.vx > 0, "past the lowest point and on its way up");
+});
+
+test("the bell lets latched cargo fall and opens the hatches; nothing of it moves before", () => {
+  const game = createGame(levelAt("The ice hold"));
+  const cargo = createGame(levelAt("Three bells"));
+  const [hatch] = game.bodies.filter(({ kind }) => kind === "hatch");
+  const strike = (level) => {
+    launch(level, -80, 50);
+    const bell = level.bodies.find(({ kind }) => kind === "bell");
+    Object.assign(level.bodies.at(-1), { x: bell.x - bell.r - 26, y: bell.y, vx: 700, vy: 0 });
+    for (let frame = 0; frame < 60; frame += 1) stepGame(level, 1 / 60);
+    assert.ok(level.events.some(({ type }) => type === "bell"));
+  };
+  const latched = () => cargo.bodies.filter(({ hang }) => hang?.latch).length;
+  const { x } = hatch;
+  for (let frame = 0; frame < 60; frame += 1) for (const level of [game, cargo]) stepGame(level, 1 / 60);
+  assert.equal(hatch.x, x);
+  assert.ok(latched() >= 4);
+  strike(game);
+  strike(cargo);
+  assert.ok(Math.abs(hatch.x - x) > 60);
+  assert.equal(latched(), 0);
+});
+
+test("a touched balloon lets go of its load, and a pushed one rushes down its line", () => {
+  const game = createGame(levelAt("Rafts at dawn"));
+  launch(game, -80, 50);
+  const balloon = game.bodies.find(({ kind }) => kind === "balloon");
+  const load = game.bodies.find(({ hang }) => hang?.tied && hang.x === balloon.x);
+  Object.assign(game.bodies.at(-1), { x: balloon.x - balloon.r - 24, y: balloon.y, vx: 260, vy: 0 });
+  const { y } = load;
+  for (let frame = 0; frame < 60; frame += 1) stepGame(game, 1 / 60);
+  assert.ok(!game.bodies.includes(balloon) && !load.hang && load.y > y + 60);
+
+  const line = createGame(levelAt("Three lines over the water"));
+  launch(line, -80, 50);
+  const rider = line.bodies.find(({ hang }) => hang?.ride);
+  const from = { x: rider.x, y: rider.y };
+  // Nothing stands in its way.
+  line.bodies = line.bodies.filter((body) => body === rider || body.thrown);
+  Object.assign(line.bodies.at(-1), { x: rider.x - 60, y: rider.y, vx: 500, vy: 0 });
+  for (let frame = 0; frame < 150; frame += 1) stepGame(line, 1 / 60);
+  assert.ok(line.events.some(({ type }) => type === "ride"));
+  assert.ok(rider.x > from.x + 150 && rider.y > from.y + 40);
+});
+
+test("Captain Corn throws popcorn and King Durian pushes all away, three times each", () => {
+  for (const [name, kind, type] of [["Captain Corn", "corn", "salvo"], ["King Durian", "durian", "stink"]]) {
+    const game = createGame(levelAt(name));
+    launch(game, 0, -SLING.reach);
+    const master = game.bodies.find((body) => body.kind === kind);
+    let answers = 0;
+    for (const share of [0.95, 0.7, 0.45, 0.2, 0.1]) {
+      master.health = master.maxHealth * share;
+      stepGame(game, 1 / 60);
+      answers += game.events.splice(0).filter((event) => event.type === type).length;
+    }
+    assert.equal(answers, 3, name);
+    assert.equal(game.bodies.some((body) => body.kind === "popcorn"), kind === "corn");
+    assert.ok(!FOES.includes("popcorn"), "nobody has to clear it away");
+  }
+});
+
 test("the fifth and the tenth level of each episode have a master, with music of its own", () => {
-  assert.deepEqual(LEVELS.flatMap((level, index) => (level.boss ? [level.episode * 100 + level.number] : [])), [5, 10, 105, 110, 305, 310, 405, 410, 605, 610, 705, 710]);
-  for (const [index, tune] of [[0, "play"], [4, "boss"], [9, "boss"], [10, "kitchen"], [14, "chef"], [19, "chef"], [20, "secret"], [21, "secret"], [22, "mekong"], [26, "laosBoss"], [32, "market"], [41, "laosBoss"], [42, "laosSecret"], [43, "laosSecret"], [44, "freezer"], [48, "boss"], [54, "hills"], [58, "laosBoss"]]) {
+  assert.deepEqual(LEVELS.flatMap((level, index) => (level.boss ? [level.episode * 100 + level.number] : [])), [5, 10, 105, 110, 305, 310, 405, 410, 605, 610, 705, 710, 805, 810, 905, 910]);
+  for (const [index, tune] of [[0, "play"], [4, "boss"], [9, "boss"], [10, "kitchen"], [14, "chef"], [19, "chef"], [20, "secret"], [21, "secret"], [22, "mekong"], [26, "laosBoss"], [32, "market"], [41, "laosBoss"], [42, "laosSecret"], [43, "laosSecret"], [44, "freezer"], [48, "boss"], [54, "hills"], [58, "laosBoss"], [66, "galley"], [70, "captain"], [75, "captain"], [76, "lagoon"], [80, "laosBoss"], [86, "secret"], [87, "laosSecret"]]) {
     assert.equal(levelTune(LEVELS[index]), tune);
     assert.ok(TUNES[tune]);
   }
@@ -363,7 +543,7 @@ test("in every episode a bottle or pot is hidden, found by a burger that touches
   Object.assign(game.bodies.at(-1), { x: game.prize.x, y: game.prize.y, vx: 0, vy: 0 });
   stepGame(game, 1 / 60);
   assert.ok(game.events.some((event) => event.type === "prize"));
-  assert.deepEqual(LEVELS.flatMap((level) => (level.prize ? [level.episode] : [])), [0, 1, 3, 4, 6, 7]);
+  assert.deepEqual(LEVELS.flatMap((level) => (level.prize ? [level.episode] : [])), [0, 1, 3, 4, 6, 7, 8, 9]);
   // Each can be reached by a full pull.
   LEVELS.forEach((level, index) => {
     if (!level.prize) return;
@@ -381,14 +561,16 @@ test("in every episode a bottle or pot is hidden, found by a burger that touches
 test("an onion loses its skin before it goes, a chili takes its neighbours along", () => {
   const game = createGame(levelAt("Watch the spatula"));
   launch(game, 0, -SLING.reach);
-  const onion = game.bodies.find((body) => body.kind === "onion");
+  // The one on the ground, beside a chili
+  const low = (kind) => game.bodies.find((body) => body.kind === kind && body.y > WORLD.ground - 60);
+  const onion = low("onion");
   onion.health = 0;
   stepGame(game, 1 / 60);
-  const peeled = game.bodies.find((body) => body.kind === "onion");
+  const peeled = low("onion");
   assert.ok(peeled.r < onion.r && peeled.layers === 0);
   assert.equal(game.score, 500);
-  const chili = game.bodies.find((body) => body.kind === "chili");
-  const wafer = game.bodies.find((body) => body.kind === "onion");
+  const chili = low("chili");
+  const wafer = low("onion");
   chili.health = 0;
   stepGame(game, 1 / 60);
   assert.ok(wafer.health < wafer.maxHealth);
@@ -423,7 +605,7 @@ test("the finale follows the third star at once", () => {
 });
 
 test("every ability has a picture that ends by itself and leaves the canvas as it was", () => {
-  const abilities = ["spill", "string", "flap", "bubble", "pop", "flop", "quake", "bounce", "sneeze", "coil", "wrap", "tied", "wave", "press"];
+  const abilities = ["spill", "string", "flap", "bubble", "pop", "flop", "quake", "bounce", "sneeze", "coil", "wrap", "tied", "wave", "press", "tilt", "noodle", "letgo", "salvo", "stink"];
   assert.deepEqual(new Set(MOVE_NAMES), new Set(abilities));
   for (const type of abilities) {
     const calls = { save: 0, restore: 0, drawn: 0 };
@@ -442,19 +624,19 @@ test("every ability has a picture that ends by itself and leaves the canvas as i
   }
 });
 
-test("the Nest and Animees have a logo in the look of each game", () => {
-  for (const name of ["nest", "animees"]) {
+test("the Kitchen and Animees have a logo in the look of each game", () => {
+  for (const name of ["kitchen", "animees"]) {
     const [first, second] = ["sloppy", "laos"].map((game) => burgerSign(name, game));
     assert.notEqual(first, second);
     for (const sign of [first, second]) {
-      assert.match(sign, /^<svg [^>]*role="img" aria-label="(SloppyBurgerNest|Animees)"/);
+      assert.match(sign, /^<svg [^>]*role="img" aria-label="(SloppyBurgerKitchen|Animees)"/);
       assert.doesNotMatch(sign, /undefined|NaN|\sid=/);
     }
   }
 });
 
 test("everything that happens in the game has a sound", () => {
-  for (const name of [...FOES, "wafer", "cheese", "soda", "spill", "string", "flap", "flop", "quake", "gone", "bubble", "pop", "toast", "snap", "prize", "logo", "boss", "firework", "blast", "splat", "bounce", "peel", "stretch", "shoot", "press", "won1", "won2", "won3", "lost", "paddle", "parcel", "laos", "sneeze", "spicy", "coil", "wrap", "wave", "stick", "ice", "gong"]) assert.ok(EFFECTS[name] || LAOS_EFFECTS[name], name);
+  for (const name of [...FOES, "wafer", "cheese", "soda", "spill", "string", "flap", "flop", "quake", "gone", "bubble", "pop", "toast", "snap", "prize", "logo", "boss", "firework", "blast", "splat", "bounce", "peel", "stretch", "shoot", "press", "won1", "won2", "won3", "lost", "paddle", "parcel", "laos", "sneeze", "spicy", "coil", "wrap", "wave", "stick", "ice", "gong", "tilt", "noodle", "letgo", "bell", "salvo", "popcorn", "stink", "ride", "crate", "barrel", "balloon"]) assert.ok(EFFECTS[name] || LAOS_EFFECTS[name], name);
 });
 
 const withFoeAt = (x, y = 440, vx = 0) => {

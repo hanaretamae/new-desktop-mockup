@@ -66,7 +66,7 @@ test("the scenes of the movies follow each other, and each has a still", async (
 
 test("every episode but the secret one has a movie, seen once before the levels and again from there", async () => {
   const { EPISODES } = await import("../src/burger/burger.js");
-  assert.deepEqual(EPISODES.map((_, episode) => Boolean(STORIES[episode])), [true, true, false, true, true, false, true, true]);
+  assert.deepEqual(EPISODES.map((_, episode) => Boolean(STORIES[episode])), [true, true, false, true, true, false, true, true, true, true]);
   const { readFileSync } = await import("node:fs");
   const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
   assert.match(read("../src/burger/burger-view.js"), /STORIES\[episode\] && !progress\.seen\.includes\(episode\) \? "story" : "levels"/);

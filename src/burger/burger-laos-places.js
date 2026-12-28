@@ -1,6 +1,6 @@
-// The three places of Sloppy Burger Laos, as if embroidered on silk: rings of gold thread around the sun, hills with
+// The four places of Sloppy Burger Laos, as if embroidered on silk: rings of gold thread around the sun, hills with
 // stitched contours, water woven of scallops, stalls full of patterned cloth, fields in steps
-// above a sea of cloud. burger-laos-art.js hands over the brushes.
+// above a sea of cloud, a lagoon between rocks. burger-laos-art.js hands over the brushes.
 import { WORLD } from "./burger-parts.js";
 
 const TURN = Math.PI * 2;
@@ -586,5 +586,171 @@ export function laosPlaces({ shape, line, dot, star, champa, drawBoat }) {
     mat(ctx, left, right, bottom, look.mat);
   }
 
-  return { hem, drawMekong: kept(drawMekong), drawMarket: kept(drawMarket), drawHills: kept(drawHills) };
+  const BLUE = {
+    day: { sky: ["#ffb27a", "#ffdcae", "#fff4d6"], sun: "#fffbe4", rock: [["#c9a9b8", "#a988a4"], ["#7f9a8e", "#5b7c70"], ["#4f8a52", "#2c5e3c"]], face: "255 240 214", water: ["#1fb7b4", "#36d3c4", "#a8f2dc"], deep: "#0f8a96", shine: "255 255 255", bank: ["#7cc24e", "#3f8a38"], trunk: "#6a4327", mat: ["#1f7f86", "#125a66", "#f6cd70", "#c3274a"], silk: ["#d8324a", "#f0a43a", "#2a8f96", "#7a3a94"], cloud: "255 250 240", mist: 0.5 },
+    dusk: { sky: ["#3a2468", "#d85a78", "#ffc07a"], sun: "#fff0b4", rock: [["#9a5a86", "#744272"], ["#643a68", "#46284f"], ["#40294e", "#271736"]], face: "255 190 150", water: ["#3f4f8a", "#a85a86", "#ffb48a"], deep: "#2c2f62", shine: "255 226 180", bank: ["#5c4a58", "#332438"], trunk: "#2a1626", mat: ["#1f4a5c", "#122f44", "#e8a94a", "#8f2440"], silk: ["#b8284a", "#d8842c", "#2a6a80", "#5c2a78"], cloud: "255 196 180", mist: 0.26 },
+    night: { sky: ["#070d30", "#1c3470", "#4a78a8"], sun: "#f8f2d4", rock: [["#3a5688", "#283f6e"], ["#23406a", "#162c50"], ["#16344a", "#0b2034"]], face: "176 206 250", water: ["#114a6a", "#1c7a8c", "#5cc0c0"], deep: "#0a2c4a", shine: "200 246 250", bank: ["#1f4e4a", "#0f2c32"], trunk: "#0f1a28", mat: ["#143c50", "#0a2438", "#d8a94a", "#5c1c3c"], silk: ["#8f2448", "#b87428", "#22607a", "#4a2468"], cloud: "140 168 214", mist: 0.2 },
+  };
+
+  // A balloon far away, of silk in gores, its lamp lit
+  function balloonFar(ctx, x, y, size, colors, lit) {
+    ctx.save();
+    // Paler than the balloons of the game, which are to be hit
+    ctx.globalAlpha *= 0.42;
+    const skin = () => {
+      ctx.moveTo(x - 9 * size, y + 26 * size);
+      ctx.bezierCurveTo(x - 16 * size, y + 16 * size, x - 28 * size, y + 10 * size, x - 27 * size, y - 4 * size);
+      ctx.bezierCurveTo(x - 26 * size, y - 35 * size, x + 26 * size, y - 35 * size, x + 27 * size, y - 4 * size);
+      ctx.bezierCurveTo(x + 28 * size, y + 10 * size, x + 16 * size, y + 16 * size, x + 9 * size, y + 26 * size);
+      ctx.closePath();
+    };
+    if (lit) dot(ctx, "rgb(255 220 130 / 0.26)", x, y, 46 * size);
+    shape(ctx, colors[0], skin, null);
+    ctx.save();
+    ctx.beginPath();
+    skin();
+    ctx.clip();
+    [20, 12, 4.5].forEach((wide, index) => dot(ctx, colors[(index + 1) % colors.length], x, y - 3 * size, wide * size, 33 * size, 0, GOLD(0.7), 1));
+    shape(ctx, colors[3], () => ctx.rect(x - 30 * size, y + 1 * size, 60 * size, 6 * size), GOLD(0.9), 1);
+    ctx.restore();
+    line(ctx, GOLD(0.9), 1.4, skin);
+    line(ctx, GOLD(0.8), 0.9, () => {
+      for (const side of [-1, 1]) {
+        ctx.moveTo(x + side * 8 * size, y + 26 * size);
+        ctx.lineTo(x + side * 5 * size, y + 36 * size);
+      }
+    });
+    shape(ctx, "#8a5a24", () => ctx.rect(x - 5.5 * size, y + 36 * size, 11 * size, 7 * size), GOLD(0.7), 0.8);
+    ctx.restore();
+  }
+
+  // The lagoon of Vang Vieng: sheer rocks with bare faces and trees on their heads, water of a blue seen nowhere else,
+  // that shows them again upside down, a bridge of bamboo, and balloons above it all
+  function drawLagoon(ctx, left, top, right, bottom, mood = "day", turn = 0) {
+    const look = BLUE[mood] ?? BLUE.day;
+    const shore = 356;
+    ctx.fillStyle = fade(ctx, Math.min(0, top), shore, look.sky);
+    ctx.fillRect(left, top, right - left, bottom - top);
+    if (mood === "night") for (let index = 0; index < 70; index += 1) star(ctx, left + ((index * 137.5) % (right - left)), top + ((index * 71.3) % (260 - top)), 1.5 + (index % 4) * 0.8, `rgb(255 246 214 / ${0.4 + (index % 3) * 0.2})`);
+    rings(ctx, 700 - ((turn * 151) % 520), 150, mood === "night" ? 26 : 40, look.sun);
+    for (let at = Math.floor(left / 340); at * 340 < right + 80; at += 1) cloud(ctx, at * 340 + 90 + ((turn * 71) % 150), 74 + wrapped(at * 37 + turn * 19, 66), 0.65 + wrapped(at, 3) * 0.2, look.cloud);
+    // Rocks like the teeth of a comb: straight sides, round heads, with bare limestone where nothing can hold
+    look.rock.forEach((colors, row) => {
+      const step = 196 - row * 10;
+      for (let at = Math.floor(left / step) - 1; at * step < right + step; at += 1) {
+        const seed = wrapped(at * 5 + row * 3 + turn * (at + 7), 7);
+        // Between the nearest ones the lagoon opens out.
+        if (row === 2 && wrapped(at + turn, 3) === 1) continue;
+        const [x, wide, high] = [at * step + row * 83 + ((turn * 47) % step), step * (0.24 + (seed % 3) * 0.055), 116 + seed * 19 - row * 26];
+        const crag = () => {
+          ctx.moveTo(x - wide * 1.15, shore + 2);
+          ctx.bezierCurveTo(x - wide, shore - high * 0.4, x - wide * 1.04, shore - high * 0.7, x - wide * 0.72, shore - high * 0.9);
+          ctx.quadraticCurveTo(x - wide * 0.3, shore - high * 1.12, x + wide * 0.06, shore - high * 0.98);
+          ctx.quadraticCurveTo(x + wide * 0.3, shore - high * 0.98, x + wide * 0.46, shore - high * 0.78);
+          ctx.bezierCurveTo(x + wide * 0.98, shore - high * 0.7, x + wide * 0.8, shore - high * 0.3, x + wide * 1.15, shore + 2);
+          ctx.closePath();
+        };
+        shape(ctx, fade(ctx, shore - high, shore, colors), crag, GOLD(0.5), 1.4);
+        ctx.save();
+        ctx.beginPath();
+        crag();
+        ctx.clip();
+        // The bare face, with the lines rain has drawn
+        shape(ctx, `rgb(${look.face} / 0.34)`, () => {
+          ctx.moveTo(x - wide * 0.1, shore - high * 0.86);
+          ctx.quadraticCurveTo(x + wide * 0.4, shore - high * 0.6, x + wide * 0.26, shore - high * 0.12);
+          ctx.quadraticCurveTo(x - wide * 0.2, shore - high * 0.2, x - wide * 0.34, shore - high * 0.5);
+          ctx.closePath();
+        }, null);
+        ctx.setLineDash([11, 5]);
+        line(ctx, GOLD(0.36), 1.3, () => {
+          for (let fold = -2; fold <= 3; fold += 1) {
+            ctx.moveTo(x + fold * wide * 0.3, shore - high * (0.94 - Math.abs(fold) * 0.1));
+            ctx.quadraticCurveTo(x + fold * wide * 0.36 + 5, shore - high * 0.5, x + fold * wide * 0.33, shore);
+          }
+        });
+        ctx.setLineDash([]);
+        ctx.restore();
+        // Trees on the head, one scallop beside the other
+        shape(ctx, row === 2 ? look.bank[1] : colors[1], () => {
+          for (let tree = 0; tree < 6; tree += 1) {
+            const [tx, ty] = [x - wide * 0.72 + tree * wide * 0.24, shore - high * (0.9 + Math.sin((tree / 5) * Math.PI) * 0.12)];
+            ctx.moveTo(tx + 9, ty);
+            ctx.ellipse(tx, ty, 9, 7, 0, 0, TURN);
+          }
+        }, GOLD(0.4), 0.9);
+      }
+      ctx.fillStyle = fade(ctx, shore - 44, shore, [`rgb(${look.cloud} / 0)`, `rgb(${look.cloud} / ${look.mist * (1 - row * 0.3)})`]);
+      ctx.fillRect(left, shore - 44, right - left, 44);
+    });
+    // The lagoon, with the rocks upside down in it
+    ctx.fillStyle = fade(ctx, shore, WORLD.ground, look.water);
+    ctx.fillRect(left, shore, right - left, WORLD.ground - shore);
+    for (let at = Math.floor(left / 176) - 1; at * 176 < right + 176; at += 1) {
+      const seed = wrapped(at * 5 + 6 + turn * (at + 7), 7);
+      const x = at * 176 + 166 + ((turn * 47) % 176);
+      shape(ctx, `${look.deep}66`, () => {
+        ctx.moveTo(x - 58, shore);
+        for (let y = shore; y <= shore + 30 + seed * 7; y += 7) ctx.lineTo(x - 58 + (y - shore) * 0.5 + Math.sin(y * 0.9 + at) * 5, y);
+        for (let y = shore + 30 + seed * 7; y >= shore; y -= 7) ctx.lineTo(x + 58 - (y - shore) * 0.5 + Math.sin(y * 0.8 + at) * 5, y);
+        ctx.closePath();
+      }, null);
+    }
+    ctx.lineCap = "round";
+    for (let row = 0; row < 7; row += 1) {
+      const y = shore + 9 + row * row * 2.6;
+      line(ctx, `rgb(${look.shine} / ${0.5 - row * 0.035})`, 1.5 + row * 0.25, () => {
+        for (let x = Math.floor(left / 92) * 92 + wrapped(row * 47 + turn * 31, 92); x < right; x += 92) {
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + 11 + row, y - 3, x + 22 + row * 2, y);
+          ctx.quadraticCurveTo(x + 34 + row * 2, y + 3, x + 44 + row * 3, y);
+        }
+      });
+    }
+    line(ctx, GOLD(0.7), 1.6, () => {
+      ctx.moveTo(left, shore);
+      ctx.lineTo(right, shore);
+    });
+    // Balloons over the valley. No two hang at the same height.
+    for (let at = Math.floor(left / 250); at * 250 < right + 100; at += 1) balloonFar(ctx, at * 250 + 60 + wrapped(at * 53 + turn * 61, 120), 112 + wrapped(at * 67 + turn * 29, 120), 0.62 + wrapped(at * 3 + turn, 4) * 0.2, [0, 1, 2, 3].map((color) => look.silk[wrapped(color + at + turn, 4)]), mood !== "day");
+    // A bridge of bamboo, on trestles
+    const bridge = (x) => 409 - Math.sin(((x - left) / 190) * 0.9 + turn) * 3;
+    line(ctx, look.trunk, 3, () => {
+      for (let x = Math.floor(left / 46) * 46; x < right + 46; x += 46) {
+        ctx.moveTo(x - 7, 436);
+        ctx.lineTo(x + 5, bridge(x) - 17);
+        ctx.moveTo(x + 9, 436);
+        ctx.lineTo(x - 3, bridge(x) - 17);
+      }
+    });
+    for (const [color, width, up] of [[look.trunk, 7, 0], ["#e2bd74", 3.6, 0.5], [look.trunk, 2.4, 16]]) line(ctx, color, width, () => {
+      for (let x = left - 10; x <= right + 20; x += 24) ctx.lineTo(x, bridge(x) - up);
+    });
+    // The bank, with grass in stitches, palms, and a swing that waits for bathers
+    const edge = (x) => 441 + Math.sin(x / 130 + turn * 1.7) * 8;
+    shape(ctx, fade(ctx, 430, WORLD.ground, look.bank), () => {
+      for (let x = left; x <= right + 20; x += 20) ctx.lineTo(x, edge(x));
+      ctx.lineTo(right + 20, WORLD.ground + 4);
+      ctx.lineTo(left, WORLD.ground + 4);
+      ctx.closePath();
+    }, GOLD(0.6), 1.5);
+    line(ctx, GOLD(0.32), 1.3, () => {
+      for (let x = Math.floor(left / 15) * 15, index = 0; x < right; x += 15, index += 1) {
+        const y = edge(x) + 9 + (index % 4) * 7;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 2, y - 7);
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + 3, y - 6);
+      }
+    });
+    for (let at = Math.floor(left / 1010) * 1010; at < right; at += 1010) {
+      palm(ctx, at + 24 + ((turn * 37) % 70), 474, 1.15, look.trunk, look.bank);
+      palm(ctx, at + 74 + ((turn * 37) % 70), 478, 0.8, look.trunk, look.bank);
+      palm(ctx, at + 950 - ((turn * 23) % 60), 474, 1.05, look.trunk, look.bank);
+    }
+    for (let x = Math.floor(left / 126) * 126 + 30, index = 0; x < right; x += 126, index += 1) champa(ctx, x, WORLD.ground - 9 - (index % 3) * 6, 6.5, index * 0.7);
+    mat(ctx, left, right, bottom, look.mat);
+  }
+
+  return { hem, drawMekong: kept(drawMekong), drawMarket: kept(drawMarket), drawHills: kept(drawHills), drawLagoon: kept(drawLagoon) };
 }

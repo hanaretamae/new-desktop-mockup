@@ -53,6 +53,44 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
   }
 
   const burgers = {
+    // Khao poon: rice noodles in red coconut curry. They hang out on both sides, and one is thrown like a rope.
+    poon(ctx) {
+      riceBase(ctx, 11, "#1f7f86");
+      shape(ctx, glow(ctx, 0, 6, 22, "#ff9a4a", "#c8401c"), () => {
+        ctx.moveTo(-22, 2);
+        ctx.lineTo(22, 2);
+        ctx.quadraticCurveTo(23, 10, 17, 12);
+        ctx.quadraticCurveTo(11, 9, 7, 13);
+        ctx.quadraticCurveTo(0, 10, -6, 13);
+        ctx.quadraticCurveTo(-12, 9, -17, 12);
+        ctx.quadraticCurveTo(-23, 10, -22, 2);
+      });
+      // Skeins of noodle, each strand by itself
+      for (const [x, wide, long] of [[-13, 9, 13], [1, 10, 10], [14, 8, 14]]) {
+        for (const [color, width] of [[INK, 3.6], ["#fffaf0", 2.2]]) line(ctx, color, width, () => {
+          for (let strand = 0; strand < 4; strand += 1) {
+            const at = x - wide / 2 + (strand * wide) / 3;
+            ctx.moveTo(at, 0);
+            ctx.bezierCurveTo(at - 2, long * 0.4, at + 3, long * 0.7, at + (strand % 2 ? 1.6 : -1.6), long);
+          }
+        });
+      }
+      for (const [x, y, color] of [[-20, 5, "#5fae3f"], [-5, 7, "#c3272a"], [8, 6, "#5fae3f"], [20.5, 5, "#c3272a"]]) dot(ctx, color, x, y, 2.8, 1.7, x, INK, 0.8);
+      riceBun(ctx, -1);
+      // A topknot of noodles, held by two chopsticks
+      for (const [from, to] of [[[-12, -30], [10, -15]], [[13, -31], [-7, -15]]]) for (const [color, width] of [[INK, 3.4], ["#a8482a", 2]]) line(ctx, color, width, () => {
+        ctx.moveTo(...from);
+        ctx.lineTo(...to);
+      });
+      dot(ctx, glow(ctx, 0, -20, 8, "#fffdf4", "#ecdcae"), 0, -20.5, 8, 6, 0, INK, 1.5);
+      line(ctx, "rgb(150 110 50 / 0.7)", 1.1, () => {
+        for (const r of [2.2, 4.4, 6.2]) {
+          ctx.moveTo(r, -20.5);
+          ctx.ellipse(0, -20.5, r, r * 0.72, 0.3, 0, Math.PI * 1.7);
+        }
+      });
+      eyes(ctx, 3, -8, 4.4);
+    },
     // Laap: chopped meat with mint, shallots, chili and toasted rice
     laap(ctx) {
       riceBase(ctx);
@@ -295,6 +333,72 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
       mouth(ctx, 0, 10, 6, ink);
     },
     // Jackfruit: the largest there is, and all bumps
+    // King Durian: spines all round, a crown of gold leaf, a sash of silk, and an air about him that nobody stands
+    durian(ctx, body, { clock = 0 } = {}) {
+      const ink = "#33380e";
+      if (body.boss) for (let puff = 0; puff < 3; puff += 1) {
+        const way = (clock * 0.5 + puff / 3) % 1;
+        const [x, y] = [[-15, 1, 16][puff] + Math.sin(clock * 3 + puff) * 2, -16 - way * 15];
+        line(ctx, `rgb(176 196 70 / ${0.8 * Math.sin(way * Math.PI)})`, 2.4, () => {
+          ctx.moveTo(x, y + 5);
+          ctx.bezierCurveTo(x + 5, y + 2, x - 5, y - 2, x, y - 5);
+        });
+      }
+      line(ctx, "#6e5320", 5.4, () => {
+        ctx.moveTo(0, -16);
+        ctx.quadraticCurveTo(-1, -22, -5, -25);
+      });
+      shape(ctx, glow(ctx, 0, 0, 21, "#cfd46a", "#66761c"), () => {
+        for (let step = 0; step < 36; step += 1) {
+          const angle = (step / 36) * TURN;
+          const r = step % 2 ? 15.8 : 20.8;
+          ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        }
+        ctx.closePath();
+      }, ink, 1.7);
+      // Every spine has its light and its shaded side.
+      for (let ring = 0; ring < 3; ring += 1) for (let spine = 0; spine < 6 + ring * 5; spine += 1) {
+        const angle = (spine / (6 + ring * 5)) * TURN + ring * 0.4;
+        const [x, y] = [Math.cos(angle) * (4 + ring * 5), Math.sin(angle) * (4 + ring * 5)];
+        shape(ctx, "rgb(82 94 20 / 0.62)", () => {
+          ctx.moveTo(x + 0.2, y - 3);
+          ctx.lineTo(x + 2.8, y + 2);
+          ctx.lineTo(x, y + 2);
+          ctx.closePath();
+        }, null);
+        shape(ctx, "rgb(240 240 160 / 0.6)", () => {
+          ctx.moveTo(x + 0.2, y - 3);
+          ctx.lineTo(x - 2.5, y + 2);
+          ctx.lineTo(x, y + 2);
+          ctx.closePath();
+        }, null);
+      }
+      if (body.boss) {
+        // A silk sash across, with a woven hem and folds
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(0, 0, 16.4, 0, TURN);
+        ctx.clip();
+        ctx.rotate(0.5);
+        shape(ctx, "#a81f45", () => ctx.rect(-22, 8.5, 44, 7), "#4a0c22", 1);
+        line(ctx, "rgb(255 170 180 / 0.5)", 0.8, () => {
+          for (const y of [10.6, 13.4]) {
+            ctx.moveTo(-22, y);
+            ctx.quadraticCurveTo(0, y + 1.6, 22, y);
+          }
+        });
+        for (let x = -20; x < 20; x += 5) star(ctx, x, 12, 1.9, "#f6cd70", null, 4);
+        ctx.restore();
+        shape(ctx, "#f6cd70", () => {
+          ctx.moveTo(-10, -14);
+          for (const [x, y] of [[-13, -23], [-7.5, -19], [-5.5, -27], [-1, -20.5], [1, -31], [3, -20.5], [7, -27], [8.5, -19], [14, -23], [11, -14]]) ctx.lineTo(x, y);
+          ctx.quadraticCurveTo(0, -18, -10, -14);
+        }, "#7a4a0a", 1.4);
+        for (const [x, y, color] of [[-6, -17.2, "#1f7f86"], [0.5, -18.6, "#c3272a"], [7, -17.2, "#1f7f86"]]) dot(ctx, color, x, y, 1.7, 1.7, 0, "#7a4a0a", 0.7);
+      }
+      eyes(ctx, 0, -4, 5, { brow: 1.3, ink });
+      mouth(ctx, 0, 8, 6.5, ink);
+    },
     jackfruit(ctx) {
       const ink = "#4a3c0c";
       line(ctx, "#6e5320", 5, () => {
@@ -500,6 +604,46 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
       for (const [r, color] of [[15.6, "rgb(110 60 10 / 0.6)"], [12, "rgb(255 244 190 / 0.8)"], [9.4, "rgb(110 60 10 / 0.45)"]]) line(ctx, color, 1.3, () => ctx.arc(0, 0, r, 0, TURN));
       for (let mark = 0; mark < 16; mark += 1) dot(ctx, mark % 2 ? "#b3203a" : "#fff0b8", Math.cos((mark / 16) * TURN) * 17.6, Math.sin((mark / 16) * TURN) * 17.6, 1.7);
       dot(ctx, glow(ctx, 0, 0, 6, "#fffbe0", "#c98a2c"), 0, 0, 5.4, 5.4, 0, "#6e4312", 1.3);
+    },
+    // Of silk in gores, sewn with gold thread, and a small flame below
+    balloon(ctx, body, { clock = 0 } = {}) {
+      const flicker = Math.sin(clock * 17 + (body.id ?? 0)) * 1.2;
+      line(ctx, "#6e4312", 1.4, () => {
+        for (const x of [-6, 6]) {
+          ctx.moveTo(x, 17);
+          ctx.lineTo(x * 0.6, 24);
+        }
+      });
+      shape(ctx, "#ffd25e", () => {
+        ctx.moveTo(-2.6, 23);
+        ctx.quadraticCurveTo(-3, 19, 0, 15.5 + flicker);
+        ctx.quadraticCurveTo(3, 19, 2.6, 23);
+        ctx.closePath();
+      }, "#d8541c", 0.9);
+      shape(ctx, "#8a5a24", () => ctx.roundRect(-4.5, 22.5, 9, 4, 1.5), "#3a1a08", 1);
+      const skin = () => {
+        ctx.moveTo(-6.5, 18);
+        ctx.bezierCurveTo(-12, 12, -20, 7, -19.5, -3);
+        ctx.bezierCurveTo(-19, -25, 19, -25, 19.5, -3);
+        ctx.bezierCurveTo(20, 7, 12, 12, 6.5, 18);
+        ctx.closePath();
+      };
+      shape(ctx, "#d8324a", skin, null);
+      ctx.save();
+      ctx.beginPath();
+      skin();
+      ctx.clip();
+      [[19, "#f0a43a"], [13, "#2a8f96"], [7.5, "#f7e2a4"], [2.8, "#c3274a"]].forEach(([wide, color]) => dot(ctx, color, 0, -2, wide, 23, 0, "rgb(90 30 20 / 0.6)", 0.8));
+      ctx.setLineDash([1.8, 1.6]);
+      line(ctx, "#fff0b8", 0.9, () => {
+        for (const wide of [16, 10.2, 5.1]) ctx.ellipse(0, -2, wide, 22.5, 0, 0, TURN);
+      });
+      ctx.setLineDash([]);
+      shape(ctx, "#4a1f5c", () => ctx.rect(-21, 1, 42, 5.6), "#f6cd70", 0.9);
+      for (let x = -18; x <= 18; x += 6) star(ctx, x, 3.8, 2, "#f6cd70", null, 4);
+      dot(ctx, "rgb(255 255 255 / 0.4)", -9, -11, 3.6, 7, 0.5);
+      ctx.restore();
+      line(ctx, "#4a1a14", 1.7, skin);
     },
     boule(ctx) {
       dot(ctx, glow(ctx, 0, 0, 19, "#f4f8fb", "#6f7f8c"), 0, 0, 19, 19, 0, "#2b343c", 2);
@@ -760,5 +904,40 @@ export function laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, st
     for (let foam = 0; foam < 7; foam += 1) dot(ctx, "rgb(255 255 255 / 0.9)", x - w / 2 + (foam / 6) * w, deep - 2 - Math.abs(Math.sin(clock * 6 + foam * 1.7)) * 8, 11, 8);
   }
 
-  return { burgers, foes, boxes, balls, leaf, clump, drawRice, drawPot, drawKhaen, champa, drawBoat, drawFalls, ...laosPlaces({ shape, line, dot, star, champa, drawBoat }) };
+  // The noodle a burger swings on, wound round its cloud twice
+  function drawNoodle(ctx, { noodle, bodies }, clock) {
+    const burger = bodies.find((body) => body.id === noodle.from);
+    if (!burger) return;
+    const { x, y } = noodle;
+    const bow = Math.max(-26, Math.min(26, -burger.vx * 0.03));
+    ctx.lineCap = "round";
+    shape(ctx, "rgb(255 252 240 / 0.94)", () => {
+      for (const [dx, dy, r] of [[-26, 3, 15], [-9, -9, 19], [13, -7, 18], [29, 4, 13]]) {
+        ctx.moveTo(x + dx + r, y + dy);
+        ctx.arc(x + dx, y + dy, r, 0, TURN);
+      }
+      ctx.rect(x - 28, y - 2, 58, 18);
+    }, null);
+    line(ctx, "#e3b24a", 2, () => {
+      for (const [dx, dy, r] of [[-26, 3, 8], [-9, -9, 11], [13, -7, 10], [29, 4, 7]]) {
+        ctx.moveTo(x + dx + r, y + dy);
+        ctx.arc(x + dx, y + dy, r, 0, Math.PI * 1.5);
+      }
+    });
+    const strands = () => {
+      for (const shift of [-2.6, 2.6]) {
+        const wave = Math.sin(clock * 22 + shift) * 3;
+        ctx.moveTo(x + shift, y + 14);
+        ctx.quadraticCurveTo((x + burger.x) / 2 + bow + wave, (y + burger.y) / 2, burger.x + shift, burger.y - burger.r * 0.9);
+      }
+      for (const dy of [4, 11]) {
+        ctx.moveTo(x + 9, y + dy);
+        ctx.ellipse(x, y + dy, 9, 4.5, 0, 0, TURN);
+      }
+    };
+    line(ctx, INK, 5.6, strands);
+    line(ctx, "#fffaf0", 3.4, strands);
+  }
+
+  return { burgers, foes, boxes, balls, drawNoodle, leaf, clump, drawRice, drawPot, drawKhaen, champa, drawBoat, drawFalls, ...laosPlaces({ shape, line, dot, star, champa, drawBoat }) };
 }

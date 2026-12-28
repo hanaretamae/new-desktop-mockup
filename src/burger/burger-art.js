@@ -2,8 +2,9 @@
 // thing is drawn as if its radius were 20 and scaled from there.
 import { blinks, faceFor } from "./burger-faces.js";
 import { freezerArt } from "./burger-freezer.js";
+import { galleyArt } from "./burger-galley.js";
 import { laosArt } from "./burger-laos-art.js";
-import { WORLD } from "./burger.js";
+import { TILT, WORLD, tiltOf } from "./burger.js";
 
 const INK = "#3a1d12";
 const TURN = Math.PI * 2;
@@ -795,11 +796,52 @@ export function drawHold(ctx, body) {
   const { hang } = body;
   if (!hang) return;
   const top = body.r || body.hh;
+  if (hang.tied) return drawTied(ctx, body, top);
   for (const [color, width] of [[INK, 4.5], ["#f3e2bd", 2.2]]) line(ctx, color, width, () => {
     ctx.moveTo(hang.x, hang.y);
     ctx.lineTo(body.x + Math.sin(body.a) * top, body.y - Math.cos(body.a) * top * 0.85);
   });
-  line(ctx, "#8a9aa8", 4, () => ctx.arc(hang.x, hang.y + 4, 5, Math.PI * 0.9, Math.PI * 2.4));
+  if (hang.ride) {
+    // The wheel that runs along the line
+    dot(ctx, "#ffce3a", hang.x, hang.y, 7.5, 7.5, 0, INK, 2);
+    dot(ctx, INK, hang.x, hang.y, 2.4);
+  } else line(ctx, "#8a9aa8", 4, () => ctx.arc(hang.x, hang.y + 4, 5, Math.PI * 0.9, Math.PI * 2.4));
+  // A latch holds until the bell rings.
+  if (hang.latch) {
+    shape(ctx, "#ffcf5e", () => ctx.roundRect(hang.x - 8, hang.y + 8, 16, 11, 3), "#6e4312", 1.8);
+    dot(ctx, "#6e4312", hang.x, hang.y + 13.5, 2);
+  }
+}
+
+// Below a balloon: two cords and what it carries
+function drawTied(ctx, body, top) {
+  const { hang } = body;
+  const half = body.r ? body.r * 0.5 : body.hw * 0.7;
+  for (const [color, width] of [["#6e4312", 3.2], ["#f6cd70", 1.5]]) line(ctx, color, width, () => {
+    for (const side of [-1, 1]) {
+      ctx.moveTo(hang.x + side * 5, hang.y + 30);
+      ctx.lineTo(body.x + side * half * Math.cos(body.a) + Math.sin(body.a) * top * 0.86, body.y + side * half * Math.sin(body.a) - Math.cos(body.a) * top * 0.86);
+    }
+  });
+}
+
+// The lines loads run down. They stay when the load is off.
+export function drawLines(ctx, bodies) {
+  for (const { hang } of bodies) {
+    if (!hang?.ride) continue;
+    const [to, low] = [hang.x + hang.ride.dx, hang.y + hang.ride.dy];
+    for (const [color, width] of [["#4a2a12", 5], ["#e2bd74", 2.4]]) line(ctx, color, width, () => {
+      ctx.moveTo(hang.x, hang.y);
+      ctx.quadraticCurveTo((hang.x + to) / 2, (hang.y + low) / 2 + 7, to, low);
+    });
+    for (const [x, y] of [[hang.x, hang.y], [to, low]]) {
+      line(ctx, INK, 3.4, () => {
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y - 15);
+      });
+      dot(ctx, "#c3274a", x, y - 15, 5, 5, 0, INK, 1.6);
+    }
+  }
 }
 
 function drawBubble(ctx, { x, y, r, hw, hh, bubble }) {
@@ -997,14 +1039,16 @@ function coat(ctx, { hw, hh }) {
 }
 
 const LAOS = laosArt({ shape, line, dot, glow, eyes, mouth, gape, lettuce, star });
-export const { drawPot, drawKhaen, champa, drawBoat, drawMekong, drawMarket, drawHills, drawFalls, drawRice } = LAOS;
+export const { drawPot, drawKhaen, champa, drawBoat, drawMekong, drawMarket, drawHills, drawLagoon, drawFalls, drawRice, drawNoodle } = LAOS;
 const COLD = freezerArt({ shape, line, dot });
 export const { drawFreezer } = COLD;
+const SHIP = galleyArt({ shape, line, dot, glow, eyes, mouth, gape, star });
+export const { drawGalley } = SHIP;
 const OF_LAOS = new Set([LAOS.burgers, LAOS.foes].flatMap(Object.keys));
-Object.assign(BURGER_ART, LAOS.burgers);
-Object.assign(FOE_ART, LAOS.foes);
-Object.assign(BOX_ART, LAOS.boxes, COLD.boxes);
-const BALLS = { pin: drawPin, ...LAOS.balls };
+Object.assign(BURGER_ART, LAOS.burgers, SHIP.burgers);
+Object.assign(FOE_ART, LAOS.foes, SHIP.foes);
+Object.assign(BOX_ART, LAOS.boxes, COLD.boxes, SHIP.boxes);
+const BALLS = { pin: drawPin, ...LAOS.balls, ...SHIP.balls };
 
 export function drawBody(ctx, body, { jiggle = 0, clock = 0, face: wanted = {} } = {}) {
   const before = OF_LAOS.has(body.type ?? body.kind) ? paintFor("laos") : manner;
@@ -1018,7 +1062,7 @@ export function drawBody(ctx, body, { jiggle = 0, clock = 0, face: wanted = {} }
     face = { ...wanted, clock };
     if (body.wrapped !== undefined) LAOS.leaf(ctx, body.wrapped, false);
     ctx.save();
-    art(ctx, body);
+    art(ctx, body, { clock });
     ctx.restore();
     if (body.wrapped !== undefined) LAOS.leaf(ctx, body.wrapped, true);
     extras(ctx);
@@ -1083,6 +1127,7 @@ const COVERS = {
   picnic: ["classic", "onion", "eggplant"], kitchen: ["fish", "garlic", "pumpkin"], "picnic-secret": ["big", "chili", "eggplant"],
   mekong: ["laap", "kheua", "papaya"], market: ["niao", "phet", "jackfruit"], "mekong-secret": ["mok", "lime", "papaya"],
   freezer: ["cheese", "pumpkin", "eggplant"], hills: ["saioua", "papaya", "jackfruit"],
+  galley: ["shrimp", "onion", "corn"], lagoon: ["poon", "kheua", "durian"],
 };
 
 export function episodePicture({ place, secret }, open = true) {
@@ -1254,6 +1299,8 @@ const LANDS = {
   market: { day: ["#c9a888", "#9a7458", "#e8cdb0"], dusk: ["#6a4a54", "#4a303e", "#8a6468"] },
   freezer: { day: ["#cfeaf6", "#8fc4de", "#ffffff"], dusk: ["#6f92c4", "#4a6a9e", "#a8c8ec"], night: ["#6f92c4", "#4a6a9e", "#a8c8ec"] },
   hills: { day: ["#9a8a5c", "#6e6040", "#8fcf52"], dusk: ["#70505a", "#4c3444", "#9a8a4a"], night: ["#444a66", "#2c3150", "#3a7058"] },
+  galley: { day: ["#a8683a", "#7a4420", "#d79a58"], dusk: ["#6a3c30", "#46242a", "#9a6044"], night: ["#35365a", "#212244", "#5a5e8a"] },
+  lagoon: { day: ["#b8a888", "#8a7a62", "#7cc24e"], dusk: ["#70506a", "#4a3050", "#a87a5a"], night: ["#2f4a66", "#1c304a", "#2f7a72"] },
 };
 export function drawLand(ctx, outlines, place, mood = "day") {
   const [body, shade, edge] = LANDS[place][mood] ?? LANDS[place].day;
@@ -1325,7 +1372,7 @@ export function drawLand(ctx, outlines, place, mood = "day") {
   });
 }
 
-export const PLACES = { picnic: drawPlace, kitchen: drawKitchen, mekong: drawMekong, market: drawMarket, freezer: drawFreezer, hills: drawHills };
+export const PLACES = { picnic: drawPlace, kitchen: drawKitchen, mekong: drawMekong, market: drawMarket, freezer: drawFreezer, hills: drawHills, galley: drawGalley, lagoon: drawLagoon };
 
 // A pot whose steam carries burgers up
 export function drawSteam(ctx, { x, w, top }, clock) {
@@ -1351,16 +1398,31 @@ export function drawSteam(ctx, { x, w, top }, clock) {
 // ---------- The title ----------
 
 const FLOOR = WORLD.ground + 14;
+// All burgers of a game stand on the table,
 const CASTS = {
-  sloppy: [
-    ["pickle", 756, 31], ["onion", 822, 33], ["chili", 688, 32], ["eggplant", 902, 46],
-    ["chicken", 92, 38], ["cheese", 178, 42], ["big", 294, 58], ["fish", 612, 37], ["classic", 482, 84],
-  ],
-  laos: [
-    ["kheua", 758, 29], ["lime", 822, 30], ["phet", 700, 27], ["papaya", 900, 46],
-    ["mok", 84, 36], ["saioua", 170, 40], ["niao", 286, 56], ["jee", 622, 32], ["laap", 470, 80],
-  ],
+  sloppy: [["cheese", 92, 42], ["big", 238, 60], ["fish", 776, 40], ["chicken", 872, 40], ["shrimp", 662, 50], ["classic", 482, 84]],
+  laos: [["saioua", 88, 40], ["niao", 236, 57], ["mok", 776, 37], ["jee", 874, 33], ["poon", 662, 49], ["laap", 476, 80]],
 };
+// and all its foes march past in front of them, round and round, the masters among the others. In Laos they dance.
+const MARCH = {
+  sloppy: [["pickle", 28], ["eggplant", 38], ["onion", 29], ["pumpkin", 40], ["chili", 28], ["corn", 40], ["garlic", 29]],
+  laos: [["kheua", 28], ["papaya", 38], ["phet", 25], ["durian", 40], ["lime", 28], ["jackfruit", 40]],
+};
+const FRONT = WORLD.ground + 58;
+const MARCH_SPEED = 34;
+const EDGE = 64; // so far beyond the picture they turn round
+
+// Where they are at a time. `span`: from where to where the picture goes; `still`: nobody moves, and all can be seen.
+export function marchers(game, clock = 0, { span: [left, right] = [0, WORLD.width], still = false } = {}) {
+  const cast = MARCH[game];
+  const [start, long] = still ? [right, right - left] : [right + EDGE, right - left + EDGE * 2];
+  return cast.map(([kind, r], index) => {
+    const place = (index + 0.5) / cast.length;
+    // Who stands still leaves the middle to the button.
+    const gone = still ? (place < 0.5 ? place * 0.76 : 1 - (1 - place) * 0.76) * long : (place * long + clock * MARCH_SPEED) % long;
+    return { kind, r, x: start - gone + (still || game !== "laos" ? 0 : Math.sin(clock * 2.4 + index * 0.8) * 11), y: FRONT - r };
+  });
+}
 // Who throws up everyone else by landing
 const HEAVY = { sloppy: "big" };
 // How long everyone is busy after a click
@@ -1371,22 +1433,28 @@ export const RICE_SECONDS = 0.95;
 const LET_GO = 0.55;
 const CLINGS = 330;
 export const RICE_LIFT = 168;
-export const riceTime = (kind) => (kind === "niao" ? RICE_SECONDS + LET_GO : kind === "fish" ? BUBBLE_SECONDS + DROP_SECONDS : POKE_SECONDS);
+export const riceTime = (kind) => ({ niao: RICE_SECONDS + LET_GO, fish: BUBBLE_SECONDS + DROP_SECONDS, poon: SWING_SECONDS, shrimp: TILT.seconds })[kind] ?? POKE_SECONDS;
+// The noodle holds so far above the khao poon burger, which swings on it to both sides and comes down where it stood.
+export const SWING_SECONDS = 1.7;
+const ROPE = 230;
+// How far the table tips for the shrimp burger, from 0 to 1, as in the game
+export const titleTilt = (since) => (since >= 0 && since < TILT.seconds ? tiltOf({ tilt: { side: 1, done: since / TILT.seconds } }) : 0);
 // The bubble of the fish burger also does what it does in the game: it lifts the next foe, bursts and drops it.
 export const BUBBLE_SECONDS = 1.4;
 const DROP_SECONDS = 0.45;
 const FLOATS = 190;
-const LIFTED = "chili";
 const floats = (since) => {
   if (since < 0 || since > BUBBLE_SECONDS + DROP_SECONDS) return 0;
   if (since > BUBBLE_SECONDS) return FLOATS * (1 - ((since - BUBBLE_SECONDS) / DROP_SECONDS) ** 2);
   const way = since / BUBBLE_SECONDS;
   return FLOATS * way * way * (3 - 2 * way);
 };
-// Where that foe is, `since` seconds after a click on the fish burger
-export function liftedWhere(since) {
-  const { x, y } = titleFigure(LIFTED);
-  return { x, y: y - floats(since) };
+const nearestTo = (x, all) => all.reduce((one, other) => (Math.abs(other.x - x) < Math.abs(one.x - x) ? other : one));
+// Who that foe is, and where, `since` seconds after a click on the fish burger at the time `at`
+export function liftedWhere(since, at = 0, where = {}) {
+  const { kind } = nearestTo(titleFigure("fish").x, marchers("sloppy", at, where));
+  const { x, y } = titleFigure(kind, at + since, where);
+  return { kind, x, y: y - floats(since) };
 }
 
 // How far everyone is drawn towards the rice `since` seconds after a click: 0 where they stand, 1 at its side
@@ -1409,25 +1477,33 @@ export function hangs(since) {
 }
 
 // Who is caught, each with how far there is to go, aside and upwards, until it touches the rice. The large one is heavy.
-export function caughtOnTitle(game) {
-  const cast = CASTS[game];
-  const rice = cast.find(([kind]) => kind === "niao");
-  return rice ? cast.filter(([kind, x]) => kind !== "niao" && Math.abs(x - rice[1]) < CLINGS).map(([kind, x, r]) => ({ kind, x, r, go: Math.sign(rice[1] - x) * Math.max(0, Math.abs(rice[1] - x) - (rice[2] + r) * 0.72), up: r > 60 ? 64 : RICE_LIFT * 0.62 })) : [];
+// `at`: when it was clicked
+export function caughtOnTitle(game, at = 0, where = {}) {
+  const cast = CASTS[game].map(([kind, x, r]) => ({ kind, x, r, y: FLOOR - r }));
+  const rice = cast.find(({ kind }) => kind === "niao");
+  if (!rice) return [];
+  return [...cast, ...marchers(game, at, where)].filter(({ kind, x }) => kind !== "niao" && Math.abs(x - rice.x) < CLINGS)
+    .map(({ kind, x, y, r }) => ({ kind, x, r, go: Math.sign(rice.x - x) * Math.max(2, Math.abs(rice.x - x) - (rice.r + r) * 0.72), up: (r > 60 ? 64 : RICE_LIFT * 0.62) + y + r - FLOOR }));
 }
 const SLAM = 0.55; // when the big one comes down again
 
-export function titleFigureAt(x, y, game = "sloppy") {
-  return [...CASTS[game]].reverse().find(([, at, r]) => Math.hypot(x - at, y - (FLOOR - r)) < r * 1.1)?.[0] ?? null;
+// Who is there: what is in front first
+export function titleFigureAt(x, y, game = "sloppy", clock = 0, where = {}) {
+  const there = CASTS[game].map(([kind, at, r]) => ({ kind, x: at, y: FLOOR - r, r }));
+  return [...there, ...marchers(game, clock, where)].reverse().find((one) => Math.hypot(x - one.x, y - one.y) < one.r * 1.1)?.kind ?? null;
 }
 
-export function titleFigure(name) {
-  const [, x, r] = Object.values(CASTS).flat().find(([kind]) => kind === name);
-  return { x, y: FLOOR - r, r };
+export function titleFigure(name, clock = 0, where = {}) {
+  const burger = Object.values(CASTS).flat().find(([kind]) => kind === name);
+  if (burger) return { x: burger[1], y: FLOOR - burger[2], r: burger[2] };
+  const game = Object.keys(MARCH).find((one) => MARCH[one].some(([kind]) => kind === name));
+  const { x, y, r } = marchers(game, clock, where).find(({ kind }) => kind === name);
+  return { x, y, r };
 }
 
-// Where the middle of a burger is on the title, `since` seconds after a click
-export function titleWhere(name, since) {
-  const { x, y } = titleFigure(name);
+// Where the middle of somebody is on the title, `since` seconds after a click
+export function titleWhere(name, since, clock = 0, where = {}) {
+  const { x, y } = titleFigure(name, clock, where);
   const way = since / riceTime(name);
   const { up = 0, side = 0 } = way < 1 ? TRICKS[name](way) : {};
   return { x: x + side, y: y - up };
@@ -1468,43 +1544,74 @@ Object.assign(TRICKS, {
   lime: (way) => ({ wide: 1 + swing(way, 3) * 0.3, tall: 1 - swing(way, 3) * 0.3 }),
   phet: TRICKS.chili,
   papaya: TRICKS.eggplant,
+  // It leans the way the table tips.
+  shrimp: (way) => ({ side: arc(way) * 30, turn: arc(way) * 0.24 + swing(way, 4) * 0.08, tall: 1 - swing(way, 3) * 0.1 }),
+  poon: (way) => {
+    const turn = 0.85 * Math.sin(way * TURN) * Math.min(1, way / 0.14, (1 - way) / 0.14);
+    const long = ROPE * (1 - 0.2 * arc(way));
+    return { side: Math.sin(turn) * long, up: ROPE - Math.cos(turn) * long, turn: -turn * 0.6 };
+  },
+  garlic: (way) => ({ side: swing(way, 3) * 22, turn: swing(way, 3) * 0.4 }),
+  // A heavy jump
+  pumpkin: (way) => (way < 0.5 ? { up: arc(way * 2) * 80, tall: 1.08, wide: 0.95 } : { tall: 1 - swing((way - 0.5) * 2, 2) * 0.3, wide: 1 + swing((way - 0.5) * 2, 2) * 0.24 }),
+  corn: (way) => ({ up: Math.abs(Math.sin(way * Math.PI * 3)) * 46 * (1 - way), turn: Math.sin(way * 40) * 0.14 * (1 - way), tall: 1 + arc(way) * 0.12 }),
+  durian: (way) => ({ wide: 1 + arc(way) * 0.3 + swing(way, 5) * 0.05, tall: 1 + arc(way) * 0.24 }),
 });
+TRICKS.jackfruit = TRICKS.pumpkin;
 
 // `pokes` says when who was clicked last, on the same clock.
-export function drawTitle(ctx, clock = 0, pokes = {}, game = "sloppy") {
+// `where` is the picture, as for `marchers`.
+export function drawTitle(ctx, clock = 0, pokes = {}, game = "sloppy", where = {}) {
   const heavy = HEAVY[game];
   dot(ctx, "rgb(58 29 18 / 0.22)", 480, WORLD.ground + 18, 400, 14);
   const slam = heavy ? clock - (pokes[heavy] ?? -9) - SLAM : -1;
   const riced = clock - (pokes.niao ?? -9);
   const blown = game === "sloppy" ? clock - (pokes.fish ?? -9) : -1;
-  const caught = game === "laos" ? caughtOnTitle(game) : [];
+  const lifted = floats(blown) > 0 ? liftedWhere(blown, pokes.fish, where).kind : null;
+  const march = marchers(game, clock, where);
+  const tilted = titleTilt(clock - (pokes.shrimp ?? -9)) * 110;
+  const caught = game === "laos" && riced < RICE_SECONDS + LET_GO ? caughtOnTitle(game, pokes.niao, where) : [];
   const cling = clung(riced);
   const [sideOf, upOf] = ["go", "up"].map((way) => (kind) => (caught.find((one) => one.kind === kind)?.[way] ?? 0) * cling);
   const lift = caught.length ? hangs(riced) * RICE_LIFT : 0;
   if (caught.length && riced < RICE_SECONDS) {
     const rice = titleFigure("niao");
-    const bodies = caught.map((one, id) => ({ id, r: one.r, x: one.x + sideOf(one.kind), y: FLOOR - one.r - upOf(one.kind) }));
+    const bodies = caught.map(({ kind, r }, id) => {
+      const { x, y } = titleFigure(kind, clock, where);
+      return { id, r, x: x + sideOf(kind), y: y - upOf(kind) };
+    });
     drawRice(ctx, { rice: { from: "rice", to: bodies.map(({ id }) => id), done: riced / RICE_SECONDS }, bodies: [...bodies, { id: "rice", ...rice, y: rice.y - lift }] }, CLINGS);
   }
-  CASTS[game].forEach(([kind, x, r], index) => {
+  const burgers = CASTS[game].map(([kind, x, r]) => ({ kind, x, r, y: FLOOR - r }));
+  // Whoever swings on a noodle is in front of all others.
+  const swings = burgers.find(({ kind }) => kind === "poon" && clock - (pokes.poon ?? -9) < SWING_SECONDS);
+  const all = [...burgers, ...march].map((one, index) => ({ ...one, index }));
+  for (const { kind, x, y, r, index } of swings ? [...all.filter((one) => one.kind !== "poon"), all.find((one) => one.kind === "poon")] : all) {
     const way = (clock - (pokes[kind] ?? -9)) / riceTime(kind);
-    const afloat = kind === LIFTED ? floats(blown) : 0;
+    const burger = Boolean(BURGER_ART[kind]);
+    const afloat = kind === lifted ? floats(blown) : 0;
     const held = afloat > 0 || (Boolean(caught.find((one) => one.kind === kind)) && riced < RICE_SECONDS + LET_GO);
     const { up = 0, wide = 1, tall = 1, turn = 0, side = 0 } = way < 1 ? TRICKS[kind](way) : {};
-    const hop = way < 1 || held ? 0 : Math.abs(Math.sin(clock * 2.4 + index * 0.8)) * 9;
+    const step = where.still ? 0 : clock * (burger ? 2.4 : 4.2 - r * 0.03) + index * 0.8;
+    const hop = way < 1 || held ? 0 : Math.abs(Math.sin(step)) * (burger ? 9 : 12);
+    // They waddle, and slide where the table tips.
+    const waddle = burger || way < 1 ? 0 : Math.sin(step) * (game === "laos" ? 0.16 : 0.1);
+    const slid = burger ? 0 : tilted;
     // Everyone else is thrown up when the big one lands.
     const thrown = kind !== heavy && slam > 0 && slam < 0.5 ? Math.sin(slam * 2 * Math.PI) * 60 : 0;
+    if (!burger) dot(ctx, "rgb(58 29 18 / 0.24)", x + sideOf(kind) + slid, FRONT + 2, r * 0.9, 5);
+    if (kind === swings?.kind) drawNoodle(ctx, { noodle: { from: kind, x, y: y - ROPE }, bodies: [{ id: kind, x: x + side, y: y - up, r, vx: Math.cos(way * TURN) * 500 }] }, clock);
     ctx.save();
-    ctx.translate(x + side + sideOf(kind), FLOOR - up - hop - thrown - afloat - (kind === "niao" ? lift : Math.max(0, upOf(kind))));
+    ctx.translate(x + side + slid + sideOf(kind), y + r - up - hop - thrown - afloat - (kind === "niao" ? lift : Math.max(0, upOf(kind))));
     ctx.scale(wide, tall);
-    const burger = Boolean(BURGER_ART[kind]);
-    // Clicked, thrown up, or only looking about and blinking now and then
-    const mood = way < 1 ? (burger ? "cheer" : "hurt") : thrown || held ? "startled" : "calm";
+    // Clicked, thrown up, next to a burger that has been, or only looking about and blinking now and then
+    const scared = !burger && burgers.some((one) => Math.abs(one.x - x) < 150 && clock - (pokes[one.kind] ?? -9) < 0.9);
+    const mood = way < 1 ? (burger ? "cheer" : "hurt") : thrown || held || scared || (slid && !burger) ? "startled" : !burger && !where.still && (Math.floor(clock / 4) + index) % 4 === 0 ? "smug" : "calm";
     const shut = mood === "calm" && clock % 1.3 < 0.13 && blinks(index, Math.floor(clock / 1.3));
     const look = { clock, face: faceFor(mood, kind, shut ? { eyes: "shut" } : {}) };
     if (burger) drawBurger(ctx, kind, 0, -r, r, turn - (["classic", "laap"].includes(kind) ? 0.05 : 0), look);
-    else drawBody(ctx, { kind, x: 0, y: -r, r, a: turn + 0.04, layers: 1, cloves: 1, health: 1, maxHealth: 1 }, look);
+    else drawBody(ctx, { kind, x: 0, y: -r, r, a: turn + waddle, layers: 1, cloves: 1, health: 1, maxHealth: 1 }, look);
     if (afloat && blown < BUBBLE_SECONDS) drawBubble(ctx, { x: 0, y: -r, r, bubble: BUBBLE_SECONDS - blown });
     ctx.restore();
-  });
+  }
 }

@@ -3,8 +3,8 @@
 // `desk`, which plays pieces and stops the music of Pulse.
 import { coverUrl } from "../music/covers.js";
 import { PLAYLISTS, TRACKS } from "../music/tracks.js";
-import { seekBar, sidebarButton, slider, toolButton, waitRing } from "../ui/components.js";
-import { pictureCard } from "../ui/picture-card.js";
+import { pushButton, seekBar, sidebarButton, sidebarRow, slider, toolButton, waitRing } from "../ui/components.js";
+import { GLASS_COVER, pictureCard } from "../ui/picture-card.js";
 import { sidebar } from "../ui/sidebar-search.js";
 import { escapeText } from "../ui/text.js";
 import { t } from "../i18n.js";
@@ -17,21 +17,45 @@ const films = Object.entries(FILMS).map(([name, film]) => ({ ...film, id: name, 
 const pieces = PLAYLISTS.map((list, index) => ({ list, index })).filter(({ list }) => list.group === "Soundtracks").map(({ index }) => TRACKS.find(({ playlist }) => playlist === index))
   .map((track) => ({ id: `track-${TRACKS.indexOf(track)}`, group: "Music", title: track.title, length: track.duration, track }));
 export const MEDIA = [...films, ...pieces];
+// The page the player opens with
+const HOME = { id: "home", title: "Home" };
 export const mediaTime = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 export const mediaOf = (file) => MEDIA.find(({ id }) => id === file.name);
 
 const act = (own, value) => ({ "data-own": own, ...(value !== undefined && { "data-value": value }) });
 const small = (item) => (item.draw ? `<svg class="player-still" viewBox="0 0 160 100" aria-hidden="true">${stillOf(item.id)}</svg>` : `<i class="player-still is-cover" style="--cover:${coverUrl(item.track.cover)}"></i>`);
 
+const sideList = (shown) => {
+  const row = (other) => sidebarButton("sidebar-row player-row", other.id, other.id === shown.id, `${small(other)}<span><span>${escapeText(t(other.title))}</span><small>${mediaTime(other.length)}</small></span>`);
+  return sidebar({ label: t("Media"), className: "settings-sidebar player-sidebar", groups: [["", [sidebarRow({ id: HOME.id, icon: "home", label: t(HOME.title), active: shown === HOME })]], ...["Films", "Music"].map((group) => [t(group), MEDIA.filter((other) => other.group === group).map(row)])] });
+};
+
+// `seen`: { places: { id: seconds }, last }, how far each was played and which was the last
+export function homeMarkup({ places = {}, last } = {}) {
+  const lead = MEDIA.find(({ id }) => id === last) ?? MEDIA[0];
+  const began = (item) => places[item.id] > 0;
+  const seen = (item) => (began(item) ? `<em class="player-seen" style="--seen:${(places[item.id] / item.length).toFixed(3)}"></em>` : "");
+  const shot = (item) => (item.draw ? `<span class="player-shot"><svg viewBox="0 0 160 100" aria-hidden="true">${stillOf(item.id)}</svg>${seen(item)}</span>` : `<i style="--cover:${coverUrl(item.track.cover)}" aria-hidden="true">${GLASS_COVER}</i>`);
+  const says = (item) => (began(item) ? t("{time} left", { time: mediaTime(item.length - places[item.id]) }) : mediaTime(item.length));
+  const card = (item) => `<button class="music-card player-card" type="button" data-own="show" data-value="${escapeText(item.id)}">${shot(item)}<b>${escapeText(t(item.title))}</b><small>${escapeText(item.draw ? says(item) : item.track.subtitle)}</small></button>`;
+  const chapter = (item) => t(item.chapters[chapterAt(item, places[item.id] ?? 0)][1]);
+  return `<div class="content content-settings content-player">
+    ${sideList(HOME)}
+    <div class="music-home player-home">
+      <section class="player-lead${lead.draw ? "" : " is-cover"}">${shot(lead)}<div><small>${escapeText(began(lead) ? t("Where you left off") : t(lead.group))}</small><h2>${escapeText(t(lead.title))}</h2><p>${escapeText(`${lead.draw ? chapter(lead) : lead.track.subtitle} · ${says(lead)}`)}</p>${pushButton({ label: t(began(lead) ? "Go on" : "Play"), icon: "play", tone: "main", attrs: act("show", lead.id) })}</div></section>
+      ${["Films", "Music"].map((group) => `<h3>${escapeText(t(group))}</h3><div class="music-cards${group === "Films" ? " is-films" : ""}">${MEDIA.filter((item) => item.group === group).map(card).join("")}</div>`).join("")}
+    </div>
+  </div>`;
+}
+
 export function playerMarkup(item, { time, playing, loop, words, volume, muted }) {
-  const row = (other) => sidebarButton("sidebar-row player-row", other.id, other.id === item.id, `${small(other)}<span><span>${escapeText(t(other.title))}</span><small>${mediaTime(other.length)}</small></span>`);
   const said = words && item.words ? wordsAt(item, time) : "";
   const picture = item.draw
     ? `<svg class="player-picture" viewBox="0 0 160 100" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeText(t(item.title))}">${item.draw(time)}</svg><p class="player-words" ${said ? "" : "hidden"}>${escapeText(said && t(said))}</p>`
     : `<div class="player-sound on-aurora"><aurora-light picture="${coverUrl(item.track.cover)}" ${playing ? "moving" : ""}></aurora-light>${pictureCard(coverUrl(item.track.cover), { className: "is-cover", swaying: playing })}</div>`;
   const chapter = item.chapters && t(item.chapters[chapterAt(item, time)][1]);
   return `<div class="content content-settings content-player">
-    ${sidebar({ label: t("Media"), className: "settings-sidebar player-sidebar", groups: ["Films", "Music"].map((group) => [t(group), MEDIA.filter((other) => other.group === group).map(row)]) })}
+    ${sideList(item)}
     <div class="player-main">
       <div class="player-stage" data-own="toggle">${picture}<span class="player-wait" hidden>${waitRing()}</span><span class="player-start" ${playing ? "hidden" : ""}>${svgIcon("play")}</span></div>
       <div class="player-bar">
@@ -49,19 +73,38 @@ export function playerMarkup(item, { time, playing, loop, words, volume, muted }
 
 export function createPlayer(desk) {
   const shows = new Map(); // by window: { time, playing, loop, words, volume, muted, id, piece }
-  const of = (win) => shows.get(win.id) ?? shows.set(win.id, { time: 0, playing: false, loop: false, words: true, volume: 80, muted: false, places: {} }).get(win.id);
+  const of = (win) => shows.get(win.id) ?? shows.set(win.id, { time: 0, playing: false, loop: false, words: true, volume: 80, muted: false }).get(win.id);
   let frame = 0;
+  // How far each was played, in whichever window; what was played to its end begins anew.
+  const seen = { places: {}, last: null };
+  const recall = () => {
+    const { places, last } = desk.read?.("player") ?? {};
+    seen.places = Object.fromEntries(MEDIA.filter(({ id, length }) => places?.[id] > 0 && places[id] < length).map(({ id }) => [id, places[id]]));
+    seen.last = MEDIA.some(({ id }) => id === last) ? last : null;
+  };
+  recall();
+  function keep(show) {
+    const item = MEDIA.find(({ id }) => id === show.id);
+    if (!item || (!show.time && !seen.places[item.id])) return;
+    seen.last = item.id;
+    if (show.time < 1 || show.time > item.length - 1) delete seen.places[item.id];
+    else seen.places[item.id] = Math.round(show.time);
+    desk.write?.("player", seen);
+  }
 
-  const itemOf = (win) => desk.entry(win, MEDIA.map((item) => ({ ...item, label: item.title })));
+  const itemOf = (win) => {
+    const { id } = desk.entry(win, [HOME, ...MEDIA].map((item) => ({ ...item, label: item.title })));
+    return MEDIA.find((item) => item.id === id) ?? HOME;
+  };
   // What the window shows; another film than before begins where it was left.
   const current = (win) => {
     const show = of(win);
     const item = itemOf(win);
     if (show.id !== item.id) {
-      if (show.id) show.places[show.id] = show.time;
-      const goesOn = show.playing;
+      const goesOn = show.playing && item !== HOME;
+      keep(show);
       quiet(show);
-      Object.assign(show, { id: item.id, time: show.places[item.id] ?? 0, playing: false });
+      Object.assign(show, { id: item.id, time: seen.places[item.id] ?? 0, playing: false });
       if (goesOn) begin(win, show, item);
     }
     return { show, item };
@@ -70,10 +113,11 @@ export function createPlayer(desk) {
     show.piece?.stop();
     show.piece = null;
   }
+  const loud = ({ muted, volume }) => (muted ? 0 : volume / 100);
   function listen(show, item) {
     quiet(show);
     const { part, amount = 1, made } = item.track ?? {};
-    show.piece = part && !show.muted && show.volume ? desk.piece(part, { from: show.time, amount: (amount * show.volume) / 100, made, own: true }) : null;
+    show.piece = part ? desk.piece(part, { from: show.time, amount, volume: loud(show), made, own: true }) : null;
     Object.assign(show, { from: show.time, since: performance.now(), asked: performance.now() });
   }
   function begin(win, show, item) {
@@ -87,6 +131,7 @@ export function createPlayer(desk) {
   }
   function stop(show, windowId) {
     show.playing = false;
+    keep(show);
     quiet(show);
     const root = desk.root({ id: windowId });
     if (root) controls(root, show);
@@ -130,6 +175,7 @@ export function createPlayer(desk) {
       const root = desk.root({ id });
       if (!root) { // closed, or put on a shelf
         show.playing = false;
+        keep(show);
         quiet(show);
         desk.asked();
         continue;
@@ -157,25 +203,29 @@ export function createPlayer(desk) {
     draw(desk.root(win), show, item);
   };
 
+  // Shows it in the window and plays it, once the window has been drawn
+  const play = (win, id) => {
+    desk.choose(win, id);
+    window.setTimeout(() => {
+      const { show, item } = current(win);
+      const root = desk.root(win);
+      if (!root || show.playing || item === HOME) return;
+      begin(win, show, item);
+      controls(root, show);
+    });
+  };
+
   return {
     render(win) {
       // Drawn for the search alone, the film that runs must go on.
-      if (desk.peeks()) return playerMarkup(itemOf(win), { ...of(win), time: 0, playing: false });
+      if (desk.peeks()) return itemOf(win) === HOME ? homeMarkup(seen) : playerMarkup(itemOf(win), { ...of(win), time: 0, playing: false });
       const { show, item } = current(win);
-      return playerMarkup(item, show);
+      return item === HOME ? homeMarkup(seen) : playerMarkup(item, show);
     },
     shown: (win) => itemOf(win).title,
-    open(win, file) {
-      desk.choose(win, file.name);
-      window.setTimeout(() => {
-        const { show, item } = current(win);
-        const root = desk.root(win);
-        if (!root || show.playing) return;
-        begin(win, show, item);
-        controls(root, show);
-      });
-    },
+    open: (win, file) => play(win, file.name),
     act(name, value, win, root, button) {
+      if (name === "show") return play(win, value);
       const { show, item } = current(win);
       if (name === "toggle") {
         if (show.playing) stop(show, win.id);
@@ -197,23 +247,25 @@ export function createPlayer(desk) {
         show.muted = !show.muted;
         button.innerHTML = svgIcon(show.muted ? "volumeX" : "volume");
         button.setAttribute("aria-label", t(show.muted ? "Sound on" : "Sound off"));
-        if (show.playing) listen(show, item);
+        show.piece?.volume(loud(show));
       } else {
         show[name] = !show[name];
         button.classList.toggle("is-active", show[name]);
         button.setAttribute("aria-pressed", String(show[name]));
         draw(root, show, item);
       }
+      return undefined;
     },
-    input(name, value, win, root, final) {
+    input(name, value, win) {
       const { show, item } = current(win);
       if (name === "seek") return seek(win, show, item, Number(value));
       show.volume = Number(value);
-      if (final && show.playing) listen(show, item);
+      show.piece?.volume(loud(show));
       return undefined;
     },
     key(event, win, root) {
       const { show, item } = current(win);
+      if (item === HOME) return false;
       const step = { ArrowLeft: -5, ArrowRight: 5 }[event.key];
       if (step && !event.target.matches?.("input")) seek(win, show, item, show.time + step);
       else if (event.key === " " && !event.target.closest?.("button, input")) this.act("toggle", undefined, win, root);
@@ -227,8 +279,9 @@ export function createPlayer(desk) {
       for (const [id, show] of shows) if (show.playing) stop(show, id);
     },
     reset() {
-      this.quiet();
+      for (const show of shows.values()) quiet(show); // without keeping how far it came
       shows.clear();
+      recall();
       for (const [win] of desk.windows("player")) desk.redraw(win);
     },
   };

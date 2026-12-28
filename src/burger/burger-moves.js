@@ -444,6 +444,138 @@ const MOVES = {
     },
   },
 
+  // The table tips: a sea comes over it from the side that rises, and runs off on the other.
+  tilt: {
+    seconds: 1.5,
+    front(ctx, { from: { x, y }, side = 1, way }) {
+      const ground = WORLD.ground;
+      ctx.lineCap = ctx.lineJoin = "round";
+      // Shrimps thrown out to one side, a fan of them
+      seen(ctx, 1 - part(way, 0.3, 0.56), () => {
+        for (let index = 0; index < 7; index += 1) {
+          const far = 170 * out(way * 2.4) * (0.6 + spread(index) * 0.5);
+          const turn = (index - 3) * 0.24 + way * 1.4;
+          const [sx, sy] = [x + side * Math.cos(turn) * far, y + Math.sin(turn) * far + way * way * 260];
+          for (const [color, width] of [["#3a1d12", 9], ["#ff8f6b", 6]]) line(ctx, color, width, () => ctx.arc(sx, sy, 7, way * 14 + index, way * 14 + index + 3.9));
+        }
+      });
+      const front = side > 0 ? -140 + 1500 * way ** 1.25 : 1100 - 1500 * way ** 1.25;
+      const deep = 30 * Math.sin(clamp(way * 1.05) * Math.PI) + 2;
+      const level = (step) => ground - deep * (1 - (1 - step) ** 3) - Math.sin(step * 26 - way * 30) * 3.4 * step;
+      const water = ctx.createLinearGradient(0, ground - deep, 0, ground + 6);
+      water.addColorStop(0, "rgb(190 236 240 / 0.86)");
+      water.addColorStop(1, "rgb(44 124 156 / 0.7)");
+      seen(ctx, 1 - part(way, 0.84, 1), () => {
+        shape(ctx, water, () => {
+          ctx.moveTo(front - side * 620, ground + 4);
+          for (let step = 0; step <= 1.001; step += 0.05) ctx.lineTo(front - side * 620 * (1 - step), level(step));
+          ctx.quadraticCurveTo(front + side * 34, ground - deep * 0.9, front + side * 26, ground + 4);
+          ctx.closePath();
+        }, "#1f6784", 2.4);
+        line(ctx, "rgb(255 255 255 / 0.85)", 3, () => {
+          for (let step = 0.1; step <= 1.001; step += 0.05) ctx.lineTo(front - side * 620 * (1 - step), level(step) + 3);
+        });
+        for (let foam = 0; foam < 13; foam += 1) dot(ctx, "#ffffff", front - side * foam * 9 + side * 22, level(1 - foam / 60) + Math.sin(way * 40 + foam) * 3, 4 + spread(foam) * 6, undefined, 0, "rgb(60 140 172 / 0.6)", 1.2);
+        for (let drop = 0; drop < 18; drop += 1) {
+          const life = (way * 4 + spread(drop)) % 1;
+          dot(ctx, drop % 3 ? "#cdeff4" : "#ffffff", front + side * (life * 70 - drop * 3), ground - deep - Math.sin(life * Math.PI) * (34 + (drop % 5) * 12), 4.4 * (1 - life), 5.6 * (1 - life), 0.5, "#2c7c9c", 1);
+        }
+      });
+    },
+  },
+
+  // The noodle flies up in rings before it holds.
+  noodle: {
+    seconds: 0.7,
+    back(ctx, { from: { x, y }, side = 1, way }) {
+      ctx.lineCap = "round";
+      const reach = out(way * 2.2);
+      const [tx, ty] = [x + side * 132 * reach, y - 99 * reach];
+      seen(ctx, 1 - part(way, 0.5, 1), () => {
+        for (const [color, width] of [["#c98a2c", 5], ["#fffaf0", 3]]) for (let loop = 0; loop < 3; loop += 1) line(ctx, color, width, () => ctx.ellipse(tx, ty + 6, (16 + loop * 15) * (1.5 - reach * 0.7), (7 + loop * 7) * (1.4 - reach * 0.6), loop * 0.5 + way * 5, 0, TURN * 0.9));
+      });
+    },
+    front(ctx, { from: { x, y }, way }) {
+      seen(ctx, 1 - way, () => {
+        for (let drop = 0; drop < 12; drop += 1) {
+          const turn = spread(drop) * TURN;
+          const far = 74 * out(way) * (0.5 + spread(drop, 0.37) * 0.6);
+          dot(ctx, drop % 3 ? "#f0762e" : "#7fcb45", x + Math.cos(turn) * far, y + Math.sin(turn) * far + way * way * 60, 5 * (1 - way) + 1, 3.4 * (1 - way) + 1, turn, "#8a2c10", 1);
+        }
+      });
+    },
+  },
+
+  // Let go: a ring of noodle stays behind, and what flies draws lines of silk.
+  letgo: {
+    seconds: 0.75,
+    back(ctx, { trail, way }) {
+      if (trail.length < 2) return;
+      ctx.lineCap = ctx.lineJoin = "round";
+      seen(ctx, 1 - part(way, 0.5, 1), () => {
+        for (const [color, width, shift] of [["#c3274a", 5, -9], ["#f6cd70", 6, 0], ["#2a8f96", 5, 9]]) line(ctx, color, width, () => {
+          trail.forEach(([px, py], at) => ctx.lineTo(px, py + shift * (at / trail.length)));
+        });
+      });
+    },
+    front(ctx, { from: { x, y }, way }) {
+      seen(ctx, 1 - way, () => {
+        for (const [color, width] of [["#c98a2c", 4.6], ["#fffaf0", 2.6]]) line(ctx, color, width, () => ctx.ellipse(x, y - 16, 20 + 50 * out(way), 8 + 20 * out(way), way * 2, 0, TURN * 0.86));
+      });
+    },
+  },
+
+  // A salvo off the captain's cob
+  salvo: {
+    seconds: 0.7,
+    front(ctx, { from: { x, y }, way }) {
+      seen(ctx, 1 - part(way, 0.5, 1), () => {
+        ctx.lineCap = "round";
+        for (let ray = 0; ray < 9; ray += 1) {
+          const turn = -Math.PI * (0.08 + (ray / 8) * 0.84);
+          const near = 26 + 90 * out(way);
+          line(ctx, ray % 2 ? "#ffd23c" : "#ffffff", 7 * (1 - way) + 1, () => {
+            ctx.moveTo(x + Math.cos(turn) * near, y + Math.sin(turn) * near);
+            ctx.lineTo(x + Math.cos(turn) * (near + 30 * (1 - way)), y + Math.sin(turn) * (near + 30 * (1 - way)));
+          });
+        }
+        for (let puff = 0; puff < 7; puff += 1) dot(ctx, "rgb(255 250 236 / 0.9)", x + (puff - 3) * 15 * (1 + way), y - 8 - spread(puff) * 24 * out(way), 15 * (1 - way * 0.5), undefined, 0, "rgb(168 118 44 / 0.4)", 1.2);
+      });
+    },
+  },
+
+  // What comes off a durian: rings that nobody can see through, curling at their edge
+  stink: {
+    seconds: 1.1,
+    back(ctx, { from: { x, y }, radius = 190, way }) {
+      seen(ctx, 0.7 * (1 - part(way, 0.35, 1)), () => {
+        for (let puff = 0; puff < 14; puff += 1) {
+          const turn = (puff / 14) * TURN + way * 0.7;
+          const far = radius * 0.78 * out(way * 1.4);
+          dot(ctx, puff % 2 ? "#cfd46a" : "#a8b84a", x + Math.cos(turn) * far, y + Math.sin(turn) * far * 0.72, 34 * (0.4 + out(way) * 0.7), undefined, 0, "rgb(82 94 20 / 0.5)", 1.6);
+        }
+      });
+    },
+    front(ctx, { from: { x, y }, radius = 190, way }) {
+      ctx.lineCap = "round";
+      seen(ctx, 1 - part(way, 0.45, 1), () => {
+        for (let curl = 0; curl < 10; curl += 1) {
+          const turn = (curl / 10) * TURN + 0.3;
+          const far = radius * (0.3 + 0.62 * out(way * 1.2));
+          ctx.save();
+          ctx.translate(x + Math.cos(turn) * far, y + Math.sin(turn) * far * 0.76);
+          ctx.rotate(turn);
+          for (const [color, width] of [["#525e14", 5.4], ["#e8ec9a", 3]]) line(ctx, color, width, () => {
+            ctx.moveTo(-26, 0);
+            ctx.bezierCurveTo(-14, -11, 2, 11, 12, 0);
+            ctx.arc(8, -3, 6, 0.5, -Math.PI * 1.2, true);
+          });
+          ctx.restore();
+        }
+      });
+    },
+  },
+
   // The rice is one piece now, and small ones jump off it.
   press: {
     seconds: 0.8,
@@ -512,7 +644,7 @@ export const MOVE_NAMES = Object.keys(MOVES);
 const LONGEST_TRAIL = 14;
 
 // `body` is whom it follows, if anybody
-export const startMove = ({ type, x, y, radius }, origin = { x, y }, body = null) => ({ type, radius, body, x, y, from: { x: origin.x, y: origin.y }, trail: [], age: 0 });
+export const startMove = ({ type, x, y, radius, side }, origin = { x, y }, body = null) => ({ type, radius, side, body, x, y, from: { x: origin.x, y: origin.y }, trail: [], age: 0 });
 
 // Moves all of them on and gives back those that still run.
 export function runMoves(moves, seconds) {

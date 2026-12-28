@@ -12,6 +12,9 @@ export const STORIES = [
   // The third episodes: what thaws in the deep freeze, and the gong above the clouds
   [4.8, 10, 14.2, 18.8, 22.4, 25.8],
   [5, 9.8, 14.2, 18.8, 22.8, 26.2],
+  // The fourth ones: popcorn over the picnic, and the pot that flies away
+  [4.9, 9.6, 13.8, 18.4, 22.2, 25.6],
+  [5, 9.6, 14, 18.6, 22.4, 25.8],
 ];
 export const storyLength = (story) => STORIES[story].at(-1);
 

@@ -155,6 +155,36 @@ export const CHARACTERS = {
     smug: { brow: 1.2, blush: "rgb(200 50 0 / 0.45)" },
     grin: { brow: 1.6, steam: true },
   },
+  // Has seen worse seas than this, and sings while it goes down
+  shrimp: {
+    calm: { brow: 0.3, blush: PINK },
+    ready: { brow: 0.6, eyes: "wink", open: 2 },
+    strain: { eyes: "open", brow: 1, wide: 1.1, open: 3, teeth: true, sweat: false, bubbles: true },
+    thrilled: { eyes: "happy", brow: 0.4, open: 9, tongue: true },
+    fierce: { brow: 1.3, wide: 1.15, open: 8, bubbles: true },
+    dizzy: { apart: 0.4, open: 3, bubbles: true },
+    cheer: { eyes: "wink", open: 8, tongue: true, blush: PINK },
+    startled: { wide: 1.3, pupil: 0.6, bubbles: true },
+    sad: { eyes: "shut", brow: -0.8, tears: "stream", bubbles: true },
+  },
+  // Keeps his countenance on the bridge, whatever pops off him
+  corn: {
+    calm: { brow: 1, mouth: "flat" },
+    nervous: { brow: 0.5, wide: 1.15, pupil: 0.6, mouth: "grit", sweat: true },
+    hurt: { eyes: "open", wide: 1.4, pupil: 0.35, brow: 1.4, mouth: "gasp", steam: true },
+    startled: { wide: 1.25, brow: -0.5, mouth: "flat", sweat: true },
+    smug: { eyes: "wink", brow: 0.8, mouth: "laugh" },
+    grin: { brow: 1.5, mouth: "grin" },
+  },
+  // The stoker: shovels, sweats and swears
+  "chili-boss": {
+    calm: { brow: 1.6, mouth: "grit", steam: true },
+    nervous: { brow: 1.2, wide: 1.2, pupil: 0.5, mouth: "wavy", sweat: true, steam: true },
+    hurt: { eyes: "wince", brow: 1.7, mouth: "laugh", steam: true },
+    startled: { brow: 1.4, wide: 1.2, mouth: "gasp", steam: true },
+    smug: { eyes: "happy", brow: 1.3, mouth: "tongue" },
+    grin: { brow: 1.8, mouth: "laugh", steam: true },
+  },
   // Those of Laos. This one laughs before it sneezes, and has a joke for everyone.
   laap: {
     calm: { blush: PINK },
@@ -211,6 +241,36 @@ export const CHARACTERS = {
     cheer: { brow: -0.4, open: 6, blush: PINK, tears: true },
     startled: { brow: -1, wide: 1.15, sweat: true },
     sad: { brow: -1, eyes: "open", tears: "stream", blush: PINK },
+  },
+  // Slurps, hums, and lets itself hang without a care
+  poon: {
+    calm: { eyes: "happy", brow: -0.1 },
+    ready: { eyes: "open", brow: 0.3, wide: 1.1, sparkle: true },
+    strain: { eyes: "shut", brow: 0.4, open: 2, tongue: true, sweat: false },
+    thrilled: { wide: 1.25, pupil: 1.2, shiny: true, open: 8, tongue: true },
+    fierce: { eyes: "wink", brow: 0.7, open: 9, blush: PINK },
+    dizzy: { open: 5, tongue: true, blush: PINK },
+    cheer: { eyes: "happy", open: 9, tongue: true, blush: PINK },
+    startled: { wide: 1.3, pupil: 0.7, open: 3 },
+    sad: { brow: -0.8, open: 2, tears: "stream" },
+  },
+  // Knows that nobody wants to stand beside him, and enjoys it
+  durian: {
+    calm: { brow: 0.9, lid: "#a5ad3e", mouth: "grin" },
+    nervous: { brow: 0.2, wide: 1.1, pupil: 0.7, mouth: "wavy", sweat: true },
+    hurt: { eyes: "wince", brow: 1.6, mouth: "gasp", stars: true },
+    startled: { wide: 1.2, brow: 0.8, mouth: "grit" },
+    smug: { eyes: "shut", brow: 0.9, mouth: "laugh", sparkle: true },
+    grin: { lid: "#a5ad3e", brow: 1.5, mouth: "tongue" },
+  },
+  // Smiles, and has already thought of the way out
+  "kheua-boss": {
+    calm: { brow: 1, look: -0.4, mouth: "grin" },
+    nervous: { look: 0.45, brow: -0.4, wide: 1.2, pupil: 0.6, mouth: "flat", sweat: true },
+    hurt: { eyes: "wink", brow: 1.2, mouth: "grit", tears: true },
+    startled: { wide: 1.4, pupil: 0.45, mouth: "gasp" },
+    smug: { eyes: "wink", brow: 1.1, mouth: "tongue" },
+    grin: { eyes: "wink", brow: 1.4, mouth: "grin" },
   },
   // Thinks it is well hidden among the others
   kheua: {

@@ -2,6 +2,7 @@
 // and kitchen things, not a house with foes in it: something has to roll, tip, swing or pop.
 
 import { FREEZER, HILLS, NOODLES, SUNDAE } from "./burger-hard-levels.js";
+import { CHOWDER, GALLEY, LAGOON, STEW } from "./burger-fourth-levels.js";
 import { MARKET, MEKONG, RECIPE } from "./burger-laos-levels.js";
 import { WORLD, board, boss, box, foe, glass, hung, pickle, pin, spoonful, toast } from "./burger-parts.js";
 
@@ -41,24 +42,34 @@ const PICNIC = [
   },
   {
     name: "In the pickle jar",
-    burgers: ["classic", "chicken", "cheese", "big"],
-    bodies: [glass(640, 0, 110), pickle(668, 0), pickle(705, 0), pickle(742, 0), glass(770, 0, 110), toast(560, 0, 60), glass(842, 0, 70), foe("onion", 872, 0, 20), glass(902, 0, 70)],
+    burgers: ["classic", "chicken", "cheese", "big", "cheese", "big"],
+    bodies: [
+      glass(640, 0, 110), pickle(668, 0), pickle(705, 0), pickle(742, 0), glass(770, 0, 110), toast(560, 0, 60), glass(842, 0, 70), foe("onion", 872, 0, 20), glass(902, 0, 70),
+      toast(520, 0, 60), box("cheese", 600, 0, 40, 50), pickle(600, 50), board(500, 300, 90), pin(500, 314),
+      board(706, 200, 190), glass(622, 214, 60), pickle(655, 214), foe("onion", 700, 214, 19), pickle(745, 214), glass(780, 214, 60), board(880, 170, 90), pickle(865, 184), box("soda", 900, 184, 28, 48),
+    ],
   },
   {
     name: "Jelly steps",
-    burgers: ["classic", "chicken", "cheese", "classic", "cheese"],
-    bodies: [box("jelly", 450, 0, 110, 26), board(560, 0, 18, 170), box("jelly", 650, 0, 110, 26), board(790, 130, 150), pickle(760, 144), box("soda", 795, 144, 28, 48), foe("onion", 830, 144, 19), pickle(870, 0), box("soda", 905, 0, 28, 48), pickle(940, 0)],
+    burgers: ["classic", "chicken", "cheese", "classic", "cheese", "big"],
+    bodies: [
+      box("jelly", 450, 0, 110, 26), toast(560, 0, 170), box("jelly", 650, 0, 110, 26), board(790, 130, 150), pickle(760, 144), box("soda", 795, 144, 28, 48), foe("onion", 830, 144, 19), pickle(870, 0), box("soda", 905, 0, 28, 48), pickle(940, 0),
+      toast(530, 0, 100), toast(725, 0, 90), box("jelly", 790, 0, 90, 26), board(660, 260, 120), pickle(630, 274), box("soda", 668, 274, 28, 48), pickle(700, 274), board(880, 250, 100), foe("chili", 860, 264, 17), foe("onion", 900, 264, 19),
+    ],
   },
   {
     name: "Chili fuse",
-    burgers: ["classic", "chicken", "cheese", "cheese"],
+    burgers: ["classic", "chicken", "cheese", "cheese", "big", "classic"],
     steam: [{ x: 470, w: 100, top: 110, lift: 2100 }],
     // Up the stairs, one sets off the next.
-    bodies: [board(560, 0, 16, 90), ...[[626, 30], [700, 66], [774, 102]].flatMap(([x, high]) => [box("cheese", x, 0, 54, high), foe("chili", x, high, 17)]), box("cheese", 850, 0, 54, 138), foe("onion", 850, 138, 20), board(690, 290, 90), pickle(690, 304), pickle(905, 0)],
+    bodies: [
+      toast(560, 0, 90), ...[[626, 30], [700, 66], [774, 102]].flatMap(([x, high]) => [box("cheese", x, 0, 54, high), foe("chili", x, high, 17)]), box("cheese", 850, 0, 54, 138), foe("onion", 850, 138, 20), board(690, 290, 90), pickle(690, 304), pickle(905, 0),
+      toast(663, 0, 90), toast(737, 0, 120), board(850, 290, 110), pickle(825, 304), foe("chili", 875, 304, 17), box("soda", 940, 0, 28, 48), board(570, 200, 90), foe("chili", 550, 214, 17), box("soda", 590, 214, 28, 48), board(770, 400, 80), hung(box("soda", 770, 250, 28, 48), 400, 90),
+    ],
   },
   {
     name: "Watch the spatula",
-    burgers: ["classic", "chicken", "cheese", "big"],
+    burgers: ["classic", "chicken", "cheese", "big", "classic", "big"],
     bodies: [
       box("spatula", 470, 130, 22, 130, { move: { dx: 0, dy: 115, period: 3.2 } }),
       board(640, 320, 90),
@@ -70,12 +81,13 @@ const PICNIC = [
       board(800, 200, 110),
       pickle(780, 214),
       box("soda", 826, 214, 28, 48),
+      box("spatula", 700, 220, 20, 110, { move: { dx: 0, dy: 90, period: 2.6 } }), toast(590, 0, 90), pickle(625, 0), pickle(668, 0), board(560, 210, 90), pickle(540, 224), foe("chili", 580, 224, 17), board(900, 310, 100), foe("onion", 880, 324, 19), box("soda", 920, 324, 28, 48), pickle(925, 0),
     ],
   },
   {
     name: "The eggplant's feast",
     boss: "eggplant",
-    burgers: ["classic", "chicken", "cheese", "big", "big"],
+    burgers: ["classic", "chicken", "cheese", "big", "big", "cheese"],
     // In the fruit bowl, with the larder over him
     bodies: [
       box("jelly", 470, 0, 90, 24),
@@ -90,6 +102,7 @@ const PICNIC = [
       hung(box("cheese", 790, 240, 48, 48), 370, 80),
       box("soda", 840, 0, 28, 48),
       pickle(885, 0),
+      board(880, 190, 100), pickle(860, 204), foe("chili", 900, 204, 17), toast(560, 0, 80), toast(600, 0, 80), box("soda", 625, 164, 28, 48), board(480, 250, 80), pin(480, 264), pickle(925, 0), board(620, 290, 80), pickle(605, 304), pickle(640, 304),
     ],
   },
 ];
@@ -99,7 +112,7 @@ const KITCHEN = [
     name: "Toast time",
     burgers: ["classic", "chicken", "classic", "chicken"],
     // Whatever lands in the toaster pops up.
-    bodies: [box("toaster", 440, 0, 96, 56), board(560, 0, 16, 210), board(700, 230, 150), pickle(660, 244), pickle(736, 244), pickle(620, 0), glass(670, 0, 90), toast(698, 244, 60), box("cheese", 790, 0, 50, 70), toast(790, 70, 60), board(850, 330, 60), hung(box("pan", 850, 150, 20, 60), 330)],
+    bodies: [box("toaster", 440, 0, 96, 56), toast(560, 0, 210), board(700, 230, 150), pickle(660, 244), pickle(736, 244), pickle(620, 0), glass(670, 0, 90), toast(698, 244, 60), box("cheese", 790, 0, 50, 70), toast(790, 70, 60), board(850, 330, 60), hung(box("pan", 850, 150, 20, 60), 330)],
   },
   {
     name: "Order up!",
@@ -128,31 +141,44 @@ const KITCHEN = [
   },
   {
     name: "Swinging pans",
-    burgers: ["classic", "chicken", "fish", "big"],
+    burgers: ["classic", "chicken", "fish", "big", "cheese", "big"],
     // Each pan hits the next.
-    bodies: [board(600, 330, 220), ...[530, 600, 670].map((x) => hung(box("pan", x, 110, 20, 64), 330)), box("cheese", 740, 0, 44, 110), foe("garlic", 740, 110, 20), foe("chili", 600, 0, 17), pickle(810, 0), box("cheese", 870, 0, 44, 60), foe("onion", 870, 60, 19), box("spatula", 460, 70, 20, 110, { move: { dx: 0, dy: 100, period: 3 } }), toast(645, 0, 84), toast(685, 0, 84)],
+    bodies: [
+      board(600, 330, 220), ...[530, 600, 670].map((x) => hung(box("pan", x, 110, 20, 64), 330)), box("cheese", 740, 0, 44, 110), foe("garlic", 740, 110, 20), foe("chili", 600, 0, 17), pickle(810, 0), box("cheese", 870, 0, 44, 60), foe("onion", 870, 60, 19), box("spatula", 460, 70, 20, 110, { move: { dx: 0, dy: 100, period: 3 } }), toast(645, 0, 84), toast(685, 0, 84),
+      board(830, 350, 150), hung(box("pan", 790, 190, 20, 64), 350), hung(box("pan", 850, 190, 20, 64), 350), board(920, 170, 90), pickle(900, 184), foe("chili", 940, 184, 17), toast(560, 0, 84), pickle(530, 0), pickle(925, 0), box("soda", 960, 0, 28, 48),
+      foe("onion", 560, 344, 19), toast(600, 344, 60), pickle(640, 344),
+    ],
   },
   {
     name: "Rush hour",
-    burgers: ["cheese", "classic", "big", "fish", "chicken"],
-    bodies: [box("belt", 600, 0, 240, 24, { belt: 240 }), box("belt", 730, 170, 260, 18, { belt: -200 }), foe("chili", 830, 188, 17), box("soda", 760, 188, 28, 48), pickle(690, 188), toast(600, 24, 60), foe("onion", 780, 0, 20), board(905, 120, 70), foe("garlic", 905, 134, 22), board(620, 330, 80), hung(foe("onion", 620, 250, 18), 330), box("jelly", 845, 0, 60, 24), box("spatula", 450, 110, 20, 110, { move: { dx: 0, dy: 90, period: 2.6 } })],
+    burgers: ["cheese", "classic", "big", "fish", "chicken", "classic", "big"],
+    bodies: [
+      box("belt", 600, 0, 240, 24, { belt: 240 }), box("belt", 730, 170, 260, 18, { belt: -200 }), foe("chili", 830, 188, 17), box("soda", 760, 188, 28, 48), pickle(690, 188), toast(600, 24, 60), foe("onion", 780, 0, 20), board(905, 120, 70), foe("garlic", 905, 134, 22), board(620, 330, 80), hung(foe("onion", 620, 250, 18), 330), box("jelly", 845, 0, 60, 24), box("spatula", 450, 110, 20, 110, { move: { dx: 0, dy: 90, period: 2.6 } }),
+      toast(660, 24, 60), pickle(560, 24), box("belt", 800, 300, 200, 18, { belt: 70 }), pickle(740, 318), toast(780, 318, 60), pickle(820, 318), box("soda", 865, 318, 28, 48), pickle(905, 0), foe("chili", 940, 0, 17), board(520, 390, 80), hung(box("pan", 520, 230, 20, 60), 390),
+    ],
   },
   {
     name: "The dumbwaiter",
-    burgers: ["classic", "fish", "chicken", "cheese"],
+    burgers: ["classic", "fish", "chicken", "cheese", "big", "classic"],
     prize: { x: 520, y: 70, r: 22 },
-    bodies: [board(500, 150, 90, 16, { move: { dx: 0, dy: 120, period: 4.2 } }), box("toaster", 600, 0, 90, 50), board(770, 250, 130), pickle(740, 264), foe("garlic", 800, 264, 20), board(780, 110, 110), foe("onion", 780, 124, 19), pickle(740, 0), foe("chili", 800, 0, 17), glass(690, 0, 80), toast(860, 0, 110), box("cheese", 895, 0, 44, 60), board(640, 400, 80), hung(box("pan", 640, 250, 20, 60), 400)],
+    bodies: [
+      board(500, 150, 90, 16, { move: { dx: 0, dy: 120, period: 4.2 } }), box("toaster", 600, 0, 90, 50), board(770, 250, 130), pickle(740, 264), foe("garlic", 800, 264, 20), board(780, 110, 110), foe("onion", 780, 124, 19), pickle(740, 0), foe("chili", 800, 0, 17), glass(690, 0, 80), toast(860, 0, 110), box("cheese", 895, 0, 44, 60), board(640, 400, 80), hung(box("pan", 640, 250, 20, 60), 400),
+      board(905, 210, 80, 16, { move: { dx: 0, dy: 50, period: 3.6 } }), pickle(895, 60), board(780, 370, 130), foe("onion", 745, 384, 19), box("soda", 785, 384, 28, 48), pickle(820, 384), glass(740, 124, 60), box("soda", 815, 124, 28, 48), pickle(665, 0), toast(935, 0, 90), pickle(960, 0),
+    ],
   },
   {
     name: "Midnight dishes",
-    burgers: ["chicken", "classic", "fish", "cheese", "big"],
+    burgers: ["chicken", "classic", "fish", "cheese", "big", "big"],
     wind: [{ x: 640, y: 160, w: 200, h: 180, push: 380 }],
-    bodies: [...spoonful(520, { ...foe("garlic", 0, 0, 20) }, { high: 40, long: 190 }), toast(670, 0, 110), toast(712, 0, 110), toast(754, 0, 110), foe("onion", 808, 0, 20), board(700, 380, 90), hung(pickle(700, 250), 380), board(880, 160, 90), pin(866, 174, 18), foe("chili", 900, 174, 16), pickle(880, 0), hung(box("soda", 735, 250, 28, 48), 380, 90), board(590, 250, 80), glass(590, 264, 50)],
+    bodies: [
+      ...spoonful(520, { ...foe("garlic", 0, 0, 20) }, { high: 40, long: 190 }), toast(670, 0, 110), toast(712, 0, 110), toast(754, 0, 110), foe("onion", 808, 0, 20), board(700, 380, 90), hung(pickle(700, 250), 380), board(880, 160, 90), pin(866, 174, 18), foe("chili", 900, 174, 16), pickle(880, 0), hung(box("soda", 735, 250, 28, 48), 380, 90), board(590, 250, 80), glass(590, 264, 50),
+      pickle(567, 264, 15), foe("onion", 613, 264, 15), toast(836, 0, 110), box("soda", 925, 0, 28, 48), pickle(958, 0), board(830, 290, 100), foe("garlic", 805, 304, 20), toast(840, 304, 60), pickle(865, 304), board(470, 330, 70), pin(470, 344),
+    ],
   },
   {
     name: "The pumpkin's kitchen",
     boss: "pumpkin",
-    burgers: ["fish", "classic", "chicken", "big", "big"],
+    burgers: ["fish", "classic", "chicken", "big", "classic", "big", "cheese"],
     // The chef at the end of the belt
     bodies: [
       box("belt", 560, 0, 220, 24, { belt: 250 }),
@@ -162,12 +188,13 @@ const KITCHEN = [
       hung({ kind: "pan", x: 650, y: 250, w: 20, h: 64 }, 390),
       hung(box("soda", 750, 230, 28, 48), 390, 90),
       box("cheese", 850, 0, 120, 50),
-      boss("pumpkin", 850, 50, 44, { health: 1400 }),
+      boss("pumpkin", 850, 50, 44, { health: 900 }),
       board(560, 190, 100),
       foe("chili", 540, 204, 17),
       pickle(585, 204),
       box("spatula", 430, 90, 20, 120, { move: { dx: 0, dy: 100, period: 3 } }),
       toast(925, 0, 80),
+      toast(500, 24, 60), pickle(620, 24), toast(777, 0, 80), pickle(955, 0), board(880, 260, 110), pickle(850, 274), box("soda", 887, 274, 28, 48), pickle(920, 274), board(560, 290, 100), foe("onion", 530, 304, 19), toast(562, 304, 50), pickle(595, 304), hung(box("pan", 700, 250, 20, 64), 390),
     ],
   },
 ];
@@ -229,6 +256,8 @@ export const EPISODES = [
   { game: "laos", name: "Grandmother's recipe", place: "mekong", secret: true },
   { game: "sloppy", name: "The deep freeze", place: "freezer", hard: true },
   { game: "laos", name: "Above the clouds", place: "hills", hard: true },
+  { game: "sloppy", name: "The stormy galley", place: "galley", hard: true },
+  { game: "laos", name: "The blue lagoon", place: "lagoon", hard: true },
 ].map((episode, index, all) => ({ ...episode, number: inOrder(all, episode.game).indexOf(index) + 1 }));
 // The episodes of a game, by their places among all, in the order in which they are played
 export const episodesOf = (game) => inOrder(EPISODES, game);
@@ -243,7 +272,8 @@ export const nextEpisode = (episode) => {
 // opens the secret level of its episode, whose name is not told before. `place` is another one than that of
 // the episode.
 export const LEVELS = [PICNIC, KITCHEN, SECRET, MEKONG, MARKET, RECIPE, FREEZER, HILLS].flatMap((levels, episode) => levels.map((level, index) => ({ ...level, episode, number: index + 1 })))
-  .concat({ ...SUNDAE, episode: 2, number: 3 }, { ...NOODLES, episode: 5, number: 3 });
+  .concat({ ...SUNDAE, episode: 2, number: 3 }, { ...NOODLES, episode: 5, number: 3 })
+  .concat([GALLEY, LAGOON].flatMap((levels, index) => levels.map((level, at) => ({ ...level, episode: 8 + index, number: at + 1 }))), { ...CHOWDER, episode: 2, number: 4 }, { ...STEW, episode: 5, number: 4 });
 
 export const placeOf = ({ place, episode }) => place ?? EPISODES[episode].place;
 

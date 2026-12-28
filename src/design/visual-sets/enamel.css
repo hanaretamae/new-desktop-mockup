@@ -783,7 +783,7 @@
 }
 
 /* Behind the shelves stands the sidebar of that time (build 4042): the coat from the bar down to the foot of the
-   screen, with folds of light that run down it, a line of light towards the desktop and a groove between two groups. */
+   screen, with folds of light that run down it, a line of light towards the desktop and a groove above and below every group. */
 #app#app#app[data-visual-set="enamel"] .shelf-ground {
   top: var(--statusbar-height);
   bottom: 0;
@@ -821,11 +821,20 @@
   scale: -1 1;
 }
 
-#app#app#app[data-visual-set="enamel"].has-shelf-ground .shelf-group:not(:first-child)::before {
+#app#app#app[data-visual-set="enamel"].has-shelf-ground .shelf-group::before,
+#app#app#app[data-visual-set="enamel"].has-shelf-ground .shelf-group:last-child::after {
   content: "";
   bottom: auto;
   height: 2px;
   background: linear-gradient(180deg, oklch(from var(--system-accent) 0.32 min(c, 0.1) h / 0.5) 1px, oklch(from var(--system-accent) 0.86 min(c, 0.07) h / 0.6) 1px);
+}
+
+#app#app#app[data-visual-set="enamel"].has-shelf-ground .shelf-group:last-child::after {
+  position: absolute;
+  top: auto;
+  bottom: calc(0px - var(--drawn-below, 0px) - var(--group-gap, 24px) / 2);
+  width: calc(var(--shelf-extent) + 18px);
+  pointer-events: none;
 }
 
 /* Cards on a shelf face the front and are as bright as the windows they come from. */

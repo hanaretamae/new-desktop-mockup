@@ -259,6 +259,10 @@ function openBus(own) {
   echo.connect(spaces.echo);
   return {
     ...out,
+    // How loud all of it is, with what lingers
+    level(value) {
+      for (const node of [dry, lingering]) node?.gain.setTargetAtTime(value, out.ctx.currentTime, 0.02);
+    },
     dry,
     wet,
     hall,
@@ -433,7 +437,7 @@ function renderPart(score, amount, wanted) {
     parts.set(name, known);
     return known;
   }
-  const part = { buffer: null };
+  const part = { name, buffer: null };
   parts.set(name, part);
   part.sound = madeFor(score).then(() => musicTurn(async () => {
     // The piece has ended before its turn came.
@@ -568,18 +572,56 @@ export const stageSoundRests = () => Math.max(0, (lasting?.end ?? 0) - performan
 
 // ---------- Music ----------
 
+// A piece in slices of equal length: a note belongs to the one it begins in and may reach beyond it.
+// Every note that is handed over costs time until it has ended, also before it begins, so a long
+// piece must not be handed over as a whole.
+const SLICE = 2;
+export function inSlices(part, seconds = SLICE) {
+  const scores = [];
+  const slices = new Map(); // the same object each time
+  let index = 0;
+  let begin = 0; // of the part that is read next
+  let ended = false;
+  return (wanted) => {
+    while (!ended && begin <= (wanted + 1) * seconds + 0.5) {
+      const next = part(index);
+      if (!next) {
+        ended = true;
+        break;
+      }
+      for (const note of next.score) {
+        const at = begin + note.at;
+        const place = Math.max(0, Math.floor(at / seconds));
+        (scores[place] ||= []).push({ ...note, at: at - place * seconds });
+      }
+      begin += next.length;
+      index += 1;
+    }
+    const from = wanted * seconds;
+    if (ended && from >= begin) return null;
+    if (!slices.has(wanted)) slices.set(wanted, { score: scores[wanted] ?? [], length: ended ? Math.min(seconds, begin - from) : seconds });
+    return slices.get(wanted);
+  };
+}
+
 // Plays a piece from `from` seconds on. `part(index)` gives its parts, each
 // { score, length }, or null after the last; they are handed over shortly
 // before they are due. A piece with `made` instruments begins when these are
-// ready. One with `own` spaces is cut off when it is stopped, unless it may
-// `ring` out. With `ahead` the parts are rendered before they are due, and only what is
+// ready. One with `own` spaces is music to listen to: it is rendered in slices before they are due and
+// begins when the first is ready; its `volume` can be changed while it plays, and it is cut off when it is
+// stopped, unless it may `ring` out. With `ahead` the parts are rendered before they are due, and only what is
 // not ready in time is made live, as is the first part, since such a piece begins at once: its
 // `made` instruments join in with the first part they are ready for. `made` may be the part that
 // names all of the instruments, for a piece that never ends. Returns null while
 // the browser allows no sound.
-export function playPiece(part, { from = 0, amount = 1, made = false, own = false, ahead = false } = {}) {
+export function playPiece(part, { from = 0, amount = 1, volume = 1, made = false, own = false, ahead = own } = {}) {
   const bus = openBus(own);
   if (!bus) return null;
+  const instruments = made && soundsOf(made === true ? part : made, from);
+  if (own) {
+    part = inSlices(part);
+    bus.level(volume);
+  }
   let begin = null;
   let due = 0;
   let index = 0;
@@ -598,10 +640,13 @@ export function playPiece(part, { from = 0, amount = 1, made = false, own = fals
   };
   const feedAhead = (now) => {
     for (let next = part(index); next && due < now + 1.6; next = part(index)) {
-      const { buffer } = renderPart(next.score, amount, wanted);
       if (due + next.length > now) {
+        const { name, buffer } = renderPart(next.score, amount, wanted);
         // The first part of a movie, or one that takes too long
-        if (buffer) playPart(bus, buffer, due);
+        if (buffer) {
+          playPart(bus, buffer, due);
+          if (own) parts.delete(name); // a tune of the game comes round again, this does not
+        }
         else if (due < now + 0.45) scheduleScore(bus, next.score.filter((note) => due + note.at > now), due, amount);
         else break;
       }
@@ -620,11 +665,15 @@ export function playPiece(part, { from = 0, amount = 1, made = false, own = fals
     feed();
     timer = window.setInterval(feed, 300);
   };
-  const people = made && prepareSounds(bus.ctx, soundsOf(made === true ? part : made, from));
-  if (people && !ahead) people.then(start);
+  const people = instruments && prepareSounds(bus.ctx, instruments);
+  if (own) {
+    const first = part(Math.floor(from / SLICE));
+    Promise.resolve(people).then(() => !stopped && first && renderPart(first.score, amount, wanted).sound).then(start);
+  } else if (people && !ahead) people.then(start);
   else start();
   return {
     position: () => (begin === null ? from : bus.ctx.currentTime - begin + from),
+    volume: (value) => bus.level(value),
     stop({ ring = false } = {}) {
       stopped = true;
       window.clearInterval(timer);

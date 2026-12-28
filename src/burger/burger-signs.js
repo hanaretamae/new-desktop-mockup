@@ -1,11 +1,11 @@
-// The logos of SloppyBurgerNest and Animees, on their buttons and at the head of their pages. As inline SVG, without
+// The logos of SloppyBurgerKitchen and Animees, on their buttons and at the head of their pages. As inline SVG, without
 // the DOM and without ids, since the same picture may be on the page several times.
 
 const INK = "#3a1d12";
 const LOOKS = {
-  sloppy: { twig: ["#a8672f", "#d99a55", "#7c4520"], first: "#fff6df", nest: "#ffc928", play: ["#ff6a4a", "#ffc928", "#7fcb45", "#58c3e6", "#ff9a2e", "#f28ac0", "#ffe066"], film: "#3a1d12", hole: "#fff6df", set: "#e8452c", knob: "#ffc928", shell: "#fffaf0" },
-  // Rattan and silk instead of twigs and tin
-  laos: { twig: ["#c08a3c", "#f0cf86", "#8a5a24"], first: "#fff6df", nest: "#f6c445", play: ["#ff8a6a", "#f6c445", "#9fd05a", "#6fd0c4", "#f6c445", "#ff9ab0", "#fff0b8"], film: "#7a1a34", hole: "#f6c445", set: "#1f7a6c", knob: "#f6c445", shell: "#fff3d6" },
+  sloppy: { pot: ["#e8452c", "#ff8a6a", "#a82a1a"], spoon: "#e8b76d", first: "#fff6df", kitchen: "#ffc928", play: ["#ff6a4a", "#ffc928", "#7fcb45", "#58c3e6", "#ff9a2e", "#f28ac0", "#ffe066"], film: "#3a1d12", hole: "#fff6df", set: "#e8452c", knob: "#ffc928", shell: "#fffaf0" },
+  // Clay and silk instead of enamel and tin
+  laos: { pot: ["#b8683a", "#f0cf86", "#7c3f1c"], spoon: "#c98d4e", first: "#fff6df", kitchen: "#f6c445", play: ["#ff8a6a", "#f6c445", "#9fd05a", "#6fd0c4", "#f6c445", "#ff9ab0", "#fff0b8"], film: "#7a1a34", hole: "#f6c445", set: "#1f7a6c", knob: "#f6c445", shell: "#fff3d6" },
 };
 
 // Letters that stand unevenly, each with a dark edge that is heavier below. `long` keeps the word as wide in any font.
@@ -22,19 +22,19 @@ function word(text, x, y, size, long, colors, hops) {
 const eyes = (x, y, r, apart) => [-1, 1].map((side) => `<circle cx="${x + side * apart}" cy="${y}" r="${r}" fill="#fff" stroke="${INK}" stroke-width="1.600"/><circle cx="${x + side * apart * 0.7}" cy="${y + r * 0.1}" r="${r * 0.42}" fill="${INK}"/>`).join("");
 const picture = (name, width, height, label, inside) => `<svg class="burger-sign is-${name}" viewBox="0 0 ${width} ${height}" role="img" aria-label="${label}">${inside}</svg>`;
 
-// A burger that has just hatched, with a piece of the shell for a hat, in a nest
-function nestSign(look) {
-  const [mid, light, dark] = look.twig;
-  const chick = `<g class="burger-sign-moves" stroke="${INK}" stroke-width="2.200" stroke-linejoin="round">
-    <path d="M17 41C15 24 24 15 38 15S61 24 59 41z" fill="#e9a04a"/><path d="M22 27C26 20 31 18 36 18" fill="none" stroke="#ffd894" stroke-linecap="round"/>
-    <path d="M14 41c4-3 8 2 12 0s8 3 12 0 8 2 12 0 8 2 12-1l-3 8H17z" fill="#7fcb45"/>
-    <path d="M23 19C24 9 31 3 38 3s14 6 15 16l-5-4-5 5-5-5-5 5-5-5z" fill="${look.shell}"/>
-    <path d="M27 25l7 3M49 25l-7 3" fill="none" stroke-width="2.600" stroke-linecap="round"/></g><g class="burger-sign-moves">${eyes(38, 33, 5.4, 6.4)}</g>`;
-  const twigs = (color, width, list) => `<path d="${list}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"/>`;
-  const bowl = `<path d="M4 45c12 6 56 6 68 0-1 15-12 25-34 25S5 60 4 45z" fill="${mid}" stroke="${INK}" stroke-width="2.400" stroke-linejoin="round"/>`;
-  const sticks = "M1 47l17 4M75 46l-16 6M9 55l19 3M30 51l20 2M53 58l15-3M16 62l17 1M38 60l18 2M28 67l19-1";
-  return picture("nest", 226, 76, "SloppyBurgerNest", `${chick}${bowl}${twigs(INK, 5.4, sticks)}${twigs(light, 2.8, sticks)}${twigs(dark, 1.8, "M22 55l14 2M44 57l12-2M20 66l10 1M46 65l12-3")}
-    ${word("SloppyBurger", 82, 27, 23, 136, look.first, [0, -1.5, 1, -1])}${word("Nest", 92, 65, 40, 112, look.nest, [0, 1.5, -2, 1])}`);
+// A burger with the hat of a cook looks out of a steaming pot and holds up its spoon.
+function kitchenSign(look) {
+  const [mid, light, dark] = look.pot;
+  const steam = [[13, 27, 0], [66, 30, 1]].map(([x, y, turn]) => `<path d="M${x} ${y}c${turn ? 5 : -5}-5 ${turn ? -4 : 4}-8 0-14" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.85"/>`).join("");
+  const cook = `<g class="burger-sign-moves" stroke="${INK}" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M60 41L69 15" fill="none" stroke-width="6"/><path d="M60 41L69 15" fill="none" stroke="${look.spoon}" stroke-width="2.800"/><ellipse cx="70.500" cy="10" rx="5" ry="7" transform="rotate(20 70.500 10)" fill="${look.spoon}"/>
+    <path d="M18 43C16 28 25 20 38 20s22 8 20 23z" fill="#e9a04a"/><path d="M23 32c2-4 5-6 8-7" fill="none" stroke="#ffd894"/>
+    <path d="M27 23l-1-7c-8-1-8-12 1-12 2-6 19-6 21 0 9 0 9 11 1 12l-1 7c-6-2-15-2-21 0z" fill="${look.shell}"/><path d="M33 17v-4M42 17v-4" fill="none" stroke-width="1.500"/>
+    <path d="M27 29l7 2.500M49 29l-7 2.500" fill="none" stroke-width="2.600"/></g><g class="burger-sign-moves">${eyes(38, 36, 5.4, 6.4)}</g>`;
+  const pot = `<g stroke="${INK}" stroke-width="2.400" stroke-linejoin="round" stroke-linecap="round"><path d="M9 51H3v7h6M67 51h6v7h-6" fill="${dark}"/><path d="M8 46h60l-3 22c-.6 4-3 6-7 6H18c-4 0-6.400-2-7-6z" fill="${mid}"/><rect x="5" y="42" width="66" height="7" rx="3.500" fill="${light}"/></g>
+    <path d="M15 54l2 12" stroke="${light}" stroke-width="3.400" stroke-linecap="round"/><path d="M26 56c4 4 20 4 24 0" fill="none" stroke="${INK}" stroke-width="2.200" stroke-linecap="round"/>`;
+  return picture("kitchen", 226, 76, "SloppyBurgerKitchen", `${steam}${cook}${pot}
+    ${word("SloppyBurger", 84, 27, 23, 134, look.first, [0, -1.5, 1, -1])}${word("Kitchen", 84, 65, 37, 136, look.kitchen, [0, 1.5, -2, 1])}`);
 }
 
 // A television that is pleased with itself, and the name on a strip of film
@@ -46,5 +46,5 @@ function animeesSign(look) {
   return picture("animees", 232, 76, "Animees", `<path d="M60 14C110 10 180 18 228 13V66C180 71 110 63 60 67z" fill="${look.film}" stroke="${INK}" stroke-width="2.400" stroke-linejoin="round"/>${holes}${set}${word("Animees", 77, 52, 37, 146, look.play, [0, -2, 1, -1.5, 1.5])}`);
 }
 
-const SIGNS = { nest: nestSign, animees: animeesSign };
+const SIGNS = { kitchen: kitchenSign, animees: animeesSign };
 export const burgerSign = (name, game) => SIGNS[name](LOOKS[game]);
