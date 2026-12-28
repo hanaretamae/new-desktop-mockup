@@ -13606,10 +13606,13 @@ glide-chip {
   scrollbar-width: auto;
 }
 
-/* No pointer while the logo of the maker or the start is shown */
-#app .session .session-stage:is(.session-stage-firmware, .session-stage-boot),
-#app .session .session-stage:is(.session-stage-firmware, .session-stage-boot) * {
-  cursor: none;
+/* No pointer while the computer is at work by itself: from the logo of the maker to the start, while someone is
+   signed in or out, at the end, and behind the black cover until the next stage is there */
+#app:is([data-session="firmware"], [data-session="boot"], [data-session="welcome"], [data-session="logout"], [data-session="shutdown"], [data-session="restart"]),
+#app:is([data-session="firmware"], [data-session="boot"], [data-session="welcome"], [data-session="logout"], [data-session="shutdown"], [data-session="restart"]) *,
+html.is-covered,
+html.is-covered * {
+  cursor: none !important;
 }
 
 .session-stage-boot {
@@ -19848,8 +19851,9 @@ scroll-bar.is-x:is(.is-over, .is-dragged) > i {
   pointer-events: none;
 }
 
-/* The system does not run yet, or another design is drawn. */
-#app:is([data-session="firmware"], [data-session="setup"], [data-session="menu"], [data-session="boot"]) .pointer-layer,
+/* The system does not run yet or is at work by itself, or another design is drawn. */
+#app:is([data-session="setup"], [data-session="menu"], [data-session="firmware"], [data-session="boot"], [data-session="welcome"], [data-session="logout"], [data-session="shutdown"], [data-session="restart"]) .pointer-layer,
+html.is-covered .pointer-layer,
 html:has(.change-curtain) .pointer-layer {
   display: none;
 }

@@ -4,7 +4,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import ja from "../src/locales/ja.js";
 import { CURSOR_SETS, cursorSet, useCursorSet } from "../src/design/cursor-sets.js";
-import { STAGES, hasSystemPointer } from "../src/session/session.js";
+import { STAGES, hasSystemPointer, isAtWork } from "../src/session/session.js";
 import { POINTER_KINDS, POINTER_LOOKS, POINTER_PIXELS, POINTER_SIZES, SHAKE_MS, cursorKind, cursorValue, defaultPointer, isShake, normalizePointer, pointerMarkup, shakeForce, springStep, withSample } from "../src/ui/pointer.js";
 
 const css = allStyles();
@@ -31,13 +31,14 @@ test("every cursor of the stylesheet has a shape and falls back to that of the b
   }
 });
 
-test("before the system runs its pointer is not there, nor any while the logo, the start or a new design is shown", () => {
-  assert.deepEqual(Object.keys(STAGES).filter((stage) => !hasSystemPointer(stage)), ["firmware", "setup", "menu", "boot"]);
-  for (const stage of ["firmware", "setup", "menu", "boot"]) assert.match(css, new RegExp(`#app:is\\([^{]*\\[data-session="${stage}"\\][^{]*\\) \\.pointer-layer,[^{]*\\{\\s*display: none;`), stage);
+test("before the system runs its pointer is not there, nor any while the computer is at work by itself or a new design is drawn", () => {
+  assert.deepEqual(Object.keys(STAGES).filter((stage) => !hasSystemPointer(stage)), ["firmware", "setup", "menu", "boot", "welcome", "logout", "shutdown", "restart"]);
+  for (const stage of Object.keys(STAGES).filter((stage) => !hasSystemPointer(stage))) assert.match(css, new RegExp(`#app:is\\([^{]*\\[data-session="${stage}"\\][^{]*\\) \\.pointer-layer,[^{]*\\{\\s*display: none;`), stage);
   assert.match(css, /html:has\(\.change-curtain\) \.pointer-layer \{\s*display: none;/);
-  const bare = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{[^{}]*cursor: none;/g)].map(([, selector]) => selector.trim());
+  const bare = [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{[^{}]*cursor: none(?: !important)?;/g)].map(([, selector]) => selector.trim());
   assert.equal(bare.length, 2, "nowhere else");
-  assert.match(bare[0], /:is\(\.session-stage-firmware, \.session-stage-boot\) \*$/);
+  assert.deepEqual([...bare[0].split(",\n")[1].matchAll(/data-session="(\w+)"/g)].map(([, stage]) => stage).sort(), Object.keys(STAGES).filter(isAtWork).sort());
+  assert.match(bare[0], /html\.is-covered \*$/);
   assert.equal(bare[1], ".change-curtain");
 });
 
