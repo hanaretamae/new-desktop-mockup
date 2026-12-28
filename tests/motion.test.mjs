@@ -146,8 +146,17 @@ test("the name of the app in its menu has no shadow, as the entries below it", a
 
 test("no pop-up of a notification is up while the Notification Center shows them", async () => {
   const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
-  assert.match(main, /const seenInList = showsNotices\(\);\s*if \(!ui\.control\.focus && !seenInList && /, "a new one does not come up");
+  assert.match(main, /const seenInList = showsNotices\(\);[^}]*if \(!ui\.control\.focus && !seenInList && /, "a new one does not come up");
   assert.match(main, /if \(kind === "control"\) \{\s*if \(showsNotices\(\)\) clearBannersForList\(\);/, "one that is up goes");
+});
+
+test("a notification that comes into the open list is all that is drawn, and it moves in", async () => {
+  const main = await readFile(new URL("../src/main.js", import.meta.url), "utf8");
+  const body = (name) => main.slice(main.indexOf(`function ${name}(`)).split("\n}\n")[0];
+  assert.match(body("setNotices"), /if \(showsNotices\(\)\) keepReplyFocus\(renderNoticeList\);/);
+  assert.doesNotMatch(body("setNotices") + body("renderNoticeList"), /renderPopover/, "the Control Center beside it stays");
+  assert.match(body("notify"), /glideRows\(\(\) => setNotices\(addNotice\(ui\.notices, notice\)\), notice\)/);
+  assert.match(body("glideRows"), /if \(prefersReducedMotion\(\)\) return;[\s\S]*fresh\?\.id/);
 });
 
 test("a window grows and shrinks without going past its place, and turns round without a jump", () => {

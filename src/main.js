@@ -7717,13 +7717,55 @@ function renderNotificationRows() {
   }));
 }
 
+const noticesMarkup = () => `${noticesHeadMarkup()}
+        ${renderNotificationRows() || (controlScope() === "notices" ? `<p class="notices-empty">${escapeHtml(t("No notifications"))}</p>` : "")}`;
+
+// What a part of the list shows, but for the times and what is drawn anew each time
+function noticeLook(part) {
+  const copy = part.cloneNode(true);
+  for (const time of copy.querySelectorAll("time")) time.remove();
+  const ids = [part, ...part.querySelectorAll("[data-notice-id]")].map(({ dataset }) => dataset.noticeId);
+  return [part.tagName, part.classList.contains("is-stack"), part.classList.contains("is-past"), ids, copy.textContent.replace(/\s+/g, " "), copy.querySelectorAll("button, input").length].join();
+}
+
+// Only the list changes in the open popup, and in it only what is new: anything drawn
+// anew blinks, above all the Control Center beside it.
+function renderNoticeList() {
+  const section = els.popover.querySelector(".control-notifications");
+  if (!section) return;
+  const template = document.createElement("template");
+  template.innerHTML = noticesMarkup();
+  const [head, list] = [".popover-head", ".notification-list"].map((part) => {
+    const own = ({ children }) => [...children].find((child) => child.matches(part));
+    return { old: own(section), next: own(template.content) };
+  });
+  if (!list.old || !list.next) section.replaceChildren(template.content);
+  else {
+    if (head.old.textContent !== head.next.textContent) head.old.replaceWith(head.next);
+    const kept = new Map([...list.old.children].map((part) => [noticeLook(part), part]));
+    const parts = [...list.next.children].map((part) => {
+      const look = noticeLook(part);
+      const own = kept.get(look);
+      if (!own) return part;
+      kept.delete(look);
+      const times = part.querySelectorAll("time");
+      own.querySelectorAll("time").forEach((time, index) => (time.textContent = times[index].textContent));
+      return own;
+    });
+    for (const part of [...list.old.children]) if (!parts.includes(part)) part.remove();
+    // Those that stay are not taken out for it: that would draw them anew as well.
+    parts.forEach((part, index) => part !== list.old.children[index] && list.old.insertBefore(part, list.old.children[index] ?? null));
+  }
+  renderControlBlur();
+}
+
 function spreadNotices(key) {
   const open = !ui.noticeGroupsOpen.has(key);
   if (open) ui.noticeGroupsOpen.add(key);
   else ui.noticeGroupsOpen.delete(key);
   const newest = shownNotices().find((notice) => groupKey(notice) === key)?.id;
   const from = els.popover.querySelector(`[data-notice-id="${CSS.escape(newest)}"]`)?.getBoundingClientRect().top;
-  renderPopover();
+  renderNoticeList();
   els.popover.querySelector(`[data-notice-group="${key}"]`)?.focus({ preventScroll: true });
   if (prefersReducedMotion()) return;
   // They come out from under the newest one, or go back there.
@@ -7869,8 +7911,10 @@ function noticesHeadMarkup() {
 }
 
 function showNoticeHistory(on) {
+  const { power } = ui.popover.data;
   ui.popover.data = { ...ui.popover.data, history: on, power: false };
-  renderPopover();
+  if (power) renderPopover(); // its menu closes
+  else renderNoticeList();
   els.popover.querySelector('[data-popover-action="notice-history"]')?.focus({ preventScroll: true });
   if (prefersReducedMotion()) return;
   els.popover.querySelector(".notification-list")?.animate([{ opacity: 0, transform: `translateX(${on ? 24 : -24}px)` }, { opacity: 1, transform: "none" }], { duration: pace("move"), easing: curve("apple") });
@@ -7996,7 +8040,7 @@ function setNotices(notices) {
   }
   els.app.classList.toggle("has-no-notices", !currentNotices(notices).length);
   if (showsHistory() && !pastNotices(notices).length) ui.popover.data.history = false;
-  if (ui.popover?.kind === "control" && !ui.customizing) keepReplyFocus(renderPopover);
+  if (showsNotices()) keepReplyFocus(renderNoticeList);
 }
 
 // ---------- Notification banners ----------
@@ -8009,8 +8053,9 @@ function notify({ title, text, appId, alert = false, reply, choices, code, targe
   const at = Date.now();
   const notice = { id: `notice-${at}-${ui.noticeCount}`, appId, title, text, alert, at, reply, choices, target, ...(code && { code: sampleCode(), until: at + CODE_MS }) };
   if (code) window.setTimeout(() => renderNoticeTools(notice.id), CODE_MS + 50);
-  setNotices(addNotice(ui.notices, notice));
   const seenInList = showsNotices();
+  if (seenInList) glideRows(() => setNotices(addNotice(ui.notices, notice)), notice);
+  else setNotices(addNotice(ui.notices, notice));
   if (!ui.control.focus && !seenInList && (isDesktopShown() || isLocked())) showBanner(notice);
   if (!ui.control.focus && (isDesktopShown() || isLocked())) playSystemSound(soundForNotice({ appId, alert }));
 }
@@ -8166,12 +8211,20 @@ function removeNoticeRow(id) {
   glideRows(() => setNotices(removed.past ? ids.reduce(removeNotice, ui.notices) : dismissNotices(ui.notices, ids)));
 }
 
-function glideRows(change) {
+// `fresh`: one that has just come. It sinks into its place from above while the others make room, or, where
+// it comes to lie on its group at the top, takes the place of the one that was there.
+function glideRows(change, fresh = null) {
   const rows = () => [...els.popover.querySelectorAll(".notification-row")];
   const before = new Map(rows().map((row) => [row.dataset.noticeId, row.offsetTop]));
+  const first = ui.notices.find(({ id }) => id === rows()[0]?.dataset.noticeId);
   change();
   if (prefersReducedMotion()) return;
   for (const row of rows()) {
+    if (row.dataset.noticeId === fresh?.id) {
+      const onGroup = row.classList.contains("is-stack") && first && groupKey(first) === groupKey(fresh);
+      row.animate([onGroup ? { opacity: 0.4, transform: "translateY(-12px) scale(1.02)" } : { opacity: 0, transform: "translateY(-28px) scale(0.96)" }, { opacity: 1, transform: "none" }], { duration: pace("long"), easing: curve("apple") });
+      continue;
+    }
     const moved = before.get(row.dataset.noticeId) - row.offsetTop;
     if (moved) row.animate([{ translate: `0 ${moved}px` }, { translate: "0 0" }], { duration: pace("move"), easing: curve("apple") });
   }
@@ -8724,8 +8777,7 @@ function renderPopover() {
     const scope = controlScope();
     els.popover.classList.toggle("is-single", scope !== "all");
     const notices = () => `<section class="control-notifications">
-        ${noticesHeadMarkup()}
-        ${renderNotificationRows() || (scope === "notices" ? `<p class="notices-empty">${escapeHtml(t("No notifications"))}</p>` : "")}
+        ${noticesMarkup()}
       </section>`;
     els.popover.innerHTML = `<div class="control-center-layout">
       ${ui.customizing ? renderControlGallery() : scope === "control" ? "" : notices()}
