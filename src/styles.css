@@ -13607,6 +13607,12 @@ glide-chip {
   scrollbar-width: auto;
 }
 
+/* No pointer while the logo of the maker or the start is shown */
+#app .session .session-stage:is(.session-stage-firmware, .session-stage-boot),
+#app .session .session-stage:is(.session-stage-firmware, .session-stage-boot) * {
+  cursor: none;
+}
+
 .session-stage-boot {
   color: var(--screen-boot-ink);
 }
@@ -19840,6 +19846,12 @@ scroll-bar.is-x:is(.is-over, .is-dragged) > i {
   pointer-events: none;
 }
 
+/* The system does not run yet, or another design is drawn. */
+#app:is([data-session="firmware"], [data-session="setup"], [data-session="menu"], [data-session="boot"]) .pointer-layer,
+html:has(.change-curtain) .pointer-layer {
+  display: none;
+}
+
 .pointer-layer > svg {
   display: block;
   filter: drop-shadow(0 calc(var(--pointer-gloss, 0) * 1.2px) calc(var(--pointer-gloss, 0) * 2px) rgb(4 14 40 / 0.45));
@@ -21478,7 +21490,7 @@ middle-name {
   background: var(--curtain-ground);
   color: var(--curtain-ink);
   font-size: var(--text-title);
-  cursor: var(--cursor-default, default);
+  cursor: none;
 }
 
 .change-curtain > div {

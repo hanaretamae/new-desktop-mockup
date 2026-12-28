@@ -67,7 +67,7 @@ import { installHoldPick } from "./ui/hold-pick.js";
 import { FRAMES_TAKE, echoChoice, flyBar, jumpFrames } from "./desktop/window-frames.js";
 import { installSwipe } from "./ui/swipe.js";
 import { BANNER_PLACES, CODE_MS, RANDOM_SENDER, addNotice, answerNotice, bannerGrowth, bannerPlace, bannerStay, currentNotices, dismissNotices, groupKey, groupNotices, initialNotices, normalizeNoticeGroups, noticeAge, noticesToSend, pastNotices, removeNotice, restoreNotices, sampleCode, surplusBanners } from "./desktop/notices.js";
-import { OS_BUILD, OS_NAME, USERS, userById, wallpaperPlace } from "./session/session.js";
+import { OS_BUILD, OS_NAME, USERS, hasSystemPointer, userById, wallpaperPlace } from "./session/session.js";
 import { avatarMarkup, currentUser, installSession, isBeforeSignIn, isDesktopShown, isLocked, isSafeStart, redrawPowerScreen, sessionAction, runningFor, setLockRevealed } from "./session/session-view.js";
 import { ICON_SETS, barIcon, appIconArtwork, hasOneHue, iconSet, placeIcon, svgIcon, tileValues, useIconSet, useOneHue } from "./design/icons.js";
 import { curve, forgetPace, pace } from "./ui/pace.js";
@@ -568,6 +568,7 @@ function setIconTile(value) {
 
 // The look, the size and the growing of the pointer
 let drawPointer = null;
+let powerChange = Promise.resolve(); // the last change of the design on the power screen
 
 function setPointer(change) {
   ui.pointer = normalizePointer({ ...ui.pointer, ...change });
@@ -678,9 +679,9 @@ async function setThemeSet(value) {
   await setVisualSet(sets.visual, icons);
 }
 
-// A design, its look or its icons from Settings or the power screen, behind a curtain
-async function changeDesign(change) {
-  await changeBehindCurtain(async () => {
+// A design, its look or its icons: from Settings behind a curtain, on the power screen (`bare`) without
+async function changeDesign(change, { bare = false } = {}) {
+  const run = async () => {
     ui.designChanging = true;
     try {
       await change();
@@ -689,7 +690,8 @@ async function changeDesign(change) {
     } finally {
       ui.designChanging = false;
     }
-  }, { app: els.app, text: t("Please wait"), sign: waitsWith(), calm: prefersReducedMotion(), still: makersReducedMotion() });
+  };
+  await (bare ? run() : changeBehindCurtain(run, { app: els.app, text: t("Please wait"), sign: waitsWith(), calm: prefersReducedMotion(), still: makersReducedMotion() }));
 }
 
 // `icons`: another Icon Set came with it, so that everything is drawn anew only once.
@@ -13508,7 +13510,7 @@ function init() {
   for (const type of ["pointerup", "keydown"]) document.addEventListener(type, () => window.setTimeout(syncBurgerSound), { once: true });
   applyStatusLayout();
   showTiles();
-  drawPointer = installPointer(els.app, { reduced: prefersReducedMotion });
+  drawPointer = installPointer(els.app, { reduced: prefersReducedMotion, rests: () => !hasSystemPointer(els.app.dataset.session) });
   installDrawnPictures(els.app);
   installScenery(els.app, document.querySelector(".wallpaper"));
   const inkOver = (tone) => (tone === "light" ? "dark" : "light");
@@ -13535,12 +13537,16 @@ function init() {
     ],
     designs: () => themeSetMenu(themeSetOf(setsInUse()), t("Custom")),
     selectKey: installSelects(els.session, { reduced: prefersReducedMotion }),
-    chooseDesign: async (id) => {
-      if (id === themeSetOf(setsInUse())) return;
-      await changeDesign(async () => {
-        await setThemeSet(id);
-        redrawPowerScreen();
+    // One after the other, as nothing keeps from choosing again meanwhile
+    chooseDesign: (id) => {
+      powerChange = powerChange.catch(() => {}).then(async () => {
+        if (id === themeSetOf(setsInUse())) return;
+        await changeDesign(async () => {
+          await setThemeSet(id);
+          redrawPowerScreen();
+        }, { bare: true });
       });
+      return powerChange;
     },
     choose: (id, button) => {
       if (id !== "reset") return CYCLE_CONTROLS[id].next(button);

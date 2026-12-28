@@ -128,7 +128,8 @@ export function shakeForce(points) {
   return Math.min(1, Math.max(0.6, 0.45 + (way / time) * 0.14));
 }
 
-export function installPointer(root, { reduced = () => false } = {}) {
+// `rests`: whether the pointer is not that of the system just now, so that shaking does nothing
+export function installPointer(root, { reduced = () => false, rests = () => false } = {}) {
   const layer = document.createElement("div");
   layer.className = "pointer-layer";
   layer.setAttribute("aria-hidden", "true");
@@ -241,7 +242,7 @@ export function installPointer(root, { reduced = () => false } = {}) {
     }
     if (place) pace = pace * 0.6 + ((event.clientX - place.x) / Math.max(8, event.timeStamp - (place.time || 0))) * 0.4;
     place = { x: event.clientX, y: event.clientY, time: event.timeStamp };
-    if (options.shake && options.look !== "system" && !event.buttons) {
+    if (options.shake && options.look !== "system" && !event.buttons && !rests()) {
       trail = [...trail.filter((point) => event.timeStamp - point.time < SHAKE_MS), place];
       if (isShake(trail)) grow(event.target);
     } else trail = [];

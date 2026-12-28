@@ -37,6 +37,10 @@ export const isRenewal = (stage) => ["shutdown", "restart"].includes(stage);
 // The screens of the computer itself, before a system runs. From and to them the picture changes at once.
 export const isMachine = (stage) => ["off", "firmware", "setup", "menu"].includes(stage);
 
+// Before the system runs its pointer is not there: the firmware has that of the browser, and while the
+// logo of the maker or the start is shown there is none (styles.css).
+export const hasSystemPointer = (stage) => !["firmware", "setup", "menu", "boot"].includes(stage);
+
 // How long the screen of an end is `shown` and when the stage is over (`after`), in ms: the screen
 // stays for as long as its sound lasts. `hasLast`: a last line follows on black, which has to be read.
 export function endTimes(stage, { sound = 0, hasLast = false } = {}) {
